@@ -337,6 +337,15 @@ export const copy = {
 		],
 		prompt: 'Press any key to continue ',
 	},
-	resumePending:
-		'resume.doc is being rewritten from scratch. Please hold the line, the CV will be with you shortly.',
+	cv: {
+		contact: 'Contact',
+		hi: 'Hi! 👋',
+		experience: 'Experience 🚀',
+		feelings: 'Feelings 💚',
+		expertise: 'Expertise 👨‍🍳',
+		education: 'Education 🎓',
+		languages: 'Languages',
+		iAmA: 'I am a…',
+		printedFrom: 'Printed from ilmente.com/resume',
+	},
 } as const;

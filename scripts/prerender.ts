@@ -29,6 +29,11 @@ for (const url of routes) {
 }
 await writePage('/404', join(dist, '404.html'));
 
+for (const [name, content] of Object.entries(entry.files())) {
+	await writeFile(join(dist, name), content);
+	console.log(`  ✓ ${name}`);
+}
+
 const sitemap = [
 	'<?xml version="1.0" encoding="UTF-8"?>',
 	'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -43,4 +48,6 @@ await writeFile(
 );
 
 await rm(ssr, { recursive: true, force: true });
-console.log(`Done: ${routes.length + 1} pages, sitemap.xml, robots.txt.`);
+console.log(
+	`Done: ${routes.length + 1} pages, ${Object.keys(entry.files()).join(', ')}, sitemap.xml, robots.txt.`,
+);

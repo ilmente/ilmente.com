@@ -3,10 +3,18 @@ import { StrictMode } from 'react';
 import { prerender } from 'react-dom/static';
 import { App } from './App';
 import { SITE } from './content/copy';
+import { toJsonLd, toJsonResume, toLlmsTxt, toMarkdown } from './content/cvFormats';
 import { nodes } from './os/fs';
 import { resolve } from './os/router';
 
 export { SITE };
+
+/** Extra files next to the pages: the CV for machines (docs/adr/0008). */
+export const files = (): Record<string, string> => ({
+	'resume.json': `${JSON.stringify(toJsonResume(), null, '\t')}\n`,
+	'resume.md': toMarkdown(),
+	'llms.txt': toLlmsTxt(),
+});
 
 /** Every URL that gets its own HTML file. */
 export const routes = (): string[] => [
@@ -40,6 +48,15 @@ function head(url: string): string {
 			? '<meta name="robots" content="noindex" />'
 			: `<link rel="canonical" href="${canonical}" />\n<meta property="og:url" content="${canonical}" />`,
 	];
+	if (node?.id === 'resume') {
+		// JSON in a <script> must not be able to close the tag.
+		const jsonLd = JSON.stringify(toJsonLd()).replace(/</g, '\\u003c');
+		tags.push(
+			`<script type="application/ld+json">${jsonLd}</script>`,
+			'<link rel="alternate" type="application/json" href="/resume.json" title="CV (JSON Resume)" />',
+			'<link rel="alternate" type="text/markdown" href="/resume.md" title="CV (Markdown)" />',
+		);
+	}
 	return tags.join('\n\t\t');
 }
 

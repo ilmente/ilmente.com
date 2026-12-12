@@ -9,6 +9,29 @@
 		color: inherit;
 	}
 
+	/* The CV on A4: a little smaller, nothing split across pages */
+	.paper {
+		font-size: 10pt;
+	}
+
+	.cv__grid {
+		grid-template-columns: 1fr 2.4fr;
+	}
+
+	.cv__job,
+	.cv section > p {
+		break-inside: avoid;
+	}
+
+	.cv h2,
+	.cv h3 {
+		break-after: avoid;
+	}
+
+	.cv__printed {
+		display: block;
+	}
+
 	.desktop {
 		zoom: 1;
 	}

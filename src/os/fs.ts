@@ -80,8 +80,9 @@ export const nodes: readonly FsNode[] = [
 		app: 'docviewer',
 		parent: 'desktop',
 		title: 'Resume · Alessandro Bellini',
-		description: 'The curriculum vitae of Alessandro Bellini, frontend architect.',
-		size: { width: 760, height: 560 },
+		description:
+			'The CV of Alessandro Bellini, Software Architect in Berlin: frontend and software architecture, fintech and e-commerce.',
+		size: { width: 860, height: 640 },
 		content: () => import('../content/resume'),
 	},
 ];

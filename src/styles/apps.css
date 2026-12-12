@@ -40,6 +40,83 @@
 	}
 }
 
+/* The CV inside resume.doc (content/resume.tsx), on screen and on A4 */
+.cv {
+	--flow-space: var(--space-3);
+
+	h2 {
+		font-size: 1.35rem;
+	}
+
+	h3 {
+		font-size: 1.1rem;
+	}
+}
+
+.cv__header {
+	margin-bottom: var(--space-5);
+
+	h1 {
+		margin: 0;
+	}
+}
+
+.cv__label {
+	font-style: italic;
+}
+
+.cv__grid {
+	display: grid;
+	grid-template-columns: 1fr 2fr;
+	gap: var(--space-5);
+}
+
+.cv__aside {
+	--flow-space: var(--space-5);
+}
+
+.cv__main {
+	--flow-space: var(--space-5);
+}
+
+.cv__list {
+	li + li {
+		margin-top: var(--space-1);
+	}
+}
+
+.cv__list--bullets li::before {
+	content: "* ";
+}
+
+.cv__job + .cv__job {
+	margin-top: var(--space-4);
+}
+
+.cv__meta {
+	font-style: italic;
+}
+
+.cv__note,
+.cv__tags {
+	font-size: var(--text-small);
+	color: var(--c-shadow);
+}
+
+/* Only on paper */
+.cv__printed {
+	display: none;
+	margin-top: var(--space-5);
+	font-size: var(--text-small);
+	text-align: right;
+}
+
+@media (max-width: 640px) {
+	.cv__grid {
+		grid-template-columns: 1fr;
+	}
+}
+
 /* Folders */
 .explorer__view {
 	padding: var(--space-2);
