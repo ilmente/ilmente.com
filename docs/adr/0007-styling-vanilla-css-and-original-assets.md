@@ -1,0 +1,44 @@
+# 0007. Styling: plain CSS, Win95-inspired, original assets only
+
+- **Status:** Accepted (built, reviewed by the owner over several rounds)
+- **Date:** 2026-12-12
+
+## Context
+
+The site should look like a Windows 95 desktop: raised and sunken grey edges, title bars, a taskbar and a Start button. Microsoft's logos, icons, fonts and sounds are protected and cannot be used. The owner wants plain code with no CSS framework.
+
+## Decision
+
+- **Plain modern CSS:**
+  - Cascade layers (`@layer reset, tokens, base, ui, apps, print`)
+  - Native nesting and custom properties
+  - Class names in BEM style
+  - No preprocessor, no CSS-in-JS and no utility framework
+- **The raised and sunken edges** are a small set of `box-shadow` variables (`--bevel-out`, `--bevel-in`, `--bevel-field`) used everywhere.
+- **Colours: 256 only.** Every colour comes from the old 256-colour palette: the 20 Windows system colours plus the 216 "web-safe" ones.
+  - The desktop is `#009999`, the palette colour closest to the brand teal `#159192`.
+  - Gradients (title bars, the Start menu band) are hard bands of palette colours, never smooth blends.
+  - Selected icons get a checkerboard of navy pixels instead of a colour filter.
+- **Chunky, 16-bit feel** (owner feedback, 2026-12-12):
+  - Edges are two 2px lines, not 1px.
+  - Desktop icons are 48px, taskbar icons 24px, and the taskbar is 44px tall, before scaling.
+- **Low-res screen feel** (owner feedback, 2026-12-12): the desktop should feel like a **1024×768** screen. CSS `zoom` scales it up in steps of 1/4 as the browser grows.
+  - A step is used only when the browser is at least 1024 × zoom wide and 640 × zoom tall. That also leaves room for at least 4 desktop icons per column.
+  - The steps: ×1.25 from 1280×800 (most laptops), ×1.5 from 1536×960, ×1.75 from 1792×1120, ×2 from 2048×1280, ×2.5 from 2560×1600, and ×3 from 3072×1920. Phones and small windows stay at ×1.
+  - It is CSS only, so the pre-built page and the live page always match. Dragging and resizing divide pointer movement by the zoom.
+  - Trade-off: at quarter steps the pixel-art icons are not always on whole screen pixels, so they can look very slightly uneven.
+- **Phones and touch:**
+  - Windows are always full-screen, with no dragging, resizing or maximizing.
+  - Desktop icons flow in rows like a phone home screen. One tap opens a file.
+  - Touch targets are at least 44px, and the layout respects the notch and home-indicator safe areas.
+- **Cursor: drawn by the page** (`src/ui/SoftCursor.tsx`), a chunky pixel-art arrow (11×16 pixels at 3×, owner feedback 2026-12-12) that follows the mouse and scales with the desktop zoom. A CSS `cursor` image can't do this: Chrome swaps custom cursors bigger than 32px for the small system one near the window's edge, which made it shrink and flicker over the taskbar. Only for a real mouse or trackpad; touch screens get none. Selectable text keeps the system text cursor, and window corners the system resize cursor.
+- **The tray:** just the name "ilmente", in text, next to the clock. Tapping it opens a speech bubble.
+
+## Options considered
+
+- **98.css:** quick to start with, but an extra dependency with its own defaults. Our own edge styles are about 300 lines.
+
+## Consequences
+
+- We own every pixel, and must keep it consistent.
+- Printing has its own layer that hides the desktop and keeps only the document (see [0008](0008-cv-single-source-ai-and-print.md)).

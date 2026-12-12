@@ -1,0 +1,138 @@
+/*
+ * The shared building blocks (docs/adr/0013-one-design-system.md).
+ * Components combine these; they never re-implement them.
+ */
+
+/* Raised button. Variants only change size and padding. */
+.btn {
+	--btn-pad-y: var(--space-2);
+	--btn-pad-x: var(--space-4);
+
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	padding: var(--btn-pad-y) var(--btn-pad-x);
+	border: 0;
+	background: var(--c-face);
+	box-shadow: var(--bevel-out);
+	color: var(--c-text);
+
+	/* Pressed: sunken edge, content nudged down-right by one bevel line. */
+	&:active,
+	&[aria-pressed="true"],
+	&[aria-expanded="true"] {
+		box-shadow: var(--bevel-in);
+		padding: calc(var(--btn-pad-y) + var(--edge)) max(0px, calc(var(--btn-pad-x) - var(--edge)))
+			max(0px, calc(var(--btn-pad-y) - var(--edge))) calc(var(--btn-pad-x) + var(--edge));
+	}
+}
+
+/* Dialog and toolbar buttons with a text label */
+.btn--text {
+	min-width: 6.5rem;
+}
+
+/* Square buttons holding a glyph: window controls, close boxes */
+.btn--icon {
+	--btn-pad-y: 0px;
+	--btn-pad-x: 0px;
+
+	width: 1.75rem;
+	height: 1.5rem;
+}
+
+/* Buttons that fill the taskbar's height */
+.btn--bar {
+	--btn-pad-y: 0px;
+	--btn-pad-x: var(--space-2);
+
+	height: 100%;
+	justify-content: flex-start;
+}
+
+/* A button with no edge at all, like text in the tray */
+.btn--flat {
+	--btn-pad-y: 0px;
+	--btn-pad-x: var(--space-1);
+
+	background: none;
+	box-shadow: none;
+
+	&:active,
+	&[aria-pressed="true"],
+	&[aria-expanded="true"] {
+		box-shadow: none;
+	}
+}
+
+/* Raised surface with the window edge: windows, menus */
+.panel {
+	padding: var(--panel-padding);
+	background: var(--c-face);
+	box-shadow: var(--bevel-window);
+}
+
+/* Sunken, scrollable content area */
+.field {
+	overflow: auto;
+	overscroll-behavior: contain;
+	background: var(--c-field);
+	box-shadow: var(--bevel-field);
+}
+
+/* The grey desk a document sits on */
+.field--desk {
+	background: var(--c-shadow);
+}
+
+/* Thin sunken strip: status bars, the tray */
+.status {
+	padding: var(--space-1) var(--space-2);
+	box-shadow: var(--bevel-status);
+}
+
+/* Space between consecutive blocks of text */
+.flow > * + * {
+	margin-top: var(--flow-space, 1em);
+}
+
+/* One line, cut with an ellipsis */
+.truncate {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* "Nothing here" messages */
+.empty {
+	padding: var(--space-3) var(--space-4);
+}
+
+/* Text the visitor may select; the rest of the desktop is not selectable (ui.css .desktop) */
+.selectable {
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+/* Takes the remaining space in a column */
+.fill {
+	flex: 1;
+	min-height: 0;
+}
+
+/* Column layout with the standard gap */
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--stack-gap, var(--space-1));
+}
+
+/* Touch screens: every button is at least 44px wide */
+@media (pointer: coarse) {
+	.btn--icon {
+		width: 2.75rem;
+		height: 2.5rem;
+	}
+}

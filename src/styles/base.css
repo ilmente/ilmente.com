@@ -1,0 +1,52 @@
+html,
+body {
+	height: 100%;
+}
+
+body {
+	font-family: var(--font-ui);
+	font-size: var(--text-ui);
+	line-height: 1.2;
+	font-synthesis: none;
+	color: var(--c-text);
+	background: var(--c-desktop);
+	overflow: hidden;
+}
+
+::selection {
+	background: var(--c-select);
+	color: var(--c-select-text);
+}
+
+a {
+	color: var(--c-link);
+}
+
+a,
+button {
+	touch-action: manipulation;
+	cursor: inherit;
+}
+
+:focus-visible {
+	outline: var(--focus-ring);
+	outline-offset: -4px;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { byId, type FsNode } from './fs';
+import { createStore, focusedWindow, initialState, reducer } from './wm';
+
+const node = (id: string): FsNode => {
+	const found = byId(id);
+	if (!found) throw new Error(`No node "${id}"`);
+	return found;
+};
+const about = node('about');
+const resume = node('resume');
+
+describe('window manager', () => {
+	it('opens a window and focuses it', () => {
+		const state = reducer(initialState, { type: 'open', node: about });
+		expect(state.windows).toHaveLength(1);
+		expect(state.focus).toBe('about');
+		expect(state.windows[0]).toMatchObject({ x: null, y: null, width: about.size.width });
+	});
+
+	it('re-opening an open window raises it instead of duplicating it', () => {
+		let state = reducer(initialState, { type: 'open', node: about });
+		state = reducer(state, { type: 'open', node: resume });
+		state = reducer(state, { type: 'open', node: about, search: '?x=1' });
+		expect(state.windows).toHaveLength(2);
+		expect(state.focus).toBe('about');
+		expect(focusedWindow(state)?.search).toBe('?x=1');
+		const [a, r] = state.windows;
+		expect(a?.z).toBeGreaterThan(r?.z ?? Number.POSITIVE_INFINITY);
+	});
+
+	it('closing the focused window focuses the next one on top', () => {
+		let state = reducer(initialState, { type: 'open', node: about });
+		state = reducer(state, { type: 'open', node: resume });
+		state = reducer(state, { type: 'close', id: 'resume' });
+		expect(state.focus).toBe('about');
+		state = reducer(state, { type: 'close', id: 'about' });
+		expect(state.focus).toBeNull();
+	});
+
+	it('minimizing skips the window when choosing the next focus', () => {
+		let state = reducer(initialState, { type: 'open', node: about });
+		state = reducer(state, { type: 'open', node: resume });
+		state = reducer(state, { type: 'minimize', id: 'about' });
+		state = reducer(state, { type: 'minimize', id: 'resume' });
+		expect(state.focus).toBeNull();
+		state = reducer(state, { type: 'focus', id: 'about' });
+		expect(state.focus).toBe('about');
+		expect(focusedWindow(state)?.minimized).toBe(false);
+	});
+
+	it('closes every window at once', () => {
+		let state = reducer(initialState, { type: 'open', node: about });
+		state = reducer(state, { type: 'open', node: resume });
+		state = reducer(state, { type: 'closeAll' });
+		expect(state.windows).toEqual([]);
+		expect(state.focus).toBeNull();
+	});
+
+	it('opens a window at a given position', () => {
+		const state = reducer(initialState, { type: 'open', node: about, at: { x: 40, y: 60 } });
+		expect(state.windows[0]).toMatchObject({ x: 40, y: 60 });
+	});
+
+	it('the store only notifies on real changes', () => {
+		const store = createStore();
+		let calls = 0;
+		store.subscribe(() => {
+			calls += 1;
+		});
+		store.dispatch({ type: 'blur' });
+		store.dispatch({ type: 'open', node: about });
+		store.dispatch({ type: 'focus', id: 'about' });
+		expect(calls).toBe(1);
+	});
+});

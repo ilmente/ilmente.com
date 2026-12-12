@@ -1,28 +1,43 @@
 {
-	"private": true,
 	"name": "ilmente.com",
-	"version": "2.0.0",
-	"description": "ilmente.com",
-	"main": "index.js",
+	"version": "3.0.0",
+	"private": true,
+	"description": "ilmente.com: a personal website pretending to be a 90s desktop",
 	"repository": "https://github.com/ilmente/ilmente.com.git",
-	"author": "Alessandro Bellini <alessandro@ilmente.it>",
+	"author": "Alessandro Bellini",
 	"license": "MIT",
 	"type": "module",
-	"packageManager": "yarn@4.1.1",
+	"engines": {
+		"node": ">=26"
+	},
+	"packageManager": "npm@11.19.0",
 	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build",
-		"preview": "vite preview",
-		"lint": "prettier --check .",
-		"format": "prettier --write ."
+		"dev": "vite",
+		"build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.ts",
+		"start": "vite preview",
+		"prod": "npm run build && npm start",
+		"check": "tsc --noEmit",
+		"lint": "biome check .",
+		"format": "biome check --write .",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"verify": "npm run check && npm run lint && npm test && npm run build"
+	},
+	"dependencies": {
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-auto": "^3.0.0",
-		"@sveltejs/kit": "^2.0.0",
-		"@sveltejs/vite-plugin-svelte": "^3.0.0",
-		"prettier": "^3.1.1",
-		"prettier-plugin-svelte": "^3.1.2",
-		"svelte": "^5.0.0-next.1",
-		"vite": "^5.0.3"
+		"@biomejs/biome": "^2.6.11",
+		"@fontsource/comic-relief": "^5.3.1",
+		"@fontsource/dejavu-sans": "^5.3.1",
+		"@fontsource/tinos": "^5.3.1",
+		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.1",
+		"typescript": "^7.0.2",
+		"vite": "^8.4.2",
+		"vitest": "^5.1.2"
 	}
 }

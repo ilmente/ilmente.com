@@ -1,0 +1,81 @@
+/* Layout and unique looks of the apps inside windows (docs/adr/0013). */
+
+/* .txt files (also .field, .fill, .flow) */
+.notepad {
+	padding: var(--space-3) var(--space-4);
+	font-family: var(--font-txt);
+	font-size: var(--text-file);
+	line-height: var(--line-file);
+}
+
+/* .doc files */
+.docviewer__toolbar {
+	display: flex;
+	gap: var(--space-1);
+	padding: var(--edge) 0;
+}
+
+.docviewer__desk {
+	padding: var(--space-5);
+}
+
+.paper {
+	max-width: 48rem;
+	margin: 0 auto;
+	padding: var(--space-6);
+	background: var(--c-field);
+	box-shadow: var(--panel-padding) var(--panel-padding) 0 var(--c-dark);
+	font-family: var(--font-doc);
+	font-size: var(--text-file);
+	line-height: var(--line-file);
+
+	h1,
+	h2,
+	h3 {
+		font-weight: 700;
+	}
+
+	h1 {
+		font-size: var(--text-title);
+	}
+}
+
+/* Folders */
+.explorer__view {
+	padding: var(--space-2);
+}
+
+.explorer__items {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+/* Dialogs */
+.dialog {
+	--stack-gap: var(--space-4);
+
+	padding: var(--space-4);
+}
+
+.dialog__message {
+	--flow-space: 0.4em;
+
+	display: flex;
+	gap: var(--space-3);
+}
+
+.dialog__buttons {
+	display: flex;
+	justify-content: center;
+}
+
+@media (max-width: 640px) {
+	.docviewer__desk {
+		padding: var(--space-2);
+	}
+
+	.paper {
+		padding: var(--space-5);
+	}
+}
