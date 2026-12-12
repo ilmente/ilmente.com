@@ -1,0 +1,36 @@
+// Everything Finestre remembers between visits, in localStorage (docs/adr/0014, docs/adr/0006).
+// One place for the keys, the JSON and the "storage might not work" handling.
+
+export const KEYS = {
+	/** Desktop icon cells (src/ui/iconLayout.ts). */
+	icons: 'finestre.desktop.icons.v1',
+	/**
+	 * "off" while Finestre is shut down. Also read by the inline script in index.html,
+	 * so the desktop never flashes before the off screen.
+	 */
+	power: 'finestre.power.v1',
+} as const;
+
+type Key = (typeof KEYS)[keyof typeof KEYS];
+
+/** The stored value, or `undefined` when missing, unreadable or invalid. */
+export function load<T>(key: Key, isValid: (value: unknown) => value is T): T | undefined {
+	try {
+		const raw = localStorage.getItem(key);
+		if (raw === null) return undefined;
+		const value: unknown = JSON.parse(raw);
+		return isValid(value) ? value : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Stores a value; `undefined` forgets it. */
+export function save(key: Key, value: unknown) {
+	try {
+		if (value === undefined) localStorage.removeItem(key);
+		else localStorage.setItem(key, JSON.stringify(value));
+	} catch {
+		// Private mode or storage full: Finestre just won't remember. Not worth a blue screen.
+	}
+}

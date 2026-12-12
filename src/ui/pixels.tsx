@@ -1,0 +1,85 @@
+// Tiny pixel-art renderer: every icon is drawn by hand as rows of palette characters.
+// Original artwork only, 256-colour palette (docs/adr/0007-styling-vanilla-css-and-original-assets.md).
+
+const palette: Record<string, string> = {
+	k: '#000000',
+	w: '#ffffff',
+	g: '#c0c0c0',
+	d: '#808080',
+	n: '#000080',
+	b: '#0066cc',
+	t: '#009999',
+	y: '#ffcc33',
+	o: '#cc9900',
+	r: '#cc0000',
+	c: '#663300',
+	v: '#339933',
+	/** The current text colour, for glyphs that sit on selected rows. */
+	z: 'currentColor',
+};
+
+export type PixelRows = readonly string[];
+
+interface Run {
+	x: number;
+	y: number;
+	width: number;
+	color: string;
+}
+
+/** Selected icons get a checkerboard of navy pixels, like old desktops did. */
+const dither = (rows: PixelRows): PixelRows =>
+	rows.map((row, y) =>
+		[...row].map((char, x) => (char !== '.' && (x + y) % 2 === 0 ? 'n' : char)).join(''),
+	);
+
+const runsOf = (rows: PixelRows): Run[] => {
+	const runs: Run[] = [];
+	rows.forEach((row, y) => {
+		let x = 0;
+		while (x < row.length) {
+			const char = row[x] ?? '.';
+			let end = x + 1;
+			while (row[end] === char) end += 1;
+			const color = palette[char];
+			if (color) runs.push({ x, y, width: end - x, color });
+			x = end;
+		}
+	});
+	return runs;
+};
+
+export function Pixels({
+	rows,
+	size,
+	selected = false,
+}: {
+	rows: PixelRows;
+	size: number;
+	selected?: boolean;
+}) {
+	const width = rows[0]?.length ?? 0;
+	const height = rows.length;
+	return (
+		<svg
+			className="pixels"
+			viewBox={`0 0 ${width} ${height}`}
+			width={size}
+			height={(size * height) / width}
+			shapeRendering="crispEdges"
+			aria-hidden="true"
+			focusable="false"
+		>
+			{runsOf(selected ? dither(rows) : rows).map((run) => (
+				<rect
+					key={`${run.x}-${run.y}`}
+					x={run.x}
+					y={run.y}
+					width={run.width}
+					height={1}
+					fill={run.color}
+				/>
+			))}
+		</svg>
+	);
+}

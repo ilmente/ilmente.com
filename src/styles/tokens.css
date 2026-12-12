@@ -1,0 +1,146 @@
+/*
+ * 256 colours only: the 20 Windows system colours plus the 216 "web-safe" ones.
+ * Gradients are drawn as hard bands of palette colours, never as smooth blends.
+ */
+:root {
+	/* Colours */
+	--c-desktop: #009999; /* nearest palette colour to the brand teal #159192 */
+	--c-face: #c0c0c0;
+	--c-light: #ffffff;
+	--c-highlight: #cccccc;
+	--c-shadow: #808080;
+	--c-dark: #000000;
+	--c-text: #000000;
+	--c-field: #ffffff;
+	--c-select: #000080;
+	--c-select-text: #ffffff;
+	--c-link: #0000ff;
+	--c-balloon: #ffffcc;
+	--c-bsod: #000080;
+	--c-power-on: #33cc33;
+
+	/* Banded gradients */
+	--bands-title: linear-gradient(
+		90deg,
+		#000080 0 17%,
+		#000099 0 34%,
+		#003399 0 51%,
+		#0033cc 0 68%,
+		#0066cc 0 85%,
+		#3399cc 0
+	);
+	--bands-title-inactive: linear-gradient(90deg, #808080 0 40%, #999999 0 75%, #a0a0a4 0);
+	/* Shut Down / Restart screens: dark blue night sky, in bands */
+	--bands-power: linear-gradient(
+		180deg,
+		#000033 0 20%,
+		#000066 0 45%,
+		#000080 0 70%,
+		#000099 0 90%,
+		#0000cc 0
+	);
+	--bands-start: linear-gradient(0deg, #000080 0 25%, #000099 0 50%, #003399 0 75%, #0033cc 0);
+
+	/* Chunky raised and sunken edges: two lines of 2px each */
+	--bevel-out:
+		inset -2px -2px var(--c-dark), inset 2px 2px var(--c-light), inset -4px -4px var(--c-shadow),
+		inset 4px 4px var(--c-highlight);
+	--bevel-in:
+		inset -2px -2px var(--c-light), inset 2px 2px var(--c-dark), inset -4px -4px var(--c-highlight),
+		inset 4px 4px var(--c-shadow);
+	--bevel-field:
+		inset -2px -2px var(--c-light), inset 2px 2px var(--c-shadow), inset -4px -4px var(
+			--c-highlight
+		),
+		inset 4px 4px var(--c-dark);
+	--bevel-window:
+		inset -2px -2px var(--c-dark), inset 2px 2px var(--c-highlight), inset -4px -4px var(--c-shadow),
+		inset 4px 4px var(--c-light);
+	--bevel-status: inset -2px -2px var(--c-light), inset 2px 2px var(--c-shadow);
+
+	/*
+	 * Type. The visitor's own system font comes first; a free look-alike, bundled with the site,
+	 * stands in where it is missing (phones, Linux).
+	 *   UI:   DejaVu Sans everywhere (Verdana's open-source cousin), the owner's pick
+	 *   .txt: Comic Sans → Comic Relief (same metrics)
+	 *   .doc: Times New Roman → Tinos (same metrics)
+	 */
+	--font-ui: "DejaVu Sans", Verdana, sans-serif;
+	--font-txt: "Comic Sans MS", "Comic Sans", "Comic Relief", cursive;
+	--font-doc: "Times New Roman", Times, Tinos, serif;
+	--font-terminal: ui-monospace, "DejaVu Sans Mono", "Courier New", monospace;
+	--text-ui: 0.9375rem;
+
+	/* Safe areas on phones with notches and home indicators */
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-left: env(safe-area-inset-left, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
+
+	/* Spacing: always one of these */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.5rem;
+	--space-6: 3rem;
+	--edge: 2px; /* one bevel line */
+	--panel-padding: 6px; /* bevel (4px) + 2px of face */
+
+	/* Text sizes and rhythm */
+	--text-file: 1.0625rem; /* .txt and .doc content */
+	--text-title: 2.25rem; /* document headings */
+	--text-band: 1.5rem; /* Start menu band */
+	--text-small: 0.75rem; /* fine print */
+	--line-file: 1.5;
+
+	/* Layout */
+	--taskbar-height: 2.75rem;
+	--titlebar-height: 2.25rem;
+	--focus-ring: 2px dotted var(--c-dark);
+}
+
+/*
+ * Old screens were small and low-res. The desktop should feel like a 1024×768 screen, so it is
+ * scaled up in steps of 1/4 as the browser grows. A step is used only when the browser is at least
+ * 1024 × zoom wide and 640 × zoom tall, which also leaves room for 4 desktop icons per column.
+ * Phones and small windows stay at 1.
+ */
+:root {
+	--ui-zoom: 1;
+}
+
+@media (min-width: 1280px) and (min-height: 800px) {
+	:root {
+		--ui-zoom: 1.25;
+	}
+}
+
+@media (min-width: 1536px) and (min-height: 960px) {
+	:root {
+		--ui-zoom: 1.5;
+	}
+}
+
+@media (min-width: 1792px) and (min-height: 1120px) {
+	:root {
+		--ui-zoom: 1.75;
+	}
+}
+
+@media (min-width: 2048px) and (min-height: 1280px) {
+	:root {
+		--ui-zoom: 2;
+	}
+}
+
+@media (min-width: 2560px) and (min-height: 1600px) {
+	:root {
+		--ui-zoom: 2.5;
+	}
+}
+
+@media (min-width: 3072px) and (min-height: 1920px) {
+	:root {
+		--ui-zoom: 3;
+	}
+}

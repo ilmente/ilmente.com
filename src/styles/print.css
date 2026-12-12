@@ -1,0 +1,76 @@
+/* Print only the document in front, without the desktop around it. */
+@media print {
+	@page {
+		size: A4;
+		margin: 15mm;
+	}
+
+	a {
+		color: inherit;
+	}
+
+	/* The CV on A4: a little smaller, nothing split across pages */
+	.paper {
+		font-size: 10pt;
+	}
+
+	.cv__grid {
+		grid-template-columns: 1fr 2.4fr;
+	}
+
+	.cv__job,
+	.cv section > p {
+		break-inside: avoid;
+	}
+
+	.cv h2,
+	.cv h3 {
+		break-after: avoid;
+	}
+
+	.cv__printed {
+		display: block;
+	}
+
+	.desktop {
+		zoom: 1;
+	}
+
+	html,
+	body {
+		height: auto;
+		overflow: visible;
+		background: none;
+	}
+
+	.desktop,
+	.desktop__surface,
+	.window,
+	.window__body,
+	.docviewer,
+	.docviewer__desk,
+	.notepad,
+	.paper {
+		position: static !important;
+		inset: auto !important;
+		width: auto !important;
+		height: auto !important;
+		max-width: none !important;
+		max-height: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		overflow: visible !important;
+		background: none !important;
+		box-shadow: none !important;
+	}
+
+	.taskbar,
+	.desktop__icons,
+	.window:not(.is-focused),
+	.window__titlebar,
+	.window__resize,
+	.docviewer__toolbar,
+	.explorer__status {
+		display: none !important;
+	}
+}

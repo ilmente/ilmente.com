@@ -1,0 +1,614 @@
+/* Layout and unique looks of the desktop's own components (docs/adr/0013). */
+
+/* Desktop: the whole machine is chrome; only file contents can be selected. */
+.desktop {
+	position: fixed;
+	inset: 0;
+	zoom: var(--ui-zoom);
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.desktop__surface {
+	position: absolute;
+	inset: 0 0 calc(var(--taskbar-height) + var(--safe-bottom)) 0;
+	overflow: hidden;
+}
+
+.desktop__icons {
+	display: grid;
+	grid-auto-flow: column;
+	grid-template-rows: repeat(auto-fill, var(--cell-height));
+	grid-auto-columns: var(--cell-width);
+	gap: var(--cell-gap);
+	height: 100%;
+	padding: var(--cell-pad);
+
+	/* Free layout: icons sit on their remembered cells (src/ui/iconLayout.ts) */
+	&.is-refreshing {
+		visibility: hidden;
+	}
+
+	&.is-free {
+		display: block;
+		position: relative;
+
+		.desktop__slot {
+			position: absolute;
+		}
+	}
+}
+
+/* File icons: on the desktop and inside folders */
+.file-icon {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-1);
+	width: var(--cell-width, 9rem);
+	padding: var(--space-1);
+	color: var(--c-light);
+	text-decoration: none;
+	text-align: center;
+
+	&:focus-visible {
+		outline: none;
+	}
+}
+
+.file-icon__label {
+	padding: 0 var(--space-1);
+	overflow-wrap: break-word;
+}
+
+.file-icon--folder {
+	color: var(--c-text);
+}
+
+.file-icon--desktop {
+	touch-action: none;
+
+	&[data-dragging] {
+		position: relative;
+		z-index: 1;
+	}
+}
+
+.file-icon[data-selected] .file-icon__label,
+.file-icon:focus-visible .file-icon__label {
+	background: var(--c-select);
+	color: var(--c-select-text);
+	outline: var(--edge) dotted var(--c-highlight);
+}
+
+/* Windows (also .panel and .stack) */
+.window {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	max-width: calc(100% - var(--space-4));
+	max-height: calc(100% - var(--space-4));
+
+	&.is-placed,
+	&.is-maximized {
+		margin: 0;
+		max-width: none;
+		max-height: none;
+	}
+
+	&.is-placed {
+		inset: auto;
+	}
+}
+
+.window__titlebar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: var(--titlebar-height);
+	padding: 3px var(--space-1) 3px var(--panel-padding);
+	background: var(--bands-title-inactive);
+	color: var(--c-highlight);
+	touch-action: none;
+
+	.is-focused & {
+		background: var(--bands-title);
+		color: var(--c-light);
+	}
+}
+
+.window__title {
+	flex: 1;
+	font-weight: 700;
+}
+
+.window__controls {
+	display: flex;
+	gap: var(--edge);
+}
+
+.window__control--close {
+	margin-left: var(--space-1);
+}
+
+.window__resize {
+	position: absolute;
+	right: var(--space-1);
+	bottom: var(--space-1);
+	width: 16px;
+	height: 16px;
+	cursor: nwse-resize;
+	touch-action: none;
+	background: linear-gradient(
+		135deg,
+		transparent 40%,
+		var(--c-light) 0 50%,
+		var(--c-shadow) 0 60%,
+		transparent 0 70%,
+		var(--c-light) 0 80%,
+		var(--c-shadow) 0 90%,
+		transparent 0
+	);
+}
+
+/* Menus (Menu.tsx): the Start menu, right-click menus and their submenus */
+.menu {
+	display: flex;
+	flex-direction: column;
+	min-width: 13rem;
+}
+
+.menu__entry {
+	position: relative;
+}
+
+.menu__item {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	width: 100%;
+	padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+	border: 0;
+	background: none;
+	color: var(--c-text);
+	text-align: left;
+	white-space: nowrap;
+
+	&:where(:enabled):hover,
+	&:focus-visible,
+	&[aria-expanded="true"] {
+		background: var(--c-select);
+		color: var(--c-select-text);
+		outline: none;
+	}
+
+	/* Embossed grey text, the old way of saying "not now" */
+	&:disabled {
+		color: var(--c-shadow);
+		text-shadow: 1px 1px 0 var(--c-light);
+	}
+}
+
+.menu__icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 24px;
+	height: 24px;
+}
+
+.menu__item:disabled .menu__icon {
+	filter: grayscale(1);
+}
+
+.menu__label {
+	flex: 1;
+}
+
+.menu__separator {
+	margin: var(--space-1) var(--edge);
+	border-top: 1px solid var(--c-shadow);
+	border-bottom: 1px solid var(--c-light);
+}
+
+.menu__sub {
+	position: absolute;
+	top: calc(-1 * var(--panel-padding));
+	left: 100%;
+	z-index: 1;
+
+	&.menu__sub--left {
+		left: auto;
+		right: 100%;
+	}
+
+	&.menu__sub--up {
+		top: auto;
+		bottom: calc(-1 * var(--panel-padding));
+	}
+}
+
+.context-menu {
+	position: absolute;
+	z-index: 15000;
+}
+
+/* Taskbar */
+.taskbar {
+	position: absolute;
+	inset: auto 0 0 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: calc(var(--taskbar-height) + var(--safe-bottom));
+	padding: var(--panel-padding) calc(var(--space-1) + var(--safe-right))
+		calc(var(--space-1) + var(--safe-bottom)) calc(var(--space-1) + var(--safe-left));
+	background: var(--c-face);
+	box-shadow:
+		inset 0 var(--edge) var(--c-highlight),
+		inset 0 calc(2 * var(--edge)) var(--c-light);
+}
+
+.taskbar__popover {
+	position: relative;
+	display: flex;
+	align-items: center;
+	height: 100%;
+}
+
+.start__button {
+	font-weight: 700;
+}
+
+.start-menu {
+	position: absolute;
+	bottom: calc(100% + var(--panel-padding));
+	left: 0;
+	display: flex;
+
+	/* Start menu rows are taller than other menus, and sit at the bottom like the original */
+	> .menu {
+		min-width: 15rem;
+		justify-content: flex-end;
+	}
+
+	.menu__item {
+		padding-block: var(--space-2);
+	}
+}
+
+.start-menu__band {
+	display: flex;
+	align-items: flex-end;
+	width: 2.5rem;
+	padding: var(--space-2) 0;
+	background: var(--bands-start);
+	color: var(--c-light);
+
+	span {
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+		font-size: var(--text-band);
+		font-weight: 700;
+	}
+
+	b {
+		margin-top: var(--space-1);
+	}
+}
+
+.taskbar__tasks {
+	flex: 1;
+	display: flex;
+	gap: var(--space-1);
+	min-width: 0;
+	height: 100%;
+
+	li {
+		flex: 0 1 12rem;
+		min-width: 0;
+	}
+}
+
+.task {
+	width: 100%;
+
+	&[aria-pressed="true"] {
+		font-weight: 700;
+		background: repeating-conic-gradient(var(--c-light) 0 25%, var(--c-face) 0 50%) 0 0 / 4px 4px;
+	}
+}
+
+/* Tray (also .status): the ilmente balloon and the clock */
+.tray {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: 100%;
+	padding-block: 0;
+}
+
+.tray__app {
+	font-weight: 700;
+}
+
+.tray__clock {
+	min-width: 3rem;
+	text-align: center;
+}
+
+.balloon {
+	--flow-space: 0.4em;
+
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + var(--space-4));
+	width: 18rem;
+	padding: var(--space-3) var(--space-4);
+	border: var(--edge) solid var(--c-dark);
+	background: var(--c-balloon);
+	box-shadow: var(--space-1) var(--space-1) 0 var(--c-dark);
+
+	&::after {
+		content: "";
+		position: absolute;
+		right: var(--space-6);
+		top: 100%;
+		border: var(--space-3) solid transparent;
+		border-top-color: var(--c-dark);
+		border-right-width: 0;
+	}
+}
+
+.balloon__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-weight: 700;
+}
+
+/* Shut Down, Restart, boot and off screens (PowerScreen.tsx) */
+.power-screen {
+	position: fixed;
+	inset: 0;
+	z-index: 20000;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-4);
+	padding: var(--space-5);
+	background: var(--bands-power);
+	color: var(--c-light);
+	text-align: center;
+}
+
+.power-screen__text {
+	font-size: var(--text-band);
+	font-weight: 700;
+}
+
+.power-screen__hint,
+.power-screen__count {
+	max-width: 32rem;
+	min-height: 1.2em;
+	color: var(--c-highlight);
+}
+
+.power-screen__progress {
+	width: 18rem;
+	height: 1.5rem;
+	padding: var(--space-1);
+	background: var(--c-face);
+	box-shadow: var(--bevel-field);
+}
+
+.power-screen__bar {
+	width: 0;
+	height: 100%;
+	background: repeating-linear-gradient(90deg, var(--c-select) 0 0.75rem, transparent 0 1rem);
+	animation: fill var(--sequence-ms) steps(16, end) forwards;
+}
+
+@keyframes fill {
+	to {
+		width: 100%;
+	}
+}
+
+/* End of Shut Down: black creeps in, in steps, like an old monitor powering down */
+.power-screen__fade {
+	position: absolute;
+	inset: 0;
+	background: var(--c-dark);
+	opacity: 0;
+	animation: fade-out var(--sequence-ms) steps(8, end) forwards;
+}
+
+@keyframes fade-out {
+	to {
+		opacity: 1;
+	}
+}
+
+.power-screen--off {
+	gap: var(--space-2);
+	background: var(--c-dark);
+}
+
+.power-screen__button {
+	color: var(--c-shadow);
+
+	&:hover,
+	&:focus-visible {
+		color: var(--c-power-on);
+	}
+}
+
+.power-screen__small {
+	font-size: var(--text-small);
+	color: var(--c-shadow);
+}
+
+/* Switched off (set by index.html before the page draws, and by power.ts): nothing but black */
+.is-off {
+	body {
+		background: var(--c-dark);
+	}
+
+	.desktop__surface,
+	.taskbar {
+		visibility: hidden;
+	}
+}
+
+/* The DOS boot screen (DosBoot.tsx): grey text on black, scrolling up */
+.dos {
+	position: fixed;
+	inset: 0;
+	z-index: 20000;
+	overflow: hidden;
+	padding: var(--space-4) var(--space-5);
+	background: var(--c-dark);
+	color: var(--c-face);
+	font-family: var(--font-terminal);
+	font-size: var(--text-file);
+	line-height: 1.3;
+	white-space: pre-wrap;
+
+	b {
+		color: var(--c-light);
+	}
+}
+
+.dos__line {
+	min-height: 1.3em;
+}
+
+.dos__cursor {
+	animation: blink 1s steps(1) infinite;
+}
+
+/*
+ * Self-drawn mouse pointer (SoftCursor.tsx). The system cursor is hidden, except where it means
+ * something: text you can select, and window resize corners.
+ */
+.has-soft-cursor,
+.has-soft-cursor * {
+	cursor: none;
+}
+
+.has-soft-cursor :is(.notepad, .paper),
+.has-soft-cursor :is(.notepad, .paper) * {
+	cursor: text;
+}
+
+.has-soft-cursor .window__resize {
+	cursor: nwse-resize;
+}
+
+.soft-cursor {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 30000;
+	pointer-events: none;
+	will-change: transform;
+}
+
+/* Blue screen of death: covers everything, any key restarts */
+.bsod {
+	position: fixed;
+	inset: 0;
+	z-index: 20000;
+	display: grid;
+	place-items: center;
+	padding: var(--space-5);
+	background: var(--c-bsod);
+	color: var(--c-light);
+	font-family: var(--font-terminal);
+	line-height: 1.4;
+
+	&:focus {
+		outline: none;
+	}
+}
+
+.bsod__body {
+	max-width: 40rem;
+}
+
+.bsod__title {
+	width: fit-content;
+	margin: 0 auto var(--space-5);
+	padding: 0 var(--space-2);
+	background: var(--c-face);
+	color: var(--c-bsod);
+	font-weight: 700;
+}
+
+.bsod__prompt {
+	text-align: center;
+}
+
+.bsod__cursor {
+	animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+	50% {
+		visibility: hidden;
+	}
+}
+
+/* Touch screens: bigger title bars */
+@media (pointer: coarse) {
+	.window__titlebar {
+		min-height: 3rem;
+	}
+}
+
+/* Phones (640px, see src/ui/media.ts): full-screen windows, icons flow like a home screen */
+@media (max-width: 640px) {
+	.desktop__icons {
+		grid-auto-flow: row;
+		grid-template-rows: none;
+		grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+		grid-auto-columns: auto;
+		align-content: start;
+		justify-items: center;
+	}
+
+	.file-icon {
+		width: 7rem;
+	}
+
+	.window,
+	.window.is-placed {
+		inset: 0 !important;
+		width: auto !important;
+		height: auto !important;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+	}
+
+	.window__resize,
+	.window__control--maximize,
+	.task__label {
+		display: none;
+	}
+
+	.taskbar__tasks li {
+		flex: 0 0 auto;
+	}
+
+	.start-menu,
+	.balloon {
+		min-width: 0;
+		width: min(18rem, calc(100vw - var(--space-4)));
+	}
+}

@@ -1,33 +1,17 @@
-# IDEs
-/.idea
-/.project
-/nbproject
-/.buildpath
-/.settings
-*.sublime-*
-*.AppleDouble
-*.AppleDB
-*.AppleDesktop
-Temporary Items
-.apdisk
-GPATH
-GRTAGS
-GTAGS
-
-# yarn
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/sdks
-!.yarn/versions
-
-# OS
-.DS_Store
-
-# Project
+# Dependencies
 node_modules
-out
-public
+
+# Build output
+dist
+dist-ssr
+
+# Test output
+coverage
+test-results
+playwright-report
+
+# OS / IDE
+.DS_Store
+.idea
 .vscode
-.svelte-kit
+*.sublime-*
