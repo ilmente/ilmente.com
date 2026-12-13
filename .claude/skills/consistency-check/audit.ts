@@ -196,7 +196,7 @@ for (const file of code) {
 // 10. Icons: 16×16, known palette letters, each one used somewhere.
 const icons = read(join(ROOT, 'src/ui/icons.ts'));
 const palette = read(join(ROOT, 'src/ui/pixels.tsx'));
-const letters = new Set([...palette.matchAll(/^\t([a-z]): /gm)].map((m) => m[1]));
+const letters = new Set([...palette.matchAll(/^\t([a-zA-Z]): /gm)].map((m) => m[1]));
 const drawn = icons.slice(0, icons.indexOf('export const icons'));
 for (const m of drawn.matchAll(/^\t'?([a-z-]+)'?: \[\n([\s\S]*?)\n\t\],/gm)) {
 	const [name, body] = [m[1] ?? '', m[2] ?? ''];

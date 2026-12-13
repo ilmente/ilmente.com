@@ -1,8 +1,11 @@
 // Tiny pixel-art renderer: every icon is drawn by hand as rows of palette characters.
 // Original artwork only, 256-colour palette (docs/adr/0007-styling-vanilla-css-and-original-assets.md).
+import { thinLines } from './iconArt';
 
 export const palette: Record<string, string> = {
 	k: '#000000',
+	/** Black ink: a mark drawn in black, not an outline, so big icons never thin it (iconArt.ts). */
+	K: '#000000',
 	w: '#ffffff',
 	g: '#c0c0c0',
 	d: '#808080',
@@ -62,14 +65,20 @@ export function Pixels({
 	rows,
 	size,
 	selected = false,
+	thin = 0,
+	over,
 }: {
 	rows: PixelRows;
 	size: number;
 	selected?: boolean;
+	/** Thins black lines by this part of a pixel (iconArt.ts). */
+	thin?: number;
+	/** A second drawing laid on top (the shortcut arrow), thinned on its own. */
+	over?: PixelRows | undefined;
 }) {
 	const width = rows[0]?.length ?? 0;
 	const height = rows.length;
-	const drawn = selected ? dither(rows) : rows;
+	const layers = [rows, ...(over ? [over] : [])].map((layer) => (selected ? dither(layer) : layer));
 	return (
 		<svg
 			className="pixels"
@@ -80,15 +89,30 @@ export function Pixels({
 			aria-hidden="true"
 			focusable="false"
 		>
-			{runsOf(drawn).map((run) => (
-				<rect
-					key={`${run.x}-${run.y}`}
-					x={run.x}
-					y={run.y}
-					width={run.width}
-					height={1}
-					fill={run.color}
-				/>
+			{layers.map((drawn, layer) => (
+				<g key={layer}>
+					{runsOf(drawn).map((run) => (
+						<rect
+							key={`${run.x}-${run.y}`}
+							x={run.x}
+							y={run.y}
+							width={run.width}
+							height={1}
+							fill={run.color}
+						/>
+					))}
+					{thin > 0 &&
+						thinLines(drawn, thin).map((strip) => (
+							<rect
+								key={`thin-${strip.x}-${strip.y}-${strip.width}-${strip.height}`}
+								x={strip.x}
+								y={strip.y}
+								width={strip.width}
+								height={strip.height}
+								fill={palette[strip.char]}
+							/>
+						))}
+				</g>
 			))}
 		</svg>
 	);
