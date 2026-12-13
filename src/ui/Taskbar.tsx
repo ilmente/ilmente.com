@@ -1,6 +1,6 @@
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { copy, OS } from '../content/copy';
-import { byId, type FsNode } from '../os/fs';
+import { byId, type FsNode, folderItems } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power } from '../os/power';
 import { Button } from './Button';
@@ -15,7 +15,7 @@ import { usePopover } from './usePopover';
  */
 const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 	const computer = byId('my-computer');
-	const game = byId('thrust-issues');
+	const programs = byId('programs');
 	return [
 		...(computer
 			? [{ label: copy.menu.myComputer, icon: computer.icon, onSelect: () => open(computer) }]
@@ -24,7 +24,11 @@ const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 			label: copy.menu.programs,
 			icon: 'folder',
 			items: [
-				...(game ? [{ label: game.name, icon: game.icon, onSelect: () => open(game) }] : []),
+				...(programs ? folderItems(programs) : []).map((program) => ({
+					label: program.name,
+					icon: program.icon,
+					onSelect: () => open(program),
+				})),
 				{
 					label: copy.menu.accessories,
 					icon: 'folder',

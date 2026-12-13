@@ -187,6 +187,25 @@ const drawn: Record<
 		'.......yy.......',
 		'.......ff.......',
 	],
+	/** Super Alessandro's hero, pixel for pixel as the game draws him (src/game/super/art.ts). */
+	hero: [
+		'................',
+		'....kkkkkkkk....',
+		'...kppppppppk...',
+		'...kppppppwpk...',
+		'...kppppppppk...',
+		'...kpppkppkpk...',
+		'...kcccppccck...',
+		'...kcccccccck...',
+		'...kttccccttk...',
+		'..kttttttttttk..',
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
+		'..kppkttttkppk..',
+		'...kkknnnnkkk...',
+		'....knnkknnk....',
+		'...kmmkkkkmmk...',
+	],
 	/** LinkedIn's mark, as pixels: for the shortcut to the owner's profile (docs/adr/0007). */
 	linkedin: [
 		'................',

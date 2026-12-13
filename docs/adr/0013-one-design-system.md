@@ -91,7 +91,7 @@ Everything the site is built from, and where each part lives. Anything new shoul
   - Always dithered, with the one Bayer pattern (`BAYER`, `ditherPick`), shared by the desktop's CSS gradients, the game's caves and the share card.
 - **Code** (`--c-code-*`): comments, strings, keywords and numbers in Notepad, in the old 16-colour editor colours.
 - **Icons** (`palette` in `src/ui/pixels.tsx`): one letter per colour for pixel drawings. The game's ship takes its colours from it too.
-- **The game** (`--c-game-*` in `tokens.css` for its screens; `src/game/themes.ts` for cave art): the one documented exception, inside its window only.
+- **The game** (`--c-game-*` in `tokens.css` for its screens; `src/game/themes.ts` for cave art, `src/game/super/art.ts` and `atlas.ts` for Super Alessandro's levels and map): the one documented exception, inside its window only.
 
 ### Type
 

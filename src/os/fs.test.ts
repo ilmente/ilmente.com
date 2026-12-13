@@ -23,7 +23,7 @@ describe('file system', () => {
 
 	it('puts the C: drive, Documents and Programs in My Computer, the drive first', () => {
 		expect(names('my-computer')).toEqual(['Doors 95 (C:)', 'Documents', 'Programs']);
-		expect(names('programs')).toEqual(['Thrust Issues']);
+		expect(names('programs')).toEqual(['Super Alessandro', 'Thrust Issues']);
 	});
 
 	it("keeps the site's files in Documents, with about.txt as a shortcut, and no CV", () => {

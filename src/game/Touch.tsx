@@ -97,20 +97,25 @@ export function Gamepad({
 	onPress,
 	onExit,
 	screen,
+	buttons: b = copy.game.buttons,
+	steer = false,
 	children,
 }: {
+	/** The buttons' names. With no `fire`, there is no fire button. */
+	buttons?: Record<Exclude<Action, 'push' | 'fire'> | 'push' | 'exit', string> & { fire?: string };
 	flying: boolean;
+	/** Left and right on the left thumb even when not flying: for walking about a map. */
+	steer?: boolean;
 	onPress: (action: Action, down: boolean) => void;
 	onExit: () => void;
 	screen: Ref<HTMLDivElement>;
 	children: ReactNode;
 }) {
-	const b = copy.game.buttons;
 	return createPortal(
 		<div className="game-touch">
 			<div className="game-touch__pad">
 				<div className="game-touch__row">
-					{flying ? (
+					{flying || steer ? (
 						<>
 							<Key action="left" label={b.left} big onPress={onPress}>
 								<Glyph id="back" />
@@ -140,9 +145,11 @@ export function Gamepad({
 				</button>
 				{flying ? (
 					<>
-						<Key action="fire" label={b.fire} onPress={onPress}>
-							{b.fire}
-						</Key>
+						{b.fire && (
+							<Key action="fire" label={b.fire} onPress={onPress}>
+								{b.fire}
+							</Key>
+						)}
 						<Key action="push" label={b.push} big hot onPress={onPress}>
 							{b.push}
 						</Key>

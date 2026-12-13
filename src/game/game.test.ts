@@ -15,7 +15,8 @@ import {
 	step,
 	touching,
 } from './ship';
-import { formatTime, isUnlocked } from './ThrustIssues';
+import { formatTime } from './stage';
+import { isUnlocked } from './ThrustIssues';
 import { tracks } from './tracks';
 
 const box: CaveMap = {

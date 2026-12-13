@@ -1,0 +1,594 @@
+# 0018. Game: Super Alessandro, a platformer about software
+
+- **Status:** Proposed (planned with the owner; the look is still being chosen)
+- **Date:** 2026-12-13
+
+## Context
+
+The owner wants a second game on the desktop: _Super Alessandro, the adventures of a software architect_. It is a side-scrolling platformer in the style of the 8-bit classics, with only three levels, and it is full of puns about software engineering: languages that fight, frontend against backend, the platform wars, web services, production against engineering, and marketing as an enemy to face. It can have dialogue and short scenes, not only running and jumping.
+
+## Decision (draft)
+
+- **An original game in the platformer genre:**
+  - The genre's mechanics (run, jump, stomp, hit blocks from below, collect, reach the end), with our own name, art, levels, characters and text.
+  - It is not a copy of any existing game. No character, sprite, level, tune or line from one ([0007](0007-styling-vanilla-css-and-original-assets.md)). The one wink is the uncles' first names in the subtitle (below).
+- **Built like Thrust Issues** ([0009](0009-game-gravity-flyer.md)):
+  - Plain TypeScript and `<canvas>`, 320×200, fixed steps of 1/60 s, no game engine.
+  - Press Start 2P and the game's tokens. The sideways-phone gamepad.
+  - Every line of text in `copy.ts`; the lines that rotate are dealt by `deck()` ([0012](0012-humour.md)).
+  - Loaded only when its window opens.
+- **URL:** `/programs/super-alessandro`. Opened from Programs in the Start menu and from My Computer ▸ Programs. No desktop icon, like Thrust Issues.
+- **No sound,** like the rest of the site.
+
+## The genre, translated
+
+| Platformer staple | Here                                                                           |
+| ----------------- | ------------------------------------------------------------------------------ |
+| Coins             | Story points                                                                   |
+| Question blocks   | `TODO` blocks: hit one and it becomes `DONE`, or `WONTFIX` if empty            |
+| Grow power-up     | Moka pot: Junior becomes Senior (taller, takes one extra hit)                  |
+| Invincibility     | `sudo`                                                                         |
+| Pipes             | CI pipelines: some lead to a hidden room, some are "stuck at 99%"              |
+| Pits              | `null`                                                                         |
+| Checkpoint        | Talking to QA: "Steps to reproduce: saved." (proposed; was `git commit`)       |
+| Lives             | LinkedIn connections: 3,000 to start, 1,000 lost per death, a 1kup gives 1,000 |
+| Timer             | The sprint                                                                     |
+| Level end         | A feature flag you raise                                                       |
+
+## The three levels
+
+1. **Works on My Machine** (the language wars). A short opening scene, then the basics.
+   - **Node:** the small basic walker, with a huge `node_modules` backpack. The others shove him around.
+   - **Python:** the academic diva. She floats, throws papers, and will not fight anyone badly indented.
+   - **PHP:** the old dude with a cane. Slow, and he gets back up after a stomp.
+   - **Java:** the business pro with a briefcase. Slow to start, then he charges. Three stomps, because everything about him is verbose.
+2. **The Client Is Always Right-Aligned** (frontend against backend, platforms, web services). The surface is the frontend: pastel, everything 3 pixels off, a block that cannot be centred. A pipeline leads down to the backend: grey, unstyled, holding everything up.
+   - **iOS:** a walled garden that takes 30% of your story points on contact.
+   - **Android:** stomp it and it fragments into three smaller ones, of different sizes.
+   - **Web:** runs everywhere, slowly, behind a cookie banner you jump on to dismiss.
+   - **SOAP, REST and GraphQL:** a giant armoured envelope; one lying down, RESTing; one that takes exactly the item it asked for.
+3. **Deploy on Friday** (production against engineering).
+   - **Product:** "Quick question" shortens the sprint, and the feature flag moves further away, once.
+   - **Marketing, the boss:** announces platforms that are "coming soon" (they vanish when you land on them) and throws buzzwords. Each hit makes it pivot.
+   - **Ending:** you press Deploy.
+
+## Scenes and dialogue
+
+- A short text scene before each level, and one after the boss.
+- A one-line card the first time each enemy appears.
+- Rotating one-liners on a stomp, a death or a pick-up.
+
+## Look (2026-12-13)
+
+The owner picked from three looks and three heroes drawn as a scene:
+
+- **Hero A, the hoodie:** teal hoodie, glasses, brown hair. Not picked: B, shirt and lanyard; C, cap and tee.
+- **Look A, blue sky,** but "less Mario only and more architecture context" (owner). So the world is built from an architect's things, not from the genre's:
+
+  | Genre piece | Drawn as                                              |
+  | ----------- | ----------------------------------------------------- |
+  | Ground      | Server racks with status lights, under a raised floor |
+  | Bricks      | Orange shipping containers                            |
+  | `TODO`      | A yellow sticky note with an empty checkbox           |
+  | Pipe        | A steel pipeline with three stage lights on its rim   |
+  | Platform    | A database cylinder                                   |
+  | Backdrop    | Architecture diagrams: boxes, arrows, a database      |
+  | Level end   | The feature flag: a toggle switch on a pole           |
+
+- **Backdrop A1, blue sky** (owner, 2026-12-13): pale diagrams, and clouds holding a small server ("the cloud"). Not picked: A2, blueprint paper with a grid and the diagrams in white line.
+- Not picked: B, arcade sunset (Thrust Issues' colours); C, Doors 95 (grey bevels on teal).
+- The four languages are first drafts: one design each, to be refined when they are built.
+
+## Lives: LinkedIn connections (2026-12-13)
+
+The owner's idea: lives are LinkedIn connections.
+
+- He starts with 3,000. Every death costs 1,000.
+- A **1kup** gives 1,000: a blue contact card with a person on it and a yellow plus. It is our own drawing, not LinkedIn's mark ([0007](0007-styling-vanilla-css-and-original-assets.md) keeps that for the shortcut to the owner's profile).
+- At 0 it is game over: "0 connections. Your network has left the chat. You are now open to work."
+- The count is the first thing in the score line. Built, with the test room.
+- **How many, and where** (owner, 2026-12-13, after finding lives too easy to come by): a 1kup can be hidden in a sticky note that looks like any other. Hit from below, the note is ticked and the mark jumps out, already his. Level 1 has two: the first in plain sight, over the long pit, and the second hidden in the note over Java's head near the end. In levels 2 and 3 the number and the hiding depend on how hard each turns out.
+
+## Scenography: three places that look nothing alike (2026-12-13)
+
+The owner expects the three levels to be very different in design, and liked the mock screens of all three.
+
+|               | 1. Works on My Machine              | 2. The Client Is Always Right-Aligned                                                         | 3. Deploy on Friday                                           |
+| ------------- | ----------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Place         | A tidy server room under a blue sky | Above: the frontend. Below: the backend                                                       | Production, Friday evening, a city at dusk                    |
+| Sky           | Blue, with "the cloud"              | Pastel pink and lavender, a loading spinner                                                   | A dithered sunset going dark, towers with lit windows         |
+| Ground        | Server racks, all green lights      | Above: white UI cards, each a few pixels off. Below: plain grey boxes                         | Server racks with red lights, some on fire                    |
+| Backdrop      | Architecture diagrams               | Above: browser windows. Below: a black wall of green code, pipes, cables                      | Marketing's billboard with a hockey-stick chart               |
+| Things to use | Containers, a database, a pipeline  | Above: a button that will not sit on its centre line. Below: database stacks, a message queue | A bar chart as stairs; "coming soon" platforms, outlines only |
+| Ends with     | The feature flag                    | The feature flag, after coming back up                                                        | The red Deploy button                                         |
+
+Level 2 is two sceneries, so it is about as much drawing as the other two together.
+
+## Screenplay (2026-12-13)
+
+First draft, liked by the owner. The exact lines live in `copy.ts` once built.
+
+- **Level 1**
+  - Opening: "Monday, 09:00. Ticket SUPER-1: Make it work. Acceptance criteria: see title."
+  - Hero: "It works on my machine." Narrator: "Then we ship your machine."
+  - Node: "I'm single-threaded. Bully me one at a time."
+  - Python: "I don't fight. I publish. Also, your indentation offends me."
+  - PHP: "I was running the web before you were a pull request."
+  - Java: "AbstractGreetingFactoryBean says hello. Please wait while I warm up."
+  - Flag: "Feature on. For 1% of users."
+- **Level 2**
+  - Opening: "The design is final. File: design_v7_final_FINAL2."
+  - Frontend voice: "Can you move it three pixels left? No, my left."
+  - iOS: "Welcome to the garden. That will be 30%."
+  - Android: "Works on my phone. Which of the 24,000 is yours?"
+  - Web: "We value your privacy. Accept all 1,204 partners?"
+  - Going down: "Below this line, nobody has ever seen a font."
+  - REST: "I am stateless. I do not remember you. Zzz."
+  - SOAP: "Open envelope, open body, open greeting: hi. Close greeting, close body…"
+  - GraphQL: "I asked only for your story points. Nothing else. Hand them over."
+  - Backend voice: "It returned 200. The body says error."
+  - Flag: "Centred. Nobody touch anything."
+- **Level 3**
+  - Opening: "Friday, 16:55. What could go wrong?"
+  - Product: "Quick question. Small change. Just the whole thing." Later: "We moved the goal. It's more of a journey now."
+  - Marketing: "We already announced it. It is AI-powered. What is it?"
+  - Each hit, a pivot: "We are a platform now." "We are a community now." "We are a newsletter now."
+  - Ending, on Deploy: "It works in production. Nobody knows why."
+  - Credits: "No engineers were harmed. Several were paged."
+
+### QA and Security (2026-12-13)
+
+The owner asked for both in the story: QA as a defeated hero, Security as a conservative old wise man. Neither is an enemy. They are the two people who were right all along.
+
+- **QA, the defeated hero**
+  - Who: the hero of an earlier game. A faded cape, a dented shield, a medal nobody remembers giving him. He found every bug and was thanked with "won't fix".
+  - What he does: he sits beside the dangers he once reported. Talking to him is the checkpoint (it replaces `git commit` in the table above): "Steps to reproduce: saved."
+  - Level 1, by the first pit: "I reported that pit. They closed it: works as designed."
+  - Level 1, later: "I used to jump like you. Then I read the backlog."
+  - Level 2, above: "It is three pixels off. I have said so in eleven tickets."
+  - Level 2, below: "Nobody tests down here. I come for the quiet."
+  - Level 3, by a burning rack: "I said not on a Friday. It is in the ticket. Nobody reads the ticket."
+  - Ending, after Deploy works: he stands up. "It works? …I'll write the test anyway." Then, under the credits: "Reopened."
+- **Security, the conservative old wise man**
+  - Who: a long white beard, a robe, a staff with a padlock on top. He speaks slowly and his first answer is always no.
+  - What he does: he keeps the gates, and he is the one who hands over `sudo`, unwillingly. Every warning he gives comes true a few steps later.
+  - Level 1: "The safest system is one that is switched off. Consider it."
+  - Giving `sudo`: "With sudo comes a form. Fill in the form."
+  - Level 2, at the pipeline down: "The password needs sixteen characters, a rune and a regret."
+  - Level 2, above: "Trust nothing that comes from the client."
+  - Level 3, before the Deploy button: "Have you done the threat model? …It is Friday. I will allow it. I have logged that I allowed it."
+  - Ending: "I told no one I told you so. It is in the log."
+
+## Subtitle (2026-12-13)
+
+**"Italian, again. Engineer, this time. Hipster, regrettably."** Under it on the title screen: **"His uncles Mario and Luigi fix pipes. He fixes pipelines, and calls it architecture."**
+
+- How it got there: "The adventures of a software architect", then the owner's "Still Italian. A hipster engineer, this time." with "His cousin Mario fixes pipes. He fixes pipelines.", then the owner asked for uncles, both of them, and a funnier first line; he took these two from a list of suggestions.
+- The second one is set on two lines, broken after "pipes." (owner, 2026-12-13).
+- The owner wanted his nationality in it, and a wink at the genre's two famous Italians as relatives.
+- The wink is two first names and a trade, in one line of text. Nothing else of that game is used, and nothing else will be: no drawing, no surname, no other character, creature, object, level, tune or line.
+- This and the hero's looks are the only things from the owner's life in the game, at his request ([0012](0012-humour.md)).
+
+## Humour
+
+The game jokes about technologies, platforms and departments, as characters. The rules are in [0012](0012-humour.md)'s addendum: affectionate, never about real people, and nothing from the owner's biography even though the hero has his name.
+
+## Code
+
+- Thrust Issues' own files move to `src/game/thrust/`.
+- The new game goes in `src/game/super/`.
+- What both games use (the touch buttons, the stage) stays in `src/game/`.
+- Levels are written as text, one character per 16-pixel tile, like the caves.
+- A test proves every level can be finished: every jump on the way to the feature flag is within the hero's reach.
+
+## The engine and a test room (2026-12-13)
+
+Step 3 of the build order: running and jumping, in one room called `localhost`. No enemies, no dialogue and no real level yet.
+
+- **Code:** `src/game/super/`. Each part is a separate file:
+  - `art.ts`: the hero's pixels and the painters for racks, containers, databases, pipelines, the flag and the backdrop.
+  - `level.ts`: a level from text. `rooms.ts`: the test room.
+  - Later: `actors.ts` the enemies, `map.ts` the map's rules, `atlas.ts` the map's pictures.
+  - `hero.ts`: walking, jumping and bumping. `play.ts`: story points, notes, pits, the flag.
+  - `render.ts`: a frame on a 320×200 canvas. `SuperAlessandro.tsx`: the window.
+- **Shared with Thrust Issues:** `src/game/stage.ts` now holds what both windows do (keeping the keyboard, fitting the picture, the phone's full screen, `formatTime`). The phone's gamepad takes each game's own button names.
+- **Not moved yet:** Thrust Issues' own files are still in `src/game/`, not `src/game/thrust/`.
+- **Physics:** fixed steps of 1/60 s.
+  - He walks at 110 px/s. Gravity is 900 px/s² and a jump starts at 312 px/s: just over three tiles up, a little over four across.
+  - Letting go of jump early cuts it short. A jump still works 0.08 s after walking off an edge, and 0.1 s before landing.
+  - His solid part is 10×14 pixels inside the 16×16 picture.
+- **Rules so far:**
+  - A sticky note hit from below is ticked: one story point. A coin is one too.
+  - Falling into a pit (`null`) costs a second and 1,000 connections: he comes back at the start with what he had. The clock keeps running.
+  - Touching the feature flag switches it on and ends the room.
+- **On screen:** the score sits in the sky, because the racks are too busy to read on. The hero's own picture is the program's icon; a test keeps them the same. The desktop's palette gained one colour for his skin (`p`, `#ffcc99`).
+- **Tests:** the physics and rules, and a walker that finishes the test room by going right and jumping at every wall and pit, without falling once.
+
+## Enemies, items, QA, Security and dialogue (2026-12-13)
+
+Step 4 of the build order, in a longer `localhost` room that is a first draft of level 1.
+
+- **Code:** `actors.ts` is how each enemy behaves; `play.ts` holds the rules around them. The lines are in `copy.ts` (`superGame.talk`, `superGame.remark`).
+- **Touching an enemy:**
+  - Landing on it from above is a stomp, and he bounces.
+  - Anything else hurts: a Senior becomes a Junior and blinks, safe, for 1.5 s. A Junior dies.
+- **The four languages:**
+  - **Node** walks at 24 px/s and turns at walls and edges. One stomp.
+  - **Python** floats round the spot she started at and throws a paper every 2.5 s at a hero within 110 pixels. Papers fly straight at where he was. (At first they flew level, over the head of anyone walking.) One stomp.
+  - **PHP** walks at 12 px/s. A stomp knocks him flat for 4 s, harmless; then he gets back up. He always does: stomps never get rid of him, only sudo. (First he went after a second stomp, but the bounce from the first one landed it by accident.)
+  - **Java** waits until the hero is within 96 pixels, warms up for 1.2 s (three dots over his head), then charges at 95 px/s. Each stomp sends him back to warming up; the third is the last.
+- **Rubber duck:** makes a Senior: eight pixels taller, and the next hit only makes him a Junior again.
+- **QA** saves the place: after a death he comes back beside QA, not at the start.
+- **Security** hands over `sudo`: 5 s (it was 8 until level 1 was laid out: 8 carried him through Java's arena untouched) in which nothing hurts him and every enemy he touches is gone. Four sparks go round him meanwhile.
+- **Death** is the same from a pit or an enemy: 1,000 connections, a second's wait, back at the saved place as a Junior.
+- **Dialogue:**
+  - A box across the top, under the score, so nobody stands behind it. The speaker's name in yellow.
+  - The game and its clock wait while it is open. Space, Enter or the phone's Jump reads on, and the press that closes it is not a jump.
+  - Each level can open with one. Each enemy introduces itself once, the first time the hero is within 104 pixels. QA and Security speak when touched, once.
+- **Remarks:** a line at the right of the score for two seconds after a stomp, a hit, a death, a duck, sudo, a 1kup or a save. Dealt by `deck()`, so they rotate ([0012](0012-humour.md)).
+- **Tests:** each enemy's behaviour, stomps and hits, the duck, QA's save, sudo, dialogue reading and introductions. The walker now crosses the room's ground with nobody in it.
+
+Not built yet: story points that come out of notes, breaking containers, the sprint as a timer, Node being shoved by the others, the frontend, backend and production sceneries.
+
+## Review of the cast (2026-12-13)
+
+The owner played the draft room and found the enemies hard to tell apart, whatever they said. What changed:
+
+- **Labels:** a small plate over every head, in a 3×5 pixel alphabet (`tiny.ts`): red for enemies, green for friends.
+- **The languages look like their logos** ([0007](0007-styling-vanilla-css-and-original-assets.md)): Node a green hexagon (still carrying `node_modules`), Python a blue and a yellow snake, PHP a lavender oval with "php" on it and a cane, Java a blue cup steaming red, with a tie.
+- **The hero looks like the owner:** bald, bearded, in glasses. The teal hoodie stays. The icon follows.
+- **Connections:** LinkedIn's mark and the count, top left. The 1kup is the same mark, floating in the level. (My own blue contact card went.)
+- **The moka pot** makes a Senior, not the rubber duck (owner: "an espresso cup, or a moka machine"). A pot, not a cup, so it is never taken for Java. Coffee is allowed again ([0012](0012-humour.md)).
+- **The feature flag is a flag:** on a pole, grey and low with OFF on it; switched on it is green, says ON and flies from the top. The toggle switch did not read as a flag.
+- **Conversations are close-ups:** the level gives way to the two of them drawn four times bigger (the same sprites, no new drawings), the other one top right, the hero bottom left, each with a name plate; the hero's shows his connections. The words go in a box along the bottom.
+  - Enter reads on; Delete (Backspace on a Mac) goes back a line. On a phone, Jump reads on.
+  - Space and the arrows do nothing in a dialogue (owner, 2026-12-13: "the arrows can make me miss"). They are held while walking, so one that opened mid-stride lost its first line. Right and Left were tried first, then Space; Space is jump, so it went the same way (owner, 2026-12-13).
+  - The score line hides meanwhile.
+
+## Second review (2026-12-13)
+
+- **Dying shows why.** He hops up and drops off the screen upside down, the level dims, and a line says what cost him the connections, then "-1,000 LinkedIn connections". The wait before he comes back went from 1 s to 2.5 s, to leave time to read it. It replaces the short remark beside the score.
+  - The reasons rotate (`superGame.died.cause`). After a first set the owner asked for funnier ones, about LinkedIn's own behaviours and types: the humble-bragger, the thought leader, the 4 a.m. grinder, the crying founder, the recruiter. For example: "You became a Thought Leader. The thought is still pending."
+- **The hero:** bald, with a fuller beard, and no glasses: they did not read at this size (owner: "glasses are hard to draw, so just bald").
+- **The moka pot** is the eight-sided kind: pointed lid with a knob, a waist, a wide base, an angular black handle.
+- **QA** is a knight, and bigger than anyone: 24×24 where the rest are 16×16. A closed helmet with a faded plume (no face), plate armour, a dented shield in front, and a sword resting point down. Standing now, not sitting. In the close-up he is shown three times bigger, not four, so he still fits.
+- **Node's line** was weak. Now: "Please don't hit me. I have 1,204 dependencies to feed." and "One of them just pads strings on the left. I cannot live without it."
+
+## Level 1 at full length (2026-12-13)
+
+Step 5 of the build order. `level1` in `rooms.ts` replaces the draft room: 186 tiles long, about half a minute at a run, 34 story points, two 1kups.
+
+Six stretches, left to right:
+
+1. **Warm-up:** coins, a database as a step up to the first sticky note and the story point above it, one Node, another database.
+2. **The first pit,** with QA just before it. Then a container stair with the moka pot on top, PHP, and a pipeline.
+3. **The long pit,** nine tiles, crossed on two floating rows of containers, with a 1kup high above the second. Node waits on the far side, over two sticky notes, throwing bugs. Then two Pythons and PHP 4.
+4. **Java's arena:** a moka pot on the wall going in, and walls on both sides so he turns and comes back. QA again on the way out.
+5. **The hard part:** a pit, Security with `sudo`, a database stack, another pit, Node once more, a step up to a tall pipeline with its recruiter, and PHP 4 beyond it. Security stood in stretch 3 at first; the owner moved him here, after the second QA and in place of a lone database, because this is where help is needed (2026-12-13).
+6. **The last stretch:** a pit, two Nodes, Java again with containers overhead to escape to (and a 1kup above them), and a stair up to the feature flag.
+
+- **The won screen** says "Feature on, for 1% of users."
+- **QA speaks twice,** Security once (`qa1`, `qa2`, `security1`).
+- **The level test** walks the ground with nobody on it, jumping at every wall and pit, and must reach the flag without one fall. It reports the column of any fall. It found one on the first layout: a single tile of floor between a database and a pit, with no room to take off. It says nothing about the enemies: whether they are fair is for playing.
+- **The reach test** (added after the owner found a story point he could not get: it sat above blocks that were themselves too high to climb). It works out every floor the hero can get to from the start, by jumps of at most three tiles up and four across, and then checks that every story point, 1kup, moka pot and sticky note is within a jump of one of them, and that QA, Security and the flag stand on one. It is rough: it does not check for walls in the way.
+
+## Third review: reading, dying, and who throws what (2026-12-13)
+
+- **Words can be read.** The owner found the text over the level hard to read, on the title and in play.
+  - Behind any words the level is dimmed with the night colour, four parts in five. It is the game's one smooth blend: a dither that dense shimmered at sizes that are not whole multiples.
+  - The score has a dark band across the top, drawn in the picture, with LinkedIn's mark at its left.
+- **Death waits for Enter.** He stays down, with the reason on screen, until the player presses Enter (Jump on a phone). The clock stops meanwhile. Enter does nothing for the first 0.8 s, so a key held as he died cannot skip the reason.
+- **Python and Node swapped** (owner: Python first, "simple to defeat"; Node throws):
+  - **Python** is the first adversary: she walks, turns at walls and edges, and one stomp does it.
+  - **Node** floats where Python used to, and throws **bugs**: small red beetles, aimed at the hero, one every 2.5 s.
+- **PHP is PHP 4:** a white beard under the oval, and a brown cane.
+- **The recruiter** (owner's idea) lives in a pipeline. He comes up out of it, throws one **job offer** at the hero, and goes back down: 2.2 s down, 1.6 s up, 0.4 s each way.
+  - He stays down while the hero is on or beside his pipeline, so nobody is ambushed standing on it.
+  - A stomp sends him back down, not away: he will be in touch. Only `sudo` gets rid of him.
+  - He introduces himself the first time he is fully out. There is one in each of level 1's two pipelines.
+- **Lines:** Node offers its 1,204 dependencies, "each one comes with a bug". PHP 4 is "still in production somewhere". The recruiter has a six-month PHP 4 contract, fully on site.
+
+## Level 2 (2026-12-13)
+
+Step 6 of the build order, first half. `level2` in `rooms.ts`: The Client Is Always Right-Aligned, 186 tiles in three stretches, 41 story points.
+
+- **More than one level:**
+  - The title lists the levels: Up and Down choose, Enter starts. A level opens once the one before it is finished, and stays open (`finestre.super-alessandro.v1` in `localStorage`).
+  - After a win, Enter goes on to the next level, and **connections carry over**. Going back to the title and starting a level from there starts at 3,000.
+  - Each level has its own line when the flag goes up. Level 2's: "Centred. Nobody touch anything."
+- **Sceneries.** A level is cut into stretches, each with a scenery (`zones` in the map; `SCENERY` in `art.ts`): the sky, two far layers, and how the ground and the blocks are drawn. The camera stops at the ends of the stretch the hero is in, so two sceneries are never on screen together.
+  - **Server room** (level 1): as before.
+  - **Frontend:** a pastel sky, loading spinners that never finish, browser windows; the ground is white cards, each with its text a little off; the blocks are pink buttons.
+  - **Backend:** black, a wall of green code, a pipe along the ceiling with cables hanging off it; the ground and the blocks are plain grey boxes. Nobody has styled anything down there.
+- **Pipelines you go down.** Some lead somewhere: an arrow bobs over them. Standing on one and pressing Down (S, or the phone's Down button) puts the hero on the pipeline it comes out of, saves his place there, and somebody says something. Level 2 has two: down to the backend, and back up.
+- **The six new enemies:**
+  - **iOS** stands in its walled garden and does not move. A stomp bounces off. Touching it costs 30% of his story points, rounded up, and leaves him alone for a moment; with none to give, it hurts.
+  - **Android** walks. Stomped, it breaks into three pieces of three sizes that run off both ways, faster the smaller they are. One stomp each.
+  - **Web** walks very slowly behind its cookie banner. The first stomp takes the banner off, and it walks faster; the second is the end of it.
+  - **REST** sleeps. Come within 44 pixels and it runs at the hero for 2.5 s, then forgets why (stateless) and sleeps where it is. One stomp. It is cross: he broke the contract.
+  - SOAP (a giant armoured envelope) and GraphQL (which flew at him and took exactly one story point) were built first and taken out the same day: see the backend's rework below.
+- **The layout:**
+  1. **Frontend:** Web, iOS, QA, a pit with the 1kup over it, Android, a button stair with the moka pot, Web, a pit, iOS, Android, Security, the pipeline down.
+  2. **Backend:** REST, a database stack, Kafka, a pit, the third party, a moka pot, QA, REST again, two sticky notes (one hides a 1kup), Kafka again, a pit, the DevOps guy, and Kubernetes in front of the pipeline up.
+  3. **Frontend again:** Android, iOS, Web, a stair up to the feature flag.
+- **1kups:** one in plain sight, over the first pit; one hidden in a sticky note in the backend.
+- **Lines:** Security explains the pipeline ("Stand on it and press Down") and its password, "sixteen characters, a rune and a regret". The backend greets him with "Below this line, nobody has ever seen a font."
+- **Tests:** every level is now walked end to end (the walker takes the pipelines) and checked for reach, and must have lines for everyone in it. Each new enemy and the pipelines have their own tests.
+- **Not built:** the button that will not sit on its centre line (the mock had it as scenery) and a queue of messages in the backend. Nothing in level 2 has been tuned by playing.
+
+## The backend's rework: Kafka, a third party, and a boss (2026-12-13)
+
+The owner, after seeing level 2: iOS, Android and Web are right for the frontend. In the backend, REST stays, GraphQL goes, and it should have Kafka throwing events, a third-party provider nobody can rely on, and at the end a boss on the DevOps side: Kubernetes, gone feral, guarding the way out, with a DevOps guy who is sorry about it.
+
+- **Out:** GraphQL and SOAP. Kubernetes is the giant now.
+- **Kafka** does not move. Every 1.4 s it sends an **event** along the floor towards the hero, low enough to have to be jumped. "Delivery is guaranteed at least once. Possibly twice": it takes two stomps.
+- **The third-party provider** ("3rd party") runs through its moods in a fixed order that feels like none: asleep, flat out, dawdling, hopping, asleep again, flat out, hopping. Asleep, its eyes are shut and it stays put: the time to go round it. One stomp. (Its routine is a fixed list, not dice: the rules stay pure and testable.)
+- **The DevOps guy** stands just before the boss. He ran one `kubectl apply`. He explains what to do, and saves the hero's place like QA does, so a death in the fight starts again beside him.
+- **Kubernetes, the boss:** a blue ship's wheel, three tiles tall, in front of the pipeline up.
+  - It sleeps until the hero is within 150 pixels. Then it sways from side to side and says its piece ("CrashLoopBackOff. CrashLoopBackOff.").
+  - It throws **YAML** at him every 2.2 s, and every 3.6 s drops a **pod**: a small blue container that lands, walks off towards him, and is alive. One stomp each; a pod is evicted on its own after 14 s.
+  - It takes **ten stomps**, from above. A row of ten pips over its head shows how many are left. Past five it is angry: YAML every 1.4 s, a pod every 2.4 s.
+  - Its top is just within a jump from the floor; two blocks beside it make that easier.
+  - While it lives, the pipeline behind it stays shut and has no arrow. With the tenth stomp it goes, and its pods and the YAML in the air go with it.
+- **Straight to a level, for testing:** `/programs/super-alessandro?level=2` opened with every level unlocked for that visit and level 2 chosen. (Removed once the map made every level open: see below.)
+
+## Level 2's cast, second pass (2026-12-13)
+
+The owner played level 2 and found most of its enemies did not look like, or act like, what they stand for. He agreed a rework from a sheet of drawings before anything was built. This replaces what the two sections above say about iOS, Android, REST, Kafka, the third party and Kubernetes.
+
+- **Bigger.** REST, Kafka and the third party are drawn twice the size; Kubernetes three times (`SCALE` in `actors.ts`). The owner wanted the backend harder, and its enemies to be things, not specks.
+- **iOS** is a rainbow apple with a bite out of it (owner's pick over a silver one, and over a phone) that follows the hero like a salesman.
+  - Any contact is a purchase: three story points, and a receipt beside the score ("Thank you for buying the dongle."). With no points left, it costs 1,000 connections like any hit.
+  - Stomped, it breaks open (and that is a purchase too: a screen repair, if he can pay). Out fall the four things sold separately: a charger, a cable, a dongle and earbuds. They run off both ways, cost a story point each on contact, and go with one stomp. The breaking apart was Android's at first; it moved here, where it means something.
+- **Android** is a green robot. It walks, then stops with red eyes for 0.6 s, then fires a beam along the floor for 0.8 s: as far as 168 pixels, or the first wall. Jump it. Two stomps.
+- **Web** is unchanged.
+- **REST** is a pair of curly brackets with a light between them: a green dash asleep, a red block awake. Its name plate carries its status: "REST 200", then "REST 409". Same behaviour.
+- **Kafka** flies, in a wide slow loop, and throws an event at the hero every 1.6 s, as Node throws bugs. Three stomps, and it is hard to land on.
+- **The third party** is a big orange 3. It is tired (a spinner over it: latency), then runs flat out, at up to 190 px/s where the hero manages 110, then is tired again, never for the same time twice running. It picks its direction as it sets off and keeps it. **Nothing gets rid of it,** not a stomp and not `sudo`: jump it, or get onto one of the two ledges beside it.
+- **Kubernetes** has an arena the width of the screen: a two-step stair on the left, the pipeline up on the right, and the camera holds still on it while the boss is awake. Round and round:
+  1. **High:** it sweeps from side to side under the ceiling and rains YAML. Only dodging helps.
+  2. **Throwing:** in mid-air it throws, in turn, a **whale** (alive: it lands and hops along the floor at him; one stomp), a **failed build** (a red disc with a cross, rolling along the floor: jump it), and **SSO** (a padlock that drifts after him through anything for 7 s; it cannot be stomped, and it is an ordinary hit: the owner said no to it freezing the controls).
+  3. **Pending:** it comes down beside the stair, and the next time beside the pipeline, and its name plate says so. From the top of either he can jump onto it. That is the only time a stomp counts, and it goes straight back up.
+  - **Five stomps** (ten was two minutes of fight). From the third it is angry: faster rain, quicker throws, less time pending. Five pips over its head count down.
+  - `sudo` does not touch it.
+- **The backend's back wall is falling code:** columns of made-up characters, a bright head and a fading trail, painted every frame behind everything (`fallingCode`; a scenery can have a `live` layer). It stands still for anyone whose system asks for less motion.
+- **Found by the tests:** enemies two tiles tall could not walk: the floor under them was looked for a row too high. Fixed by asking where their feet are.
+- **Still to do:** Android in three sizes firing at three heights (offered, not asked for); a shortcut to the boss for testing; and tuning all of it by playing.
+
+## Android's laser, and conversations that cost a life (2026-12-13)
+
+The owner, playing level 2: Android's beam went "from 0 to laser" and could not be dodged, and he was dying straight after talking to someone.
+
+- **Android builds up, then fires a bolt that travels.**
+  - Its eyes glow red and grow for a full second: that is the warning, and the player finds it out by playing (the line that explained it is gone).
+  - Then one bolt, at 150 px/s, aimed at wherever the hero is, on the floor or in the air. It is a streak, white at the tip.
+  - The beam along the floor is gone: something that is simply there the moment it appears cannot be avoided.
+- **A conversation ends safely.** While someone talks, the level is already frozen; the deaths came just after, from what was in the air or about to be fired when it began. Now, as the last line is read: everything in the air is gone, an Android that was building up goes back to walking, and nothing can hurt the hero for half a second. Half a second is time to look, not to walk through whoever was talking.
+- **Nobody interrupts a jump.** An enemy's introduction waits until the hero is on the ground.
+- **Still open** (owner: the close-ups are nice, but they break the flow, and he is not sure what to do about it). Options put to him: keep close-ups only for the people he walks up to (QA, Security, DevOps, the ticket) and give enemies a one-line caption that does not stop the game; or remember who he has met across deaths and levels, so each enemy speaks once ever.
+
+## A story, a map, and every level open (2026-12-13)
+
+Built. The owner's reasoning: the game gets hard, the backend most of all, and the point of it is the jokes about the industry. Nobody should have to beat one level to see the next.
+
+- **Easier flying enemies, fewer stomps** (owner's rules):
+  - Anything that flies (Node, Kafka) never shoots upwards. While the hero is above the spot its shot would start from, it holds fire; below it, it aims at him as before, so what it throws goes level or down. Coming down on it from above is always safe, and always a kill.
+  - Kafka and Android take one stomp. Only a few things take more: Java three, Web two (the banner first), Kubernetes five.
+  - This replaces what the sections above say about Kafka (three stomps) and Android (two).
+- **How the game starts now:** the title, then the story, then the map. The list of levels on the title, and the locking, are gone.
+- **The story:** four cards, each a picture with a line under it (`superGame.story`). Enter reads on, Esc skips to the map.
+  1. Production at night, three flags hanging grey: "Behold Production, and its three mighty feature flags. All three are off."
+  2. The map: "One in Code Town. One in Stack Valley. One on Release Island. Each was "nearly done" two quarters ago."
+  3. The hero and a ticket: "Your mission: switch on all three. The roadmap calls it a quick win."
+  4. The hero and a moka pot: "In other words: a Tuesday."
+- **The map** (`map.ts` the rules, `atlas.ts` the pictures). In the manner of 16-bit overworlds, drawn from scratch: nothing of any existing game's map ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+  - Three places joined by dotted roads that turn at right angles. Left and Right walk him to the next place; a tap is enough, and the other arrow turns him round on the road. Enter goes in. Esc goes back to the title.
+  - It is wider than the screen (548×240) and scrolls with him.
+  - Under it, a dark band names the place he is at or headed for, its level, and whether its feature flag is on. Each place also has a small flag on the map: grey and low when off, green and high when on.
+  - **Nothing is locked.** Any place can be entered at any time.
+- **The look of the map** (owner, after five rounds of drawings):
+  - **An island map** (his pick over an architecture diagram with boxes and arrows): blue sea, sand, grass, and a pipeline as the bridge to Release Island.
+  - **Each place is one small scene on a base, in perspective:** seen from the front, above and a little to the left. He turned down flat drawings side by side ("just objects one next to another") twice.
+  - **Code Town** (was Code Land): a wooden desk with a screen full of code, a keyboard, a mouse and a cup of coffee. Not picked: curly braces as a monument, a terminal, the languages under a `</>` sign, a laptop; then, in perspective, a town whose houses are keys, a laptop, two screens.
+  - **Stack Valley** (was the Stack; he did not like the name or any drawing of it): the frontend on a pink bank (a browser, and a phone each for iOS and Android, with the game's own characters on their screens), the backend on a grey one (a rack tower, databases, Kafka, Kubernetes overhead), a stream of data between them and a pipeline across. Not picked: an iceberg, a page over a basement, a stack of pancakes, a penthouse on a bunker, clients and servers; a circuit-board city, a feature factory, a rig, a campus, a machine; two halves, the frontend on the backend's roof, a street.
+  - **Release Island:** Berlin, standing on production: a row of server racks is the foundation. On it the TV tower, the Brandenburg Gate, the yellow train on its viaduct, a club, painted pieces of the Wall, a queue, and the big red Deploy button. Not picked as a foundation: a launch pad, a ship.
+  - **The island is a forest,** in honour of Germany: firs in rows behind the city and on both sides of the road in, and a lake in front of the city so that nothing stands in front of it. The sea is the same blue everywhere. (A first version, at the owner's request, was post-apocalyptic: ash, dead trees, glowing puddles and a murky sea. He took it back the same day: it made Berlin look bad.)
+  - **Coming soon:** Release Island's level is not built. A striped barrier stands across its road, a red plate says so, and the band says "Coming soon. Marketing has already announced it."
+- **Flags are what the machine remembers.** `finestre.super-alessandro.v1` in `localStorage` holds the ids of the levels whose flag has been switched on. (An earlier draft kept how many levels were open; that was never released.)
+- **Connections are one count for the whole game** (owner: "you start with something and then you go up and down… it's your problem"). He starts with 3,000 and takes what he has into every level, and brings back what is left, or more: after a win, and after leaving through the pause menu. Starting a level again from the pause menu keeps the count too. Game over is the one thing that gives him 3,000 again. The map's band shows the count. It lasts for the visit: it is not stored. (I had recommended 3,000 on every way in; he chose this.)
+  - Known gap: a 1kup comes back each time a level is entered, so one can be collected again and again.
+- **Pause.** Esc while playing: carry on, start the level again, or back to the map. Up and Down choose, Enter selects, Esc carries on. Nothing moves meanwhile.
+- **After a level:** Enter goes back to the map, standing at that place, with its flag up.
+- **The ending** comes when all three flags are on: a placeholder for now, the story's first card with every flag flying and "It works in production. Nobody knows why." It cannot be reached by playing until Release Island is built.
+- **Straight in, for testing:** `?ending` shows the ending, which cannot be reached by playing yet. `?level=N` is gone (owner): with nothing locked, any level is a short walk away.
+- **On a phone:** the gamepad has Left and Right on the map (`steer` in `Touch.tsx`), Start goes in, Back goes to the title. While playing, the Exit button is Pause; in the pause menu Up and Down choose, Start selects, Back carries on.
+- **Tests:** fliers holding fire and never shooting up; one stomp for Kafka and Android and the counts of the few that take more; the map's places, roads, walking, turning round and both ends; flags switched on, counted and read back from storage.
+- **Checked by hand** in the built site: the title, the four cards, skipping them, walking to all three places, Release Island refusing, entering both levels, pausing, carrying on, back to the map, a remembered flag showing green, `?ending`, and the phone's buttons on every screen. Not done by hand: finishing a level to watch its flag go up.
+
+## Fourth review: grass, lava, and a fairer boss (2026-12-13)
+
+The owner played levels 1 and 2 again. Built:
+
+- **Level 1's ground is no longer server racks,** and its sky is a stronger blue (`#3399ff`). He wants the first level to feel like the classic platformers. (Grass over earth at first; clay brickwork the same day: see the fifth review.) Everything else stays: the diagrams, databases, containers and enemies. This replaces "Ground: server racks" in the tables above for level 1; the racks are still Production's ground in the story, and Release Island's foundation on the map.
+- **Lava in the backend** (`~` in a level's floor): a gap filled with it. Touching its surface is a death; there is no falling in. Level 2's two backend pits are lava now. The first is wider, crossed by a rock two tiles wide in the middle of it, under Kafka. The third party turns round at its edge.
+- **The boss fight:**
+  - **Bug: dying in the arena left the hero off screen.** He comes back beside the DevOps guy, outside the arena, while the camera stayed on the arena because the boss was still awake. Now a boss he died fighting goes back to sleep where it started, keeping the stomps it has taken, and its whales go; the fight starts again when he walks back in. And the camera holds on the arena only while he is in it.
+  - **The SSO padlock can be jumped on** (owner: "I need to be able to kill everything"). It still drifts after him through anything; landed on from above it is gone and he bounces. Touched any other way it is still a hit.
+  - **Nobody shoots into the fight.** While a boss is awake, the other enemies' shots (bugs, offers, events, lasers) are dropped and what they had in the air is gone. Kafka could reach the arena's left edge before.
+- **Open question for the owner:** whether "everything" includes the third party, which he asked to be unkillable earlier.
+- **Tests:** lava's surface, lava only in level 2's backend, the padlock stomped and walked into, the boss asleep again after a death with its stomps kept, Kafka silent during the fight.
+
+## Fifth review: level 1's ground, and a frontend that moves (2026-12-13)
+
+- **Level 1, in the manner of the 8-bit classics, in our own drawing.** The owner sent two screenshots of the genre's best-known game as the feeling he is after: warm ground, green hills and bushes behind, a fist in the air on a jump.
+  - **What was taken:** the idea of each, nothing of the drawing. That game's ground tile, hills, bushes, blocks, colours and green pipes are not copied, and will not be ([0007](0007-styling-vanilla-css-and-original-assets.md), and the rule at the top of this record).
+  - **Ground:** clay brickwork, two staggered courses to a tile, a pale edge along the top. (It replaces the grass of a few hours earlier.)
+  - **Hills are circuit boards:** green mounds with gold traces and a chip on the slope. **Bushes are cables nobody tidied,** with a plug sticking out. He asked for an idea of what those things could be here.
+  - **Pipelines stay steel,** with their three stage lights: they are CI pipelines, and a green pipe is the other game's signature.
+  - **The sky and its diagrams stay** (owner: "we have a custom sky").
+  - **Jumping, one fist goes up** (the Junior's jump picture; the Senior's is unchanged).
+- **Level 2's frontend, rebuilt** from the three drawings he approved ("mix all three"). The backend is as it was.
+  - **Things that move, each a piece of user interface** (`lifts.ts`). Where each is depends only on the level's clock, so the rules stay pure. They can be landed on from above and passed through from below.
+    - **A slider** (`-`): a pink thumb, two tiles wide, there and back along its track in 4 s.
+    - **A scroll bar** (`:`): a thumb that goes up and down its track in 6 s. A lift.
+    - **A loading spinner** (`*`): six dots, a tile wide each, going round 40 pixels from its middle in 7 s.
+    - **A progress bar** (`_`): a bridge that fills in 2 s, stays full for 2.5 s, empties in 1.5 s and is gone for half a second.
+  - **Treetops to walk on** (`T`), on trunks, and **checkboxes** as blocks (`x`).
+  - **Scenery:** pastel hills with dots, behind the browser windows.
+  - **The level is six rows taller,** and the camera follows up and down (`look` in the rules): it settles on him when he stands on something, and in the air moves only to keep him in the picture. Level 1 is unchanged by it.
+  - **The layout:**
+    1. A terrace with Web on it, iOS, QA, then a pit crossed on the slider, a 1kup over it.
+    2. Android, two notes and a checkbox, then the scroll bar up to two treetops with story points and the moka pot. Underneath, on the ground: Web and iOS.
+    3. A pit crossed on the spinner. Security, and the pipeline down.
+    4. After the backend: Android, a pit crossed on the progress bar while it is full, three checkboxes over it, iOS, Web, and two terraces up to the flag.
+  - **Tests.** Each moving thing has its own: carried there and back, landed on and jumped through, taken up with the camera following, dots on their circle, a bridge that empties under him. The level's walker now crosses with every slider and progress bar counted as floor and the spinner's pit filled, since it cannot wait for a platform; the reach test counts every place a platform can put him down as a floor.
+  - **Not done:** nobody has played it through by hand. The timings are first guesses.
+
+## Sixth review: no cut, no black, and the whole map (2026-12-13)
+
+- **The backdrop stays joined to the ground.** With the camera going up and down, the hills and windows stood still while the ground sank under them, and their flat bottoms showed. Now the two far layers go up and down with the ground; sideways they still drift at a quarter and a half of its pace. The sky itself does not move.
+- **A pit is open sky,** not a black box (owner: "you're sort of on a platform"). Nothing is painted in a gap in the floor: the sky shows through, all the way down. "`null`" for pits, in the table at the top, is now only a word. Lava is unchanged.
+  - **And what stands behind a pit carries on down through it** (owner: otherwise the hole "looks like it's cutting the background"). Every hill and bush in a backdrop continues straight down below the ground line, deeper than any gap, so a hill seen through a hole is still a hill.
+- **The story shows the whole map** on its second card: made small enough to fit above the words, with sea round it. It is the one picture in the game that is scaled by a fraction, so it is smoothed. Walking about, the map is full size and scrolls, as before.
+
+## Level 3: Deploy on Friday, the plan (2026-12-13)
+
+Planned with the owner in words, with the cast drawn for his review along the way. Nothing of it is built except the drawings (see the end of this section). Where this differs from the tables and the screenplay above (Marketing as the boss, Product shortening the sprint, the pivots), this wins.
+
+- **The place:** Release Island: Berlin at dusk, as first mocked: the TV tower and the skyline, a little of the Wall, the Reichstag, the Brandenburg Gate, buildings.
+- **No timer.** The sprint as a countdown is dropped for this level.
+- **Busy, not brutal** (owner): "a lot of stuff happening, but it doesn't have to be hard. It's a game."
+- **The most acrobatic level,** where every mechanic comes together: pits, pipelines or holes that things come out of, things to fly round, lava or a plain hole under a fall, and a part that climbs a long way up.
+- **The feel:** very colourful, with playful things going on in the background, in the spirit of the hand-drawn platformers of the mid-90s (he named one). The spirit only: none of its art, characters, levels or ideas ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+
+### The story
+
+The owner's point: a release should not happen on a Friday afternoon, and the biggest escalations start because somebody in the business has a hunch and everyone follows. But if it is released, it is released properly.
+
+1. **Friday, 16:55.** Management has a feeling: it must go out today. Every department repeats it, each with its own reason.
+2. **The hero climbs to Management to say no,** and beats him. Management gives in; he is not destroyed. He is still the boss on Monday.
+3. **At the Deploy button stands the Negative Architect:** the hero himself, colours reversed, saying it is not ready and never will be.
+4. **Beaten too. QA and Security sign off, and he presses Deploy with the feature flag off:** the code ships on Friday and nobody sees it.
+5. **A last card, "Monday, 09:00":** everyone at their desk, and the third flag goes on.
+
+- **Why Friday dark, Monday on** (owner's pick, "fri mon"): the release is done properly, the Friday madness is stopped, and a mission of three feature flags still ends with a flag. Not picked: ending on the button itself; a first press that fails and rolls back; the Customer walking in with the last word.
+
+### The cast
+
+People now, not things: each a department, drawn as a person, never a real one ([0012](0012-humour.md)). The owner wants them mixed. All were drawn and shown to him in three sheets.
+
+| Who                                        | Drawn as                                                                       | Does                                                                      | Throws                                                                   | Gripe                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
+| **Product**                                | An Asian man in a lilac jumper, a ticket in his hand                           | Follows the hero and does what he does (he jumps, it jumps) until stomped | Tickets (blue)                                                           | "You said it was a small change."       |
+| **Marketing**                              | A woman with orange hair, a pink blazer, a megaphone                           | Stands on a stage                                                         | Buzzwords, a different one each time: AI, 10X, SYNERGY, PIVOT, and more  | "You will not let me call it AI."       |
+| **Sales**                                  | Very well dressed, great hair: a teal suit, a pink tie, a briefcase            | Sprints, and jumps the pits                                               | Signed contracts                                                         | "I sold it in March. Where is it?"      |
+| **Legal**                                  | An old white man, white hair, glasses, a grey suit, a scroll                   | Stands still and rolls a contract along the floor and back                | Clauses                                                                  | "Who clicked I agree for all of us?"    |
+| **The data team**                          | Three small people in one drawing                                              | Move as one herd                                                          | Dashboards                                                               | "You renamed a column. 40 charts died." |
+| **Customer care**                          | A Black woman in a headset, a green top                                        | Sits by a hatch                                                           | Tickets (red)                                                            | "Your release is my Monday."            |
+| **Management,** the boss                   | A big man on a red and gold throne, at his own full size (34×42), legs and all | Sits on top; a boss, so he throws a lot                                   | Priorities (P0), URGENT, money, a change of position (a small org chart) | "I have a feeling. Ship it today."      |
+| **The Negative Architect,** the last fight | The hero with every colour reversed; the black outline stays                   | The opposite of what the hero does                                        | Questions                                                                | "Have we considered a rewrite?"         |
+
+- **Product** was nearly a disturbance that cannot be got rid of; the owner decided against ("too complicated"). Because Product copies the hero, the Negative Architect needs another trick: he does the opposite (owner: "yes, the opposite"). The hero goes left, he goes right; the hero jumps, he ducks.
+- **Sales** was first drawn blond, in a navy suit and a red tie. That read as a real person, so it was changed before he saw it.
+- **Management** was first a 16-pixel drawing shown three times bigger, as Kubernetes is. The owner: no legs, and it "looks like somebody with a beard". Redrawn at full size.
+- **The Negative Architect** is the owner's idea: "probably the bigger enemy to architect success is yourself". Facing a reversed self is an old idea and he named a film as his wink; nothing of that film is used ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+- **The DevOps guy of level 2** gets darker skin (owner).
+- **Out:** a Meeting. **HR:** left out for now; the owner cannot say whether HR is friend or enemy. Offered: HR hands over a 1kup worth 100 connections, "a pizza party".
+- **Turned down as the boss:** the org chart with a reorg per stomp, Friday 17:00 as a clock, a change advisory board, the customer, the monolith, the visionary, the roadmap.
+
+### The lines
+
+First draft, put to the owner with the story; he went on without changing any.
+
+- Ticket SUPER-3: "Friday, 16:55. Title: Ship it. Reason: a feeling. Whose: do not ask."
+- Product: "Quick question. Small change. Just the whole thing." Stomped: "Let's take this offline."
+- Marketing: "We already announced it. It is AI-powered. What is it?"
+- Sales: "I sold it in March. I also sold the thing after it. You are welcome."
+- Legal: "By reading this sentence you have accepted it."
+- The data team: "We have a dashboard that says you are late. We have another that disagrees."
+- Customer care: "I have escalated it. To you."
+- QA, by a burning rack: "I said not on a Friday. It is in the ticket. Nobody reads the ticket."
+- Management, waking: "I have a feeling. My feelings are the roadmap." Angry: "This is now priority zero. So is everything else." Beaten: "Fine. Do it properly, then. By five."
+- The Negative Architect: "Have we considered a rewrite?" Then: "It depends. It always depends. You taught me that." Beaten: "Ship it, then. I will be in the retro."
+- Security, at the button: "Have you done the threat model? …It is Friday. I will allow it. I have logged that I allowed it."
+- On Deploy: "Deployed. Flag off. Nobody noticed. That is the point."
+- Monday: "It works in production. Nobody knows why."
+- QA, standing up: "It works? …I'll write the test anyway." Credits: "No engineers were harmed. Several were paged." Then: "Reopened."
+
+### The shape (confirmed by the owner, 2026-12-13)
+
+1. **The street:** pieces of the Wall as blocks, racks with red lights, the first racks on fire. Product, Sales. QA by a burning rack.
+2. **The viaduct:** the yellow train as a long moving platform over a long hole. Marketing's stage, platforms that are "coming soon" and vanish, a 1kup over them, customer care's hatch.
+3. **The club:** a bouncer as a gate ("Not tonight."), so up onto the rooftops. Legal on the ledges, a moka pot, then a long fall into the courtyard with things to steer round and a hole under it.
+4. **The TV tower,** the long climb: a bar chart as stairs with the data team, lifts, a hidden 1kup, QA at the foot, a second moka pot half-way.
+5. **The top:** QA to save, Management, then the Negative Architect, Security, and the Deploy button.
+
+### The look of Berlin (2026-12-13)
+
+One mock screen, shown to the owner in three colourings.
+
+- **Picked: A, pink dusk.** The sky goes from deep purple at the top through pink to orange at the horizon, in bands with a dithered row between them; the buildings are dark purple with yellow windows.
+- **Not picked:** B, neon night (dark blue to pink, cyan windows: the dark buildings swallowed the Reichstag); C, golden hour (blue to orange, sandstone buildings: too close to level 1's blue sky).
+- **In the scene:** the Reichstag with its glass dome, the Brandenburg Gate, the TV tower, a skyline with lit windows, the yellow train on a brick viaduct; balloons, and a moon that is a disco ball. The ground is server racks with red lights, some on fire. The blocks are painted pieces of the Wall. A "coming soon" platform is a dotted outline.
+- **Known weak spots:** the Gate is small and plain, and needs a closer drawing if the level ends near it; the sun is hidden behind the buildings.
+
+### What the engine needs
+
+Read from `lifts.ts`, `play.ts`, `actors.ts` and `level.ts` as they are today.
+
+- **Enemies that jump.** Nobody but the hero has gravity: enemies walk, float or follow a fixed path. Product and Sales need it, and Product needs to know what the hero is doing, where `act` is only told where he is.
+- **Platforms that react to him.** Everything in `lifts.ts` depends on the clock alone; one that vanishes when landed on needs state in the rules.
+- **Fire on a timer, at any height.** Lava exists only in the bottom floor (`level.lava` is a set of columns).
+- **A second and a third boss.** The boss rules name Kubernetes directly: the shut pipelines, the silenced shots, coming back after a death, what `sudo` spares, the last stomp.
+- **A hatch that makes walkers.** Only Kubernetes can bring a new actor into a level (`born`).
+- **Something rolled along the floor and back** (Legal's contract).
+- **An end that is a button,** and an ending in more than one card. Today a level ends at a flag, and the ending is one placeholder card.
+- **A Berlin scenery** (`Theme` has three), and the walker and reach tests taught all of the above.
+- **Already there:** a taller level and a camera that follows up and down; sceneries by stretch; a backdrop layer that moves.
+- **Introductions stay close-ups** (owner: "keep close-ups"). Offered and turned down: one-line captions for level 3's enemies, so that eight new people do not each stop a busy level. This also answers the question left open under level 2.
+
+### Built so far
+
+- **The drawings only,** in `art.ts`: `PRODUCT`, `MARKETING`, `SALES`, `LEGAL`, `DATA_TEAM`, `CARE`, `MANAGEMENT`, and what they throw (`TICKET`, `ESCALATION`, `CONTRACT`, `CLAUSE`, `DASHBOARD`, `MONEY`, `REORG`). Nothing uses them yet. The buzzwords, P0 and URGENT are words on a plate, to be written with the game's small alphabet when built. The Negative Architect is the hero's own drawing, to be painted through a reversed palette.
+- **The DevOps guy** has darker skin and black hair.
+- **Berlin as a scenery** (`SCENERY.berlin`, and `'berlin'` in `Theme`): the pink dusk sky, the skyline with balloons and the disco-ball moon, the landmarks, racks with red lights as ground, painted pieces of the Wall as blocks. No level uses it yet. The yellow train is left out of the backdrop: it is to be something he rides.
+
+- **Enemies with weight** (`weighed` in `actors.ts`): gravity, a jump, walls and floors, for level 3's people. The hero's own numbers. Until now nobody but the hero could fall or jump.
+- **Product** (`p` in a level): follows him at 80 px/s until he is beside him, and jumps when he jumps and at any wall or drop in the way. **Touching him is harmless:** the first version walked into the hero and killed him within a second of the level starting, which nobody could avoid. He throws a ticket every 3 s, but only at a hero who is getting away (48 to 120 pixels off): beside him he just stands there. One stomp. Walking into a pit he cannot cross is the end of him.
+- **Sales** (`s`): sprints at 100 px/s, jumps any pit up to three tiles wide, turns at a wall or a wider pit, throws a contract every 2.8 s at a hero within 130 pixels. One stomp.
+- **Marketing** (`M`): stands where she is and sends a buzzword level across the screen every 2.2 s at a hero within 170 pixels, a different one each time (`superGame.buzzwords`: AI, 10X, SYNERGY, PIVOT, VIRAL, SEAMLESS, NEXT-GEN, DISRUPT). One stomp.
+- **Legal** (`L`): stands still and rolls a contract 64 pixels along the floor towards the hero, lets it lie, and rolls it back. Standing in it hurts; it is jumped, not stomped. One stomp for Legal himself. He throws no clauses: a second attack from someone who never moves seemed mean, and the drawing of a clause is unused.
+- **The data team** (`d`): three in one picture, walking as one at 20 px/s, throwing a dashboard every 2.6 s. One stomp for all three.
+- **Customer care** (`c`): escalates an issue every 3 s to a hero within 180 pixels: a red ticket on feet that walks at him and closes itself after 8 s. One stomp each; stomp her and no more come. The hatch itself is not drawn yet.
+- All six introduce themselves with a close-up, like every enemy so far.
+- **The boss rules are for any boss now** (`isBoss`, `beaten`, `stompsOf` in `actors.ts`): shut pipelines, nobody else shooting into the fight, the camera held on the arena, back to sleep after a death with its stomps kept, spared by `sudo`, pips over its head, a last word when the last stomp lands. They named Kubernetes alone before. New: the level's flag stays off while any boss is unbeaten.
+- **Management** (`B`, written on the floor in the middle of his arena): asleep on his throne until the hero is within 150 pixels, and he never leaves it. A volley of four, one every 1.3 s: a P0 straight at him, an URGENT down on his head, money along the floor, and a change of position that drifts after him and can be jumped on, like Kubernetes's padlock. Then he is "Out of office" for 3 s, the only time a stomp counts. Five stomps; from the third he is angry (0.9 s, and 2.4 s out). Beaten, he stays on his throne under a plate that says "Fine", and says his line. Close up he is shown from the waist up, twice the size, or he would not fit.
+- **The Negative Architect** (`N`): stands where the hero would be on the other side of the arena's middle, so walking towards him brings him closer and walking away sends him off. While the hero is in the air he ducks and stays where he is, which is when he can be landed on. He asks a question (an orange "?") every 2.4 s, sooner after each stomp. Three stomps. He is the hero's own drawing through a reversed palette (`REVERSED`), black left black. His name plate says "Nega Architect": the full name did not fit over a head.
+- **Seen in the browser:** both close-ups, Management seated in his arena with the camera held, the Negative Architect opposite the hero. Not seen: either fight played through. A hero who stands still in front of Management is dead in under two seconds.
+- **A draft street** (`level3Map` in `rooms.ts`, in the Berlin scenery) puts the six one after another, with QA twice, Security, a moka pot and two 1kups, and ends at a flag. After customer care come QA and Management's arena, then QA and the Negative Architect's, then the flag (166 tiles in all). It is not the level: no rooftops, tower or Deploy button. Release Island is open on the map for it, named "Level 3: Deploy on Friday (draft)"; the barrier and the "coming soon" plate are gone while it is. Known wrinkle: finishing the draft switches the third flag on, so with the other two on it leads to the placeholder ending.
+
+### Next
+
+1. The engine, in the order of the list above; then the level's layout; then playing and tuning.
+
+## Planned next
+
+Each needs the owner's review of drawings first.
+
+1. **Level 3:** see its own section above.
+2. **Still open:** enemy introductions as captions that do not stop the game; whether the third party can be killed.
+
+## Build order
+
+1. This ADR, and the humour addendum.
+2. Sprite options for the owner to pick from: the hero, the four languages and the tiles.
+3. The engine: tile maps, jump physics, camera, touch buttons, one test room.
+4. Enemies, items and the dialogue box.
+5. Level 1, for the owner to play and tune.
+6. Levels 2 and 3, the boss and the ending.
+7. Wiring: Start menu, My Computer ▸ Programs, pre-rendering, the icon, the level test.
+
+## Consequences
+
+- A second game means the shared parts of the first one have to be named and kept apart from its own.
+- The game's text is a large share of the work, and of the review: is it clear, and is it funny?

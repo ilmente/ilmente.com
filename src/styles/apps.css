@@ -209,6 +209,15 @@
 	}
 }
 
+/* A short menu with nothing but names in it: Super Alessandro's pause */
+.game__tracks--short {
+	width: auto;
+
+	.game__track {
+		grid-template-columns: 1.5em auto;
+	}
+}
+
 /* The score bar: on the picture itself, not a status bar */
 .game__hud {
 	position: absolute;
@@ -223,6 +232,72 @@
 	font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
 	text-transform: uppercase;
 	text-shadow: var(--game-px) var(--game-px) 0 var(--c-dark);
+}
+
+/* Super Alessandro keeps its score in the sky: its ground is too busy to read on */
+.game__hud--top {
+	top: 0;
+	bottom: auto;
+	/* Room for LinkedIn's mark, which the picture draws in the corner */
+	padding: calc(var(--game-px) * 7) calc(var(--game-px) * 5) calc(var(--game-px) * 6)
+		calc(var(--game-px) * 21);
+	/* The picture draws a dark band behind it: white on the pale sky could not be read */
+	color: var(--c-game-text);
+}
+
+/* Who is speaking, and where he is: the name over a box of words */
+.game__talk strong,
+.game__place strong {
+	color: var(--c-game-title);
+	font-weight: normal;
+	text-transform: uppercase;
+}
+
+/* Super Alessandro's map: the place he is at, in the dark band the picture draws under the map */
+.game__place {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: calc(var(--game-px) * 40);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: calc(var(--game-px) * 1);
+	padding: 0 calc(var(--game-px) * 6);
+
+	small {
+		display: flex;
+		justify-content: space-between;
+		gap: 1em;
+		color: var(--c-game-accent);
+		font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
+		text-transform: uppercase;
+		white-space: pre;
+	}
+}
+
+/* Super Alessandro's dialogue box: across the bottom of the close-up, under the two of them */
+.game__talk {
+	position: absolute;
+	right: calc(var(--game-px) * 6);
+	bottom: calc(var(--game-px) * 6);
+	left: calc(var(--game-px) * 6);
+	min-height: calc(var(--game-px) * 46);
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--game-px) * 2);
+	padding: calc(var(--game-px) * 4) calc(var(--game-px) * 5);
+	border: calc(var(--game-px) * 1) solid var(--c-game-text);
+	background: var(--c-game-night);
+
+	small {
+		align-self: flex-end;
+		color: var(--c-game-accent);
+		font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
+		text-transform: uppercase;
+		white-space: pre;
+	}
 }
 
 .game__best {

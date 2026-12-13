@@ -25,6 +25,10 @@ export const palette: Record<string, string> = {
 	e: '#ff6666',
 	a: '#3399ff',
 	f: '#ff9900',
+	p: '#ffcc99',
+	l: '#66cc33',
+	u: '#9999cc',
+	x: '#cc3399',
 	j: '#ffcccc',
 	/** The current text colour, for glyphs that sit on selected rows. */
 	z: 'currentColor',

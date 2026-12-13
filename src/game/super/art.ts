@@ -1,0 +1,1721 @@
+// Super Alessandro's pictures: the hero as pixel rows, and the world's pieces as small painters.
+// Look A1: an architect's things under a blue sky. See docs/adr/0018-game-super-alessandro.md
+import { icons } from '../../ui/icons';
+import { type PixelRows, palette } from '../../ui/pixels';
+import { TINY_HEIGHT, widthOf, write } from './tiny';
+
+/** Paints one rectangle of game pixels. */
+export type Rect = (x: number, y: number, width: number, height: number, colour: string) => void;
+
+/** The owner as he is: bald, with a full beard. */
+const HEAD: PixelRows = [
+	'................',
+	'....kkkkkkkk....',
+	'...kppppppppk...',
+	'...kppppppwpk...',
+	'...kppppppppk...',
+	'...kpppkppkpk...',
+	'...kcccppccck...',
+	'...kcccccccck...',
+	'...kttccccttk...',
+	'..kttttttttttk..',
+	'..kttkttttkttk..',
+	'..kttkttttkttk..',
+	'..kppkttttkppk..',
+];
+
+/** Hero A, the hoodie, facing right: the head and body never change, only the legs. */
+export const HERO = {
+	stand: [...HEAD, '...kkknnnnkkk...', '....knnkknnk....', '...kmmkkkkmmk...'],
+	walk: [...HEAD, '...kkknnnnkkk...', '...knnkkkknnk...', '..kmmk....kmmk..'],
+	// Jumping, one fist goes up.
+	jump: [
+		...HEAD.slice(0, 3),
+		'...kppppppwpkkk.',
+		'...kppppppppkppk',
+		'...kpppkppkpkppk',
+		'...kcccppccckttk',
+		'...kcccccccckttk',
+		'...kttccccttkttk',
+		'..ktttttttttttk.',
+		'..kttkttttttkk..',
+		'..kttkttttk.....',
+		'..kppkttttk.....',
+		'...kkknnnnkkk...',
+		'..kmmknnnnkmmk..',
+		'...kk.kkkk.kk...',
+	],
+} as const satisfies Record<string, PixelRows>;
+
+export type Pose = keyof typeof HERO;
+
+/** The Senior: the same man, eight pixels taller. */
+export const SENIOR: Record<Pose, PixelRows> = (() => {
+	const tall = (legs: readonly string[]): PixelRows => [
+		...HEAD.slice(0, 12),
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
+		'..kppkttttkppk..',
+		'...kkknnnnkkk...',
+		'....knnkknnk....',
+		'....knnkknnk....',
+		'....knnkknnk....',
+		'....knnkknnk....',
+		...legs,
+	];
+	// His own last two rows: the shins and the shoes of each pose.
+	return {
+		stand: tall(HERO.stand.slice(14)),
+		walk: tall(HERO.walk.slice(14)),
+		jump: tall(HERO.jump.slice(14)),
+	};
+})();
+
+/**
+ * The four languages, facing left. Each is drawn towards its logo, so it reads at a glance: a
+ * green hexagon, two snakes, a lavender oval with its name on (and a white beard and a brown cane:
+ * he is PHP 4), a blue cup that steams red. And the recruiter: a headset, a suit and a wide smile.
+ * Level 2's: iOS as a rainbow apple, Android as a green robot, Web and its banner, REST as a
+ * pair of curly brackets, Kafka as linked dots, the third party as a big 3, and Kubernetes, the
+ * boss: a blue ship's wheel. REST, Kafka and the third party are shown twice this size, and
+ * Kubernetes three times (`SCALE` in actors.ts).
+ */
+export const ENEMY = {
+	node: [
+		'................',
+		'.....kk.........',
+		'...kkllkk..kkkk.',
+		'..kllllllk.kssk.',
+		'.kllllllllkksdk.',
+		'.klwkllwklkkssk.',
+		'.klwkllwklkkddk.',
+		'.kllllllllkkssk.',
+		'.kllkkkkllkkkkk.',
+		'.kllllllllk.....',
+		'..kllllllk......',
+		'...kkllkk.......',
+		'.....kk.........',
+		'...kk..kk.......',
+		'..kkk..kkk......',
+		'................',
+	],
+	python: [
+		'................',
+		'....kkkkkk......',
+		'...kbbbbbbk.....',
+		'...kbwbbbbk.....',
+		'...kbbbbbbk.....',
+		'.kkkkkkbbbkkk...',
+		'kbbbbbbbbbkyyk..',
+		'kbbbbbbbbkyyyk..',
+		'kbbbkkkkkyyyyk..',
+		'kbbkyyyyyyyyyk..',
+		'.kkkyyykkkkkkk..',
+		'...kyyyyyyk.....',
+		'...kyyyywyk.....',
+		'...kyyyyyyk.....',
+		'....kkkkkk......',
+		'................',
+	],
+	php: [
+		'................',
+		'................',
+		'................',
+		'...kkkkkkkkkk...',
+		'.kkuuuuuuuuuukk.',
+		'kuuuuuuuuuuuuuuk',
+		'kuukkuukuuukkuuk',
+		'kuukukukuuukukuk',
+		'kuukkuukkuukkuuk',
+		'kuukuuukukukuuuk',
+		'kuukuuukukukuuuk',
+		'.kkuuwwwwwwuukmm',
+		'...kkkwwwwkkk..m',
+		'...kk.kwwk.kk..m',
+		'...kk..kk..kk..m',
+		'................',
+	],
+	java: [
+		'.......r........',
+		'......r..r......',
+		'.......r.r......',
+		'......r.r.......',
+		'..kkkkkkkkkkk...',
+		'..kbbbbbbbbbkkk.',
+		'..kbwkbbwkbbk.k.',
+		'..kbbbbbbbbbk.k.',
+		'..kbbbbwbbbbkkk.',
+		'..kbbbwwwbbbk...',
+		'...kbbwwwbbk....',
+		'....kkkkkkk.....',
+		'.kkkkkkkkkkkkk..',
+		'..kssssssssk....',
+		'...kk.....kk....',
+		'................',
+	],
+	recruiter: [
+		'................',
+		'.....kkkkkk.....',
+		'....kcccccckk...',
+		'...kkppppppkdk..',
+		'...kdpkppkpkdk..',
+		'...kppppppppk...',
+		'...kpwwwwwwpkd..',
+		'....kpwwwwpk....',
+		'...kkkpppkkkk...',
+		'..kbbbwwwbbbbk..',
+		'..kbbbwrwbbbbk..',
+		'.kbbbbwrwbbbbbk.',
+		'.kbbkbwrwbbkbbk.',
+		'.kbbkbbbbbbkbbk.',
+		'.kppkbbbbbbkppk.',
+		'.kkkkkkkkkkkkkk.',
+	],
+	ios: [
+		'.........kk.....',
+		'........kvk.....',
+		'.......kvk......',
+		'....kkk.kkkk....',
+		'...klllkllllkk..',
+		'..klllllllllk...',
+		'.kyyyyyyyyyyk...',
+		'.kyywkyywkyk....',
+		'.kffffffffffk...',
+		'.kfffffffffffk..',
+		'.krrrkkkkrrrrk..',
+		'..krrrrrrrrrrk..',
+		'..kxxxxxxxxxk...',
+		'...kaakkkaaak...',
+		'....kk...kkk....',
+		'................',
+	],
+	android: [
+		'..k..........k..',
+		'...k........k...',
+		'....kkkkkkkk....',
+		'...kllllllllk...',
+		'..kllwkllwkllk..',
+		'..kllllllllllk..',
+		'..kkkkkkkkkkkk..',
+		'.kkkllllllllkkk.',
+		'klkkllllllllkklk',
+		'klkkllllllllkklk',
+		'kkkkllllllllkkkk',
+		'...kllllllllk...',
+		'...kkkkkkkkkk...',
+		'....kll..llk....',
+		'....kkk..kkk....',
+		'................',
+	],
+	web: [
+		'................',
+		'.....kkkkkk.....',
+		'...kkbbabbbkk...',
+		'..kbbbabbabbbk..',
+		'..kbaaaaaaabbk..',
+		'.kbbbabbabbbbbk.',
+		'.kaaaaaaaaaaaak.',
+		'.kbbbabbabbbbbk.',
+		'..kbaaaaaaabbk..',
+		'..kbbbabbabbbk..',
+		'kkkkkkkkkkkkkkkk',
+		'kwwwwwwwwwwwwwwk',
+		'kwkkkkkwwvvvvwwk',
+		'kwwwwwwwwwwwwwwk',
+		'kkkkkkkkkkkkkkkk',
+		'................',
+	],
+	rest: [
+		'................',
+		'....kkk..kkk....',
+		'...kwwk..kwwk...',
+		'...kwk....kwk...',
+		'...kwk....kwk...',
+		'...kwk....kwk...',
+		'..kkwk....kwkk..',
+		'..kwkk.vv.kkwk..',
+		'..kkwk....kwkk..',
+		'...kwk....kwk...',
+		'...kwk....kwk...',
+		'...kwk....kwk...',
+		'...kwwk..kwwk...',
+		'....kkk..kkk....',
+		'................',
+		'................',
+	],
+	kafka: [
+		'................',
+		'......kkkk......',
+		'.....kwwwwk.....',
+		'.....kwwwwk.....',
+		'..kkk.kffk.kkk..',
+		'.kwwwkkffkkwwwk.',
+		'.kwwwffffffwwwk.',
+		'.kwwwkkffkkwwwk.',
+		'..kkk.kffk.kkk..',
+		'.....kwwwwk.....',
+		'.....kwkkwk.....',
+		'.....kwwwwk.....',
+		'......kkkk......',
+		'................',
+		'................',
+		'................',
+	],
+	third: [
+		'................',
+		'..kkkkkkkkkkk...',
+		'.kffffwkfwkfk...',
+		'.kffffffffffkk..',
+		'..kkkkkkkfffffk.',
+		'........kffffk..',
+		'....kkkkffffk...',
+		'....kfffffffk...',
+		'....kkkkffffk...',
+		'........kffffk..',
+		'..kkkkkkkfffffk.',
+		'.kffffffffffkk..',
+		'.kffffffffffk...',
+		'..kkkkkkkkkkk...',
+		'...kk.....kk....',
+		'................',
+	],
+	k8s: [
+		'......kkkk......',
+		'....kkbbbbkk....',
+		'..kkbbbwwbbbkk..',
+		'.kbbbbbwwbbbbbk.',
+		'.kbwwbbwwbbwwbk.',
+		'kbbbwwbwwbwwbbbk',
+		'kbbbbbwwwwbbbbbk',
+		'kbwwwwwkkwwwwwbk',
+		'kbwwwwwkkwwwwwbk',
+		'kbbbbbwwwwbbbbbk',
+		'kbbbwwbwwbwwbbbk',
+		'.kbwwbbwwbbwwbk.',
+		'.kbbbbbwwbbbbbk.',
+		'..kkbbbwwbbbkk..',
+		'....kkbbbbkk....',
+		'......kkkk......',
+	],
+} as const satisfies Record<string, PixelRows>;
+
+const BLANK = '................';
+
+/** Android about to fire, and firing: the same robot, eyes red. */
+export const ANDROID_HOT: PixelRows = ENEMY.android.map((row, y) =>
+	y === 4 ? row.replaceAll('w', 'r') : row,
+);
+
+/** REST awake: the light between its brackets goes from a green dash to a red block. */
+export const REST_AWAKE: PixelRows = ENEMY.rest.map((row, y) =>
+	y === 6 ? '..kkwk.rr.kwkk..' : y === 7 ? '..kwkk.rr.kkwk..' : row,
+);
+
+/** A whale out of Kubernetes: containers on its back, its tail up. 24 wide, where most are 16. */
+export const WHALE: PixelRows = [
+	'........................',
+	'........................',
+	'........................',
+	'........................',
+	'....kkkkkkkkk......kk.kk',
+	'....kwkwkwkwk.....kakkak',
+	'....kkkkkkkkk......kaak.',
+	'..kkkkkkkkkkkkkk...kaak.',
+	'.kaaaaaaaaaaaaaakkkaak..',
+	'kaawkaaaaaaaaaaaaaaaak..',
+	'kaaaaaaaaaaaaaaaaaaak...',
+	'kaakkkkaaaaaaaaaaaak....',
+	'.kaaaaaaaaaaaaaaaak.....',
+	'..kkkssssssssssskk......',
+	'....kkkkkkkkkkk.........',
+	'........................',
+];
+
+/**
+ * What is sold separately, and falls out of iOS when it is stomped: a charger, a cable, a dongle
+ * and a pair of earbuds. Each is painted in a 12×12 corner of its tile.
+ */
+export const EXTRAS: readonly ((rect: Rect, x: number, y: number) => void)[] = [
+	(rect, x, y) => {
+		rect(x, y + 3, 8, 8, BLACK);
+		rect(x + 1, y + 4, 6, 6, WHITE);
+		rect(x + 2, y, 1, 3, '#808080');
+		rect(x + 5, y, 1, 3, '#808080');
+		rect(x + 2, y + 6, 1, 1, BLACK);
+		rect(x + 5, y + 6, 1, 1, BLACK);
+	},
+	(rect, x, y) => {
+		for (const [dx, dy, width, height] of [
+			[0, 8, 4, 2],
+			[3, 4, 2, 6],
+			[3, 4, 5, 2],
+			[7, 4, 2, 6],
+			[7, 8, 4, 2],
+		] as const)
+			rect(x + dx, y + dy, width, height, WHITE);
+		rect(x + 10, y + 7, 3, 4, '#cccccc');
+	},
+	(rect, x, y) => {
+		rect(x, y + 5, 11, 6, BLACK);
+		rect(x + 1, y + 6, 9, 4, WHITE);
+		rect(x + 7, y + 7, 2, 2, '#808080');
+	},
+	(rect, x, y) => {
+		for (const dx of [0, 7]) {
+			rect(x + dx, y + 2, 5, 5, BLACK);
+			rect(x + dx + 1, y + 3, 3, 3, WHITE);
+			rect(x + dx + 2, y + 6, 2, 5, BLACK);
+			rect(x + dx + 2, y + 6, 1, 4, WHITE);
+		}
+	},
+];
+
+/** The DevOps guy: an orange hoodie, a pager in his hand, and eyes that have seen the logs. */
+export const DEVOPS: PixelRows = [
+	BLANK,
+	'....kkkkkkkk....',
+	'...kkkkkkkkkk...',
+	'...kkmmmmmmkk...',
+	'...kmkkmmkkmk...',
+	'...kmmmmmmmmk...',
+	'....kmmkkmmk....',
+	'...kffffffffk...',
+	'..kffffffffffk..',
+	'..kffkffffkffk..',
+	'..kffkfwwfkffk..',
+	'..kmmkffffkmmk..',
+	'...kkknnnnkkk...',
+	'....knnkknnk....',
+	'....knnkknnk....',
+	'...kmmkkkkmmk...',
+];
+
+// Level 3's cast: departments, drawn as people (never real ones). Nothing uses them yet:
+// see "Level 3: Deploy on Friday, the plan" in docs/adr/0018-game-super-alessandro.md
+
+/** Product: a lilac jumper, and a ticket in his hand. He follows. */
+export const PRODUCT: PixelRows = [
+	'................',
+	'....kkkkkkkk....',
+	'...kkkkkkkkkk...',
+	'...kkkkpppkkk...',
+	'...kpkkppkkpk...',
+	'...kppppppppk...',
+	'....kppkkppk....',
+	'...kuuuuuuuuk...',
+	'..kuuuuuuuuuukkk',
+	'..kuukuuuukuukak',
+	'..kuukuuuukupaak',
+	'..kppkuuuukkkaak',
+	'...kkknnnnkkkkkk',
+	'....knnkknnk....',
+	'....knnkknnk....',
+	'...kkkkkkkkkk...',
+];
+
+/** Marketing: orange hair, a pink blazer, and a megaphone. */
+export const MARKETING: PixelRows = [
+	'................',
+	'....kkkkkkkk....',
+	'...kffffffffk...',
+	'..kffppppppffk..',
+	'..kfpkkppkkpfk..',
+	'..kfppppppppfk..',
+	'..kffpprrppffk..',
+	'..kfkxxxxxxkfkkk',
+	'..kkxxxwwxxxkkwk',
+	'..kxxkxwwxkxkrwk',
+	'..kxxkxxxxkprrwk',
+	'..kppkxxxxkkkrwk',
+	'...kkkxxxxkk.kwk',
+	'....kxxxxxxk..kk',
+	'....kppkkppk....',
+	'...kkkk..kkkk...',
+];
+
+/** Sales: great hair, a teal suit, a pink tie, a briefcase. He has already sold it. */
+export const SALES: PixelRows = [
+	'.....kkkkkk.....',
+	'....kcccccckk...',
+	'...kcccccccck...',
+	'...kccpppppck...',
+	'...kpkkppkkpk...',
+	'...kppppppppk...',
+	'....kpwwwwpk....',
+	'...kqqwwxwqqk...',
+	'..kqqqqwxwqqqk..',
+	'..kqqkqqxqkqqk..',
+	'..kqqkqqqqkqqk..',
+	'..kppkqqqqkppk..',
+	'...kkkqqqqkkkkk.',
+	'....kqqkkqqkcck.',
+	'....kqqkkqqkcck.',
+	'...kkkkkkkkkkkk.',
+];
+
+/** Legal: white hair, glasses, a grey suit, and a contract rolled up at his side. */
+export const LEGAL: PixelRows = [
+	'................',
+	'....kkkkkkkk....',
+	'...kwppppppwk...',
+	'...kwppppppwk...',
+	'...kkkkkkkkkk...',
+	'...kpkwppkwpk...',
+	'....kppkkppk....',
+	'...kddwwwwddk...',
+	'..kdddddrdddkkk.',
+	'..kddkddrdkdkik.',
+	'..kddkddddkpkik.',
+	'..kppkddddkkkik.',
+	'...kkkddddkkkik.',
+	'....kddkkddkkik.',
+	'....kddkkddkkkk.',
+	'...kkkkkkkkkk...',
+];
+
+/** The data team: three of them in one picture, 24×16, because they move as one herd. */
+export const DATA_TEAM: PixelRows = [
+	'........................',
+	'........................',
+	'..........kkkk..........',
+	'.........kcccck.........',
+	'..kkkk...kpkkpk...kkkk..',
+	'.kkkkkk..kppppk..kooook.',
+	'.kmkkmk..kkppkk..kpkkpk.',
+	'.kmmmmk.kqqqqqqk.kppppk.',
+	'.kkmmkk.kqkqqkqk.kkppkk.',
+	'kaaaaaakkqkqqkqkkvvvvvvk',
+	'kakaakakkpkqqkpkkvkvvkvk',
+	'kakggkak.kkqqkk.kvkggkvk',
+	'kmkggkmk.knnnnk.kpkggkpk',
+	'.kkkkkk..knkknk..kkkkkk.',
+	'.knkknk..knkknk..knkknk.',
+	'.kkkkkk..kkkkkk..kkkkkk.',
+];
+
+/** Customer care: a headset with a microphone, and a green top. */
+export const CARE: PixelRows = [
+	'................',
+	'....kkkkkkkk....',
+	'...kkggggggkk...',
+	'..kgkkmmmmkkgk..',
+	'..kgmkkmmkkmgk..',
+	'..kkmmmmmmmmkk..',
+	'..kgkmmwwmmk....',
+	'..kwkllllllk....',
+	'..kkllllllllk...',
+	'..kllkllllkllk..',
+	'..kllkllllkllk..',
+	'..kmmkllllkmmk..',
+	'...kkknnnnkkk...',
+	'....knnkknnk....',
+	'....knnkknnk....',
+	'...kkkkkkkkkk...',
+];
+
+/** Management, the boss: a big man on a red and gold throne, 34×42, at his own full size. */
+export const MANAGEMENT: PixelRows = [
+	'.....kkkkkkkkkkyyyykkkkkkkkkk.....',
+	'....kyyyyyyyyyyyyyyyyyyyyyyyyk....',
+	'....kyyyyyyyyyyyyyyyyyyyyyyyyk....',
+	'....kyyyyrrrrrrrrrrrrrrrryyyyk....',
+	'....kyyyyrrrrrrrrrrrrrrrryyyyk....',
+	'....kyyyyreeggggggggggeeryyyyk....',
+	'.....kkkrreggggggggggggerrkkk.....',
+	'.......krreggppppppppggerrk.......',
+	'.......krreggppppppppggerrk.......',
+	'.......krreggpddppddpggerrk.......',
+	'.......krreggpkppppkpggerrk.......',
+	'.......krreeppkppppkppeerrk.......',
+	'.......krreeppppppppppeerrk.......',
+	'.......krreepppccccpppeerrk.......',
+	'.......krreeppppppppppeerrk.......',
+	'.......krreeeeeeeeeeeeeerrk.......',
+	'....kkkkrrnnnnnwwwwnnnnnrrkkkk....',
+	'...knnnnnknnnnnwyywnnnnnknnnnnk...',
+	'...knnnnnknnnnnwyywnnnnnknnnnnk...',
+	'...knnnnnknnnnnwyywnnnnnknnnnnk...',
+	'...knnnnnknnnnnwyywnnnnnknnnnnk...',
+	'...knnnnnknnnnnnyynnnnnnknnnnnk...',
+	'...knnnnnknnnnnnyynnnnnnknnnnnk...',
+	'...knnnnnknnnnnnyynnnnnnknnnnnk...',
+	'...knnnnnknnnnnnyynnnnnnknnnnnk...',
+	'...kpppppknnnnnnnnnnnnnnkpppppk...',
+	'...kpppppknnnnnnnnnnnnnnkpppppk...',
+	'..kooooooonnnnnnnnnnnnnnoooooook..',
+	'..kooooooonnnnnnnnnnnnnnoooooook..',
+	'..kooooooonnnnnnnnnnnnnnoooooook..',
+	'...krrrrrknnnnnnkknnnnnnkrrrrrk...',
+	'...krrrrrknnnnnnkknnnnnnkrrrrrk...',
+	'...krrrrrknnnnnnkknnnnnnkrrrrrk...',
+	'...krrrrkknnnnnnkknnnnnnkkrrrrk...',
+	'...krrrrkknnnnnnkknnnnnnkkrrrrk...',
+	'...krrrrkknnnnnnkknnnnnnkkrrrrk...',
+	'...krrrrkknnnnnnkknnnnnnkkrrrrk...',
+	'...krrrrkknnnnnnkknnnnnnkkrrrrk...',
+	'...krrrrkccccccckkccccccckrrrrk...',
+	'..kyyyyyyccccccckkcccccccyyyyyyk..',
+	'..kyyyyyykkkkkkk..kkkkkkkyyyyyyk..',
+	'...kkkkkk................kkkkkk...',
+];
+
+/** What Product throws: a ticket. */
+export const TICKET: PixelRows = [
+	'kkkkkkkk',
+	'kaaaaaak',
+	'kawwwwak',
+	'kaaaaaak',
+	'kawwaaak',
+	'kaaaaaak',
+	'kkkkkkkk',
+];
+
+/** What customer care throws: a ticket too, in red. */
+export const ESCALATION: PixelRows = [
+	'kkkkkkkk',
+	'keeeeeek',
+	'kewwwwek',
+	'keeeeeek',
+	'kewweeek',
+	'keeeeeek',
+	'kkkkkkkk',
+];
+
+/** An issue, escalated: customer care's ticket on two feet, in a picture the size of anyone's. */
+export const ISSUE: PixelRows = [
+	...Array.from({ length: 9 }, () => BLANK),
+	...ESCALATION.map((row) => `....${row}....`),
+];
+
+/**
+ * A buzzword, as Marketing sends it: white words on a pink plate. `x` is its middle. Management's
+ * priorities are the same in red, and the Negative Architect's questions in orange.
+ */
+export function buzzword(rect: Rect, text: string, x: number, y: number, colour = '#cc3399') {
+	const width = widthOf(text) + 4;
+	const left = Math.round(x - width / 2);
+	rect(left, y - 1, width, TINY_HEIGHT + 4, BLACK);
+	rect(left + 1, y, width - 2, TINY_HEIGHT + 2, colour);
+	write(rect, text, left + 2, y + 1, WHITE);
+}
+
+/** Legal's contract, rolled out along the floor: cream paper, lines of small print, a roll at its end. */
+export function contractStrip(rect: Rect, x: number, y: number, width: number, towards: 1 | -1) {
+	rect(x, y, width, 4, BLACK);
+	rect(x, y + 1, width, 2, '#ffff99');
+	for (let line = 2; line < width - 2; line += 4) rect(x + line, y + 2, 2, 1, '#808080');
+	const roll = towards > 0 ? x + width - 3 : x;
+	rect(roll, y - 2, 3, 6, BLACK);
+	rect(roll + 1, y - 1, 1, 4, '#ffff99');
+}
+
+/** What Sales throws: a signed contract, with its seal. */
+export const CONTRACT: PixelRows = [
+	'kkkkkkk.',
+	'kwwwwwk.',
+	'kwddwwk.',
+	'kwwwwwk.',
+	'kwdddwk.',
+	'kwwwrrk.',
+	'kwwwrrk.',
+	'kkkkkkk.',
+];
+
+/** What Legal throws: a clause. */
+export const CLAUSE: PixelRows = [
+	'kkkkkkkk',
+	'kiiiiiik',
+	'kiddddik',
+	'kiiiiiik',
+	'kiddddik',
+	'kiiiiiik',
+	'kiddiiik',
+	'kkkkkkkk',
+];
+
+/** What the data team throws: a dashboard. */
+export const DASHBOARD: PixelRows = [
+	'kkkkkkkk',
+	'knnnnnnk',
+	'knnnnlnk',
+	'knynnlnk',
+	'knynelnk',
+	'knynelnk',
+	'knnnnnnk',
+	'kkkkkkkk',
+];
+
+/** From Management: money. */
+export const MONEY: PixelRows = [
+	'kkkkkkkkkkk',
+	'kvvvvvvvvvk',
+	'kvlvvyvvlvk',
+	'kvvvyyyvvvk',
+	'kvlvvyvvlvk',
+	'kvvvvvvvvvk',
+	'kkkkkkkkkkk',
+];
+
+/** From Management: a change of position, as a small org chart. */
+export const REORG: PixelRows = [
+	'...kkkkk...',
+	'...kaaak...',
+	'...kkkkk...',
+	'.....k.....',
+	'.kkkkkkkkk.',
+	'.k.......k.',
+	'kkkkk.kkkkk',
+	'kaaak.kaaak',
+	'kkkkk.kkkkk',
+];
+
+/** Web without its cookie banner: just the globe, on two short legs. */
+export const WEB_BARE: PixelRows = [
+	BLANK,
+	'.....kkkkkk.....',
+	'...kkbbabbbkk...',
+	'..kbbbabbabbbk..',
+	'..kbaaaaaaabbk..',
+	'.kbbbabbabbbbbk.',
+	'.kaaaaaaaaaaaak.',
+	'.kbbbabbabbbbbk.',
+	'..kbaaaaaaabbk..',
+	'..kbbbabbabbbk..',
+	'...kkbbabbbkk...',
+	'.....kkkkkk.....',
+	'....kk....kk....',
+	'....kk....kk....',
+	'...kkk....kkk...',
+	BLANK,
+];
+
+/** Knocked flat: every other row, on the floor. */
+export const flat = (rows: PixelRows): PixelRows => [
+	...Array.from({ length: 8 }, () => BLANK),
+	...rows.filter((_, y) => y % 2 === 1),
+];
+
+/**
+ * QA, the defeated hero: a knight, a head taller than anyone, in a closed helmet with a faded
+ * plume. A dented shield in front, and a sword resting point down: he no longer raises it.
+ * 24×24, where everyone else is 16×16.
+ */
+export const QA: PixelRows = [
+	'...........rr...........',
+	'.........kkrrkk.........',
+	'........kddrrddk........',
+	'.......kdddssdddk.......',
+	'.......kddddddddk.......',
+	'.......kkkkkkkddk...k...',
+	'.......kddddddddk..kck..',
+	'.......kdkdkdkddk..kck..',
+	'........kddddddk.kkkkkkk',
+	'..kkkkkkkksssssskddksk..',
+	'.koooooooksssssskddksk..',
+	'.kooyyyooksdssdskkkksk..',
+	'.kooyyyooksssssskekksk..',
+	'.kooodoooksdssdskekksk..',
+	'..kooodooksssssskekksk..',
+	'..kooooookddddddkekksk..',
+	'...kooookksssksskekksk..',
+	'....kook.ksssksskekksk..',
+	'.....kk..kdddkddkkkksk..',
+	'.........kssskssk..ksk..',
+	'.........kssskssk..ksk..',
+	'........kdddkkdddk.ksk..',
+	'........kkkkkkkkkk..k...',
+	'........................',
+];
+
+/** Security, the old wise man: a pointed hood, a long beard, and a staff with a padlock on it. */
+export const SECURITY: PixelRows = [
+	'.....kk.....kkk.',
+	'....knnk....kyk.',
+	'...knnnnk...kkk.',
+	'..knnnnnnk...k..',
+	'..kkkkkkkk...m..',
+	'..kppppppk...m..',
+	'..kpkppkpk...m..',
+	'..kwwwwwwk...m..',
+	'..kwwwwwwkk..m..',
+	'.knwwwwwwnnkkm..',
+	'.knnwwwwnnnppm..',
+	'.knnnwwnnnnkkm..',
+	'.knnnnnnnnnk.m..',
+	'.knnnnnnnnnk.m..',
+	'.knnnnnnnnnk.m..',
+	'.kkkkkkkkkkk.m..',
+];
+
+/**
+ * The moka pot, the eight-sided kind: a pointed lid with a knob, a waist, a wide base, facets
+ * down the middle and an angular black handle. One coffee and a Junior is a Senior.
+ */
+export const MOKA: PixelRows = [
+	BLANK,
+	'........k.......',
+	'.......kkk......',
+	'.....kkssskk....',
+	'...kkssssssskk..',
+	'..kssssdssssk.kk',
+	'...ksssdsssk..kk',
+	'...ksssdsssk..k.',
+	'....kssdssk..kk.',
+	'....kkkkkkkk.k..',
+	'....kssdssk.....',
+	'...ksssdsssk....',
+	'...ksssdsssk....',
+	'..kssssdssssk...',
+	'..kkkkkkkkkkk...',
+	BLANK,
+];
+
+/** One of Node's bugs, thrown: a small red beetle whose legs wriggle. */
+export function bug(rect: Rect, x: number, y: number, tick: number) {
+	const wriggle = Math.floor(tick / 6) % 2;
+	for (const leg of [1, 3, 5]) {
+		rect(x - 1, y + leg + wriggle, 1, 1, BLACK);
+		rect(x + 7, y + leg + 1 - wriggle, 1, 1, BLACK);
+	}
+	rect(x + 1, y, 5, 8, BLACK);
+	rect(x, y + 2, 7, 5, BLACK);
+	rect(x + 1, y + 2, 5, 5, '#cc0000');
+	rect(x + 3, y + 2, 1, 5, BLACK);
+	rect(x + 1, y + 4, 1, 1, BLACK);
+	rect(x + 5, y + 3, 1, 1, BLACK);
+}
+
+/** One of Kafka's events, sent along the floor: a small message with an orange stamp. */
+export function event(rect: Rect, x: number, y: number) {
+	rect(x, y, 8, 6, BLACK);
+	rect(x + 1, y + 1, 6, 4, WHITE);
+	rect(x + 1, y + 1, 2, 2, '#ff9900');
+	rect(x + 4, y + 2, 2, 1, '#999999');
+}
+
+/** YAML, thrown by Kubernetes: a sheet of indented lines, one of them wrong. */
+export function yaml(rect: Rect, x: number, y: number) {
+	rect(x, y, 7, 8, BLACK);
+	rect(x + 1, y + 1, 5, 6, WHITE);
+	rect(x + 1, y + 2, 3, 1, '#0066cc');
+	rect(x + 2, y + 4, 3, 1, '#0066cc');
+	rect(x + 3, y + 6, 2, 1, '#cc0000');
+}
+
+/** A failed build, rolled along the floor by Kubernetes: a red disc with a white cross. */
+export function build(rect: Rect, x: number, y: number) {
+	rect(x + 2, y, 8, 12, BLACK);
+	rect(x, y + 2, 12, 8, BLACK);
+	rect(x + 2, y + 1, 8, 10, '#cc0000');
+	rect(x + 1, y + 2, 10, 8, '#cc0000');
+	for (let i = 0; i < 6; i++) {
+		rect(x + 3 + i, y + 3 + i, 1, 1, WHITE);
+		rect(x + 8 - i, y + 3 + i, 1, 1, WHITE);
+	}
+}
+
+/** SSO, thrown by Kubernetes: a padlock that drifts after the hero. */
+export function sso(rect: Rect, x: number, y: number) {
+	rect(x + 2, y, 8, 7, BLACK);
+	rect(x + 3, y + 1, 6, 6, '#cccccc');
+	rect(x + 5, y + 3, 2, 4, BLACK);
+	rect(x, y + 6, 12, 9, BLACK);
+	rect(x + 1, y + 7, 10, 7, '#ffcc33');
+	rect(x + 5, y + 9, 2, 3, BLACK);
+}
+
+/**
+ * Android's eyes building up to a shot: a red glow on each that grows, `charge` going from 0 to 1.
+ * This is the warning.
+ */
+export function glow(rect: Rect, x: number, y: number, charge: number) {
+	const reach = Math.round(charge * 3);
+	for (const eye of [6, 10]) {
+		rect(x + eye - reach, y + 5 - reach, reach * 2, reach * 2, '#cc0000');
+		if (reach > 1) rect(x + eye - 1, y + 4, 2, 2, '#ff9999');
+	}
+}
+
+/** Android's laser in flight: a bolt, white at the tip and red behind, along the way it is going. */
+export function laser(rect: Rect, x: number, y: number, towardsX: number, towardsY: number) {
+	for (let behind = 5; behind >= 0; behind--)
+		rect(
+			x + 2 - towardsX * behind * 3,
+			y + 2 - towardsY * behind * 3,
+			3,
+			3,
+			behind < 2 ? WHITE : '#ff3333',
+		);
+}
+
+/** Over something that is waiting on something else: eight dots in a ring, five lit, going round. */
+export function spinner(rect: Rect, cx: number, cy: number, tick: number) {
+	for (let dot = 0; dot < 8; dot++) {
+		const angle = (dot * Math.PI) / 4;
+		const lit = (dot + Math.floor(tick / 6)) % 8 < 5;
+		const x = Math.round(cx + Math.cos(angle) * 5);
+		rect(x, Math.round(cy + Math.sin(angle) * 5), 2, 2, lit ? WHITE : '#666666');
+	}
+}
+
+/** Behind something going flat out: three lines. */
+export function speedLines(rect: Rect, x: number, y: number) {
+	for (const dy of [6, 14, 22]) rect(x, y + dy, 12, 2, '#ff9900');
+}
+
+/** The made-up characters of the backend's falling code: each a few strokes in a 3×4 box. */
+const GLYPHS = [
+	[
+		[0, 0, 3, 1],
+		[1, 1, 1, 3],
+	],
+	[
+		[0, 0, 1, 4],
+		[1, 2, 2, 1],
+	],
+	[
+		[0, 0, 3, 1],
+		[0, 2, 3, 1],
+		[2, 0, 1, 4],
+	],
+	[
+		[1, 0, 1, 4],
+		[0, 1, 3, 1],
+	],
+	[
+		[0, 0, 1, 2],
+		[2, 2, 1, 2],
+		[0, 3, 3, 1],
+	],
+	[
+		[0, 0, 3, 1],
+		[0, 3, 3, 1],
+		[0, 0, 1, 4],
+	],
+] as const;
+const CODE = ['#99ff99', '#00cc00', '#006600', '#003300'] as const;
+
+/**
+ * The backend's back wall: columns of writing that is not writing, falling, each with a bright
+ * head and a trail that fades. `seconds` moves it; a fixed number holds it still.
+ */
+export function fallingCode(rect: Rect, width: number, height: number, seconds: number) {
+	for (let col = 0; col * 7 < width; col++) {
+		const pace = 18 + ((col * 37) % 23);
+		const head = ((seconds * pace + col * 53) % (height + 90)) - 20;
+		for (let behind = 0; behind < 12; behind++) {
+			const y = Math.floor((head - behind * 6) / 6) * 6;
+			if (y < 0 || y > height - 5) continue;
+			const shade = CODE[behind === 0 ? 0 : behind < 3 ? 1 : behind < 7 ? 2 : 3];
+			const glyph = GLYPHS[(col * 7 + Math.floor(y / 6) * 13) % GLYPHS.length] ?? GLYPHS[0];
+			for (const [dx, dy, w, h] of glyph) rect(col * 7 + 2 + dx, y + dy, w, h, shade);
+		}
+	}
+}
+
+/** How many stomps a boss still needs: a row of pips over its head, the spent ones dark. */
+export function pips(rect: Rect, cx: number, y: number, left: number, of: number) {
+	const x = Math.round(cx - (of * 4 - 1) / 2);
+	for (let pip = 0; pip < of; pip++) {
+		rect(x + pip * 4 - 1, y - 1, 5, 5, BLACK);
+		rect(x + pip * 4, y, 3, 3, pip < left ? '#cc0000' : '#666666');
+	}
+}
+
+/** One of the recruiter's job offers, thrown: a sheet with a blue letterhead. */
+export function offer(rect: Rect, x: number, y: number) {
+	rect(x, y, 7, 8, BLACK);
+	rect(x + 1, y + 1, 5, 6, WHITE);
+	rect(x + 1, y + 1, 5, 2, '#0066cc');
+	rect(x + 2, y + 4, 3, 1, '#999999');
+}
+
+/** A story point: a coin with a 1 on it. */
+export const POINT: PixelRows = [
+	'................',
+	'................',
+	'.....kkkkkk.....',
+	'....kyyyyyyk....',
+	'...kyyiyyyyyk...',
+	'...kyiyykyyyk...',
+	'...kyiykkyyyk...',
+	'...kyiyykyyyk...',
+	'...kyiyykyyyk...',
+	'...kyiyykyyyk...',
+	'...kyiykkkyyk...',
+	'...kyyyyyyyok...',
+	'....kyyyyook....',
+	'.....kkkkkk.....',
+	'................',
+	'................',
+];
+
+/**
+ * LinkedIn's mark, as the desktop's shortcut already draws it: the connections counter, and the
+ * 1kup that brings a thousand more (docs/adr/0007).
+ */
+export const LINKEDIN: PixelRows = icons.linkedin;
+
+/** A sticky note with an empty checkbox: something still to do. */
+export const NOTE: PixelRows = [
+	'kkkkkkkkkkkkkkkk',
+	'kiiiiiiiiiiiiiik',
+	'kiyyyyyyyyyyyyok',
+	'kiyykkkkkkkkyyok',
+	'kiyykiiiiiikyyok',
+	'kiyykiiiiiikyyok',
+	'kiyykiiiiiikyyok',
+	'kiyykiiiiiikyyok',
+	'kiyykiiiiiikyyok',
+	'kiyykiiiiiikyyok',
+	'kiyykkkkkkkkyyok',
+	'kiyyyyyyyyyyyook',
+	'kiyyyyyyyyyyoook',
+	'kiyyyyyyyyyooook',
+	'kooooooooooooook',
+	'kkkkkkkkkkkkkkkk',
+];
+
+/** The same note, ticked: DONE. */
+export const NOTE_DONE: PixelRows = NOTE.map((row, y) => {
+	const tick: Record<number, number[]> = {
+		5: [10],
+		6: [9, 10],
+		7: [5, 8, 9],
+		8: [5, 6, 7, 8],
+		9: [6, 7],
+	};
+	return [...row].map((char, x) => (tick[y]?.includes(x) ? 'v' : char)).join('');
+});
+
+/**
+ * Paints pixel rows through the desktop's own palette; `flip` mirrors them, to face the other
+ * way, and `scale` draws each pixel that many times bigger (the close-up).
+ */
+/**
+ * The palette with every colour reversed, and black left black so an outline is still one: what
+ * the Negative Architect is painted through.
+ */
+export const REVERSED: Record<string, string> = Object.fromEntries(
+	Object.entries(palette).map(([char, colour]) => {
+		if (char === 'k' || !/^#[0-9a-f]{6}$/i.test(colour)) return [char, colour];
+		const reversed = (0xffffff - Number.parseInt(colour.slice(1), 16)).toString(16);
+		return [char, `#${reversed.padStart(6, '0')}`];
+	}),
+);
+
+export function sprite(
+	rect: Rect,
+	rows: PixelRows,
+	x: number,
+	y: number,
+	flip = false,
+	scale = 1,
+	colours: Record<string, string> = palette,
+) {
+	rows.forEach((row, dy) => {
+		for (let dx = 0; dx < row.length; dx++) {
+			const colour = colours[row[flip ? row.length - 1 - dx : dx] ?? '.'];
+			if (colour) rect(x + dx * scale, y + dy * scale, scale, scale, colour);
+		}
+	});
+}
+
+const BLACK = '#000000';
+const WHITE = '#ffffff';
+const STEEL = ['#999999', '#cccccc', '#666666'] as const;
+const LIGHTS = { ok: '#66ff33', busy: '#ffcc00', down: '#ff3333' } as const;
+
+/** One tile of server rack. The top one sits under a raised floor. `seed` picks its lights. */
+export function rack(rect: Rect, x: number, y: number, top: boolean, seed: number) {
+	rect(x, y, 16, 16, BLACK);
+	rect(x + 1, y + 1, 14, 14, '#666666');
+	let first = y + 2;
+	if (top) {
+		rect(x, y, 16, 3, '#cccccc');
+		rect(x, y, 16, 1, WHITE);
+		rect(x, y + 3, 16, 1, BLACK);
+		first = y + 5;
+	}
+	for (let unit = 0; first + unit * 4 + 3 <= y + 15; unit++) {
+		const uy = first + unit * 4;
+		rect(x + 2, uy, 9, 3, '#333333');
+		rect(x + 2, uy, 9, 1, '#999999');
+		const state = (seed * 7 + unit * 3) % 9;
+		rect(x + 12, uy + 1, 2, 1, state === 0 ? LIGHTS.down : state === 4 ? LIGHTS.busy : LIGHTS.ok);
+	}
+}
+
+/** An orange shipping container, ribbed. */
+export function container(rect: Rect, x: number, y: number) {
+	rect(x, y, 16, 16, BLACK);
+	rect(x + 1, y + 1, 14, 14, '#ff9900');
+	rect(x + 1, y + 1, 14, 2, '#ffcc66');
+	rect(x + 1, y + 13, 14, 2, '#cc6600');
+	for (let rib = 3; rib < 14; rib += 3) rect(x + rib, y + 3, 1, 10, '#cc6600');
+}
+
+/** A database: a grey drum with three bands. */
+export function database(rect: Rect, x: number, y: number) {
+	rect(x + 1, y, 14, 16, BLACK);
+	rect(x, y + 2, 16, 12, BLACK);
+	rect(x + 2, y + 1, 12, 14, '#cccccc');
+	rect(x + 1, y + 3, 14, 10, '#cccccc');
+	rect(x + 2, y + 1, 12, 2, WHITE);
+	rect(x + 12, y + 3, 3, 10, '#999999');
+	for (const band of [5, 9, 13]) rect(x + 1, y + band, 14, 1, '#666666');
+}
+
+/** A steel pipeline, two tiles wide. Its rim, with the three stage lights, is `height`'s top. */
+export function pipeline(rect: Rect, x: number, y: number, height: number) {
+	const [body, light, dark] = STEEL;
+	rect(x, y, 32, 12, BLACK);
+	rect(x + 1, y + 1, 30, 10, body);
+	rect(x + 3, y + 1, 3, 10, light);
+	rect(x + 25, y + 1, 5, 10, dark);
+	rect(x + 2, y + 12, 28, height - 12, BLACK);
+	rect(x + 3, y + 12, 26, height - 12, body);
+	rect(x + 5, y + 12, 3, height - 12, light);
+	rect(x + 23, y + 12, 5, height - 12, dark);
+	[LIGHTS.ok, LIGHTS.ok, LIGHTS.busy].forEach((colour, stage) => {
+		rect(x + 9 + stage * 5, y + 4, 4, 4, BLACK);
+		rect(x + 10 + stage * 5, y + 5, 2, 2, colour);
+	});
+}
+
+/** How tall the feature flag's pole is, in pixels. */
+export const FLAG_HEIGHT = 44;
+
+const FLAG = { off: '#999999', on: '#339933', ink: WHITE } as const;
+
+/**
+ * The feature flag: a real flag on a pole standing on (x, base). Off, it hangs grey at the bottom
+ * and says OFF; switched on, it is green, says ON, and flies from the top.
+ */
+export function flag(rect: Rect, x: number, base: number, on: boolean) {
+	const top = base - FLAG_HEIGHT;
+	rect(x + 5, top, 4, FLAG_HEIGHT, BLACK);
+	rect(x + 6, top + 1, 2, FLAG_HEIGHT - 1, '#cccccc');
+	rect(x + 4, top - 2, 6, 3, BLACK);
+	rect(x + 5, top - 1, 4, 1, '#ffcc00');
+	const y = on ? top + 2 : base - 15;
+	// The cloth, with a swallowtail cut into its free end.
+	for (let row = 0; row < 11; row++) {
+		const length = 19 - Math.max(0, 3 - Math.abs(5 - row));
+		rect(x + 9, y + row, length, 1, BLACK);
+		if (row > 0 && row < 10) rect(x + 9, y + row, length - 1, 1, on ? FLAG.on : FLAG.off);
+	}
+	write(rect, on ? 'ON' : 'OFF', x + 11, y + 3, FLAG.ink);
+}
+
+const LABEL = { enemy: '#cc0000', friend: '#339933', neutral: '#003366' } as const;
+export type Tone = keyof typeof LABEL;
+
+/** A name plate, centred on `cx`: red for enemies, green for friends. */
+export function label(rect: Rect, text: string, cx: number, y: number, tone: Tone) {
+	const width = widthOf(text) + 4;
+	const x = Math.round(cx - width / 2);
+	rect(x, y, width, TINY_HEIGHT + 4, BLACK);
+	rect(x + 1, y + 1, width - 2, TINY_HEIGHT + 2, LABEL[tone]);
+	write(rect, text, x + 2, y + 2, WHITE);
+}
+
+/** A bigger plate for the close-up: the name on a coloured band, and room under it. */
+export function plate(
+	rect: Rect,
+	text: string,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	tone: Tone,
+) {
+	rect(x, y, width, height, BLACK);
+	rect(x + 1, y + 1, width - 2, height - 2, WHITE);
+	rect(x + 1, y + 1, width - 2, 9, LABEL[tone]);
+	write(rect, text, x + 4, y + 3, WHITE);
+}
+
+/** What the two of them stand on in the close-up. */
+export function pad(rect: Rect, x: number, y: number, width: number) {
+	rect(x, y, width, 8, BLACK);
+	rect(x + 2, y + 1, width - 4, 6, '#cccccc');
+}
+
+/** The close-up's own sky: two pale bands, dithered where they meet. */
+export function closeUpSky(rect: Rect, width: number, height: number) {
+	rect(0, 0, width, height, '#99ccff');
+	rect(0, 0, width, 52, '#ccffff');
+	for (let y = 52; y < 58; y += 2)
+		for (let x = (y / 2) % 2 ? 0 : 2; x < width; x += 4) rect(x, y, 2, 2, '#ccffff');
+}
+
+/** Ink on a white plate. */
+export const INK = BLACK;
+
+const SKY = { fill: '#99ccff', line: '#3366cc' } as const;
+
+function box(rect: Rect, x: number, y: number, width: number, height: number) {
+	rect(x, y, width, height, SKY.line);
+	rect(x + 1, y + 1, width - 2, height - 2, SKY.fill);
+	rect(x + 3, y + 3, width - 6, 1, SKY.line);
+	rect(x + 3, y + 6, width - 10, 1, SKY.line);
+}
+
+function arrowRight(rect: Rect, x: number, y: number, length: number) {
+	rect(x, y, length, 1, SKY.line);
+	rect(x + length - 2, y - 1, 1, 3, SKY.line);
+	rect(x + length - 3, y - 2, 1, 5, SKY.line);
+}
+
+function arrowDown(rect: Rect, x: number, y: number, length: number) {
+	rect(x, y, 1, length, SKY.line);
+	rect(x - 1, y + length - 2, 3, 1, SKY.line);
+	rect(x - 2, y + length - 3, 5, 1, SKY.line);
+}
+
+function drum(rect: Rect, x: number, y: number) {
+	rect(x, y + 1, 18, 20, SKY.fill);
+	rect(x + 2, y, 14, 1, SKY.line);
+	rect(x, y + 1, 2, 1, SKY.line);
+	rect(x + 16, y + 1, 2, 1, SKY.line);
+	rect(x, y + 2, 1, 18, SKY.line);
+	rect(x + 17, y + 2, 1, 18, SKY.line);
+	for (const band of [3, 9, 15]) {
+		rect(x + 2, y + band, 14, 1, SKY.line);
+		rect(x + 1, y + band - 1, 1, 1, SKY.line);
+		rect(x + 16, y + band - 1, 1, 1, SKY.line);
+	}
+	rect(x + 1, y + 20, 16, 1, SKY.line);
+}
+
+/** How wide one stretch of backdrop diagram is before it repeats. */
+export const DIAGRAM_WIDTH = 320;
+
+/** A pale architecture diagram, far away: three services, a database, and two more up high. */
+export function diagram(rect: Rect, x: number, ground: number) {
+	const y = ground - 34;
+	box(rect, x + 8, y, 30, 14);
+	arrowRight(rect, x + 39, y + 7, 17);
+	box(rect, x + 57, y, 30, 14);
+	arrowDown(rect, x + 72, y + 15, 8);
+	box(rect, x + 57, y + 24, 30, 10);
+	arrowRight(rect, x + 88, y + 7, 30);
+	drum(rect, x + 120, y - 3);
+	box(rect, x + 200, y - 30, 30, 14);
+	arrowRight(rect, x + 231, y - 23, 20);
+	box(rect, x + 252, y - 30, 30, 14);
+}
+
+/** "The cloud": a cloud with a small server in it. */
+export function cloud(rect: Rect, x: number, y: number) {
+	rect(x + 8, y, 18, 4, WHITE);
+	rect(x + 3, y + 4, 30, 4, WHITE);
+	rect(x, y + 8, 38, 9, WHITE);
+	rect(x + 13, y + 5, 12, 10, BLACK);
+	for (const [unit, colour] of [LIGHTS.ok, LIGHTS.ok, LIGHTS.busy].entries()) {
+		rect(x + 14, y + 6 + unit * 3, 10, 2, '#999999');
+		rect(x + 21, y + 6 + unit * 3, 2, 1, colour);
+	}
+}
+
+export const SKY_COLOUR = '#3399ff';
+/** The sparks round a hero with sudo, and the dots over Java while he warms up. */
+export const SUDO_COLOUR = '#ffcc00';
+export const WARMING_COLOUR = WHITE;
+/** Behind words: the score's band, and the dimming over the level. The game's night colour. */
+export const NIGHT_COLOUR = '#000033';
+
+/** A way down a pipeline: an arrow over it, pointing in. */
+export function wayDown(rect: Rect, x: number, y: number) {
+	rect(x + 3, y, 10, 2, BLACK);
+	rect(x + 5, y + 2, 6, 2, BLACK);
+	rect(x + 7, y + 4, 2, 2, BLACK);
+}
+
+type Ground = (rect: Rect, x: number, y: number, top: boolean, seed: number) => void;
+type Block = (rect: Rect, x: number, y: number) => void;
+
+/**
+ * Level 1's ground: warm clay brickwork, two courses to a tile, with a pale edge along the top.
+ * The oldest ground there is in this kind of game, laid our own way.
+ */
+const clay: Ground = (rect, x, y, top, seed) => {
+	rect(x, y, 16, 16, '#cc6633');
+	for (const course of [0, 8]) {
+		rect(x, y + course + 7, 16, 1, '#663300');
+		rect(x, y + course, 16, 1, '#ff9966');
+		// Each course starts half a brick along from the one above it.
+		rect(x + (course ? 3 : 11), y + course, 1, 7, '#663300');
+		rect(x + (course ? 4 : 12), y + course + 1, 1, 6, '#ff9966');
+	}
+	rect(x + ((seed * 5) % 9) + 1, y + 3 + (seed % 2) * 8, 2, 1, '#993300');
+	if (top) rect(x, y, 16, 2, '#ffcc99');
+};
+
+/** How far below the ground line a backdrop carries on: deeper than any gap in the floor. */
+const BELOW = 48;
+
+/**
+ * A rounded mound, rising from `base`: the shape of every hill here. It carries on straight down
+ * below `base`, so that seen through a gap in the floor it is still there.
+ */
+function mound(
+	rect: Rect,
+	cx: number,
+	base: number,
+	width: number,
+	height: number,
+	colour: string,
+) {
+	for (let row = 0; row < height; row++) {
+		const part = 1 - row / height;
+		const half = Math.round((width / 2) * Math.sqrt(1 - part * part));
+		rect(cx - half, base - height + row, half * 2, 1, colour);
+	}
+	const half = Math.round(width / 2);
+	rect(cx - half, base, half * 2, BELOW, colour);
+}
+
+/** Level 1's hills are circuit boards: green, with gold traces and a chip on the slope. */
+function boardHill(rect: Rect, cx: number, base: number, width: number, height: number) {
+	mound(rect, cx, base, width + 2, height + 1, BLACK);
+	mound(rect, cx, base, width, height, '#339933');
+	mound(rect, cx - 2, base, width - 10, height - 4, '#33aa33');
+	const gold = '#ffcc00';
+	rect(cx - width / 4, base - height / 2, width / 3, 1, gold);
+	rect(cx - width / 4, base - height / 2, 1, height / 3, gold);
+	rect(cx + width / 8, base - height / 3, 1, height / 4, gold);
+	rect(cx + width / 8, base - height / 3, width / 6, 1, gold);
+	rect(cx - 5, base - height + 6, 10, 6, BLACK);
+	rect(cx - 4, base - height + 7, 8, 4, '#666666');
+	for (let pin = 0; pin < 4; pin++) rect(cx - 4 + pin * 2, base - height + 12, 1, 2, '#cccccc');
+}
+
+/** And its bushes are cables nobody has tidied: loops of green, with a plug sticking out. */
+function cableBush(rect: Rect, x: number, base: number) {
+	for (const [dx, width, height] of [
+		[0, 22, 12],
+		[14, 26, 17],
+		[32, 20, 11],
+	] as const) {
+		mound(rect, x + dx + width / 2, base, width + 2, height + 1, BLACK);
+		mound(rect, x + dx + width / 2, base, width, height, '#66cc33');
+		mound(rect, x + dx + width / 2, base, width - 8, height - 5, '#339933');
+		mound(rect, x + dx + width / 2, base, width - 12, height - 7, '#66cc33');
+	}
+	rect(x + 46, base - 6, 6, 3, BLACK);
+	rect(x + 52, base - 7, 3, 5, '#cccccc');
+	rect(x + 55, base - 6, 2, 1, '#cccccc');
+	rect(x + 55, base - 4, 2, 1, '#cccccc');
+}
+
+/** Lava, at the bottom of a gap in the backend's floor: two tiles of it, bright on top. */
+export function lava(rect: Rect, x: number, y: number, seed: number) {
+	rect(x, y, 16, 32, '#cc3300');
+	rect(x, y + 3, 16, 4, '#ff6600');
+	rect(x, y + 2, 16, 2, '#ffcc00');
+	rect(x + ((seed * 5) % 10), y + 1, 5, 1, '#ffff99');
+	rect(x + ((seed * 7) % 11), y + 9, 4, 2, '#ff6600');
+	rect(x + ((seed * 3) % 12), y + 17, 3, 2, '#ff6600');
+	rect(x + ((seed * 11) % 13), y + 25, 2, 1, '#ff9900');
+}
+
+/** Frontend ground: white cards with a coloured header and two lines of text, each a little off. */
+const card: Ground = (rect, x, y, _top, seed) => {
+	const off = [0, 2, 1, 3, 0, 1][seed % 6] ?? 0;
+	rect(x, y, 16, 16, '#9999ff');
+	rect(x + 1, y + 1, 14, 14, WHITE);
+	rect(x + 1, y + 1, 14, 3, ['#ff99cc', '#99ccff', '#ccff99'][seed % 3] ?? WHITE);
+	rect(x + 3, y + 6 + off, 8, 1, '#ccccff');
+	rect(x + 3, y + 9 + off, 10, 1, '#ccccff');
+};
+
+/** Frontend block: a pink button. */
+const button: Block = (rect, x, y) => {
+	rect(x, y, 16, 16, BLACK);
+	rect(x + 1, y + 1, 14, 14, '#ff6699');
+	rect(x + 2, y + 2, 12, 2, '#ffccdd');
+	rect(x + 2, y + 12, 12, 2, '#cc3366');
+	rect(x + 4, y + 7, 8, 2, WHITE);
+};
+
+/** Backend ground and block: plain grey boxes. Nobody has styled anything down here. */
+const plain: Ground = (rect, x, y) => {
+	rect(x, y, 16, 16, '#666666');
+	rect(x + 1, y + 1, 14, 14, '#cccccc');
+};
+const crate: Block = (rect, x, y) => {
+	rect(x, y, 16, 16, BLACK);
+	rect(x + 1, y + 1, 14, 14, '#999999');
+	rect(x + 1, y + 1, 14, 1, '#cccccc');
+};
+
+/** A pastel hill with dots on it, far behind the frontend. */
+function softHill(
+	rect: Rect,
+	cx: number,
+	base: number,
+	width: number,
+	height: number,
+	colour: string,
+	dot: string,
+) {
+	mound(rect, cx, base, width, height, colour);
+	for (let y = base - height + 9; y < base + BELOW; y += 9) {
+		const part = Math.max(1 - (y - (base - height)) / height, 0);
+		const half = (width / 2) * Math.sqrt(1 - part * part);
+		for (let x = cx - width / 2 + 8 + (y % 2) * 6; x < cx + width / 2 - 8; x += 14)
+			if (Math.abs(x - cx) < half - 6) rect(x, y, 2, 2, dot);
+	}
+}
+
+/** A treetop to walk on: one rounded pastel crown, `width` wide, its top at `y`. */
+const CROWNS = [
+	['#99ffcc', '#ccffee', '#66cc99'],
+	['#ff99cc', '#ffccdd', '#cc6699'],
+	['#99ccff', '#ccffff', '#6699cc'],
+] as const;
+
+export function canopy(rect: Rect, x: number, y: number, width: number, seed: number) {
+	const [fill, light, dark] = CROWNS[seed % CROWNS.length] ?? CROWNS[0];
+	rect(x + 3, y, width - 6, 16, BLACK);
+	rect(x, y + 3, width, 10, BLACK);
+	rect(x + 3, y + 1, width - 6, 14, fill);
+	rect(x + 1, y + 4, width - 2, 8, fill);
+	rect(x + 5, y + 2, width - 12, 2, light);
+	rect(x + 3, y + 12, width - 6, 2, dark);
+	for (let leaf = 8; leaf < width - 8; leaf += 10)
+		rect(x + leaf, y + 6 + ((leaf / 10) % 2) * 3, 3, 2, light);
+}
+
+/** The trunk under a treetop, from `y` down for `height`. */
+export function trunk(rect: Rect, x: number, y: number, height: number) {
+	rect(x - 3, y, 6, height, BLACK);
+	rect(x - 2, y, 4, height, '#cc99ff');
+	rect(x - 2, y, 1, height, '#ffccff');
+}
+
+/** A checkbox, as a block: ticked or not. */
+export function checkbox(rect: Rect, x: number, y: number, on: boolean) {
+	rect(x, y, 16, 16, BLACK);
+	rect(x + 1, y + 1, 14, 14, on ? '#99ffcc' : WHITE);
+	rect(x + 2, y + 2, 12, 2, on ? '#ccffee' : '#ccccff');
+	if (!on) return;
+	rect(x + 4, y + 8, 2, 2, BLACK);
+	rect(x + 6, y + 10, 2, 2, BLACK);
+	rect(x + 8, y + 8, 2, 2, BLACK);
+	rect(x + 10, y + 6, 2, 2, BLACK);
+}
+
+const TRACK = '#9999ff';
+
+/** What a moving platform runs along, painted once with the level. */
+export const TRACKS = {
+	slider: (rect: Rect, x: number, y: number, length: number) => {
+		rect(x, y + 3, length, 3, BLACK);
+		rect(x + 1, y + 4, length - 2, 1, '#ccccff');
+	},
+	progress: (rect: Rect, x: number, y: number, length: number) => {
+		rect(x, y, length, 9, BLACK);
+		rect(x + 1, y + 1, length - 2, 7, WHITE);
+		for (let dash = 5; dash < length - 4; dash += 6) rect(x + dash, y + 4, 3, 1, '#ccccff');
+	},
+	scroll: (rect: Rect, x: number, y: number, length: number) => {
+		rect(x + 2, y - 4, 12, length + 16, BLACK);
+		rect(x + 3, y - 3, 10, length + 14, '#ccccff');
+		rect(x + 5, y - 1, 6, 1, TRACK);
+		rect(x + 5, y + length + 8, 6, 1, TRACK);
+	},
+	spinner: (rect: Rect, cx: number, cy: number, radius: number) => {
+		for (let dot = 0; dot < 40; dot++) {
+			const angle = (dot / 40) * Math.PI * 2;
+			rect(
+				Math.round(cx + Math.cos(angle) * radius),
+				Math.round(cy + Math.sin(angle) * radius) + 4,
+				1,
+				1,
+				TRACK,
+			);
+		}
+		rect(cx - 2, cy + 2, 4, 4, BLACK);
+	},
+} as const;
+
+/** The moving platforms themselves: `x`, `y` is the top left of what he stands on. */
+export const PLATFORMS = {
+	slider: (rect: Rect, x: number, y: number, width: number) => {
+		rect(x, y, width, 9, BLACK);
+		rect(x + 1, y + 1, width - 2, 7, '#ff6699');
+		rect(x + 2, y + 2, width - 4, 2, '#ffccdd');
+		rect(x + width / 2 - 3, y + 3, 6, 3, WHITE);
+	},
+	scroll: (rect: Rect, x: number, y: number, width: number) => {
+		rect(x, y, width, 9, BLACK);
+		rect(x + 1, y + 1, width - 2, 7, '#99ccff');
+		rect(x + 2, y + 2, width - 4, 2, WHITE);
+		for (let grip = -3; grip <= 3; grip += 3) rect(x + width / 2 + grip, y + 5, 1, 2, '#6699cc');
+	},
+	progress: (rect: Rect, x: number, y: number, width: number) => {
+		if (width < 3) return;
+		rect(x + 1, y + 1, width - 2, 7, '#66cc99');
+		rect(x + 2, y + 2, width - 3, 2, '#99ffcc');
+	},
+	spinner: (rect: Rect, x: number, y: number, width: number) => {
+		rect(x, y, width, 8, BLACK);
+		rect(x + 1, y + 1, width - 2, 6, TRACK);
+		rect(x + 2, y + 2, width - 4, 1, '#ccccff');
+	},
+} as const;
+
+function browser(rect: Rect, x: number, y: number, width: number, height: number, bar: string) {
+	rect(x, y, width, height, '#cc99ff');
+	rect(x + 1, y + 1, width - 2, height - 2, WHITE);
+	rect(x + 1, y + 1, width - 2, 4, bar);
+	rect(x + 3, y + 8, width - 12, 2, '#ffccff');
+	rect(x + 3, y + 12, width - 6, 1, '#ccccff');
+	rect(x + 3, y + 15, width - 9, 1, '#ccccff');
+	rect(x + 3, y + 19, 10, 4, '#ff99cc');
+}
+
+/** A scenery: how the sky, the two far layers, the ground and the blocks are painted. */
+/**
+ * Berlin at dusk (level 3): the owner's pick of three colourings, "pink dusk". Deep purple down
+ * to orange, dark buildings with yellow windows. Our own drawing of a real city's landmarks.
+ */
+const DUSK = {
+	sky: ['#330066', '#663399', '#993399', '#cc3399', '#ff6666', '#ff9933'],
+	sun: '#ffcc33',
+	far: '#4d1a66',
+	mid: '#26004d',
+	gate: '#993366',
+	window: '#ffcc33',
+	brick: '#993333',
+} as const;
+
+/** A filled circle, a row at a time. */
+function disc(rect: Rect, cx: number, cy: number, radius: number, colour: string) {
+	for (let y = -radius; y <= radius; y++) {
+		const half = Math.floor(Math.sqrt(radius * radius - y * y));
+		rect(cx - half, cy + y, half * 2 + 1, 1, colour);
+	}
+}
+
+/** Production on a Friday: a rack like level 1's first ones, but its lights are red. */
+const hotRack: Ground = (rect, x, y, top, seed) => {
+	rect(x, y, 16, 16, BLACK);
+	rect(x + 1, y + 1, 14, 14, '#333333');
+	for (const unit of [3, 7, 11]) {
+		rect(x + 2, y + unit, 12, 2, '#666666');
+		rect(x + 11, y + unit, 2, 2, (seed + unit) % 3 ? LIGHTS.down : LIGHTS.busy);
+	}
+	if (top) rect(x, y, 16, 2, '#999999');
+};
+
+/** A piece of the Wall, painted: grey concrete under three patches of colour. */
+const WALL_PAINT = ['#ff3399', '#33cccc', '#ffcc33', '#66cc33', '#9966ff'] as const;
+const wallPiece: Block = (rect, x, y) => {
+	// Which colours a piece gets depends on where it stands, so a row of them is not a pattern.
+	const turn = Math.abs(Math.floor(x / 16) + Math.floor(y / 16) * 3);
+	const paint = (n: number) => WALL_PAINT[(turn + n) % WALL_PAINT.length] ?? WALL_PAINT[0];
+	rect(x, y, 16, 16, BLACK);
+	rect(x + 1, y + 1, 14, 14, '#cccccc');
+	rect(x + 2, y + 3, 5, 4, paint(0));
+	rect(x + 8, y + 6, 6, 5, paint(2));
+	rect(x + 4, y + 10, 4, 3, paint(3));
+	rect(x + 1, y + 1, 14, 1, WHITE);
+};
+
+/** The far skyline: towers with some windows lit, balloons, and a moon that is a disco ball. */
+function skyline(rect: Rect, ground: number) {
+	const heights = [30, 46, 24, 52, 38, 60, 28, 44, 34, 56, 26, 48, 40, 30, 54, 36, 44, 28, 50, 32];
+	let x = 0;
+	heights.forEach((height, index) => {
+		const width = 14 + ((index * 7) % 10);
+		rect(x, ground - height, width, height + BELOW, DUSK.far);
+		for (let wy = ground - height + 4; wy < ground - 6; wy += 7)
+			for (let wx = x + 3; wx < x + width - 3; wx += 5)
+				if ((wx * 7 + wy * 3 + index) % 5 < 2) rect(wx, wy, 2, 3, DUSK.window);
+		x += width + 2;
+	});
+	disc(rect, 284, 26, 9, '#cccccc');
+	for (let dy = -6; dy <= 6; dy += 4)
+		for (let dx = -6; dx <= 6; dx += 4) rect(284 + dx, 26 + dy, 2, 2, WHITE);
+	rect(284, 8, 1, 9, '#cccccc');
+	for (const [bx, by, colour] of [
+		[104, 40, '#ff3399'],
+		[116, 58, '#33cccc'],
+		[96, 66, '#ffcc33'],
+		[176, 34, '#66cc33'],
+	] as const) {
+		disc(rect, bx, by, 4, colour);
+		rect(bx - 2, by - 2, 1, 1, WHITE);
+		for (let knot = 0; knot < 10; knot++)
+			rect(bx + (knot % 4 < 2 ? 0 : 1), by + 5 + knot, 1, 1, BLACK);
+	}
+}
+
+/** The landmarks: the Reichstag and its dome, the Brandenburg Gate, the TV tower, the viaduct. */
+function landmarks(rect: Rect, ground: number) {
+	const deep = ground + BELOW;
+	// The TV tower.
+	const tower = 226;
+	rect(tower - 2, ground - 108, 5, 108 + BELOW, DUSK.mid);
+	rect(tower - 4, ground - 18, 9, 18 + BELOW, DUSK.mid);
+	disc(rect, tower, ground - 116, 9, DUSK.mid);
+	rect(tower - 9, ground - 117, 19, 2, DUSK.window);
+	for (let light = 0; light < 4; light++)
+		rect(tower - 7 + light * 4, ground - 121, 2, 2, DUSK.window);
+	rect(tower - 1, ground - 142, 3, 18, DUSK.mid);
+	for (let y = ground - 162; y < ground - 142; y += 4) {
+		rect(tower, y, 1, 2, '#cc0000');
+		rect(tower, y + 2, 1, 2, WHITE);
+	}
+	rect(tower, ground - 164, 1, 2, '#ff3333');
+	// The Reichstag.
+	const house = 8;
+	rect(house, ground - 40, 84, deep - ground + 40, DUSK.mid);
+	rect(house - 2, ground - 44, 88, 5, DUSK.mid);
+	rect(house, ground - 52, 10, 10, DUSK.mid);
+	rect(house + 74, ground - 52, 10, 10, DUSK.mid);
+	disc(rect, house + 42, ground - 44, 13, '#99ccff');
+	rect(house + 28, ground - 43, 30, 14, DUSK.mid);
+	for (let rib = -10; rib <= 10; rib += 5) rect(house + 42 + rib, ground - 56, 1, 12, '#3366cc');
+	rect(house + 30, ground - 50, 25, 1, '#3366cc');
+	rect(house + 42, ground - 64, 1, 8, DUSK.mid);
+	rect(house + 43, ground - 64, 5, 3, DUSK.sun);
+	for (let column = 0; column < 9; column++)
+		rect(house + 6 + column * 9, ground - 34, 3, 26, DUSK.far);
+	for (let pane = 0; pane < 8; pane++) rect(house + 10 + pane * 9, ground - 28, 3, 4, DUSK.window);
+	// The Brandenburg Gate.
+	const gate = 102;
+	rect(gate, ground - 32, 52, 6, DUSK.gate);
+	rect(gate + 4, ground - 38, 44, 6, DUSK.gate);
+	for (let column = 0; column < 6; column++)
+		rect(gate + 2 + column * 9, ground - 26, 4, 26 + BELOW, DUSK.gate);
+	rect(gate + 18, ground - 46, 16, 8, DUSK.gate);
+	rect(gate + 20, ground - 50, 3, 5, DUSK.gate);
+	rect(gate + 25, ground - 52, 3, 7, DUSK.gate);
+	rect(gate + 30, ground - 50, 3, 5, DUSK.gate);
+	rect(gate + 22, ground - 54, 9, 2, '#33cc99');
+	// The viaduct. The yellow train is not painted here: it is to be something he rides.
+	rect(236, ground - 36, 84, 5, DUSK.brick);
+	for (let arch = 0; arch < 4; arch++) {
+		rect(236 + arch * 22, ground - 31, 4, 31 + BELOW, DUSK.brick);
+		rect(240 + arch * 22, ground - 31, 18, 3, DUSK.brick);
+	}
+	rect(316, ground - 31, 4, 31 + BELOW, DUSK.brick);
+}
+
+export interface Scenery {
+	sky: (rect: Rect, width: number, height: number) => void;
+	/** The furthest layer and the nearer one, each one stretch that repeats (DIAGRAM_WIDTH wide). */
+	far: (rect: Rect) => void;
+	near: (rect: Rect, ground: number) => void;
+	ground: Ground;
+	block: Block;
+	/** Something behind everything that moves by itself, painted every frame. */
+	live?: (rect: Rect, width: number, height: number, seconds: number) => void;
+}
+
+export const SCENERY = {
+	'server-room': {
+		sky: (rect, width, height) => rect(0, 0, width, height, SKY_COLOUR),
+		far: (rect) => {
+			cloud(rect, 30, 22);
+			cloud(rect, 190, 40);
+		},
+		near: (rect, ground) => {
+			diagram(rect, 0, ground);
+			boardHill(rect, 164, ground, 76, 34);
+			cableBush(rect, 236, ground);
+			cableBush(rect, 24, ground);
+		},
+		ground: clay,
+		block: container,
+	},
+	frontend: {
+		sky: (rect, width, height) => {
+			rect(0, 0, width, height, '#ffccff');
+			rect(0, 0, width, 80, '#ccccff');
+			for (let y = 76; y < 84; y += 2)
+				for (let x = (y / 2) % 2 ? 0 : 2; x < width; x += 4) rect(x, y, 2, 2, '#ffccff');
+		},
+		// Soft hills, and a loading spinner that never finishes.
+		far: (rect) => {
+			softHill(rect, 70, 168, 150, 58, '#ffccdd', '#ff99cc');
+			softHill(rect, 236, 168, 168, 80, '#ccffee', '#99ffcc');
+			for (const [cx, cy] of [
+				[108, 44],
+				[262, 30],
+			] as const)
+				for (let dot = 0; dot < 8; dot++) {
+					const angle = (dot * Math.PI) / 4;
+					const colour = dot < 5 ? '#9999ff' : '#ffffff';
+					rect(
+						Math.round(cx + Math.cos(angle) * 7),
+						Math.round(cy + Math.sin(angle) * 7),
+						2,
+						2,
+						colour,
+					);
+				}
+		},
+		near: (rect, ground) => {
+			browser(rect, 14, ground - 96, 46, 30, '#ff99cc');
+			browser(rect, 150, ground - 72, 52, 32, '#99ccff');
+			browser(rect, 246, ground - 106, 40, 28, '#ccff99');
+		},
+		ground: card,
+		block: button,
+	},
+	backend: {
+		sky: (rect, width, height) => rect(0, 0, width, height, BLACK),
+		// Its back wall is the falling code (`live`): nothing else that far away.
+		far: () => {},
+		live: fallingCode,
+		// A pipe along the ceiling, and cables hanging off it.
+		near: (rect) => {
+			rect(0, 22, DIAGRAM_WIDTH, 8, BLACK);
+			rect(0, 23, DIAGRAM_WIDTH, 6, '#999999');
+			rect(0, 24, DIAGRAM_WIDTH, 1, '#cccccc');
+			rect(0, 27, DIAGRAM_WIDTH, 2, '#666666');
+			for (const x of [40, 136, 232]) {
+				rect(x, 21, 8, 10, BLACK);
+				rect(x + 1, 22, 6, 8, '#cccccc');
+			}
+			for (const [x, length] of [
+				[70, 24],
+				[190, 34],
+				[296, 18],
+			] as const) {
+				rect(x, 30, 2, length, '#333333');
+				rect(x - 1, 30 + length, 4, 3, '#ff9900');
+			}
+		},
+		ground: plain,
+		block: crate,
+	},
+	// Level 3: Berlin at dusk, standing on production.
+	berlin: {
+		sky: (rect, width, height) => {
+			const band = 28;
+			DUSK.sky.forEach((colour, index) => {
+				rect(0, index * band, width, index === DUSK.sky.length - 1 ? height : band, colour);
+				if (index === 0) return;
+				// One dithered row where two bands meet.
+				for (let x = 0; x < width; x += 2) {
+					rect(x, index * band, 1, 1, DUSK.sky[index - 1] ?? colour);
+					rect(x + 1, index * band - 1, 1, 1, colour);
+				}
+			});
+			disc(rect, 196, 152, 20, DUSK.sun);
+		},
+		far: (rect) => skyline(rect, 168),
+		near: landmarks,
+		ground: hotRack,
+		block: wallPiece,
+	},
+} as const satisfies Record<string, Scenery>;

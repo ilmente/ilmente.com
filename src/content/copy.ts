@@ -119,6 +119,495 @@ export const copy = {
 			'Uptime: since you got here. Bugs: features, actually.',
 		],
 	},
+	/** Super Alessandro (docs/adr/0018). Its jokes are about software, inside the game only. */
+	superGame: {
+		title: 'Super Alessandro',
+		/** A nod to the genre's two famous Italians: first names and a trade, nothing more (docs/adr/0018). */
+		subtitle: 'Italian, again. Engineer, this time. Hipster, regrettably.',
+		/** Two lines on the title screen: the break after "pipes." is the pause before the punchline. */
+		cousins: [
+			'His uncles Mario and Luigi fix pipes.',
+			'He fixes pipelines, and calls it architecture.',
+		],
+		goal: 'Three places, three feature flags: switch them all on. Every death costs 1,000 LinkedIn connections.',
+		keys: [
+			['Left/Right', 'walk'],
+			['Space', 'jump'],
+			['Down', 'pipelines'],
+			['Esc', 'pause'],
+		],
+		start: 'Enter to start',
+		tapStart: 'Start: begin',
+		buttons: {
+			up: 'Up',
+			down: 'Down',
+			left: 'Walk left',
+			right: 'Walk right',
+			push: 'Jump',
+			fire: 'Down',
+			fly: 'Start',
+			back: 'Back',
+			exit: 'Exit',
+			/** What the phone's Exit button is while a level is being played. */
+			pause: 'Pause',
+		},
+		/**
+		 * Esc while playing: carry on, start the level again, or back to the map. `away` is what the
+		 * window says when the keyboard has gone elsewhere.
+		 */
+		paused: {
+			title: 'Paused',
+			line: 'The sprint is not.',
+			away: 'The sprint is not. Click to carry on.',
+			options: { on: 'Carry on', again: 'Start the level again', map: 'Back to the map' },
+			hint: 'Up/Down: choose   Enter: select',
+			tapHint: 'Start: select   Back: carry on',
+		},
+		/** Each level: its name, and what the screen says when its flag goes up. */
+		levels: {
+			'works-on-my-machine': {
+				name: 'Level 1: Works on My Machine',
+				won: 'Feature on, for 1% of users.',
+			},
+			'right-aligned': {
+				name: 'Level 2: The Client Is Always Right-Aligned',
+				won: 'Centred. Nobody touch anything.',
+			},
+			'deploy-on-friday': {
+				name: 'Level 3: Deploy on Friday (draft)',
+				won: 'End of the draft street. The rest is coming soon.',
+			},
+		},
+		/**
+		 * The story before the map: one card each, read with Enter, skipped with Esc. The mission, as
+		 * any roadmap would put it.
+		 */
+		story: {
+			who: 'The story so far',
+			cards: [
+				'Behold Production, and its three mighty feature flags. All three are off.',
+				'One in Code Town. One in Stack Valley. One on Release Island. Each was "nearly done" two quarters ago.',
+				'Your mission: switch on all three. The roadmap calls it a quick win.',
+				'In other words: a Tuesday.',
+			],
+			next: 'Esc: skip   Enter: next',
+			tapNext: 'Back: skip   Start: next',
+		},
+		/** The map: three places, any of them open at any time. */
+		map: {
+			places: {
+				'code-town': { name: 'Code Town', about: 'Where the languages live.' },
+				'stack-valley': {
+					name: 'Stack Valley',
+					about: 'Frontend on one bank, backend on the other.',
+				},
+				'release-island': { name: 'Release Island', about: 'Production. It has seen things.' },
+			},
+			/** On the map itself, over a place whose level is not built. */
+			soonPlate: 'Coming soon',
+			soon: 'Coming soon. Marketing has already announced it.',
+			flag: (on: boolean) => `Feature flag: ${on ? 'on' : 'off'}`,
+			connections: (count: number) => `Connections: ${count.toLocaleString('en')}`,
+			enter: 'Left/Right: walk   Enter: go in',
+			tapEnter: 'Start: go in',
+			back: 'Esc: title',
+		},
+		/** What Marketing sends across the screen, a different one each time, in this order. */
+		buzzwords: ['AI', '10X', 'SYNERGY', 'PIVOT', 'VIRAL', 'SEAMLESS', 'NEXT-GEN', 'DISRUPT'],
+		/** Words thrown as plates: Management's priorities, and the Negative Architect's questions. */
+		thrown: { p0: 'P0', urgent: 'URGENT', question: '?' },
+		/** Over Management while a stomp counts, and once he has given in. */
+		outOfOffice: 'Out of office',
+		givenIn: 'Fine',
+		/** Over Kubernetes when it comes down and can be stomped. */
+		pending: 'Pending',
+		points: (got: number, all: number) => `Story points ${got}/${all}`,
+		/** Lives: every death costs a thousand LinkedIn connections, every 1kup brings a thousand. */
+		connections: (count: number) => `x${count.toLocaleString('en')}`,
+		/** Name plates: over heads in the level (red for enemies, green for friends) and close up. */
+		names: {
+			hero: 'Alessandro',
+			node: 'Node',
+			python: 'Python',
+			php: 'PHP 4',
+			java: 'Java',
+			recruiter: 'Recruiter',
+			ios: 'iOS',
+			android: 'Android',
+			web: 'Web',
+			rest: 'REST',
+			kafka: 'Kafka',
+			third: '3rd party',
+			k8s: 'Kubernetes',
+			product: 'Product',
+			sales: 'Sales',
+			marketing: 'Marketing',
+			legal: 'Legal',
+			data: 'Data team',
+			care: 'Customer care',
+			mgmt: 'Management',
+			nega: 'Nega Architect',
+			devops: 'DevOps',
+			qa: 'QA',
+			security: 'Security',
+			ticket: 'Ticket',
+		},
+		/** The dialogue box: how to read on, and back. */
+		next: 'Del: back   Enter: next',
+		tapNext: 'Jump: next',
+		/**
+		 * Every dialogue, by name. Enemies introduce themselves once; QA and Security speak where the
+		 * level puts them (rooms.ts).
+		 */
+		talk: {
+			intro1: {
+				who: 'Ticket SUPER-1',
+				face: 'ticket',
+				lines: [
+					'Monday, 09:00. Title: Make it work. Acceptance criteria: see title.',
+					'You: "It works on my machine." Reply: "Then we ship your machine."',
+				],
+			},
+			node: {
+				who: 'Node',
+				face: 'node',
+				lines: [
+					"Please don't hit me. Here, take these: 1,204 dependencies.",
+					'Each one comes with a bug. I ship them fast, at least.',
+				],
+			},
+			python: {
+				who: 'Python',
+				face: 'python',
+				lines: ["I don't fight. I publish. One stomp and I raise an exception."],
+			},
+			php: {
+				who: 'PHP 4',
+				face: 'php',
+				lines: [
+					'PHP 4, sonny. I was running the web before you were a pull request.',
+					'Knock me down all you like. I am still in production somewhere.',
+				],
+			},
+			recruiter: {
+				who: 'Recruiter',
+				face: 'recruiter',
+				lines: [
+					'Hi! I came across your profile and was really impressed.',
+					'Are you open to a six-month PHP 4 contract? Fully on site. No? I will be in touch.',
+				],
+			},
+			java: {
+				who: 'Java',
+				face: 'java',
+				lines: ['AbstractGreetingFactoryBean says hello. Please wait while I warm up.'],
+			},
+			product: {
+				who: 'Product',
+				face: 'product',
+				lines: ['Quick question. Small change. Just the whole thing.'],
+			},
+			marketing: {
+				who: 'Marketing',
+				face: 'marketing',
+				lines: ['We already announced it. It is AI-powered. What is it?'],
+			},
+			legal: {
+				who: 'Legal',
+				face: 'legal',
+				lines: ['By reading this sentence you have accepted it.'],
+			},
+			data: {
+				who: 'The data team',
+				face: 'data',
+				lines: ['We have a dashboard that says you are late. We have another that disagrees.'],
+			},
+			care: {
+				who: 'Customer care',
+				face: 'care',
+				lines: ['I have escalated it. To you.'],
+			},
+			sales: {
+				who: 'Sales',
+				face: 'sales',
+				lines: ['I sold it in March. I also sold the thing after it. You are welcome.'],
+			},
+			intro2: {
+				who: 'Ticket SUPER-2',
+				face: 'ticket',
+				lines: [
+					'The design is final. File: design_v7_final_FINAL2.',
+					'Move everything three pixels left. No, my left.',
+				],
+			},
+			ios: {
+				who: 'iOS',
+				face: 'ios',
+				lines: [
+					'Hello. You look like someone who needs a dongle.',
+					'Everything I touch is a purchase. Even stepping on me: that is a screen repair.',
+				],
+			},
+			android: {
+				who: 'Android',
+				face: 'android',
+				lines: ['I am an android. Naturally I have lasers.'],
+			},
+			web: {
+				who: 'Web',
+				face: 'web',
+				lines: ['We value your privacy. Accept all 1,204 partners?'],
+			},
+			rest: {
+				who: 'REST',
+				face: 'rest',
+				lines: [
+					'Zzz… you. You broke the contract.',
+					'"id" was a number. You sent a string. I am awake now, and I am 409 Conflict.',
+				],
+			},
+			kafka: {
+				who: 'Kafka',
+				face: 'kafka',
+				lines: [
+					'Here is an event. And another. Delivery is guaranteed at least once.',
+					'Possibly twice. In no particular order.',
+				],
+			},
+			third: {
+				who: 'Third-party provider',
+				face: 'third',
+				lines: [
+					'All systems operational. That spinner is latency. It is normal.',
+					'You cannot get rid of us. It is in the contract. Stand clear when we respond.',
+				],
+			},
+			devops1: {
+				who: 'DevOps',
+				face: 'devops',
+				lines: [
+					'I am so sorry. I ran one kubectl apply. One.',
+					'The cluster has gone feral. It is scheduling things at people.',
+					'Up high it rains YAML. Then it throws whales, failed builds and SSO. Dodge.',
+					'When it comes down it is Pending: jump on it from a step. Five times.',
+					'I saved your place. I will be here, writing the postmortem.',
+				],
+			},
+			k8s: {
+				who: 'Kubernetes',
+				face: 'k8s',
+				lines: [
+					'CrashLoopBackOff. CrashLoopBackOff. CrashLoopBackOff.',
+					'Desired state: you, scaled to zero. Reconciling.',
+				],
+			},
+			qa3: {
+				who: 'QA',
+				face: 'qa',
+				lines: [
+					'It is three pixels off. I have said so in eleven tickets.',
+					'Steps to reproduce: saved.',
+				],
+			},
+			qa4: {
+				who: 'QA',
+				face: 'qa',
+				lines: ['Nobody tests down here. I come for the quiet.', 'Saved. Mind the events.'],
+			},
+			mgmt: {
+				who: 'Management',
+				face: 'mgmt',
+				lines: [
+					'I have a feeling. My feelings are the roadmap.',
+					'This is now priority zero. So is everything else.',
+				],
+			},
+			mgmtDone: {
+				who: 'Management',
+				face: 'mgmt',
+				lines: ['Fine. Do it properly, then. By five.'],
+			},
+			nega: {
+				who: 'Negative Architect',
+				face: 'nega',
+				lines: [
+					'Have we considered a rewrite?',
+					'It depends. It always depends. You taught me that.',
+				],
+			},
+			negaDone: {
+				who: 'Negative Architect',
+				face: 'nega',
+				lines: ['Ship it, then. I will be in the retro.'],
+			},
+			qa7: {
+				who: 'QA',
+				face: 'qa',
+				lines: [
+					'He is in there. He only listens when he is out of office.',
+					'Saved. Wait for the sign over his head.',
+				],
+			},
+			qa8: {
+				who: 'QA',
+				face: 'qa',
+				lines: [
+					'One more, and I have no test for him. He does the opposite of you.',
+					'Saved. He ducks when you jump. Think about that.',
+				],
+			},
+			intro3: {
+				who: 'Ticket SUPER-3',
+				face: 'ticket',
+				lines: ['Friday, 16:55. Title: Ship it. Reason: a feeling. Whose: do not ask.'],
+			},
+			qa5: {
+				who: 'QA',
+				face: 'qa',
+				lines: [
+					'I said not on a Friday. It is in the ticket. Nobody reads the ticket.',
+					'Steps to reproduce: saved.',
+				],
+			},
+			qa6: {
+				who: 'QA',
+				face: 'qa',
+				lines: ['Every one of them has a reason. None of them has a test.', 'Saved.'],
+			},
+			security3: {
+				who: 'Security',
+				face: 'security',
+				lines: ['It is Friday. Take sudo. I have logged that I gave it to you.'],
+			},
+			security2: {
+				who: 'Security',
+				face: 'security',
+				lines: [
+					'That pipeline goes down to the backend. Stand on it and press Down.',
+					'The password needs sixteen characters, a rune and a regret.',
+					'Take sudo. And trust nothing that comes from the client.',
+				],
+			},
+			down2: {
+				who: 'The backend',
+				face: 'ticket',
+				lines: [
+					'Below this line, nobody has ever seen a font.',
+					'It returned 200. The body says error.',
+				],
+			},
+			up2: {
+				who: 'The frontend',
+				face: 'ticket',
+				lines: ['Back in the light. Someone moved everything three pixels while you were gone.'],
+			},
+			qa1: {
+				who: 'QA',
+				face: 'qa',
+				lines: [
+					'I reported that pit. They closed it: works as designed.',
+					'Steps to reproduce: saved. You come back here.',
+				],
+			},
+			qa2: {
+				who: 'QA',
+				face: 'qa',
+				lines: [
+					'You got past Java. I filed him as a blocker once. They called it a feature.',
+					'I used to jump like you. Then I read the backlog.',
+					'Saved again. Mind the databases: nobody indexed them.',
+				],
+			},
+			security1: {
+				who: 'Security',
+				face: 'security',
+				lines: [
+					'The safest system is one that is switched off. Consider it.',
+					'No? Then take sudo. With sudo comes a form. Fill in the form.',
+				],
+			},
+		},
+		/**
+		 * Dying: why it cost him a thousand connections. A different reason each time (vary.ts), each
+		 * one a LinkedIn type everyone has scrolled past: the humble-bragger, the thought leader, the
+		 * 4 a.m. grinder, the crying founder, the recruiter.
+		 */
+		died: {
+			cause: deck([
+				'You wrote "I\'m thrilled to announce", and then announced nothing.',
+				'You posted a crying selfie about the bug. Three likes. One was yours.',
+				'Your five-year-old said something wise about B2B SaaS. Nobody believes the child exists.',
+				'You ended the post with "Agree?" They did not.',
+				'You wrote one sentence. Per line. For forty lines.',
+				'You got up at 4 a.m. to grind, and posted about it at 4:01.',
+				'You commented "Great insights!" on a job advert.',
+				'A recruiter loved your profile. The role: Senior COBOL Intern.',
+				'You began "I don\'t usually post personal things, but". Ninth time this week.',
+				'You fired your best engineer, then shared the five lessons it taught you.',
+				'You endorsed yourself for Humility.',
+				'You became a Thought Leader. The thought is still pending.',
+				'You added "ex-Google" to your headline. It was a visit.',
+				'You sent a connection request. The sales pitch arrived before they accepted.',
+				'You wrote "Let that sink in." Nothing sank.',
+				'You died, and at once posted what it taught you about leadership.',
+			]),
+			lost: '-1,000',
+			of: 'LinkedIn connections',
+			on: 'Enter: carry on',
+			tapOn: 'Jump: carry on',
+		},
+		/** One-liners for what just happened: a different one each time (vary.ts). */
+		remark: {
+			stomp: deck([
+				'Deprecated.',
+				'Closed: cannot reproduce.',
+				'Garbage collected.',
+				'Refactored.',
+				'Moved to the backlog.',
+			]),
+			hurt: deck(['Demoted to Junior.', 'Breaking change.', 'That was not in the estimate.']),
+			coffee: deck([
+				'Promoted to Senior.',
+				'Coffee in, code out. Senior now.',
+				'Caffeine: compiled.',
+			]),
+			sudo: deck(['sudo: you are root. Briefly.', 'This incident will be reported.']),
+			up: deck(['1kup: +1,000 connections.', '+1,000. You know none of them.']),
+			saved: deck(['Steps to reproduce: saved.']),
+			fee: deck([
+				'Thank you for buying the dongle.',
+				'Thank you for extending your warranty.',
+				'Thank you for buying the charger. Sold separately.',
+				'Thank you for buying more storage.',
+				'Thank you for buying the polishing cloth.',
+				'Thank you for booking a screen repair.',
+				'Thank you for buying the other dongle.',
+			]),
+			boss: deck([
+				'Cluster drained. The pipeline is open.',
+				'kubectl delete: it worked. For once.',
+			]),
+		},
+		over: {
+			title: 'Game over',
+			line: '0 connections. Your network has left the chat. You are now open to work.',
+		},
+		won: 'Feature flag on',
+		wonLine: (got: number, all: number, time: string) =>
+			`${got} of ${all} story points in ${time}.`,
+		again: 'Enter: again',
+		tapAgain: 'Start: again',
+		back: 'Esc: back to the map',
+		tapBack: 'Back: the map',
+		toMap: 'Enter: back to the map',
+		tapToMap: 'Start: back to the map',
+		/** All three flags on. A placeholder until Release Island is built and the game has its last scene. */
+		ending: {
+			title: 'All three flags on',
+			line: 'It works in production. Nobody knows why.',
+			credits: 'No engineers were harmed. Several were paged.',
+		},
+	},
 	game: {
 		title: 'Thrust Issues',
 		subtitle: 'I need space. Gravity disagrees.',
