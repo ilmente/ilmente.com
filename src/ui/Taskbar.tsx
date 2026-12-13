@@ -28,9 +28,7 @@ const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 				{
 					label: copy.menu.games,
 					icon: 'joystick',
-					items: game
-						? [{ label: copy.menu.game, icon: game.icon, onSelect: () => open(game) }]
-						: [],
+					items: game ? [{ label: game.name, icon: game.icon, onSelect: () => open(game) }] : [],
 				},
 				{
 					label: copy.menu.accessories,

@@ -1,31 +1,15 @@
 // Painting a cave in its theme (src/game/themes.ts): rock, sky and decor once, into a picture as big
 // as the cave; ambience on every frame. See docs/adr/0009-game-gravity-flyer.md
+import { type Rgb, rgb } from '../ui/colour';
+import { ditherPick } from '../ui/dither';
 import { AIR, type Cave, cellAt, hash, PAD, ROCK } from './cave';
 import type { Theme } from './themes';
 
-type Rgb = readonly [number, number, number];
-
-const rgb = (hex: string): Rgb => [
-	Number.parseInt(hex.slice(1, 3), 16),
-	Number.parseInt(hex.slice(3, 5), 16),
-	Number.parseInt(hex.slice(5, 7), 16),
-];
-
 const BLACK: Rgb = [0, 0, 0];
-const BAYER = [
-	[0, 8, 2, 10],
-	[12, 4, 14, 6],
-	[3, 11, 1, 9],
-	[15, 7, 13, 5],
-] as const;
 
-/** Picks a colour along `t` (0 to 1) with ordered dots, like the desktop's gradients. */
-function dithered(colours: readonly Rgb[], t: number, x: number, y: number): Rgb {
-	const s = Math.min(Math.max(t, 0), 1) * (colours.length - 1);
-	const i = Math.floor(s);
-	const threshold = ((BAYER[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
-	return colours[Math.min(colours.length - 1, i + (s - i > threshold ? 1 : 0))] ?? BLACK;
-}
+/** Picks a colour along `t` (0 to 1) with the desktop's own ordered dots (src/ui/dither.ts). */
+const dithered = (colours: readonly Rgb[], t: number, x: number, y: number): Rgb =>
+	ditherPick(colours, t, x, y) ?? BLACK;
 
 const pick = (colours: readonly Rgb[], n: number): Rgb => colours[n % colours.length] ?? BLACK;
 

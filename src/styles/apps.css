@@ -136,7 +136,7 @@
 }
 
 .dialog__message {
-	--flow-space: 0.4em;
+	--flow-space: var(--flow-tight);
 
 	display: flex;
 	gap: var(--space-3);
@@ -172,7 +172,7 @@
 }
 
 .welcome__tip {
-	--flow-space: 0.4em;
+	--flow-space: var(--flow-tight);
 
 	display: flex;
 	gap: var(--space-3);
@@ -335,7 +335,7 @@
 	background: var(--c-game-night);
 	color: var(--c-game-text);
 	font-family: var(--font-game);
-	font-size: 0.625rem;
+	font-size: var(--text-game);
 	line-height: 1.8;
 	text-align: center;
 	--game-px: 1.5px;
@@ -352,13 +352,13 @@
 .game-touch {
 	position: fixed;
 	inset: 0;
-	z-index: 30000;
+	z-index: var(--z-screen);
 	display: grid;
 	grid-template-columns: 19% 1fr 19%;
 	background: var(--c-game-night);
 	color: var(--c-game-accent);
 	font-family: var(--font-game);
-	font-size: 0.625rem;
+	font-size: var(--text-game);
 	touch-action: none;
 	user-select: none;
 	-webkit-user-select: none;
@@ -393,7 +393,7 @@
 	display: grid;
 	place-items: center;
 	min-height: 3rem;
-	border: 3px solid currentColor;
+	border: var(--edge) solid currentColor;
 	background: var(--c-game-key);
 	color: var(--c-game-accent);
 	font: inherit;
@@ -431,7 +431,7 @@
 	gap: var(--space-1);
 	margin-bottom: auto;
 	padding: var(--space-1);
-	border: 2px solid var(--c-game-title);
+	border: var(--edge) solid var(--c-game-title);
 	background: var(--c-game-night);
 	color: var(--c-game-title);
 	font: inherit;

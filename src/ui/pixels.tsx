@@ -2,7 +2,7 @@
 // Original artwork only, 256-colour palette (docs/adr/0007-styling-vanilla-css-and-original-assets.md).
 import { slimLines } from './iconArt';
 
-const palette: Record<string, string> = {
+export const palette: Record<string, string> = {
 	k: '#000000',
 	w: '#ffffff',
 	g: '#c0c0c0',

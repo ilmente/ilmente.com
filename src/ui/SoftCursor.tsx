@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { glyphs } from './icons';
+import { MOUSE_QUERY } from './media';
 import { Pixels } from './pixels';
 
 /** Each pixel of the 11×16 arrow is drawn as a 3×3 block, before the desktop zoom. */
 const SCALE = 3;
 
-/** Only for a real mouse or trackpad; touch screens have no pointer to draw. */
-const FINE_POINTER = '(hover: hover) and (pointer: fine)';
 /** Where the system cursor stays (see ui.css): selectable text and resize corners. */
 const NATIVE_CURSOR = '.notepad, .paper, .window__resize';
 
@@ -20,7 +19,7 @@ export function SoftCursor() {
 	const [enabled, setEnabled] = useState(false);
 
 	useEffect(() => {
-		const media = matchMedia(FINE_POINTER);
+		const media = matchMedia(MOUSE_QUERY);
 		const update = () => setEnabled(media.matches);
 		update();
 		media.addEventListener('change', update);

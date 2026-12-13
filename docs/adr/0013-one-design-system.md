@@ -77,3 +77,64 @@ All styling comes from one small, named design system. New UI is built by combin
 - Fewer CSS lines, and every button, field and panel behaves the same way.
 - Code review checks that no new raw colours or sizes appear, and that nothing re-implements an existing primitive.
 - The primitives table above is kept up to date when a primitive is added.
+
+## Inventory (audit, 2026-12-13)
+
+Everything the site is built from, and where each part lives. Anything new should reuse one of these, or be added here first.
+
+### Colours
+
+- **System** (`tokens.css`, `--c-*`): desktop teal, face grey, light, highlight, shadow, dark, text, field white, selection navy, link blue, balloon yellow, blue screen, power-on green.
+- **Gradients** (`BANDS` in `src/ui/dither.ts`): title bar (focused and not), the Start band, the power screens.
+  - Always dithered, with the one Bayer pattern (`BAYER`, `ditherPick`), shared by the desktop's CSS gradients, the game's caves and the share card.
+- **Icons** (`palette` in `src/ui/pixels.tsx`): one letter per colour for pixel drawings. The game's ship takes its colours from it too.
+- **The game** (`--c-game-*` in `tokens.css` for its screens; `src/game/themes.ts` for cave art): the one documented exception, inside its window only.
+
+### Type
+
+- **Fonts** (`--font-*`): UI (DejaVu Sans), `.txt` (Comic), `.doc` (Times), terminal (monospace), game (Press Start 2P, loaded with the game only).
+- **Sizes:** `--text-ui`, `--text-file`, `--text-title`, `--text-band`, `--text-small`, `--text-game`.
+- **Rhythm:** `--line-file`, and `--flow-tight` for lines that belong together.
+
+### Space, sizes, layers
+
+- **Spacing:** `--space-1` … `--space-6`.
+- **Lines:** `--edge` (2px, the thinnest line), `--panel-padding`.
+- **Fixed sizes:** `--taskbar-height`, `--titlebar-height`, `--icon-small` (= `ICON_SIZE.small`), `--icon-button-width` and `--icon-button-height`, and `--tap` (44px for fingers).
+- **Stacking:** `--z-taskbar`, `--z-menu`, `--z-screen` (power, blue screen, full-screen game), `--z-cursor`. Windows stack below these, ordered by the window manager.
+- **Zoom:** `--ui-zoom` steps scale the whole desktop on big screens.
+
+### Primitives (`primitives.css`)
+
+`.btn` (with the variants `text`, `icon`, `bar` and `flat`), `.panel`, `.field` (and `.field--desk`), `.status`, `.flow`, `.stack`, `.fill`, `.truncate`, `.empty`, `.selectable`, `.checkbox`, `.pixels`.
+
+### Components
+
+- **The desktop** (`src/ui`): `Button`, `Checkbox`, `Icon` and `Glyph` (one drawing each, in `icons.ts`, two sizes), `Pixels`, `Menu`, `ContextMenu`, `Window`, `Taskbar`, `Desktop`, `FileIcon`, `PowerScreen`, `DosShutdown`, `BlueScreen`, `SoftCursor`.
+- **Apps** (`src/apps`): `AppHost` (Notepad, DocViewer, Explorer, the game's frame, dialog boxes), and `Welcome`.
+- **Shared helpers:**
+  - `copy.ts` holds all text.
+  - `storage.ts` holds every saved key.
+  - `media.ts` holds the phone, touch, mouse and orientation tests, used by both code and CSS comments.
+  - `dither.ts` holds the dots and the gradients.
+  - `colour.ts` holds the palette parsing.
+
+### What the audit fixed
+
+- **Phone title bars:** on phones the window buttons were drawn bigger. They now look the same everywhere, with an invisible 44px tap area above and below.
+- **Stacking:** z-index numbers were scattered. They are now four tokens, and the full-screen game and the power screen sit on one documented layer.
+- **Repeated values now tokens:**
+  - The tight spacing (`0.4em` three times).
+  - The game text size (`0.625rem` twice).
+  - The icon-button size, which was repeated inside the tap-area sum.
+  - The 24px menu icon size.
+- **Duplicated code:** the Bayer matrix was written three times, the title bar colours twice and the colour parser twice. Each now has one source.
+- **The ship's colours** were copied into the game. They now come from the icon palette.
+- **Touch:** "touch" meant `(hover: none)` in code but `(pointer: coarse)` in CSS. It is now one query, and the pointer test moved next to the others.
+- **The game's buttons** had 3px borders against 2px elsewhere. They now use `--edge`.
+- **Text:**
+  - The game's name was written three times (menu, file system, copy). It now comes from `copy.game.title`.
+  - Track names repeated their ids. They are now derived from them.
+  - An unused `SITE.author` was removed.
+- **Exports:** internal helpers no longer exported (`parkOn`, `createInitialStore`, the sketch tile characters).
+- **Checked and found clean:** no raw colours in the styles outside `tokens.css`, no stray font families, no style rule repeated word for word, no hard-coded text in components (only about.txt's own words), no unused tokens or classes.

@@ -1,7 +1,7 @@
 // The virtual filesystem: the single list of everything on the desktop.
 // See docs/adr/0006-virtual-filesystem-and-window-manager.md
 import type { ComponentType } from 'react';
-import { copy, type DialogCopy } from '../content/copy';
+import { copy, type DialogCopy, SITE } from '../content/copy';
 
 export type IconId =
 	'computer' | 'bin' | 'text' | 'document' | 'folder' | 'error' | 'ship' | 'logo';
@@ -93,12 +93,12 @@ export const nodes: readonly FsNode[] = [
 	{
 		id: 'thrust-issues',
 		path: '/games/thrust-issues',
-		name: 'Thrust Issues',
+		name: copy.game.title,
 		icon: 'ship',
 		kind: 'app',
 		app: 'game',
 		parent: 'programs',
-		title: 'Thrust Issues · ilmente.com',
+		title: `${copy.game.title} · ${SITE.title}`,
 		description:
 			'I need space. Gravity disagrees. A little cave-flying race: push, turn, fly through the numbered gates and land softly.',
 		size: { width: 664, height: 500 },

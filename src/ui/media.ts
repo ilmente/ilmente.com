@@ -2,7 +2,10 @@
 import { useSyncExternalStore } from 'react';
 
 export const PHONE_QUERY = '(max-width: 640px)';
-export const TOUCH_QUERY = '(hover: none)';
+/** A finger, not a mouse: the same test as the CSS `@media (pointer: coarse)` rules. */
+export const TOUCH_QUERY = '(pointer: coarse)';
+/** A real mouse that can hover: only then the desktop draws its own pointer (SoftCursor). */
+export const MOUSE_QUERY = '(hover: hover) and (pointer: fine)';
 export const PORTRAIT_QUERY = '(orientation: portrait)';
 
 export const isPhone = () => matchMedia(PHONE_QUERY).matches;

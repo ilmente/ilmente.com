@@ -38,8 +38,8 @@
 	--btn-pad-y: 0px;
 	--btn-pad-x: 0px;
 
-	width: 1.75rem;
-	height: 1.5rem;
+	width: var(--icon-button-width);
+	height: var(--icon-button-height);
 }
 
 /* Buttons that fill the taskbar's height */
@@ -129,11 +129,21 @@
 	gap: var(--stack-gap, var(--space-1));
 }
 
-/* Touch screens: every button is at least 44px wide */
+/*
+ * Touch screens: square buttons look the same as on a desktop, but an invisible margin above and
+ * below them takes taps 44px tall, the size of a fingertip.
+ */
+/* Touch: TOUCH_QUERY in src/ui/media.ts */
 @media (pointer: coarse) {
 	.btn--icon {
-		width: 2.75rem;
-		height: 2.5rem;
+		position: relative;
+	}
+
+	.btn--icon::after {
+		content: "";
+		position: absolute;
+		/* Taller only: side by side (minimise, close), wider areas would overlap and steal taps */
+		inset: calc((var(--icon-button-height) - var(--tap)) / 2) 0;
 	}
 }
 
@@ -149,8 +159,8 @@
 	display: inline-grid;
 	place-items: center;
 	flex: none;
-	width: 1.375rem;
-	height: 1.375rem;
+	width: calc(var(--icon-button-height) - var(--edge));
+	height: calc(var(--icon-button-height) - var(--edge));
 	background: var(--c-field);
 	box-shadow: var(--bevel-field);
 }

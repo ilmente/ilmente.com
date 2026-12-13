@@ -1,5 +1,7 @@
 // Drawing the race on a small canvas, one cave pixel per canvas pixel, scaled up by CSS.
 // The cave itself is painted by paint.ts, in its theme (docs/adr/0009-game-gravity-flyer.md).
+
+import { palette } from '../ui/pixels';
 import type { Cave, Door, Gate, Turret } from './cave';
 import { drawAmbience } from './paint';
 import type { Race } from './race';
@@ -17,16 +19,16 @@ const C = {
 	shadow: '#808080',
 	dark: '#404040',
 	navy: '#000080',
-	cockpit: '#3399ff',
 	green: '#33cc33',
 	red: '#ff0000',
 	redDim: '#660000',
 } as const;
 
+/** The ship in the same colours as its desktop icon (src/ui/icons.ts): one palette for both. */
 const SHIP: Record<SpritePixel['part'], string> = {
-	body: C.face,
-	cockpit: C.cockpit,
-	edge: C.black,
+	body: palette.g ?? C.face,
+	cockpit: palette.a ?? C.face,
+	edge: palette.k ?? C.black,
 };
 const SPARKS = [C.white, C.yellow, C.orange, C.face] as const;
 

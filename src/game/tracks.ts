@@ -342,41 +342,24 @@ const headOverHeels: CaveMap = {
 	turrets: [turret(32, 4, 'ceiling'), turret(14, 29, 'floor')],
 };
 
+/** A track: its name comes from copy.ts, by its id. */
+const track = (id: keyof typeof copy.game.tracks, kind: TrackKind, map: CaveMap): Track => ({
+	id,
+	name: copy.game.tracks[id],
+	kind,
+	map,
+});
+
 export const tracks: readonly Track[] = [
-	{ id: 'first-date', name: copy.game.tracks['first-date'], kind: 'warm-up', map: firstDate },
-	{
-		id: 'taking-it-slow',
-		name: copy.game.tracks['taking-it-slow'],
-		kind: 'warm-up',
-		map: takingItSlow,
-	},
-	{ id: 'long-distance', name: copy.game.tracks['long-distance'], kind: 'fast', map: longDistance },
-	{ id: 'cold-feet', name: copy.game.tracks['cold-feet'], kind: 'twisty', map: coldFeet },
-	{
-		id: 'open-relationship',
-		name: copy.game.tracks['open-relationship'],
-		kind: 'fast',
-		map: openRelationship,
-	},
-	{
-		id: 'mixed-signals',
-		name: copy.game.tracks['mixed-signals'],
-		kind: 'twisty',
-		map: mixedSignals,
-	},
-	{
-		id: 'heated-argument',
-		name: copy.game.tracks['heated-argument'],
-		kind: 'fast',
-		map: heatedArgument,
-	},
-	{ id: 'rock-bottom', name: copy.game.tracks['rock-bottom'], kind: 'twisty', map: rockBottom },
-	{ id: 'baggage', name: copy.game.tracks['baggage'], kind: 'pro', map: baggage },
-	{ id: 'closure', name: copy.game.tracks['closure'], kind: 'pro', map: closure },
-	{
-		id: 'head-over-heels',
-		name: copy.game.tracks['head-over-heels'],
-		kind: 'pro',
-		map: headOverHeels,
-	},
+	track('first-date', 'warm-up', firstDate),
+	track('taking-it-slow', 'warm-up', takingItSlow),
+	track('long-distance', 'fast', longDistance),
+	track('cold-feet', 'twisty', coldFeet),
+	track('open-relationship', 'fast', openRelationship),
+	track('mixed-signals', 'twisty', mixedSignals),
+	track('heated-argument', 'fast', heatedArgument),
+	track('rock-bottom', 'twisty', rockBottom),
+	track('baggage', 'pro', baggage),
+	track('closure', 'pro', closure),
+	track('head-over-heels', 'pro', headOverHeels),
 ];

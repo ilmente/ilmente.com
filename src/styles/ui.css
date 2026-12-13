@@ -184,8 +184,8 @@
 	display: grid;
 	place-items: center;
 	flex: none;
-	width: 24px;
-	height: 24px;
+	width: var(--icon-small);
+	height: var(--icon-small);
 }
 
 .menu__item:disabled .menu__icon {
@@ -221,14 +221,14 @@
 
 .context-menu {
 	position: absolute;
-	z-index: 15000;
+	z-index: var(--z-menu);
 }
 
 /* Taskbar */
 .taskbar {
 	position: absolute;
 	inset: auto 0 0 0;
-	z-index: 10000;
+	z-index: var(--z-taskbar);
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
@@ -332,7 +332,7 @@
 }
 
 .balloon {
-	--flow-space: 0.4em;
+	--flow-space: var(--flow-tight);
 
 	position: absolute;
 	right: 0;
@@ -367,7 +367,7 @@
 .power {
 	position: fixed;
 	inset: 0;
-	z-index: 20000;
+	z-index: var(--z-screen);
 	background: var(--c-dark);
 
 	&.is-fading-in {
@@ -565,7 +565,7 @@
 	position: fixed;
 	top: 0;
 	left: 0;
-	z-index: 30000;
+	z-index: var(--z-cursor);
 	pointer-events: none;
 	will-change: transform;
 }
@@ -574,7 +574,7 @@
 .bsod {
 	position: fixed;
 	inset: 0;
-	z-index: 20000;
+	z-index: var(--z-screen);
 	display: grid;
 	place-items: center;
 	padding: var(--space-5);
@@ -615,10 +615,10 @@
 	}
 }
 
-/* Touch screens: bigger title bars */
+/* Touch screens (TOUCH_QUERY in src/ui/media.ts): taller title bars, so the buttons' tap areas fit */
 @media (pointer: coarse) {
 	.window__titlebar {
-		min-height: 3rem;
+		min-height: calc(var(--tap) + var(--space-1));
 	}
 }
 

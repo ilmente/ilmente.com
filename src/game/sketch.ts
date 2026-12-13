@@ -2,8 +2,8 @@
 // and mazes. The same parts a generator can put together later (docs/adr/0009-game-gravity-flyer.md).
 import { hash } from './cave';
 
-export const ROCK_TILE = '#';
-export const AIR_TILE = '.';
+const ROCK_TILE = '#';
+const AIR_TILE = '.';
 
 /** A map of tiles, all rock to begin with; carve air into it, or put rock back. */
 export class Sketch {

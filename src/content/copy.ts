@@ -5,7 +5,6 @@ export const SITE = {
 	title: 'ilmente.com',
 	description:
 		'Alessandro Bellini, frontend architect. A personal website, served on a desktop that time forgot.',
-	author: 'Alessandro Bellini',
 } as const;
 
 export const OS = {
@@ -35,7 +34,6 @@ export const copy = {
 		programs: 'Programs',
 		games: 'Games',
 		accessories: 'Accessories',
-		game: 'Thrust Issues',
 		tapeDeck: 'Tape Deck (tape stuck, find a pencil)',
 		shutDown: 'Shut Down',
 		restart: 'Restart',
@@ -158,6 +156,14 @@ export const copy = {
 		],
 		ok: 'Act natural',
 	} satisfies DialogCopy,
+	/** Link previews: what a chat or a social site shows when someone shares the site (docs/adr/0016). */
+	share: {
+		title: 'ilmente.com · Alessandro Bellini, running on Doors 95',
+		description: "Alessandro Bellini's personal website, on a desktop that time forgot.",
+		/** The share card's three lines, in its own 5×7 pixel capitals (src/build/images.ts). */
+		card: ['ilmente.com', "Alessandro Bellini's website", 'Running on Doors 95'],
+		alt: "A Doors 95 desktop with a Welcome window: ilmente.com, Alessandro Bellini's website, running on Doors 95.",
+	},
 	/** The Welcome window on a first visit (docs/adr/0015). Tips: general jokes, never personal. */
 	welcome: {
 		title: 'Welcome',

@@ -4,8 +4,32 @@
 // the dots stay square and the same size on any element, however wide.
 import type { CSSProperties } from 'react';
 
-/** 4×4 Bayer matrix: the order in which dots appear as one colour takes over from another. */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
+/**
+ * 4×4 Bayer matrix: the order in which dots appear as one colour takes over from another. The
+ * one dither pattern of the whole site: desktop gradients, the game's caves, the share card.
+ */
+export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
+
+/** The colour for dot (x, y) at `t` (0 to 1) along a list of colours, in ordered dots. */
+export function ditherPick<T>(
+	colours: readonly T[],
+	t: number,
+	x: number,
+	y: number,
+): T | undefined {
+	const s = Math.min(Math.max(t, 0), 1) * (colours.length - 1);
+	const i = Math.floor(s);
+	const threshold = ((BAYER[(y & 3) * 4 + (x & 3)] ?? 0) + 0.5) / 16;
+	return colours[Math.min(colours.length - 1, i + (s - i > threshold ? 1 : 0))];
+}
+
+/** The gradients' colours: title bars (focused and not), the Start band, the power screens. */
+export const BANDS = {
+	title: ['#000080', '#003399', '#0066cc', '#3399cc'],
+	titleInactive: ['#808080', '#999999', '#a0a0a4'],
+	start: ['#000080', '#003399', '#0066cc'],
+	power: ['#000033', '#000080', '#0033cc'],
+} as const;
 /** One dot, in px: the same as one bevel line (--edge). */
 const DOT = 2;
 /** Shades between two neighbouring colours. */
@@ -72,8 +96,8 @@ export function dither(direction: Direction, stops: readonly string[]): string {
 
 /** Every gradient on the desktop, as custom properties for the CSS (set on .desktop). */
 export const gradients = {
-	'--dither-title': dither('right', ['#000080', '#003399', '#0066cc', '#3399cc']),
-	'--dither-title-inactive': dither('right', ['#808080', '#999999', '#a0a0a4']),
-	'--dither-start': dither('up', ['#000080', '#003399', '#0066cc']),
-	'--dither-power': dither('down', ['#000033', '#000080', '#0033cc']),
+	'--dither-title': dither('right', BANDS.title),
+	'--dither-title-inactive': dither('right', BANDS.titleInactive),
+	'--dither-start': dither('up', BANDS.start),
+	'--dither-power': dither('down', BANDS.power),
 } as CSSProperties;

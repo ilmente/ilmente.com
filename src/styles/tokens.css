@@ -85,12 +85,27 @@
 	--text-title: 2.25rem; /* document headings */
 	--text-band: 1.5rem; /* Start menu band */
 	--text-small: 0.75rem; /* fine print */
+	--text-game: 0.625rem; /* Thrust Issues' own screens around the picture (phone prompt, gamepad) */
 	--line-file: 1.5;
+	--flow-tight: 0.4em; /* lines that belong together: a dialog's message, a tip, the balloon */
 
 	/* Layout */
 	--taskbar-height: 2.75rem;
 	--titlebar-height: 2.25rem;
 	--focus-ring: 2px dotted var(--c-dark);
+	--icon-small: 24px; /* = ICON_SIZE.small in src/ui/Icon.tsx: menus, title bars, the taskbar */
+	--icon-button-width: 1.75rem; /* square buttons holding a glyph: window controls, close boxes */
+	--icon-button-height: 1.5rem;
+	--tap: 2.75rem; /* 44px: the smallest a fingertip can hit reliably */
+
+	/*
+	 * Stacking, from the desktop up. Windows stack among themselves below all of these (their order
+	 * comes from the window manager); the fake mouse pointer is always on top.
+	 */
+	--z-taskbar: 10000;
+	--z-menu: 15000; /* right-click menus */
+	--z-screen: 20000; /* whatever takes over the screen: power screens, blue screen, the full-screen game */
+	--z-cursor: 30000;
 }
 
 /*

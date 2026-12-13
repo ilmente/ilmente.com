@@ -97,7 +97,7 @@ function inSight(cave: Cave, closed: readonly Rect[], from: Point, to: Point): b
 }
 
 /** Puts a fresh ship on a pad, resting on it: nose up on a floor, nose down under a ceiling. */
-export function parkOn(cave: Cave, pad: Pad): Ship {
+function parkOn(cave: Cave, pad: Pad): Ship {
 	const dir = pad.ceiling ? -1 : 1;
 	const angleStep = pad.ceiling ? STEPS / 2 : 0;
 	const x = (pad.x0 + pad.x1) / 2;
