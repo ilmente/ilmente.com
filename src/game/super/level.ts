@@ -55,6 +55,11 @@ export interface LevelMap {
 	zones?: readonly { until: number; theme: Theme }[];
 	/** What is said before the level starts. */
 	intro?: TalkKey;
+	/**
+	 * Whether something comes after him from the left, so that he cannot dawdle or go back: the
+	 * Gira board, in level 3. It stops for the first boss.
+	 */
+	chase?: boolean;
 	/** What QA and Security say, in the order they stand in the level, left to right. */
 	says?: {
 		qa?: readonly TalkKey[];
@@ -187,6 +192,8 @@ export interface Level {
 	/** Fires on the street, by the tile each burns in: on and off, by the clock. */
 	fires: readonly Spot[];
 	intro: TalkKey | null;
+	/** Whether the Gira board comes after him. */
+	chase: boolean;
 }
 
 export function levelOf(map: LevelMap): Level {
@@ -283,6 +290,7 @@ export function levelOf(map: LevelMap): Level {
 		lava,
 		fires,
 		intro: map.intro ?? null,
+		chase: map.chase ?? false,
 	};
 }
 

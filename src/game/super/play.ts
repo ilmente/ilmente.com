@@ -88,6 +88,23 @@ export function burning(fire: Spot, time: number): number {
 	return 0;
 }
 
+/** A bubble stays this long for each of its lines. */
+export const SAY = 3.4;
+
+/**
+ * The Gira board: pushed along from the left by Product in an aeroplane, at `pace`, so that
+ * nobody goes back or stands about (owner). It starts `lead` behind him and is never more than
+ * `far` behind; a death puts it `lead` behind where he comes back. It stops `short` of the first
+ * boss, for good.
+ */
+export const CHASE = { pace: 34, lead: 170, far: 380, short: 190 } as const;
+
+/** Where the board stops: short of the first boss, or never. */
+export const boardStop = (level: Level): number => {
+	const first = level.spawns.filter((one) => isBoss(one)).sort((a, b) => a.x - b.x)[0];
+	return first ? first.x - CHASE.short : Number.POSITIVE_INFINITY;
+};
+
 /** Things worth a line of commentary on screen (the lines are dealt in copy.ts). */
 export type Remark = 'stomp' | 'hurt' | 'coffee' | 'sudo' | 'up' | 'saved' | 'fee' | 'boss';
 
@@ -119,8 +136,22 @@ export interface Play {
 	saved: Spot;
 	/** People already talked to (by their place in the level's list) and enemies already met. */
 	met: ReadonlySet<number | Kind>;
-	/** The dialogue on screen, and which of its lines. The game waits while there is one. */
+	/**
+	 * The dialogue on screen, and which of its lines. The game waits while there is one. Only QA
+	 * and Security get one: a close-up stops the game, and the owner found it stopped it too often.
+	 */
 	talk: { key: TalkKey; line: number } | null;
+	/**
+	 * What somebody is saying without stopping anything: a bubble over their head, a line at a
+	 * time. `by` is an enemy's kind, `at` a person's place in the level's list; with neither it is
+	 * said from the top of the picture (the CTO's assignment, a pipeline's far end).
+	 */
+	say: { key: TalkKey; by?: Kind; at?: number; age: number } | null;
+	/**
+	 * How far the Gira board has come, in level pixels: its right edge. Left of it, he is caught.
+	 * `null` in a level with none.
+	 */
+	board: number | null;
 	/** Whether jump was down on the last step: a dialogue moves on with a new press. */
 	pressed: boolean;
 	/** Seconds of protection left after a hit. */
@@ -177,7 +208,9 @@ export const startPlay = (level: Level, connections: number = CONNECTIONS.start)
 	shots: [],
 	saved: level.start,
 	met: new Set(),
-	talk: level.intro ? { key: level.intro, line: 0 } : null,
+	talk: null,
+	say: level.intro ? { key: level.intro, age: 0 } : null,
+	board: level.chase ? level.start.x - CHASE.lead : null,
 	pressed: false,
 	shield: 0,
 	sudo: 0,
@@ -280,7 +313,8 @@ export function resume(play: Play): Play {
 		const size = actor.kind === 'k8s' ? actor.size : 0;
 		return [{ ...spawn({ kind: actor.kind, ...actor.home }), stomps: actor.stomps, size }];
 	});
-	return { ...play, state: 'playing', hero, actors, shield: RULES.shield };
+	const board = play.board === null ? null : Math.min(play.board, hero.x - CHASE.lead);
+	return { ...play, state: 'playing', hero, actors, board, shield: RULES.shield };
 }
 
 /** The dialogue's next line, or the game again after its last one. */
@@ -341,11 +375,17 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			look: lookFor(level, out),
 			saved: { x: door.to.x + TILE / 2, y: door.to.y },
 			shots: [],
-			talk: door.talk ? { key: door.talk, line: 0 } : null,
+			talk: null,
+			say: door.talk ? { key: door.talk, age: 0 } : null,
 		};
 	}
 	let { done, met, saved, remark, sudo } = play;
 	let talk: Play['talk'] = null;
+	// A bubble lasts a few seconds for each of its lines, then it is gone.
+	let say: Play['say'] =
+		play.say && play.say.age + DT < copy.superGame.talk[play.say.key].lines.length * SAY
+			? { ...play.say, age: play.say.age + DT }
+			: null;
 	// The 1kup out of a note hangs in the air for a moment, then it is gone.
 	let popped =
 		play.popped && play.popped.age < RULES.pop
@@ -376,7 +416,11 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	level.people.forEach((person, index) => {
 		if (met.has(index) || !touches(hero, person)) return;
 		met = new Set(met).add(index);
-		if (person.talk) talk = { key: person.talk, line: 0 };
+		// QA and Security are worth stopping for. Anyone else says it in a bubble.
+		if (person.talk) {
+			if (person.who === 'qa' || person.who === 'security') talk = { key: person.talk, line: 0 };
+			else say = { key: person.talk, at: index, age: 0 };
+		}
 		// QA saves his place, and so does the DevOps guy, right before what he has to fight.
 		if (person.who === 'bouncer') return;
 		if (person.who !== 'security') {
@@ -425,10 +469,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			kind === 'whale' ||
 			kind === 'issue' ||
 			(isBoss(actor) && actor.mode === 'wait');
-		// Nobody interrupts a jump: introductions wait until he has landed.
-		if (talk || !out || mute || met.has(kind) || !near || !hero.grounded) continue;
+		// It introduces itself in a bubble, and nothing stops.
+		if (!out || mute || met.has(kind) || !near) continue;
 		met = new Set(met).add(kind);
-		talk = { key: kind, line: 0 };
+		say = { key: kind, by: kind, age: 0 };
 	}
 
 	let next: Play = {
@@ -445,6 +489,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		saved,
 		met,
 		talk,
+		say,
 		popped,
 		remark,
 		sudo: Math.max(sudo - DT, 0),
@@ -487,7 +532,9 @@ export function advance(before: Play, input: Input, level: Level): Play {
 					),
 					shots: [],
 					remark: remarked(next, 'boss'),
-					talk: LAST_WORDS[actor.kind] ? { key: LAST_WORDS[actor.kind] as TalkKey, line: 0 } : null,
+					say: LAST_WORDS[actor.kind]
+						? { key: LAST_WORDS[actor.kind] as TalkKey, by: actor.kind, age: 0 }
+						: next.say,
 				};
 			continue;
 		}
@@ -542,6 +589,18 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		)
 			next = hurt(next);
 		if (next.state !== 'playing') return next;
+	}
+
+	// The Gira board comes on, never far behind, and stops for the first boss. Behind it, he is
+	// caught.
+	if (next.board !== null) {
+		const middle = next.hero.x + BOX.width / 2;
+		const board = Math.min(
+			Math.max(next.board + CHASE.pace * DT, middle - CHASE.far),
+			boardStop(level),
+		);
+		next = { ...next, board };
+		if (middle < board && next.sudo === 0) return died(next);
 	}
 
 	if (next.hero.y > level.height) return died(next);

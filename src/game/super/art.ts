@@ -482,20 +482,96 @@ export function flyingStage(rect: Rect, x: number, y: number, tick: number) {
  */
 export function fireTail(rect: Rect, x: number, y: number, vx: number, vy: number, tick: number) {
 	const pace = Math.hypot(vx, vy) || 1;
-	const flick = Math.floor(tick / 4) % 2;
-	for (let step = 1; step <= 4; step++) {
-		const size = 6 - step;
-		const cx = x - (vx / pace) * step * 4;
-		const cy = y - (vy / pace) * step * 4 + (step % 2 ? flick : -flick);
-		rect(
-			Math.round(cx - size / 2),
-			Math.round(cy - size / 2),
-			size,
-			size,
-			step < 3 ? '#ff6600' : '#cc3300',
-		);
-		if (step < 3) rect(Math.round(cx - 1), Math.round(cy - 1), 2, 2, '#ffcc00');
+	const flick = Math.floor(tick / 3) % 2;
+	// A ball of fire round the thing itself, then a tail that thins out behind it.
+	rect(Math.round(x) - 6, Math.round(y) - 6, 12, 12, '#ff6600');
+	rect(Math.round(x) - 7 + flick, Math.round(y) - 4, 14, 8, '#ff6600');
+	rect(Math.round(x) - 4, Math.round(y) - 7 + flick, 8, 14, '#ff6600');
+	rect(Math.round(x) - 5, Math.round(y) - 5, 10, 10, '#ffcc00');
+	for (let step = 1; step <= 6; step++) {
+		const size = 10 - step;
+		const cx = x - (vx / pace) * step * 5;
+		const cy = y - (vy / pace) * step * 5 + (step % 2 ? flick * 2 : -flick * 2);
+		const colour = step < 3 ? '#ff6600' : step < 5 ? '#ff3300' : '#cc3300';
+		rect(Math.round(cx - size / 2), Math.round(cy - size / 2), size, size, colour);
+		if (step < 4)
+			rect(Math.round(cx - size / 4), Math.round(cy - size / 4), size / 2, size / 2, '#ffcc00');
 	}
+}
+
+/**
+ * Something said without stopping the game: a white bubble with the speaker's name in it and one
+ * line of what they say, broken over as many rows as it needs. `x` is its middle, `y` its bottom.
+ */
+export function speech(
+	rect: Rect,
+	who: string,
+	text: string,
+	x: number,
+	y: number,
+	view: { left: number; right: number },
+) {
+	const rows: string[] = [];
+	let row = `${who}:`;
+	for (const word of text.split(' ')) {
+		if (row.length + word.length + 1 > 44) {
+			rows.push(row);
+			row = word;
+		} else row = `${row} ${word}`;
+	}
+	rows.push(row);
+	const width = Math.max(...rows.map((one) => widthOf(one))) + 8;
+	const height = rows.length * (TINY_HEIGHT + 2) + 5;
+	const left = Math.round(Math.min(Math.max(x - width / 2, view.left + 2), view.right - width - 2));
+	const top = Math.round(y - height);
+	rect(left, top, width, height, BLACK);
+	rect(left + 1, top + 1, width - 2, height - 2, WHITE);
+	rows.forEach((one, index) => {
+		write(rect, one, left + 4, top + 3 + index * (TINY_HEIGHT + 2), BLACK);
+	});
+}
+
+/**
+ * The Gira board: a wall of tickets in three columns that nobody has ever finished, pushed along
+ * by Product in a small aeroplane. `edge` is its right edge; it is as tall as the picture.
+ */
+export function giraBoard(rect: Rect, edge: number, top: number, height: number, tick: number) {
+	const width = 58;
+	const left = edge - width;
+	// Behind it there is nothing to go back to.
+	rect(left - 400, top, 400, height, '#000033');
+	rect(left, top, width, height, BLACK);
+	rect(left + 1, top, width - 2, height, '#003366');
+	rect(left + 1, top + 20, width - 2, 11, '#0066cc');
+	write(rect, 'GIRA', left + 21, top + 23, WHITE);
+	const cards = ['#ffcc33', '#ff6666', '#66cc33', '#3399ff', '#cc3399'];
+	for (let column = 0; column < 3; column++) {
+		const x = left + 3 + column * 18;
+		rect(x, top + 33, 16, height - 33, '#000033');
+		for (let card = 0; top + 36 + card * 13 < top + height - 4; card++) {
+			// Fewer and fewer get as far as the last column.
+			if ((card * 3 + column * 5) % 7 < column * 2) continue;
+			rect(x + 1, top + 36 + card * 13, 14, 10, cards[(card + column * 2) % cards.length] ?? WHITE);
+			rect(x + 3, top + 39 + card * 13, 8, 1, BLACK);
+			rect(x + 3, top + 42 + card * 13, 5, 1, BLACK);
+		}
+	}
+	// The leading edge, striped like anything that is coming for you.
+	for (let stripe = 0; stripe < height; stripe += 8)
+		rect(edge - 3, top + stripe, 3, 4, (stripe / 8) % 2 ? '#ffcc00' : BLACK);
+	// The aeroplane, behind the board, with Product at the stick.
+	const bob = Math.floor(tick / 12) % 2;
+	const px = left - 40;
+	const py = top + 54 + bob;
+	rect(px, py + 6, 34, 10, BLACK);
+	rect(px + 1, py + 7, 32, 8, '#cccccc');
+	rect(px + 1, py + 7, 32, 2, WHITE);
+	rect(px - 5, py + 1, 8, 8, BLACK);
+	rect(px - 4, py + 2, 6, 6, '#cc0000');
+	rect(px + 8, py + 13, 20, 4, BLACK);
+	rect(px + 9, py + 14, 18, 2, '#999999');
+	rect(px + 34, py + 5 + (tick % 4 < 2 ? 0 : 3), 2, 9, BLACK);
+	sprite(rect, PRODUCT.slice(0, 9), px + 9, py - 3);
 }
 
 /** What one of the leads is saying: dark words on a white bubble, over a head. `x` is its middle. */

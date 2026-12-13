@@ -611,6 +611,20 @@ He played to Management and could not get past him. What he asked for, and what 
 - **The map's bases are the levels' own ground** (owner): Code Town stands on clay bricks where the desk's wood was, and Release Island on paving stones where the racks were. Stack Valley is as it was; he will come back to it.
 - **Seen:** frames painted from the game's own code with the leads talking, a door, Marketing on her stage and a ticket in the air with its flame; the map; the CTO and the two leads drawn large. **Not seen:** any of it played.
 
+### Second round after playing (2026-12-13)
+
+The owner again, having played further. This is for the whole game, not only level 3.
+
+- **Close-ups only for QA and Security** (owner: "remove the dialogue screens. They don't work… the game doesn't flow. I would only keep the dialogue when I'm talking to security and when I'm talking to QA"). Everything else that used to stop the game is now a **bubble** over the speaker's head, one line at a time for 3.4 s each, and nothing waits for it (`say` in the rules, `speech` in `art.ts`): every enemy's introduction, both bosses' first and last words, the DevOps guy, the bouncer, and what is said at a pipeline's far end. The CTO's assignment at the start of a level is a bubble at the top of the picture. An introduction no longer waits for him to land. This settles the question left open since level 2, the other way from "keep close-ups" a few hours earlier: he had since played it.
+- **QA and Security stand clear of everyone,** seven tiles at least, in every level, and a test keeps it so (owner: a conversation starts as he walks up, "and if I have any enemies around, I'm gonna almost surely die"). Level 3 was laid out again for it. In level 2, the iOS beside the first QA and the REST beside the backend's QA moved along. Level 1 already had it.
+- **More flame** on what is thrown: a ball of fire round the thing itself and a longer tail.
+- **The Gira board** (owner's idea: something slow behind him, so "you cannot go back, you cannot slow down", which "gives back this idea of time"; Product in an aeroplane pushing a gigantic kanban board, called Gira, with a G). In level 3 it comes on from the left at 34 px/s where he walks at 110. It starts 170 pixels behind him and is never more than 380 behind, so it is always a threat; behind its edge he is caught, and that is a death. After a death it is 170 behind where he comes back. It stops for good 190 pixels short of Management. `chase: true` on a level; `CHASE` and `boardStop` in `play.ts`; `giraBoard` in `art.ts`. Time stops for it while QA or Security talk, like everything else.
+  - **So Product has his place:** he is the one in the aeroplane. The five doors he popped out of are gone from the level, after about an hour. The door, the lobbed ticket and their rules are still in the code, unused, in case he wants both.
+  - "Gira" is our own word and our own drawing: three columns of coloured cards, fewer in each. No product's name or look is used ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+- **The small alphabet learned `:`, `!`, `'`, `"`, `…`, `%` and `/`:** bubbles are written in it.
+- **Found while checking:** an enemy's bubble crashed the drawing (it asked where the hero was before that had been read). The tests did not see it, because they do not draw; painting frames in a browser did.
+- **Seen:** frames painted from the game's own code: the CTO's bubble, the leads talking, the board with Product at the stick, customer care's bubble, Marketing's buzzword in flames. **Not seen:** any of it played through, and whether the board's pace is right.
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.

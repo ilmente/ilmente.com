@@ -57,7 +57,9 @@ import {
 } from './map';
 import {
 	advance,
+	boardStop,
 	burning,
+	CHASE,
 	CONNECTIONS,
 	canResume,
 	FIRE,
@@ -67,6 +69,7 @@ import {
 	readBack,
 	readOn,
 	resume,
+	SAY,
 	score,
 	startPlay,
 	total,
@@ -474,24 +477,49 @@ describe('friends and items', () => {
 		expect(go(play, none, RULES.sudo, gate).sudo).toBe(0);
 	});
 
-	it('waits while someone is talking, and reads on with a new press only', () => {
+	/** A room with QA one step from the start: he is talking as soon as the game moves. */
+	const withQa = levelOf({
+		id: 'withQa',
+		says: { qa: ['qa1'] },
+		rows: ['..........', '.@Q......F', '##########'],
+	});
+	const talking = () => {
+		let play = startPlay(withQa);
+		for (let step = 0; step < 60 && !play.talk; step++)
+			play = advance(play, { ...none, right: true }, withQa);
+		return play;
+	};
+
+	it('a level opens with a bubble, not a close-up, and nothing waits for it', () => {
 		const start = startPlay(level1);
-		expect(start.talk).toEqual({ key: 'intro1', line: 0 });
+		expect(start.talk).toBeNull();
+		expect(start.say).toEqual({ key: 'intro1', age: 0 });
+		expect(advance(start, none, level1).time).toBeGreaterThan(0);
+		// It stays for each of its lines, and then it is gone.
+		let play = start;
+		const lasts = copy.superGame.talk.intro1.lines.length * SAY;
+		for (let step = 0; step < (lasts + 0.5) * 60; step++) play = advance(play, none, level1);
+		expect(play.say?.key).not.toBe('intro1');
+	});
+
+	it('waits while QA is talking, and reads on with a new press only', () => {
+		const start = talking();
+		expect(start.talk).toEqual({ key: 'qa1', line: 0 });
 		const held = advance(
-			advance(start, { ...none, jump: true }, level1),
+			advance(start, { ...none, jump: true }, withQa),
 			{ ...none, jump: true },
-			level1,
+			withQa,
 		);
 		expect(held.talk?.line).toBe(1);
-		expect(held.time).toBe(0);
-		const closed = advance(advance(held, none, level1), { ...none, jump: true }, level1);
+		expect(held.time).toBe(start.time);
+		const closed = advance(advance(held, none, withQa), { ...none, jump: true }, withQa);
 		expect(closed.talk).toBeNull();
 		// The press that closed it is not a jump.
-		expect(advance(closed, { ...none, jump: true }, level1).hero.vy).toBe(0);
+		expect(advance(closed, { ...none, jump: true }, withQa).hero.vy).toBe(0);
 	});
 
 	it('pages back and forward through a dialogue', () => {
-		const start = startPlay(level1);
+		const start = talking();
 		expect(readBack(start).talk?.line).toBe(0);
 		const second = readOn(start);
 		expect(second.talk?.line).toBe(1);
@@ -499,13 +527,15 @@ describe('friends and items', () => {
 		expect(readOn(second).talk).toBeNull();
 	});
 
-	it('has each enemy introduce itself once', () => {
+	it('has each enemy introduce itself once, in a bubble that stops nothing', () => {
 		const pair = levelOf({ id: 'pair', rows: ['.@...y.y.F', '##########'] });
 		const first = advance(startPlay(pair), none, pair);
-		expect(first.talk).toEqual({ key: 'python', line: 0 });
-		// Read to the end: the other Python, just as near, has nothing to add.
-		const after = advance(readOn(readOn(first)), none, pair);
-		expect(after.talk).toBeNull();
+		expect(first.talk).toBeNull();
+		expect(first.say).toEqual({ key: 'python', by: 'python', age: 0 });
+		// The other Python, just as near, has nothing to add: the same bubble simply runs on.
+		const after = advance(first, none, pair);
+		expect(after.say?.age).toBeGreaterThan(0);
+		expect(after.time).toBeGreaterThan(first.time);
 	});
 });
 
@@ -847,7 +877,7 @@ describe('level 2 only', () => {
 			expect(after.shield).toBe(RULES.grace);
 		});
 
-		it('does not start while he is in the air: introductions wait for him to land', () => {
+		it('an introduction no longer waits for him to land: it stops nothing', () => {
 			const hall = arena(['.........', '.........', '.@...y.F.', '#########']);
 			const start = startPlay(hall);
 			const hero: Hero = {
@@ -857,12 +887,9 @@ describe('level 2 only', () => {
 				vy: -100,
 				airTime: 1,
 			};
-			const jumping = { ...start, hero };
-			expect(advance(jumping, none, hall).talk).toBeNull();
-			let play: Play = jumping;
-			for (let step = 0; step < 120 && !play.talk; step++) play = advance(play, none, hall);
-			expect(play.talk).toEqual({ key: 'python', line: 0 });
-			expect(play.hero.grounded).toBe(true);
+			const said = advance({ ...start, hero }, none, hall);
+			expect(said.talk).toBeNull();
+			expect(said.say?.key).toBe('python');
 		});
 	});
 
@@ -1818,8 +1845,10 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 				grounded: false,
 			};
 			let play: Play = { ...startPlay(room), hero: above, actors: [almost], met: new Set([kind]) };
-			for (let step = 0; step < 10 && !play.talk; step++) play = advance(play, none, room);
-			expect(play.talk?.key).toBe(last);
+			for (let step = 0; step < 10 && play.say?.key !== last; step++)
+				play = advance(play, none, room);
+			expect(play.say?.key).toBe(last);
+			expect(play.talk).toBeNull();
 			expect(copy.superGame.talk[last].lines.length).toBeGreaterThan(0);
 		}
 	});
@@ -1829,16 +1858,7 @@ describe('Level 3, whole: Deploy on Friday', () => {
 	it('is the tallest level, and has everyone and everything the plan asked for', () => {
 		expect(level3.rows).toBeGreaterThan(level1.rows + 10);
 		const kinds = new Set(level3.spawns.map((one) => one.kind));
-		for (const kind of [
-			'product',
-			'sales',
-			'marketing',
-			'legal',
-			'data',
-			'care',
-			'mgmt',
-			'nega',
-		] as const)
+		for (const kind of ['sales', 'marketing', 'legal', 'data', 'care', 'mgmt', 'nega'] as const)
 			expect(kinds.has(kind), kind).toBe(true);
 		const lifts = new Set(level3.lifts.map((lift) => lift.kind));
 		expect(lifts.has('slider')).toBe(true);
@@ -1892,7 +1912,8 @@ describe('Level 3, whole: Deploy on Friday', () => {
 		const bouncer = room.people[0] as { x: number; y: number };
 		const beside = { ...heroAt(bouncer.x, bouncer.y + TILE - BOX.height), grounded: true };
 		const met = advance({ ...startPlay(room), hero: beside }, none, room);
-		expect(met.talk?.key).toBe('bouncer');
+		expect(met.say?.key).toBe('bouncer');
+		expect(met.talk).toBeNull();
 		expect(met.saved).toEqual(room.start);
 		expect(met.sudo).toBe(0);
 	});
@@ -1949,5 +1970,70 @@ describe('The frontend lead and the backend lead', () => {
 		expect(
 			level3.spawns.filter((one) => one.kind === 'felead' || one.kind === 'belead').length,
 		).toBe(2);
+	});
+});
+
+describe('The Gira board, and who gets a close-up', () => {
+	const run = (play: Play, input: Input, seconds: number) => {
+		let next = play;
+		for (let step = 0; step < seconds * 60 && next.state === 'playing'; step++)
+			next = advance(next, input, level3);
+		return next;
+	};
+
+	it('comes on behind him in level 3 only, and catches whoever stands still', () => {
+		expect(startPlay(level1).board).toBeNull();
+		const start = startPlay(level3);
+		expect(start.board).toBe(level3.start.x - CHASE.lead);
+		const waited = run({ ...start, actors: [] }, none, CHASE.lead / CHASE.pace + 1);
+		expect(waited.state).toBe('fell');
+	});
+
+	it('is never far behind, comes back behind him after a death, and stops for the first boss', () => {
+		const start = { ...startPlay(level3), actors: [] };
+		const far = { ...start, hero: { ...start.hero, x: 60 * TILE, y: start.hero.y } };
+		expect(advance(far, none, level3).board).toBeGreaterThanOrEqual(60 * TILE - CHASE.far);
+		const back = resume({
+			...start,
+			state: 'fell',
+			gone: 5,
+			board: 900,
+			saved: { x: 500, y: start.hero.y },
+		});
+		expect(Math.abs((back.board ?? 0) - (500 - CHASE.lead))).toBeLessThan(TILE);
+		const stop = boardStop(level3);
+		const boss = level3.spawns.find((one) => one.kind === 'mgmt');
+		expect(stop).toBeLessThan(boss?.x ?? 0);
+		const atTop = {
+			...start,
+			board: stop - 1,
+			hero: { ...start.hero, x: stop + 100, y: level3.flag.y },
+		};
+		expect(run(atTop, none, 2).board).toBe(stop);
+	});
+
+	it('in every level, nobody stands within seven tiles of QA or Security', () => {
+		for (const { level, map } of levels)
+			for (const person of level.people) {
+				if (person.who !== 'qa' && person.who !== 'security') continue;
+				const near = level.spawns.filter(
+					(one) =>
+						one.kind !== 'felead' &&
+						one.kind !== 'belead' &&
+						Math.abs(one.x - person.x) < 7 * TILE &&
+						Math.abs(one.y - person.y) < 2 * TILE,
+				);
+				expect(
+					near.map((one) => one.kind),
+					`${map.id}, ${person.who} at column ${person.x / TILE}`,
+				).toEqual([]);
+			}
+	});
+
+	it('only QA and Security stop the game to talk; a bubble is short enough to read in time', () => {
+		expect(SAY).toBeGreaterThan(2);
+		const start = startPlay(level3);
+		expect(start.talk).toBeNull();
+		expect(start.say?.key).toBe('intro3');
 	});
 });

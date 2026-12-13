@@ -47,6 +47,7 @@ import {
 	flames,
 	flat,
 	flyingStage,
+	giraBoard,
 	glow,
 	HERO,
 	INK,
@@ -83,6 +84,7 @@ import {
 	SECURITY,
 	SENIOR,
 	SUDO_COLOUR,
+	speech,
 	speedLines,
 	spinner,
 	sprite,
@@ -102,7 +104,7 @@ import { BOX, heightOf } from './hero';
 import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
 import { LIFT, platformsAt } from './lifts';
 import { type Flags, flagOn, PLACES, type Trip, walking, whereOn } from './map';
-import { burning, guarded, type Play } from './play';
+import { burning, guarded, type Play, SAY } from './play';
 import { write } from './tiny';
 
 export const VIEW = { width: 320, height: 200 } as const;
@@ -458,6 +460,24 @@ export function drawFrame(
 		deployButton(rect, level.flag.x, level.flag.y + TILE, play.state === 'won');
 	else flag(rect, level.flag.x + 1, level.flag.y + TILE, play.state === 'won');
 	for (const actor of play.actors) drawActor(rect, actor, tick);
+	// What somebody is saying, over their head, without stopping anything.
+	if (play.say) {
+		const { key, by, at, age } = play.say;
+		const said = copy.superGame.talk[key];
+		const line = said.lines[Math.min(Math.floor(age / SAY), said.lines.length - 1)] ?? '';
+		const view = { left: cam.x, right: cam.x + VIEW.width };
+		const speaker = by
+			? play.actors
+					.filter((actor) => actor.kind === by && actor.mode !== 'gone')
+					.sort((a, b) => Math.abs(a.x - play.hero.x) - Math.abs(b.x - play.hero.x))[0]
+			: undefined;
+		const person = at === undefined ? undefined : level.people[at];
+		if (speaker) speech(rect, said.who, line, speaker.x + TILE / 2, speaker.y - 16, view);
+		else if (person) speech(rect, said.who, line, person.x + TILE / 2, person.y - 20, view);
+		else speech(rect, said.who, line, cam.x + VIEW.width / 2, cam.y + 62, view);
+	}
+	// The Gira board, over everything it has reached.
+	if (play.board !== null) giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick);
 	for (const shot of play.shots) {
 		// Whatever hurts has a flame behind it. The two things he can jump on have none.
 		if (shot.kind !== 'sso' && shot.kind !== 'reorg')
