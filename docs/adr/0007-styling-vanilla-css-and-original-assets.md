@@ -49,3 +49,7 @@ The site should look like a Windows 95 desktop: raised and sunken grey edges, ti
 
 - We own every pixel, and must keep it consistent.
 - Printing has its own layer that hides the desktop and keeps only the document (see [0008](0008-cv-single-source-ai-and-print.md)).
+
+## Addendum: the game's font (2026-12-13)
+
+Thrust Issues uses Press Start 2P, a free pixel arcade font under the SIL Open Font License, bundled through `@fontsource/press-start-2p` like the other fonts. It is loaded only when the game opens, and used only inside the game's window ([0009](0009-game-gravity-flyer.md), [0013](0013-one-design-system.md)).

@@ -13,7 +13,6 @@ const drawn: Record<
 	| 'power'
 	| 'restart'
 	| 'joystick'
-	| 'ship'
 	| 'tape'
 	| 'properties'
 	| 'pencil'
@@ -205,24 +204,27 @@ const drawn: Record<
 		'................',
 		'................',
 	],
-	/** The game's spaceship. */
+	/**
+	 * Thrust Issues' ship, pixel for pixel as the game draws it (src/game/ship.ts, tested there),
+	 * pushing: a flame out of the notch at the back.
+	 */
 	ship: [
-		'.......kk.......',
-		'......kwwk......',
-		'.....kwwwwk.....',
-		'.....kwbbwk.....',
-		'.....kwbbwk.....',
-		'.....kwwwwk.....',
-		'.....kwwwwk.....',
-		'....kkwwwwkk....',
-		'...krkwwwwkrk...',
-		'..krrkwwwwkrrk..',
-		'..krrkkkkkkrrk..',
-		'..kkk.kyyk.kkk..',
-		'......kyyk......',
-		'.......yy.......',
-		'.......rr.......',
 		'................',
+		'................',
+		'.......kk.......',
+		'......kggk......',
+		'......kggk......',
+		'......kggk......',
+		'.....kgaagk.....',
+		'.....kgaagk.....',
+		'....kggggggk....',
+		'....kggggggk....',
+		'....kggggggk....',
+		'...kggkkkkggk...',
+		'....kkwiiwkk....',
+		'......yiiy......',
+		'.......yy.......',
+		'.......ff.......',
 	],
 	/** The Tape Deck's cassette. */
 	tape: [

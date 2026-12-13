@@ -21,6 +21,8 @@ const palette: Record<string, string> = {
 	i: '#ffff99',
 	q: '#33cccc',
 	e: '#ff6666',
+	a: '#3399ff',
+	f: '#ff9900',
 	/** The current text colour, for glyphs that sit on selected rows. */
 	z: 'currentColor',
 };

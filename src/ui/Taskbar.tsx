@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { copy, OS } from '../content/copy';
 import { byId, type FsNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power } from '../os/power';
 import { Button } from './Button';
+import { ContextMenu } from './ContextMenu';
 import { Glyph, Icon } from './Icon';
 import { Menu, type MenuEntry } from './Menu';
 import { usePopover } from './usePopover';
@@ -14,6 +16,7 @@ import { usePopover } from './usePopover';
  */
 const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 	const computer = byId('my-computer');
+	const game = byId('thrust-issues');
 	return [
 		...(computer
 			? [{ label: copy.menu.myComputer, icon: computer.icon, onSelect: () => open(computer) }]
@@ -25,7 +28,9 @@ const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 				{
 					label: copy.menu.games,
 					icon: 'joystick',
-					items: [{ label: copy.menu.game, icon: 'ship', disabled: true }],
+					items: game
+						? [{ label: copy.menu.game, icon: game.icon, onSelect: () => open(game) }]
+						: [],
 				},
 				{
 					label: copy.menu.accessories,
@@ -130,9 +135,25 @@ export function Taskbar() {
 	const os = useOs();
 	const windows = useWm((state) => state.windows);
 	const focus = useWm((state) => state.focus);
+	const bar = useRef<HTMLElement>(null);
+	const [menu, setMenu] = useState<{ x: number; y: number; id: string; name: string } | null>(null);
+
+	/** Right-click a running program: Close, the same as its window's ×. */
+	const onTaskMenu = (event: MouseEvent<HTMLElement>, id: string, name: string) => {
+		event.preventDefault();
+		const zoom = bar.current?.currentCSSZoom || 1;
+		// From the keyboard (Shift+F10, the Menu key) there is no pointer: open it over the button.
+		const fromKeyboard = event.clientX === 0 && event.clientY === 0;
+		const box = event.currentTarget.getBoundingClientRect();
+		const x = fromKeyboard ? box.left : event.clientX;
+		const y = fromKeyboard ? box.top : event.clientY;
+		setMenu({ x: x / zoom, y: y / zoom, id, name });
+	};
+	// The menu belongs to the desktop, so it can open above the taskbar.
+	const desktop = bar.current?.parentElement;
 
 	return (
-		<section className="taskbar" aria-label={copy.taskbarLabel}>
+		<section ref={bar} className="taskbar" aria-label={copy.taskbarLabel}>
 			<StartMenu />
 			<ul className="taskbar__tasks">
 				{windows.map((win) => (
@@ -142,6 +163,7 @@ export function Taskbar() {
 							className="task"
 							aria-pressed={win.id === focus}
 							onClick={() => (win.id === focus ? os.minimize(win.id) : os.focus(win.id))}
+							onContextMenu={(event) => onTaskMenu(event, win.id, win.node.name)}
 						>
 							<Icon id={win.node.icon} size="small" />
 							<span className="task__label truncate">{win.node.name}</span>
@@ -153,6 +175,19 @@ export function Taskbar() {
 				<TrayApp />
 				<Clock />
 			</div>
+			{menu &&
+				desktop &&
+				createPortal(
+					<ContextMenu
+						x={menu.x}
+						y={menu.y}
+						above
+						items={[{ label: copy.window.close, onSelect: () => os.close(menu.id) }]}
+						label={menu.name}
+						onClose={() => setMenu(null)}
+					/>,
+					desktop,
+				)}
 		</section>
 	);
 }

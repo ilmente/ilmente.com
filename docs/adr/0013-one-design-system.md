@@ -58,6 +58,12 @@ All styling comes from one small, named design system. New UI is built by combin
   - no drop shadows on windows, menus or the balloon: the bevels give the depth (owner feedback, 2026-12-12, after a try with dotted shadows). The one shadow is the document's, sitting on its grey desk;
   - no blur, no transparency, no smooth animations. The one exception: the power screens fade in and out through black, in hard steps ([0014](0014-power-and-crashes.md));
   - fonts as in [0007](0007-styling-vanilla-css-and-original-assets.md).
+- **The one place with its own look: inside Thrust Issues' window** (owner, 2026-12-13, look A in [0009](0009-game-gravity-flyer.md)). Inside the window "everything needs to feel like a game":
+  - an arcade pixel font and colours, kept as tokens like everything else (`--font-game`, `--c-game-*`);
+  - hard pixel shadows under its text;
+  - cave art painted in its own colours ([0009](0009-game-gravity-flyer.md) themes).
+
+  The window around it, its title bar, the taskbar button and the icon follow the rules above.
 - **One phone breakpoint: 640px.** CSS cannot share variables with media queries, so the number lives in two places only: the `@media` rules, and `PHONE_QUERY` in `src/ui/media.ts` for the code.
 - **Selection:** the whole desktop is not selectable. Content areas (`.txt` and `.doc` files) opt back in. Components don't repeat `user-select` themselves.
 

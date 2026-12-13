@@ -79,6 +79,14 @@ function Explorer({ win }: { win: Win }) {
 	);
 }
 
+function Game({ win }: { win: Win }) {
+	return (
+		<div className="game fill stack">
+			<Content node={win.node} search={win.search} />
+		</div>
+	);
+}
+
 function ErrorDialog({ win }: { win: Win }) {
 	const os = useOs();
 	const dialog = win.node.dialog ?? copy.notFound;
@@ -112,6 +120,8 @@ export function AppHost({ win }: { win: Win }) {
 			return <DocViewer win={win} />;
 		case 'explorer':
 			return <Explorer win={win} />;
+		case 'game':
+			return <Game win={win} />;
 		case 'error':
 			return <ErrorDialog win={win} />;
 	}

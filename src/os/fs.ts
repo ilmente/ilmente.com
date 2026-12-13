@@ -3,9 +3,13 @@
 import type { ComponentType } from 'react';
 import { copy, type DialogCopy } from '../content/copy';
 
-export type IconId = 'computer' | 'bin' | 'text' | 'document' | 'folder' | 'error';
-export type AppId = 'notepad' | 'docviewer' | 'explorer' | 'error';
-export type Location = 'desktop' | 'my-computer' | 'bin' | 'hidden';
+export type IconId = 'computer' | 'bin' | 'text' | 'document' | 'folder' | 'error' | 'ship';
+export type AppId = 'notepad' | 'docviewer' | 'explorer' | 'game' | 'error';
+/**
+ * 'programs' are opened from the Start menu only (a page of their own, no desktop icon);
+ * 'hidden' nodes get no page of their own.
+ */
+export type Location = 'desktop' | 'my-computer' | 'bin' | 'programs' | 'hidden';
 
 export interface ContentProps {
 	node: FsNode;
@@ -84,6 +88,20 @@ export const nodes: readonly FsNode[] = [
 			'The CV of Alessandro Bellini, Software Architect in Berlin: frontend and software architecture, fintech and e-commerce.',
 		size: { width: 860, height: 640 },
 		content: () => import('../content/resume'),
+	},
+	{
+		id: 'thrust-issues',
+		path: '/games/thrust-issues',
+		name: 'Thrust Issues',
+		icon: 'ship',
+		kind: 'app',
+		app: 'game',
+		parent: 'programs',
+		title: 'Thrust Issues · ilmente.com',
+		description:
+			'I need space. Gravity disagrees. A little cave-flying race: push, turn, fly through the numbered gates and land softly.',
+		size: { width: 664, height: 500 },
+		content: () => import('../game/ThrustIssues'),
 	},
 ];
 

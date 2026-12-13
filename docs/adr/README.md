@@ -12,7 +12,7 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0006 | [Virtual filesystem and window manager](0006-virtual-filesystem-and-window-manager.md) | Accepted           |
 | 0007 | [Styling: plain CSS, original assets](0007-styling-vanilla-css-and-original-assets.md) | Accepted           |
 | 0008 | [CV: one data source for people, print and AI](0008-cv-single-source-ai-and-print.md)  | Proposed           |
-| 0009 | [Game: Freefall, a gravity-flyer](0009-game-gravity-flyer.md)                          | Proposed           |
+| 0009 | [Game: Thrust Issues, a gravity-flyer](0009-game-gravity-flyer.md)                     | Proposed           |
 | 0010 | [Quality tooling](0010-quality-tooling.md)                                             | Accepted (in part) |
 | 0011 | [Hosting: Netlify or the Hetzner server](0011-hosting.md)                              | Proposed           |
 | 0012 | [The site is funny](0012-humour.md)                                                    | Accepted           |

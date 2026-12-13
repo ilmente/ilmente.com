@@ -9,6 +9,8 @@ export const KEYS = {
 	 * so the desktop never flashes before the off screen.
 	 */
 	power: 'finestre.power.v1',
+	/** Thrust Issues: the best time on each track, in seconds, by track id (src/game). */
+	thrustIssues: 'finestre.thrust-issues.v2',
 } as const;
 
 type Key = (typeof KEYS)[keyof typeof KEYS];

@@ -1,0 +1,241 @@
+// Drawing the race on a small canvas, one cave pixel per canvas pixel, scaled up by CSS.
+// The cave itself is painted by paint.ts, in its theme (docs/adr/0009-game-gravity-flyer.md).
+import type { Cave, Door, Gate, Turret } from './cave';
+import { drawAmbience } from './paint';
+import type { Race } from './race';
+import { nose, PHYSICS, type SpritePixel, sprites, step } from './ship';
+
+/** The screen: 320×200, like the old games. */
+export const VIEW = { width: 320, height: 200 } as const;
+
+const C = {
+	black: '#000000',
+	white: '#ffffff',
+	yellow: '#ffff00',
+	orange: '#ff9900',
+	face: '#c0c0c0',
+	shadow: '#808080',
+	dark: '#404040',
+	navy: '#000080',
+	cockpit: '#3399ff',
+	green: '#33cc33',
+	red: '#ff0000',
+	redDim: '#660000',
+} as const;
+
+const SHIP: Record<SpritePixel['part'], string> = {
+	body: C.face,
+	cockpit: C.cockpit,
+	edge: C.black,
+};
+const SPARKS = [C.white, C.yellow, C.orange, C.face] as const;
+
+/** 3×5 digits for the gate tags. */
+const DIGITS = [
+	'xxx x.x x.x x.x xxx',
+	'.x. xx. .x. .x. xxx',
+	'xx. ..x .x. x.. xxx',
+	'xx. ..x .x. ..x xx.',
+	'x.x x.x xxx ..x ..x',
+	'xxx x.. xx. ..x xx.',
+	'.xx x.. xxx x.x xxx',
+	'xxx ..x .x. .x. .x.',
+	'xxx x.x xxx x.x xxx',
+	'xxx x.x xxx ..x xx.',
+].map((rows) => rows.split(' '));
+
+const px = (ctx: CanvasRenderingContext2D, x: number, y: number, colour: string, w = 1, h = 1) => {
+	ctx.fillStyle = colour;
+	ctx.fillRect(x, y, w, h);
+};
+
+function tag(ctx: CanvasRenderingContext2D, x: number, y: number, n: number, next: boolean) {
+	px(ctx, x, y, next ? C.navy : C.dark, 7, 9);
+	for (const [row, line] of (DIGITS[n % 10] ?? []).entries())
+		for (const [col, char] of [...line].entries())
+			if (char === 'x') px(ctx, x + 2 + col, y + 2 + row, next ? C.white : C.face);
+}
+
+function drawGate(
+	ctx: CanvasRenderingContext2D,
+	gate: Gate,
+	n: number,
+	state: 'passed' | 'next' | 'later',
+	tick: number,
+) {
+	const light = state === 'passed' ? C.green : state === 'next' ? C.yellow : C.shadow;
+	for (const end of [gate.a, gate.b]) {
+		if (gate.vertical) {
+			px(ctx, end.x - 2, end.y - 1, C.black, 5, 3);
+			px(ctx, end.x - 1, end.y, light, 3, 1);
+		} else {
+			px(ctx, end.x - 1, end.y - 2, C.black, 3, 5);
+			px(ctx, end.x, end.y - 1, light, 1, 3);
+		}
+	}
+	if (state === 'passed') return;
+	const length = gate.vertical ? gate.b.y - gate.a.y : gate.b.x - gate.a.x;
+	for (let i = 3; i < length - 2; i++) {
+		// The next gate's line marches; later gates show a faint, still one.
+		const on = state === 'next' ? ((i + (tick >> 2)) >> 1) % 3 === 0 : i % 6 === 0;
+		if (!on) continue;
+		if (gate.vertical) px(ctx, gate.a.x, gate.a.y + i, state === 'next' ? C.yellow : C.dark);
+		else px(ctx, gate.a.x + i, gate.a.y, state === 'next' ? C.yellow : C.dark);
+	}
+	const mx = Math.round((gate.a.x + gate.b.x) / 2);
+	const my = Math.round((gate.a.y + gate.b.y) / 2);
+	if (gate.vertical) tag(ctx, mx + 3, my - 4, n, state === 'next');
+	else tag(ctx, mx - 3, my + 3, n, state === 'next');
+}
+
+/**
+ * A door: a red and black striped bar between two grey posts, flickering; only the posts once
+ * open. Its switch: a black-edged square, red with a white middle until shot, then green.
+ */
+function drawDoor(ctx: CanvasRenderingContext2D, door: Door, open: boolean, tick: number) {
+	const { bar, button } = door;
+	if (!open) {
+		const length = door.vertical ? bar.y1 - bar.y0 : bar.x1 - bar.x0;
+		for (let i = 0; i <= length; i++) {
+			const colour = ((i + (tick >> 3)) >> 2) & 1 ? C.red : C.redDim;
+			if (door.vertical) px(ctx, bar.x0, bar.y0 + i, colour, 3, 1);
+			else px(ctx, bar.x0 + i, bar.y0, colour, 1, 3);
+		}
+	}
+	for (const end of [door.a, door.b]) {
+		px(ctx, end.x - 2, end.y - 2, C.black, 5, 5);
+		px(ctx, end.x - 1, end.y - 1, C.shadow, 3, 3);
+	}
+	px(ctx, button.x0, button.y0, C.black, 5, 5);
+	px(ctx, button.x0 + 1, button.y0 + 1, open ? C.green : C.red, 3, 3);
+	if (!open) px(ctx, button.x0 + 2, button.y0 + 2, C.white);
+}
+
+/** A turret: a grey dome with a barrel that follows the ship; dark rubble once shot. */
+function drawTurret(
+	ctx: CanvasRenderingContext2D,
+	turret: Turret,
+	alive: boolean,
+	ship: { x: number; y: number },
+) {
+	const { body, muzzle, up } = turret;
+	if (!alive) {
+		px(ctx, body.x0 + 1, up ? body.y1 - 1 : body.y0, C.dark, 5, 2);
+		px(ctx, body.x0 + 2, up ? body.y1 - 2 : body.y0 + 2, C.dark, 2, 1);
+		return;
+	}
+	// Rows of the dome from its base outwards: 7, 7, 5, 3 pixels wide, black-edged.
+	const rows = [7, 7, 5, 3];
+	rows.forEach((width, i) => {
+		const y = up ? body.y1 - i : body.y0 + i;
+		const x = body.x0 + (7 - width) / 2;
+		px(ctx, x, y, C.black, width, 1);
+		if (i > 0 && i < 3) px(ctx, x + 1, y, C.face, width - 2, 1);
+	});
+	const dx = ship.x - muzzle.x;
+	// The barrel never points into the rock it stands on.
+	const dy = up ? Math.min(ship.y - muzzle.y, 0) : Math.max(ship.y - muzzle.y, 0);
+	const length = Math.hypot(dx, dy) || 1;
+	for (let k = 1; k <= 4; k++)
+		px(
+			ctx,
+			Math.round(muzzle.x + (dx / length) * k),
+			Math.round(muzzle.y + (dy / length) * k),
+			k === 4 ? C.red : C.shadow,
+		);
+}
+
+/** Draws one frame. `tick` only animates things (blinking, marching dots, flicker). */
+export function drawFrame(
+	ctx: CanvasRenderingContext2D,
+	cavePicture: HTMLCanvasElement,
+	cave: Cave,
+	race: Race,
+	tick: number,
+) {
+	const { ship } = race;
+	const camX = Math.round(Math.min(Math.max(ship.x - VIEW.width / 2, 0), cave.width - VIEW.width));
+	const camY = Math.round(
+		Math.min(Math.max(ship.y - VIEW.height / 2, 0), cave.height - VIEW.height),
+	);
+	ctx.drawImage(cavePicture, -camX, -camY);
+	drawAmbience(ctx, cave, { x: camX, y: camY, ...VIEW }, tick);
+	ctx.save();
+	ctx.translate(-camX, -camY);
+
+	const blink = (tick >> 4) & 1 ? C.red : C.redDim;
+	for (const pad of cave.pads) {
+		const light = pad.ceiling ? pad.y + 1 : pad.y - 1;
+		px(ctx, pad.x0, light, blink);
+		px(ctx, pad.x1, light, blink);
+	}
+	cave.doors.forEach((door, i) => {
+		drawDoor(ctx, door, race.open[i] ?? false, tick);
+	});
+	cave.turrets.forEach((turret, i) => {
+		drawTurret(ctx, turret, race.alive[i] ?? false, race.ship);
+	});
+	for (const shot of race.shots) {
+		px(ctx, Math.round(shot.x), Math.round(shot.y), (tick >> 1) & 1 ? C.orange : C.yellow, 2, 2);
+	}
+	cave.gates.forEach((gate, i) => {
+		drawGate(
+			ctx,
+			gate,
+			i + 1,
+			i < race.passed ? 'passed' : i === race.passed ? 'next' : 'later',
+			tick,
+		);
+	});
+
+	for (const b of race.bullets) px(ctx, Math.round(b.x), Math.round(b.y), C.white);
+	for (const s of race.sparks)
+		px(ctx, Math.round(s.x), Math.round(s.y), SPARKS[s.colour] ?? C.white);
+
+	if (ship.state !== 'crashed') {
+		const x = Math.round(ship.x);
+		const y = Math.round(ship.y);
+		if (ship.thrusting) {
+			// The flame comes out of the notch at the back and flickers.
+			const n = nose(ship);
+			const length = 3 + (tick % 3);
+			for (let k = 0; k < length; k++) {
+				const fx = Math.round(ship.x - n.dx * (4 + k));
+				const fy = Math.round(ship.y - n.dy * (4 + k));
+				px(ctx, fx, fy, k === 0 ? C.white : k < length - 1 ? C.yellow : C.orange);
+				if (k < 2) {
+					px(ctx, Math.round(fx - n.dy), Math.round(fy + n.dx), C.orange);
+					px(ctx, Math.round(fx + n.dy), Math.round(fy - n.dx), C.orange);
+				}
+			}
+		}
+		for (const pixel of sprites[step(ship)] ?? [])
+			px(ctx, x + pixel.dx, y + pixel.dy, SHIP[pixel.part]);
+	}
+	ctx.restore();
+
+	// Fuel gauge, top left.
+	const fuel = Math.round((ship.fuel / PHYSICS.fuel) * 40);
+	px(ctx, 5, 5, C.black, 42, 5);
+	px(ctx, 6, 6, ship.fuel < PHYSICS.fuel / 4 ? C.red : C.yellow, fuel, 3);
+
+	// The next gate's tag sits on the edge of the screen while the gate is off it.
+	const next = cave.gates[race.passed];
+	if (next && !race.finished) {
+		const gx = (next.a.x + next.b.x) / 2 - camX;
+		const gy = (next.a.y + next.b.y) / 2 - camY;
+		const off = gx < 0 || gy < 0 || gx > VIEW.width || gy > VIEW.height;
+		if (off) {
+			const cx = VIEW.width / 2;
+			const cy = VIEW.height / 2;
+			const k = Math.min((cx - 8) / Math.abs(gx - cx || 1), (cy - 8) / Math.abs(gy - cy || 1));
+			tag(
+				ctx,
+				Math.round(cx + (gx - cx) * k - 3),
+				Math.round(cy + (gy - cy) * k - 4),
+				race.passed + 1,
+				true,
+			);
+		}
+	}
+}

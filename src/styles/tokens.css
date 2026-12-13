@@ -18,6 +18,13 @@
 	--c-balloon: #ffffcc;
 	--c-bsod: #000080;
 	--c-power-on: #33cc33;
+	/* Thrust Issues' screens (look A, docs/adr/0009): an arcade sunset, inside the game only */
+	--c-game-night: #000033;
+	--c-game-title: #ffcc00;
+	--c-game-title-shadow: #cc0000;
+	--c-game-text: #ffffff;
+	--c-game-accent: #66ffff;
+	--c-game-locked: #9999cc;
 
 	/*
 	 * Gradients are dithered: dots of the next colour grow denser until it takes over.
@@ -53,6 +60,8 @@
 	--font-txt: "Comic Sans MS", "Comic Sans", "Comic Relief", cursive;
 	--font-doc: "Times New Roman", Times, Tinos, serif;
 	--font-terminal: ui-monospace, "DejaVu Sans Mono", "Courier New", monospace;
+	/* Thrust Issues only: an arcade pixel font, loaded with the game (docs/adr/0009, look A) */
+	--font-game: "Press Start 2P", monospace;
 	--text-ui: 0.9375rem;
 
 	/* Safe areas on phones with notches and home indicators */

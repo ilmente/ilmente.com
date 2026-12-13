@@ -1,0 +1,311 @@
+import { describe, expect, it } from 'vitest';
+import { center } from '../ui/iconArt';
+import { icons } from '../ui/icons';
+import { AIR, buildCave, type CaveMap, cellAt, crosses, PAD, ROCK } from './cave';
+import { advance, startRace } from './race';
+import {
+	DT,
+	fly,
+	type Input,
+	PHYSICS,
+	parked,
+	type Ship,
+	STEPS,
+	sprites,
+	step,
+	touching,
+} from './ship';
+import { formatTime, isUnlocked } from './ThrustIssues';
+import { tracks } from './tracks';
+
+const box: CaveMap = {
+	theme: 'bedrock',
+	tile: 16,
+	tiles: [
+		'##########',
+		'#........#',
+		'#........#',
+		'#........#',
+		'#........#',
+		'#........#',
+		'#........#',
+		'##########',
+	],
+	gates: [
+		{ x: 4, y: 3, vertical: true },
+		{ x: 6, y: 3, vertical: true },
+	],
+	pads: [{ x: 2, y: 6, width: 2 }],
+};
+const cave = buildCave(box);
+
+const none: Input = { thrust: false, left: false, right: false, fire: false };
+const hold = (keys: Partial<Input>): Input => ({ ...none, ...keys });
+const flying = (patch: Partial<Ship>): Ship => ({ ...parked(80, 50), state: 'flying', ...patch });
+const run = (ship: Ship, input: Input, seconds: number) => {
+	let s = ship;
+	for (let t = 0; t < seconds / DT; t++) s = fly(s, input, cave);
+	return s;
+};
+
+describe('cave', () => {
+	it('is rock at the border and outside, air in the middle', () => {
+		expect(cellAt(cave, 2, 2)).toBe(ROCK);
+		expect(cellAt(cave, -5, 40)).toBe(ROCK);
+		expect(cellAt(cave, 80, 60)).toBe(AIR);
+	});
+
+	it('levels a pad with clear air above it', () => {
+		const pad = cave.pads[0];
+		if (!pad) throw new Error('no pad');
+		for (let x = pad.x0; x <= pad.x1; x++) {
+			expect(cellAt(cave, x, pad.y)).toBe(PAD);
+			expect(cellAt(cave, x, pad.y - 1)).toBe(AIR);
+		}
+	});
+
+	it('stretches a gate from ceiling to floor', () => {
+		const gate = cave.gates[0];
+		if (!gate) throw new Error('no gate');
+		expect(gate.a.x).toBe(gate.b.x);
+		expect(cellAt(cave, gate.a.x, gate.a.y - 1)).toBe(ROCK);
+		expect(cellAt(cave, gate.b.x, gate.b.y + 1)).toBe(ROCK);
+		expect(crosses(gate, { x: gate.a.x - 2, y: 60 }, { x: gate.a.x + 2, y: 60 })).toBe(true);
+		expect(crosses(gate, { x: gate.a.x - 4, y: 60 }, { x: gate.a.x - 2, y: 60 })).toBe(false);
+	});
+
+	it('builds the first cave with every gate and pad in open air', () => {
+		const first = tracks[0];
+		if (!first) throw new Error('no tracks');
+		const race = buildCave(first.map);
+		expect(race.gates).toHaveLength(4);
+		for (const gate of race.gates)
+			expect(Math.hypot(gate.b.x - gate.a.x, gate.b.y - gate.a.y)).toBeGreaterThan(40);
+		const start = startRace(race);
+		expect(touching(race, start.ship.x, start.ship.y, 0)).toEqual([]);
+	});
+});
+
+describe('ship', () => {
+	it('falls when left alone', () => {
+		const ship = run(flying({}), none, 0.5);
+		expect(ship.vy).toBeGreaterThan(20);
+		expect(ship.y).toBeGreaterThan(50);
+	});
+
+	it('pushes the way its nose points', () => {
+		const up = run(flying({}), hold({ thrust: true }), 0.25);
+		expect(up.vy).toBeLessThan(0);
+		const right = run(flying({ angle: Math.PI / 2 }), hold({ thrust: true }), 0.25);
+		expect(right.vx).toBeGreaterThan(20);
+		expect(up.fuel).toBeLessThan(PHYSICS.fuel);
+	});
+
+	it('turns in fixed steps', () => {
+		const turned = run(flying({}), hold({ right: true }), 0.5);
+		expect(turned.angle).toBeCloseTo(PHYSICS.turn * 0.5, 1);
+		expect(step(turned)).toBe(Math.round(((PHYSICS.turn * 0.5) / (Math.PI * 2)) * STEPS));
+	});
+
+	it('does nothing but refuel while parked', () => {
+		const ship = { ...startRace(cave).ship, fuel: 10 };
+		const after = run(ship, none, 1);
+		expect(after.state).toBe('landed');
+		expect(after.y).toBe(ship.y);
+		expect(after.fuel).toBeGreaterThan(50);
+	});
+
+	it('lands softly on a pad, and crashes when too fast or tilted', () => {
+		const pad = startRace(cave).ship;
+		const above = { x: pad.x, y: pad.y - 3, state: 'flying' as const };
+		expect(run(flying({ ...above, vy: 30 }), none, 0.3).state).toBe('landed');
+		expect(run(flying({ ...above, vy: 200 }), none, 0.3).state).toBe('crashed');
+		expect(run(flying({ ...above, vy: 30, angle: Math.PI / 4 }), none, 0.3).state).toBe('crashed');
+	});
+
+	it('crashes into rock', () => {
+		expect(run(flying({ x: 40, vx: -150 }), none, 1).state).toBe('crashed');
+	});
+});
+
+describe('race', () => {
+	const across = (gateIndex: number): Ship => {
+		const gate = cave.gates[gateIndex];
+		if (!gate) throw new Error('no gate');
+		return flying({ x: gate.a.x - 1, y: 60, vx: 150 });
+	};
+
+	it('counts gates only in order, and finishes after the last', () => {
+		const race = startRace(cave);
+		const wrong = advance({ ...race, started: true, ship: across(1) }, none, cave);
+		expect(wrong.passed).toBe(0);
+		const first = advance({ ...race, started: true, ship: across(0) }, none, cave);
+		expect(first.passed).toBe(1);
+		const done = advance({ ...first, ship: across(1) }, none, cave);
+		expect(done.passed).toBe(2);
+		expect(done.finished).toBe(true);
+	});
+
+	it('starts the clock at take-off, and brings a crashed ship back to its pad', () => {
+		let race = startRace(cave);
+		race = advance(race, none, cave);
+		expect(race.time).toBe(0);
+		race = advance(race, hold({ thrust: true }), cave);
+		expect(race.started).toBe(true);
+		race = advance({ ...race, ship: flying({ x: 40, vx: -600 }) }, none, cave);
+		for (let t = 0; t < 2 / DT; t++) race = advance(race, none, cave);
+		expect(race.ship.state).toBe('landed');
+		expect(race.time).toBeGreaterThan(1.5);
+	});
+
+	it('fires bullets that fall and burst on rock', () => {
+		let race = advance(startRace(cave), hold({ fire: true }), cave);
+		expect(race.bullets).toHaveLength(1);
+		for (let t = 0; t < 1 / DT; t++) race = advance(race, none, cave);
+		expect(race.bullets).toHaveLength(0);
+	});
+});
+
+it('formats race times', () => {
+	expect(formatTime(0)).toBe('0:00.0');
+	expect(formatTime(83.46)).toBe('1:23.4');
+});
+
+it('uses the same ship for the desktop icon, with a flame', () => {
+	const rows = Array.from({ length: 16 }, () => Array<string>(16).fill('.'));
+	const char = { body: 'g', cockpit: 'a', edge: 'k' } as const;
+	for (const p of sprites[0] ?? []) {
+		const row = rows[p.dy + 8];
+		if (row) row[p.dx + 8] = char[p.part];
+	}
+	// Everything that isn't flame is the game's sprite, unchanged (the flame moves it up a little).
+	const flame = /[wiyf]/;
+	const trim = (block: readonly string[]) => block.filter((row) => /[^.]/.test(row));
+	const icon = icons.ship.map((row) => row.replace(/[wiyf]/g, '.'));
+	expect(trim(icon)).toEqual(trim(center(rows.map((row) => row.join('')))));
+	expect(icons.ship.some((row) => flame.test(row))).toBe(true);
+});
+
+it('unlocks each cave once the one before it is finished', () => {
+	const [first, second] = tracks;
+	if (!first || !second) throw new Error('no tracks');
+	expect(isUnlocked(0, {})).toBe(true);
+	expect(isUnlocked(1, {})).toBe(false);
+	expect(isUnlocked(1, { [first.id]: 40 })).toBe(true);
+	expect(isUnlocked(2, { [first.id]: 40 })).toBe(false);
+	expect(isUnlocked(2, { [second.id]: 50 })).toBe(true);
+});
+
+describe('doors and turrets', () => {
+	const range: CaveMap = {
+		theme: 'bedrock',
+		tile: 16,
+		tiles: [
+			'############',
+			'#..........#',
+			'#..........#',
+			'#..........#',
+			'#..........#',
+			'#..........#',
+			'#..........#',
+			'############',
+		],
+		gates: [],
+		pads: [{ x: 6, y: 6, width: 2 }],
+		doors: [{ x: 3, y: 3, vertical: true, button: { x: 2, y: 3, side: 'ceiling' } }],
+		turrets: [{ x: 9, y: 6, side: 'floor' }],
+	};
+	const cave = buildCave(range);
+	const door = cave.doors[0];
+	const gun = cave.turrets[0];
+	if (!door || !gun) throw new Error('nothing built');
+
+	it('stops the ship at a closed door, and lets it through an open one', () => {
+		const towards = flying({ x: door.a.x - 14, y: 60, vx: 150 });
+		const run = (open: boolean) => {
+			let race = { ...startRace(cave), started: true, open: [open], ship: towards };
+			for (let t = 0; t < 0.25 / DT; t++) race = advance(race, none, cave);
+			return race.ship.state;
+		};
+		expect(run(false)).toBe('crashed');
+		expect(run(true)).toBe('flying');
+	});
+
+	it('opens the door when its switch is shot', () => {
+		const x = (door.button.x0 + door.button.x1) / 2;
+		const shot = { x, y: door.button.y1 + 6, vx: 0, vy: -150, life: 1 };
+		let race = { ...startRace(cave), bullets: [shot] };
+		for (let t = 0; t < 10; t++) race = advance(race, none, cave);
+		expect(race.open).toEqual([true]);
+		expect(race.bullets).toHaveLength(0);
+	});
+
+	it('knocks out a turret with one shot', () => {
+		const shot = { x: gun.body.x0 - 3, y: gun.body.y1 - 1, vx: 150, vy: 0, life: 1 };
+		let race = { ...startRace(cave), bullets: [shot] };
+		for (let t = 0; t < 10; t++) race = advance(race, none, cave);
+		expect(race.alive).toEqual([false]);
+	});
+
+	it('holds fire until the race starts, then shoots a ship in sight', () => {
+		let waiting = startRace(cave);
+		for (let t = 0; t < 2 / DT; t++) waiting = advance(waiting, none, cave);
+		expect(waiting.shots).toHaveLength(0);
+
+		let race = { ...startRace(cave), started: true };
+		let hit = false;
+		for (let t = 0; t < 3 / DT && !hit; t++) {
+			race = advance(race, none, cave);
+			hit = race.ship.state === 'crashed';
+		}
+		expect(hit).toBe(true);
+	});
+
+	it("can't see through a closed door", () => {
+		const behind = flying({ x: door.a.x - 20, y: gun.muzzle.y - 4, vx: 0, vy: 0 });
+		let race = { ...startRace(cave), started: true, ship: behind };
+		for (let t = 0; t < 1.5 / DT; t++) race = advance({ ...race, ship: { ...behind } }, none, cave);
+		expect(race.shots).toHaveLength(0);
+	});
+});
+
+describe('upside down', () => {
+	const flipped: CaveMap = {
+		theme: 'bedrock',
+		tile: 16,
+		physics: { gravity: -1 },
+		tiles: box.tiles,
+		gates: [],
+		pads: [{ x: 4, y: 1, width: 2, ceiling: true }],
+	};
+	const cave = buildCave(flipped);
+	const start = startRace(cave).ship;
+
+	it('parks the ship nose down under a ceiling pad', () => {
+		expect(step(start)).toBe(STEPS / 2);
+		expect(touching(cave, start.x, start.y, step(start))).toEqual([]);
+		expect(touching(cave, start.x, start.y - 1, step(start)).length).toBeGreaterThan(0);
+	});
+
+	it('falls up, and pushes down when nose down', () => {
+		const free: Ship = { ...start, y: start.y + 40, state: 'flying' };
+		const runHere = (input: Input, seconds: number) => {
+			let s = free;
+			for (let t = 0; t < seconds / DT; t++) s = fly(s, input, cave);
+			return s;
+		};
+		expect(runHere(none, 0.3).vy).toBeLessThan(0);
+		expect(runHere(hold({ thrust: true }), 0.25).vy).toBeGreaterThan(0);
+	});
+
+	it('lands softly upwards on a ceiling pad, and crashes when too fast', () => {
+		const below = { ...start, y: start.y + 3, state: 'flying' as const };
+		const flyUp = (vy: number) => {
+			let s: Ship = { ...below, vy: -vy };
+			for (let t = 0; t < 0.3 / DT; t++) s = fly(s, none, cave);
+			return s.state;
+		};
+		expect(flyUp(30)).toBe('landed');
+		expect(flyUp(200)).toBe('crashed');
+	});
+});
