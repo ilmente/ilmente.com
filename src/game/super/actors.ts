@@ -126,12 +126,22 @@ export const PACE = {
 	gravity: 900,
 	fall: 360,
 	leap: 312,
-	product: 80,
-	productClose: 24,
-	/** He nags only a hero who is getting away: further than `productFar`, nearer than `productNear`. */
-	productFar: 48,
-	productNear: 120,
-	productEvery: 3,
+	/**
+	 * Product pops up out of a door, like the recruiter out of his pipeline, and lobs a ticket: up
+	 * and over, down `lob` seconds later where the hero was standing.
+	 */
+	lob: 1.1,
+	/**
+	 * The frontend lead and the backend lead follow the hero at `lead`, one `leadClose` behind
+	 * him and one twice that. Further off than `leadFar`, or down a hole, they come back beside
+	 * him, dropped in from `leadDrop` above. Each says something every `leadEvery`, for `leadSays`.
+	 */
+	lead: 100,
+	leadClose: 30,
+	leadFar: 200,
+	leadDrop: 40,
+	leadEvery: 7,
+	leadSays: 3,
 	/** Sales sprints, jumps any pit up to `salesGap` tiles wide, and throws a contract this often. */
 	sales: 100,
 	salesGap: 3,
@@ -142,7 +152,9 @@ export const PACE = {
 	 * across the screen at `buzz`, this often. A different word each time.
 	 */
 	marketingNear: 170,
-	marketingEvery: 2.2,
+	marketingEvery: 2.6,
+	marketingDrift: 36,
+	marketingBob: 8,
 	buzz: 70,
 	/**
 	 * Legal stands still and rolls a contract along the floor towards the hero and back: this long
@@ -172,11 +184,13 @@ export const PACE = {
 	 * `mgmtOut`: the only time a stomp counts. `mgmtStomps` of them and he gives in.
 	 */
 	mgmtNear: 150,
-	mgmtStomps: 5,
-	mgmtAngry: 3,
+	mgmtStomps: 3,
+	mgmtAngry: 2,
 	mgmtVolley: 4,
-	mgmtEvery: [1.3, 0.9],
-	mgmtOut: [3, 2.4],
+	mgmtEvery: [1.6, 1.2],
+	mgmtOut: [4, 3.2],
+	/** How long after waking before the first thing is thrown. */
+	mgmtFirst: 2,
 	urgent: 150,
 	urgentDrop: 120,
 	money: 110,
@@ -276,6 +290,7 @@ export interface Shot {
 const FIRST_MODE: Partial<Record<Kind, Actor['mode']>> = {
 	java: 'wait',
 	recruiter: 'hidden',
+	product: 'hidden',
 	rest: 'wait',
 	third: 'wait',
 	k8s: 'wait',
@@ -328,7 +343,7 @@ export const stompsOf = (actor: Pick<Actor, 'kind'>) =>
 
 /** How far out of his pipeline the recruiter is: 0 hidden, 1 all the way up. Everyone else: 1. */
 export function shown(actor: Actor): number {
-	if (actor.kind !== 'recruiter') return 1;
+	if (actor.kind !== 'recruiter' && actor.kind !== 'product') return 1;
 	const part = Math.min(actor.clock / PACE.recruiterMove, 1);
 	if (actor.mode === 'rising') return part;
 	if (actor.mode === 'sinking') return 1 - part;
@@ -336,8 +351,12 @@ export function shown(actor: Actor): number {
 }
 
 /** Whether touching it means anything: not when defeated, flat on the floor, or down a pipeline. */
+/** A friend: someone who follows the hero and is never in his way. */
+export const isFriend = (actor: Pick<Actor, 'kind'>) =>
+	actor.kind === 'felead' || actor.kind === 'belead';
+
 export const solidNow = (actor: Actor) =>
-	actor.mode !== 'gone' && actor.mode !== 'down' && shown(actor) > 0.5;
+	!isFriend(actor) && actor.mode !== 'gone' && actor.mode !== 'down' && shown(actor) > 0.5;
 
 const solid = (level: Level, col: number, row: number) => tileAt(level, col, row) !== 'air';
 
@@ -459,7 +478,19 @@ export interface Acted {
 
 const still = (actor: Actor): Acted => ({ actor, shot: null });
 
-/** The recruiter's round: down the pipeline, up, one offer, down again. */
+/**
+ * A ticket, lobbed: thrown up and over so that it comes down where the hero is standing now.
+ */
+function lobbed(x: number, y: number, hero: Spot): Shot {
+	const vx = (hero.x - x) / PACE.lob;
+	const vy = (hero.y - y) / PACE.lob - (PACE.gravity * PACE.lob) / 2;
+	return { kind: 'ticket', x, y, vx, vy, age: 0 };
+}
+
+/**
+ * The recruiter's round: down the pipeline, up, one offer, down again. Product's too, out of a
+ * door: up, a ticket lobbed over, down again.
+ */
 function recruit(actor: Actor, dx: number, hero: Spot): Acted {
 	const to = (mode: Actor['mode']): Acted => still({ ...actor, mode, clock: 0, cool: 1 });
 	const y = actor.home.y + TILE * (1 - shown(actor));
@@ -480,7 +511,10 @@ function recruit(actor: Actor, dx: number, hero: Spot): Acted {
 			if (!throws) return still(here);
 			return {
 				actor: { ...here, cool: 0 },
-				shot: aimed('offer', actor.x + TILE / 2, y + 6, hero),
+				shot:
+					actor.kind === 'product'
+						? lobbed(actor.x + TILE / 2, y + 2, hero)
+						: aimed('offer', actor.x + TILE / 2, y + 6, hero),
 			};
 		}
 		default:
@@ -601,38 +635,43 @@ export function act(
 			return manage(actor, dx, hero);
 		case 'nega':
 			return oppose(actor, hero);
-		case 'product': {
-			// It follows him, whatever is in the way: it jumps when he jumps, and at walls and drops.
-			const far = Math.abs(dx) > PACE.productClose;
+		case 'product':
+			return recruit(actor, dx, hero);
+		case 'felead':
+		case 'belead': {
+			// The two leads: wherever he goes, they go. Left behind, or down a hole, they catch up.
+			const keep = actor.kind === 'felead' ? PACE.leadClose : PACE.leadClose * 2;
+			const lost = Math.abs(dx) > PACE.leadFar || actor.y > level.height - TILE;
+			if (lost)
+				return still({
+					...actor,
+					x: hero.x - towards * keep - TILE / 2,
+					y: hero.y - PACE.leadDrop,
+					vy: 0,
+					dir: towards,
+				});
+			const far = Math.abs(dx) > keep;
 			const way = ahead(actor, towards, level);
 			const jump = hero.rising === true || (far && (way.wall || way.drop));
-			const moved = weighed(
-				{ ...actor, dir: towards },
-				far ? towards * PACE.product : 0,
-				level,
-				jump,
-			);
-			const cooled = { ...moved, cool: actor.cool - DT } satisfies Actor;
-			const near = Math.abs(dx) < PACE.productNear && Math.abs(dx) > PACE.productFar;
-			if (cooled.mode === 'gone' || cooled.cool > 0 || !near) return still(cooled);
-			return {
-				actor: { ...cooled, cool: PACE.productEvery },
-				shot: aimed('ticket', cooled.x + TILE / 2, cooled.y + 6, hero),
-			};
+			const moved = weighed({ ...actor, dir: towards }, far ? towards * PACE.lead : 0, level, jump);
+			// Never gone: off the bottom, they come back beside him on the next step.
+			return still(moved.mode === 'gone' ? { ...actor, y: level.height } : moved);
 		}
 		case 'marketing': {
-			const faced = { ...actor, dir: towards, cool: actor.cool - DT } satisfies Actor;
-			if (faced.cool > 0 || Math.abs(dx) > PACE.marketingNear) return still(faced);
-			// Level, at head height: a buzzword is ducked under by nobody and jumped by everybody.
+			// On her flying stage, in a slow loop. Like everyone who flies, she never throws upwards.
+			const flown = {
+				...actor,
+				x: actor.home.x + Math.sin(actor.clock * 0.7) * PACE.marketingDrift,
+				y: actor.home.y + Math.sin(actor.clock * 1.9) * PACE.marketingBob,
+				dir: towards,
+				cool: actor.cool - DT,
+			} satisfies Actor;
+			const far = Math.abs(dx) > PACE.marketingNear;
+			if (flown.cool > 0 || far || !below(hero, flown.y + 4)) return still(flown);
 			return {
-				actor: { ...faced, cool: PACE.marketingEvery, step: actor.step + 1 },
+				actor: { ...flown, cool: PACE.marketingEvery, step: actor.step + 1 },
 				shot: {
-					kind: 'buzz',
-					x: faced.x + TILE / 2,
-					y: faced.y + 4,
-					vx: towards * PACE.buzz,
-					vy: 0,
-					age: 0,
+					...aimed('buzz', flown.x + TILE / 2, flown.y + 6, hero, PACE.buzz),
 					word: actor.step,
 				},
 			};
@@ -800,7 +839,7 @@ function manage(actor: Actor, dx: number, hero: Spot): Acted {
 	if (actor.mode === 'wait')
 		return still(
 			Math.abs(dx) < PACE.mgmtNear
-				? { ...actor, mode: 'throw', clock: 0, cool: 1, size: 0 }
+				? { ...actor, mode: 'throw', clock: 0, cool: PACE.mgmtFirst, size: 0 }
 				: actor,
 		);
 	const angry = actor.stomps >= PACE.mgmtAngry ? 1 : 0;
@@ -914,6 +953,8 @@ export function stomp(actor: Actor): Actor {
 	if (actor.kind === 'web' && actor.stomps === 0) return { ...actor, stomps: 1 };
 	if (actor.kind === 'php') return { ...actor, mode: 'down', clock: 0 };
 	if (actor.kind === 'recruiter') return { ...actor, mode: 'sinking', clock: 0 };
+	// The leads are on his side: nothing he does lands on them.
+	if (isFriend(actor)) return actor;
 	if (actor.kind === 'java') {
 		const stomps = actor.stomps + 1;
 		return stomps >= PACE.javaStomps
@@ -956,10 +997,13 @@ export function fly(shot: Shot, level: Level, hero: Spot): Shot | null {
 		const y = shot.y + (dy / far) * PACE.sso * DT;
 		return shot.age > PACE.ssoLife ? null : { ...shot, x, y, age: shot.age + DT };
 	}
+	// A ticket was lobbed: it comes down again.
+	const vy = shot.kind === 'ticket' ? shot.vy + PACE.gravity * DT : shot.vy;
 	const next = {
 		...shot,
+		vy,
 		x: shot.x + shot.vx * DT,
-		y: shot.y + shot.vy * DT,
+		y: shot.y + vy * DT,
 		age: shot.age + DT,
 	};
 	const hit = solid(level, Math.floor((next.x + 3) / TILE), Math.floor((next.y + 4) / TILE));

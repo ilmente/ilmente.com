@@ -1,7 +1,7 @@
 // The map's pictures: the sea, the land, and the three places, each a small scene seen from
 // the front, above and a little to the left, standing on a base.
 // See docs/adr/0018-game-super-alessandro.md
-import { cloud, database, ENEMY, type Rect, rack, sprite } from './art';
+import { cloud, database, ENEMY, paving, type Rect, rack, sprite } from './art';
 import type { Spot } from './level';
 import { PLACES, type Place, ROADS } from './map';
 
@@ -95,7 +95,13 @@ function codeLines(r: Rect, x: number, y: number, rows: number) {
 
 function codeTown(s: Scene) {
 	const { r } = s;
-	base(s, GROUND.width, GROUND.depth, 6, ['#996633', '#cc9966', '#663300']);
+	// Code Town stands on level 1's own ground: clay bricks.
+	base(s, GROUND.width, GROUND.depth, 6, ['#cc6633', '#ff9966', '#993300']);
+	for (let brick = 0; brick < GROUND.width; brick += 8) {
+		s.r(s.x0 + brick + 3, s.y0 + 1, 1, 2, '#663300');
+		s.r(s.x0 + brick + 7, s.y0 + 4, 1, 2, '#663300');
+	}
+	s.r(s.x0, s.y0 + 3, GROUND.width, 1, '#663300');
 	// The screen, on its stand.
 	blk(s, 34, 22, 14, 5, 2, GREY);
 	blk(s, 39, 24, 4, 2, 8, GREY);
@@ -307,15 +313,15 @@ function deployButton(s: Scene, gx: number, gz: number) {
 
 function releaseIsland(s: Scene) {
 	const { r, x0, y0 } = s;
-	// The foundation is production: a row of racks.
 	base(s, GROUND.width, GROUND.depth - 2, 3, CONCRETE);
 	r(x0 - 1, y0 + 4, 82, 13, K);
-	for (let unit = 0; unit < 5; unit++) rack(r, x0 + unit * 16, y0 + 2, true, unit + 1);
+	// The foundation is the level's own ground: paving stones.
+	for (let unit = 0; unit < 5; unit++) paving(r, x0 + unit * 16, y0 + 2, true, unit + 1);
 	r(x0 + 80, y0 + 2, 4, 16, K);
 	r(x0 + 80, y0 + 3, 3, 14, '#666666');
 	for (let back = 1; back <= GROUND.depth - 2; back++) {
 		r(x0 + 84 + back, y0 - back + 4, 1, 15, K);
-		r(x0 + 83 + back, y0 - back + 5, 1, 13, '#333333');
+		r(x0 + 83 + back, y0 - back + 5, 1, 13, '#666666');
 	}
 	train(s, 27, 82);
 	club(s, 0, 13);

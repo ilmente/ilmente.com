@@ -42,6 +42,8 @@ export interface LevelMap {
 	 * Level 3's: `p` Product, who follows, `s` Sales, who sprints, `M` Marketing, `L` Legal, `d` the
 	 * data team and `c` customer care; and its two bosses, each written on the floor in the middle
 	 * of its arena: `B` Management and `N` the Negative Architect.
+	 * `p` is a door Product pops out of. `e` and `b` are the frontend and the backend lead, who
+	 * follow the hero. `M` is written where Marketing's flying stage floats.
 	 * `f` is a fire on the street, on and off by the clock, and `G` the bouncer.
 	 * Friends: `Q` QA, `S` Security, `O` the DevOps guy. And `.` is air.
 	 */
@@ -118,7 +120,9 @@ export type Kind =
 	| 'care'
 	| 'issue'
 	| 'mgmt'
-	| 'nega';
+	| 'nega'
+	| 'felead'
+	| 'belead';
 
 const KINDS: Record<string, Kind> = {
 	n: 'node',
@@ -141,6 +145,8 @@ const KINDS: Record<string, Kind> = {
 	c: 'care',
 	B: 'mgmt',
 	N: 'nega',
+	e: 'felead',
+	b: 'belead',
 };
 
 /**

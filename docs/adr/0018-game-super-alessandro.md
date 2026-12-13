@@ -594,6 +594,23 @@ The owner, before leaving it to be built in one go: "build the whole level, buil
 - **Seen:** the story's cards with the CTO, the level's opening, the first screen on stone, the ending, and twelve still frames painted from the game's own code along the whole level, in a browser. **Not seen:** any of it played from start to finish. The lengths, the timings and how hard it is are first guesses.
 - **Tests:** the level is walked end to end and checked for reach like the other two; fire on and off, and what it does to him; the bouncer; the CTO in all three openings; and that the level has everyone and everything listed above, in order.
 
+### After the owner played it (2026-12-13)
+
+He played to Management and could not get past him. What he asked for, and what was built. Where this differs from the sections above, this wins.
+
+- **Level 3 is the engineering team against the rest** (owner: "the three of us fighting against the rest"). **The frontend lead and the backend lead** follow the hero from the first step (`e` and `b`; `felead`, `belead`). They jump when he jumps and at any wall or drop, and when left behind or down a hole they are dropped back in beside him: they are never lost and never in the way, and nothing he does lands on them. Every seven seconds one of them says something in a white bubble that stops nothing (`superGame.leads`). Their plates say "FE lead" and "BE lead": the full titles ran into each other. They do not fight yet.
+- **Product is an enemy, and there are many of him.** He pops up out of doors (`p` is a door), as the recruiter does out of a pipeline, says "By the way", and **lobs a ticket** up and over, to come down where the hero was standing (owner: parabolic throws, and Product popping up everywhere). One stomp ends the Product at that door. Five doors in the level. This replaces the follower: the owner does not want Product on his side, "probably one of the biggest enemies that you have".
+  - Offered and not taken: Product as a harmless shadow who chatters; one who throws story points to catch; scope creep, where blocks appear in the way; a meeting that slows him down.
+- **Whatever is thrown and hurts has a flame behind it,** in all three levels (owner: it was hard to tell what could be dodged from what could not; "everything that kills me should have a flame behind"). `fireTail` in `art.ts`, drawn behind every shot except the two he can jump on, Kubernetes's padlock and Management's change of position. So a flame always means: get out of the way.
+- **Marketing flies** (owner: "there's always somebody who's flying. Let it be Marketing"): on a pink stage that floats in a slow loop, like Node and Kafka, and like them she never throws upwards. Her buzzwords are aimed at him now, not level. Riding the stage once she is gone was offered and is not built.
+- **Nobody in the first stretch** (owner: "otherwise I need to talk to people"): the street is coins, Wall pieces, two pits, a moka pot, two fires and a 1kup.
+- **QA stands after what is hard,** not near the start: after the train, in the courtyard after the rooftops, half-way up the tower, and before each boss.
+- **Management is fairer:** two seconds before his first throw, 1.6 s between throws, four seconds out of office, three stomps where there were five (angry from the second).
+- **The CTO wears a skirt,** and earrings, so that she reads as a woman at a glance.
+- **"Data gang",** not "data team".
+- **The map's bases are the levels' own ground** (owner): Code Town stands on clay bricks where the desk's wood was, and Release Island on paving stones where the racks were. Stack Valley is as it was; he will come back to it.
+- **Seen:** frames painted from the game's own code with the leads talking, a door, Marketing on her stage and a ticket in the air with its flame; the map; the CTO and the two leads drawn large. **Not seen:** any of it played.
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.

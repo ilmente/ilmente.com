@@ -406,17 +406,107 @@ export const CTO: PixelRows = [
 	'.kcccccccccccck.',
 	'.kcccmmmmmmccck.',
 	'.kccmkkmmkkmcck.',
-	'..kcmmmmmmmmck..',
-	'...kkmmrrmmkk...',
+	'.kyccmmmmmmccyk.',
+	'..kkkmmrrmmkkk..',
 	'...kbbbwwbbbk...',
-	'..kbbbbwwbbbbk..',
-	'..kbbkbbbbkbbk..',
+	'..kbbbbywbbbbk..',
 	'..kbbkbbbbkbbk..',
 	'..kmmkbbbbkmmk..',
+	'...kkxxxxxxkk...',
+	'..kxxxxxxxxxxk..',
+	'..kkkmmkkmmkkk..',
+	'....kkk..kkk....',
+];
+
+/** The frontend lead: magenta hair, a pale yellow top, headphones round her neck. She follows. */
+export const FE_LEAD: PixelRows = [
+	'................',
+	'....kkkkkkkk....',
+	'...kxxxxxxxxk...',
+	'..kxxppppppxxk..',
+	'..kxpkkppkkpxk..',
+	'..kxppppppppxk..',
+	'...kkpprrppkk...',
+	'...kdiiiiiidk...',
+	'..kiiiiiiiiiik..',
+	'..kiikiiiikiik..',
+	'..kiikiqqikiik..',
+	'..kppkiiiikppk..',
 	'...kkknnnnkkk...',
+	'....knnkknnk....',
 	'....knnkknnk....',
 	'...kkkk..kkkk...',
 ];
+
+/** The backend lead: a navy beanie, a beard, a grey hoodie. He follows too. */
+export const BE_LEAD: PixelRows = [
+	'................',
+	'....kkkkkkkk....',
+	'...knnnnnnnnk...',
+	'...knnnnnnnnk...',
+	'...khkkhhkkhk...',
+	'...khhhhhhhhk...',
+	'...kcccccccck...',
+	'...kdcccccdk....',
+	'..kddddddddddk..',
+	'..kddkddddkddk..',
+	'..kddkdlldkddk..',
+	'..khhkddddkhhk..',
+	'...kkknnnnkkk...',
+	'....knnkknnk....',
+	'....knnkknnk....',
+	'...kkkk..kkkk...',
+];
+
+/** The door Product pops out of: a frame, and the dark behind it. */
+export function door(rect: Rect, x: number, y: number) {
+	rect(x - 1, y - 4, 18, 20, BLACK);
+	rect(x, y - 3, 16, 19, '#996633');
+	rect(x + 2, y - 1, 12, 17, '#000033');
+}
+
+/** Marketing's flying stage: a pink deck under her feet, held up by two balloons' worth of hype. */
+export function flyingStage(rect: Rect, x: number, y: number, tick: number) {
+	rect(x - 5, y, 26, 5, BLACK);
+	rect(x - 4, y + 1, 24, 3, '#cc3399');
+	rect(x - 4, y + 1, 24, 1, '#ff99cc');
+	const puff = Math.floor(tick / 8) % 2;
+	rect(x - 2, y + 5, 3, 2 + puff, '#ffcc00');
+	rect(x + 15, y + 5, 3, 3 - puff, '#ffcc00');
+}
+
+/**
+ * The flame behind anything thrown that hurts (owner: "everything that kills me should have a
+ * flame behind"): a short tail of fire, away from the way it is going. `x`, `y` is the thing's
+ * middle.
+ */
+export function fireTail(rect: Rect, x: number, y: number, vx: number, vy: number, tick: number) {
+	const pace = Math.hypot(vx, vy) || 1;
+	const flick = Math.floor(tick / 4) % 2;
+	for (let step = 1; step <= 4; step++) {
+		const size = 6 - step;
+		const cx = x - (vx / pace) * step * 4;
+		const cy = y - (vy / pace) * step * 4 + (step % 2 ? flick : -flick);
+		rect(
+			Math.round(cx - size / 2),
+			Math.round(cy - size / 2),
+			size,
+			size,
+			step < 3 ? '#ff6600' : '#cc3300',
+		);
+		if (step < 3) rect(Math.round(cx - 1), Math.round(cy - 1), 2, 2, '#ffcc00');
+	}
+}
+
+/** What one of the leads is saying: dark words on a white bubble, over a head. `x` is its middle. */
+export function bubble(rect: Rect, text: string, x: number, y: number) {
+	const width = widthOf(text) + 6;
+	const left = Math.round(x - width / 2);
+	rect(left, y - 1, width, TINY_HEIGHT + 6, BLACK);
+	rect(left + 1, y, width - 2, TINY_HEIGHT + 4, WHITE);
+	rect(Math.round(x) - 1, y + TINY_HEIGHT + 5, 3, 2, BLACK);
+	write(rect, text, left + 3, y + 2, BLACK);
+}
 
 /** The bouncer: broad, in grey, arms crossed, sunglasses on at dusk. Not tonight. */
 export const BOUNCER: PixelRows = [
@@ -1550,7 +1640,7 @@ function disc(rect: Rect, cx: number, cy: number, radius: number, colour: string
  * Berlin's ground: paving stones (owner: "just stone... it's less distracting"). Two courses to a
  * tile, grey on grey, a paler edge along the top. Racks with red lights were the first version.
  */
-const paving: Ground = (rect, x, y, top, seed) => {
+export const paving: Ground = (rect, x, y, top, seed) => {
 	rect(x, y, 16, 16, '#666666');
 	for (const course of [0, 8]) {
 		const shift = course ? 4 : 0;

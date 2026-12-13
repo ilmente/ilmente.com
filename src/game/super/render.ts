@@ -16,9 +16,11 @@ import {
 } from './actors';
 import {
 	ANDROID_HOT,
+	BE_LEAD,
 	BERLIN_PLATFORMS,
 	BERLIN_TRACKS,
 	BOUNCER,
+	bubble,
 	bug,
 	build,
 	buzzword,
@@ -35,12 +37,16 @@ import {
 	DIAGRAM_WIDTH,
 	database,
 	deployButton,
+	door,
 	ENEMY,
 	EXTRAS,
 	event,
+	FE_LEAD,
+	fireTail,
 	flag,
 	flames,
 	flat,
+	flyingStage,
 	glow,
 	HERO,
 	INK,
@@ -242,6 +248,8 @@ const LABEL_GAP = 11;
 function rowsOf(actor: Exclude<Actor, { kind: 'extra' }>): readonly string[] {
 	if (actor.kind === 'whale') return WHALE;
 	if (actor.kind === 'product') return PRODUCT;
+	if (actor.kind === 'felead') return FE_LEAD;
+	if (actor.kind === 'belead') return BE_LEAD;
 	if (actor.kind === 'mgmt') return MANAGEMENT;
 	// The Negative Architect is the hero's own drawing; ducking, the bottom half of it.
 	if (actor.kind === 'nega') return actor.mode === 'fire' ? flat(HERO.stand) : HERO.stand;
@@ -275,12 +283,34 @@ function drawActor(rect: Rect, actor: Actor, tick: number) {
 		return;
 	}
 	const rows = rowsOf(actor);
-	// The recruiter comes up out of his pipeline: only the part above its rim is drawn.
-	if (actor.kind === 'recruiter') {
+	// The two leads: drawn like anyone, named in green, and every so often one of them says
+	// something, in a bubble that stops nothing.
+	if (actor.kind === 'felead' || actor.kind === 'belead') {
+		const lead = actor.kind === 'felead' ? 0 : 1;
+		sprite(rect, rows, actor.x, actor.y, actor.dir > 0);
+		label(rect, names[actor.kind], actor.x + TILE / 2, actor.y - LABEL_GAP, 'friend');
+		const lines = copy.superGame.leads[actor.kind];
+		const at = actor.clock + lead * (PACE.leadEvery / 2);
+		if (at % PACE.leadEvery < PACE.leadSays)
+			bubble(
+				rect,
+				lines[Math.floor(at / PACE.leadEvery) % lines.length] ?? '',
+				actor.x + TILE / 2,
+				actor.y - LABEL_GAP - 13,
+			);
+		return;
+	}
+	// Product's door stands there whether he is out or not.
+	if (actor.kind === 'product') door(rect, actor.x, actor.home.y);
+	// Marketing's stage flies under her feet.
+	if (actor.kind === 'marketing') flyingStage(rect, actor.x, actor.y + TILE, tick);
+	// The recruiter comes up out of his pipeline: only the part above its rim is drawn. Product
+	// comes up in his doorway the same way.
+	if (actor.kind === 'recruiter' || actor.kind === 'product') {
 		const lines = Math.round(rows.length * shown(actor));
 		sprite(rect, rows.slice(0, lines), actor.x, actor.home.y + TILE - lines);
 		if (lines === rows.length)
-			label(rect, names.recruiter, actor.x + TILE / 2, actor.home.y - LABEL_GAP, 'enemy');
+			label(rect, names[actor.kind], actor.x + TILE / 2, actor.home.y - LABEL_GAP, 'enemy');
 		return;
 	}
 	const scale = SCALE[actor.kind] ?? 1;
@@ -429,6 +459,9 @@ export function drawFrame(
 	else flag(rect, level.flag.x + 1, level.flag.y + TILE, play.state === 'won');
 	for (const actor of play.actors) drawActor(rect, actor, tick);
 	for (const shot of play.shots) {
+		// Whatever hurts has a flame behind it. The two things he can jump on have none.
+		if (shot.kind !== 'sso' && shot.kind !== 'reorg')
+			fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick);
 		// A laser is drawn along the way it is going; everything else looks the same from any side.
 		if (shot.kind === 'laser') {
 			const pace = Math.hypot(shot.vx, shot.vy) || 1;

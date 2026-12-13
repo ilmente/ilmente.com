@@ -214,6 +214,28 @@ export const copy = {
 			tapEnter: 'Start: go in',
 			back: 'Esc: title',
 		},
+		/**
+		 * What the two leads say as they follow him, in bubbles that stop nothing. Short: a bubble is
+		 * as wide as its words, in the small alphabet.
+		 */
+		leads: {
+			felead: [
+				'It works in Chrome.',
+				'Who moved it 3 pixels?',
+				'Not on a Friday.',
+				'I will centre it later.',
+				'Is that in the design?',
+				'Clear your cache.',
+			],
+			belead: [
+				'It returned 200.',
+				'Works with curl.',
+				'Not on a Friday.',
+				'Blame the migration.',
+				'It is a caching issue.',
+				'Who owns this service?',
+			],
+		},
 		/** What Marketing sends across the screen, a different one each time, in this order. */
 		buzzwords: ['AI', '10X', 'SYNERGY', 'PIVOT', 'VIRAL', 'SEAMLESS', 'NEXT-GEN', 'DISRUPT'],
 		/** Words thrown as plates: Management's priorities, and the Negative Architect's questions. */
@@ -245,7 +267,10 @@ export const copy = {
 			sales: 'Sales',
 			marketing: 'Marketing',
 			legal: 'Legal',
-			data: 'Data team',
+			data: 'Data gang',
+			/** Short: the two of them walk close together, and their plates must not run into each other. */
+			felead: 'FE lead',
+			belead: 'BE lead',
 			care: 'Customer care',
 			mgmt: 'Management',
 			nega: 'Nega Architect',
@@ -309,7 +334,7 @@ export const copy = {
 			product: {
 				who: 'Product',
 				face: 'product',
-				lines: ['Quick question. Small change. Just the whole thing.'],
+				lines: ['By the way. Quick question. Small change. Just the whole thing.'],
 			},
 			marketing: {
 				who: 'Marketing',
@@ -322,7 +347,7 @@ export const copy = {
 				lines: ['By reading this sentence you have accepted it.'],
 			},
 			data: {
-				who: 'The data team',
+				who: 'The data gang',
 				face: 'data',
 				lines: ['We have a dashboard that says you are late. We have another that disagrees.'],
 			},

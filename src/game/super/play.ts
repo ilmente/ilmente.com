@@ -418,6 +418,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		const out = actor.mode !== 'gone' && shown(actor) === 1;
 		// What falls out of iOS and Kubernetes has nothing to add. Kubernetes speaks once awake.
 		const { kind } = actor;
+		// The two leads are with him from the start: nobody is introduced.
+		if (kind === 'felead' || kind === 'belead') continue;
 		const mute =
 			kind === 'extra' ||
 			kind === 'whale' ||
@@ -489,8 +491,6 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				};
 			continue;
 		}
-		// Product is a nuisance, not a danger: he stands beside him, and only his tickets hurt.
-		if (actor.kind === 'product') continue;
 		// iOS, and anything sold separately, sells him something: story points, if he has any, and
 		// then it leaves him be for a moment. With none, it costs him what a hit does.
 		const fee = takes(actor, score(next));
