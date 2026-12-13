@@ -1,4 +1,4 @@
-// The owner's own words, typos fixed. Expand freely (docs/adr/0012-humour.md).
+// The owner's own words, typos fixed, shortened and with a few architect winks (docs/adr/0012).
 export default function About() {
 	return (
 		<>
@@ -6,20 +6,19 @@ export default function About() {
 				My name is <strong>Alessandro Bellini</strong>. Welcome! 👋
 			</p>
 			<p>
-				I'm a geek who does love frontending and air drumming while coding. I also like to take
-				photographs here and there, cook (and eat, probably even more), drink way too much fine
-				espresso coffee, sing out loud (even in my office, when alone), pretend to be able to play
-				the bass guitar, dance like a fool, watch great anime, read newspapers and extreme
-				mountaineering books, spend all my savings travelling around the world, nerd out about
-				watches, kink out about backpacks, meet people and, generally, discover stuff.
+				I'm a software architect: I draw boxes and arrows until they turn into products, and my
+				favourite answer to any question is "it depends". I started out frontending, and I still
+				can't keep my hands off the code, or the air drums while it builds. Yes, this website has
+				its own architecture decision records. Of course it does.
 			</p>
 			<p>
-				I'm from Pistoia, a small town in Italy. I spend quite some time there, but I live and work
-				in Berlin. Let's meet for a coffee if you drop by.
+				Off the clock I take photos, cook (and eat, even more), drink too much espresso, sing out
+				loud when the office is empty, pretend to play the bass, watch anime, read mountaineering
+				books, nerd out about watches and backpacks, and spend my savings travelling.
 			</p>
 			<p>
-				Elsewhere: <a href="https://www.linkedin.com/in/ilmente/">LinkedIn</a> ·{' '}
-				<a href="https://github.com/ilmente/">GitHub</a>
+				I'm from Pistoia, a small town in Italy, and I live and work in Berlin. If you drop by,
+				let's grab a coffee. I'll bring the whiteboard.
 			</p>
 		</>
 	);

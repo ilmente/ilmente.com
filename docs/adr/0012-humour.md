@@ -16,7 +16,7 @@ Humour is a requirement, not decoration. Every part of the site is checked for i
 - **Design**
   - The Shut Down and Restart screens, the boot screen.
   - The blue screen of death (deleting anything on the desktop triggers it).
-  - Desktop icons with odd file names, and a Bin with things in it.
+  - Desktop icons with odd file names, and a Bin with things in it (not yet: the Bin is empty).
   - Hover text (tooltips), and a right-click menu that does silly things.
 - **Copy**
   - **System dialogs and errors:** the 404 is "This file has been moved, deleted, or never existed. Possibly all three."
@@ -30,17 +30,14 @@ Humour is a requirement, not decoration. Every part of the site is checked for i
 ### The voice
 
 - **General humour, not personal** (owner feedback, 2026-12-12). The jokes are about the fake operating system, old computers, the 90s and the absurd. They work for any visitor without context.
-- **The owner's biography stays out of the jokes.** No coffee, espresso, air-drum or backpack gags. The bio belongs in `about.txt` and the CV, in the owner's own words.
+- **The owner's biography stays out of the jokes.** No coffee, espresso, air-drum or backpack gags. The bio belongs in `about.txt`, in the owner's own words.
 - **Deadpan beats wacky.** The machine takes itself very seriously while being ridiculous.
 - **The joke is on the machine or the 90s.** Never on the visitor or anyone else.
 
 ### Limits
 
 - **A joke never hides information.** Every button, link and error still says plainly what it does. The joke is extra, never a replacement.
-- **The CV is the serious document.**
-  - Its facts, dates and roles are always plain and correct.
-  - The jokes stay in short asides (hashtags, the "I am a…" list).
-  - The machine-readable versions (`resume.json`, `resume.md`, JSON-LD) carry only the facts ([0008](0008-cv-single-source-ai-and-print.md)).
+- **The CV was the serious document,** with plain facts and the jokes kept to short asides. It has left the site ([0008](0008-cv-single-source-ai-and-print.md)); the archived `resume.json` carries only facts.
 - **Accessibility:**
   - Screen readers get useful labels, not just the joke.
   - Visual gags respect reduced motion.

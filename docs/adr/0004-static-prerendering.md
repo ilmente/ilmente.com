@@ -14,14 +14,14 @@ Every file on the desktop has its own URL ([0005](0005-url-model.md)). Those URL
   - Reads the list of files from the virtual filesystem ([0006](0006-virtual-filesystem-and-window-manager.md)).
   - Renders each one with React's `prerender` from `react-dom/static`.
   - Writes `dist/<path>/index.html`, with that file's title, description, Open Graph tags and JSON-LD.
-- **Extra outputs** from the same script: `sitemap.xml`, `robots.txt`, `404.html` and the CV formats in [0008](0008-cv-single-source-ai-and-print.md).
-- **In the browser,** `hydrateRoot` takes over the pre-built HTML. From then on the site works as a single app.
+- **Extra outputs** from the same script: `sitemap.xml`, `robots.txt`, `llms.txt`, `404.html`, the icons, the share card and the web manifest ([0016](0016-icons-and-share-card.md)), and `resume.json`, the archived CV ([0008](0008-cv-single-source-ai-and-print.md)).
+- **In the browser,** `hydrateRoot` takes over the pre-built HTML. From then on the site works as a single app. The files on C: and in Documents share their folder's page, so for them the browser draws the page afresh instead (`createRoot`, [0017](0017-my-computer-c-drive.md)).
 - **The output is plain static files in `dist/`.** Any static host can serve them. Where they are hosted is decided in [0011](0011-hosting.md).
 
 ## Options considered
 
 - **A framework's static export:** see the options in [0003](0003-toolchain.md).
-- **Browser-only rendering (an empty page filled in by JavaScript):** rejected. The CV must be readable as plain HTML.
+- **Browser-only rendering (an empty page filled in by JavaScript):** rejected. The pages must be readable as plain HTML, by people and by search engines. (The first reason given was the CV, which has since left the site.)
 
 ## Consequences
 

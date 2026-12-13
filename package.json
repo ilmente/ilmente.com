@@ -32,7 +32,6 @@
 		"@fontsource/comic-relief": "^5.3.1",
 		"@fontsource/dejavu-sans": "^5.3.1",
 		"@fontsource/press-start-2p": "^5.3.1",
-		"@fontsource/tinos": "^5.3.1",
 		"@types/node": "^26.6.12",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",

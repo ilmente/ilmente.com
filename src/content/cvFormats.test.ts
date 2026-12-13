@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cv } from './cv';
-import { toJsonLd, toJsonResume, toLlmsTxt, toMarkdown } from './cvFormats';
+import { toJsonResume } from './cvFormats';
 
-describe('CV formats', () => {
+describe('CV archive', () => {
 	it('JSON Resume has the current job without an end date', () => {
 		const resume = toJsonResume();
 		expect(resume.basics.name).toBe(cv.name);
@@ -11,18 +11,7 @@ describe('CV formats', () => {
 		expect(resume.work[1]).toMatchObject({ name: 'hTime.io', endDate: '2025' });
 	});
 
-	it('Markdown lists every job with its years', () => {
-		const markdown = toMarkdown();
-		for (const job of cv.work) expect(markdown).toContain(job.position);
-		expect(markdown).toContain('(2024–today)');
-	});
-
 	it('never publishes contact details', () => {
-		const all = JSON.stringify([toJsonResume(), toJsonLd()]) + toMarkdown() + toLlmsTxt();
-		expect(all).not.toMatch(/@[a-z]+\.[a-z]+|mailto:|tel:/i);
-	});
-
-	it('JSON-LD names the current employer', () => {
-		expect(toJsonLd().mainEntity.worksFor?.name).toBe('Smartbroker AG');
+		expect(JSON.stringify(toJsonResume())).not.toMatch(/@[a-z]+\.[a-z]+|mailto:|tel:/i);
 	});
 });

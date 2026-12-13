@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { byId, byPath, folderItems, nodes, pagePaths } from './fs';
+import { resolve } from './router';
+
+const names = (id: string) => {
+	const folder = byId(id);
+	if (!folder) throw new Error(`no ${id}`);
+	return folderItems(folder).map((node) => node.name);
+};
+
+describe('file system', () => {
+	it('gives every node a unique id and address, and a home that exists', () => {
+		expect(new Set(nodes.map((n) => n.id)).size).toBe(nodes.length);
+		expect(new Set(nodes.map((n) => n.path)).size).toBe(nodes.length);
+		for (const node of nodes)
+			expect(
+				node.parent === 'desktop' ||
+					node.parent === 'hidden' ||
+					byId(node.parent)?.kind === 'folder',
+				`${node.id} lives in ${node.parent}`,
+			).toBe(true);
+	});
+
+	it('puts the C: drive, Documents and Programs in My Computer, the drive first', () => {
+		expect(names('my-computer')).toEqual(['Doors 95 (C:)', 'Documents', 'Programs']);
+		expect(names('programs')).toEqual(['Thrust Issues']);
+	});
+
+	it("keeps the site's files in Documents, with about.txt as a shortcut, and no CV", () => {
+		expect(names('documents')).toEqual(['about.txt', 'llms.txt', 'robots.txt', 'sitemap.xml']);
+		// A shortcut opens the original, at its own address.
+		expect(byId('documents')?.links).toContain('about');
+		expect(byId('about')?.path).toBe('/about');
+		expect(resolve('/documents/robots.txt')?.app).toBe('notepad');
+	});
+
+	it('shows the source code straight on C:, folders and files at their own addresses', () => {
+		expect(names('c')).toEqual(expect.arrayContaining(['src', 'docs', 'scripts', 'package.json']));
+		expect(names('c')).not.toContain('Source');
+		const file = resolve('/c/src/os/fs.ts');
+		expect(file?.name).toBe('fs.ts');
+		expect(file?.app).toBe('notepad');
+		expect(byPath('/c/src/game')?.kind).toBe('folder');
+	});
+
+	it('puts LinkedIn, GitHub and Terrazza Bellini on the desktop as shortcuts to their sites', () => {
+		for (const id of ['linkedin', 'github', 'bellini']) {
+			const link = byId(id);
+			expect(link?.kind).toBe('link');
+			expect(link?.parent).toBe('desktop');
+			expect(link?.path).toMatch(/^https:\/\//);
+			expect(pagePaths()).not.toContain(link?.path);
+		}
+	});
+
+	it('pre-builds pages for folders and pages, not for every file on C:', () => {
+		const pages = pagePaths();
+		expect(pages).toEqual(
+			expect.arrayContaining(['/', '/my-computer', '/c', '/programs', '/about']),
+		);
+		expect(pages.some((path) => path.startsWith('/c/'))).toBe(false);
+	});
+});

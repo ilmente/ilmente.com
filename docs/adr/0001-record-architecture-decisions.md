@@ -13,6 +13,7 @@ We keep Architecture Decision Records (ADRs) in `docs/adr/`, one file per decisi
 
 - A new idea starts as **Proposed**. It becomes **Accepted** once agreed.
 - An accepted ADR is not rewritten. A new ADR replaces it, and the old one is marked **Superseded**.
+- When a feature is removed with nothing in its place, its ADR is marked **Superseded** and gets a dated "Removed" section saying what went and what stays (as [0008](0008-cv-single-source-ai-and-print.md) did). Small facts that drift (names, lists, examples) are corrected in place.
 - [`README.md`](README.md) lists every ADR with its status.
 
 ## Consequences

@@ -3,13 +3,11 @@ import '@fontsource/dejavu-sans/latin-400.css';
 import '@fontsource/dejavu-sans/latin-700.css';
 import '@fontsource/comic-relief/latin-400.css';
 import '@fontsource/comic-relief/latin-700.css';
-import '@fontsource/tinos/latin-400.css';
-import '@fontsource/tinos/latin-700.css';
-import '@fontsource/tinos/latin-400-italic.css';
 import './styles/index.css';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App } from './App';
+import { normalize } from './os/router';
 
 /**
  * A new version went live while this page was open: its files have new names, and the old ones
@@ -37,6 +35,11 @@ const app = (
 	</StrictMode>
 );
 
-// Pre-rendered pages are hydrated; the dev server starts from an empty root.
-if (root.firstElementChild) hydrateRoot(root, app);
-else createRoot(root).render(app);
+// A page built for this address is hydrated. A page built for another one (a folder's page serving
+// a file on C: or in Documents, the 404 page) or none at all (the dev server) is drawn afresh.
+if (root.firstElementChild && normalize(root.dataset.url ?? '') === normalize(location.pathname))
+	hydrateRoot(root, app);
+else {
+	root.replaceChildren();
+	createRoot(root).render(app);
+}

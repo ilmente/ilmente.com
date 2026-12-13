@@ -14,38 +14,39 @@ The desktop icons, Start menu, My Computer, the Bin, the page builder ([0004](00
 One typed list of nodes. Each node has:
 
 - `id` and `path` (its URL)
-- `name` (for example `resume.doc`) and `icon`
-- `kind`: `file`, `folder`, `app` or `link`
+- `name` (for example `about.txt`) and `icon`
+- `kind`: `file`, `folder`, `app`, `dialog` or `link`
 - `app`: which window type opens it
-- `parent` (for example `desktop`, `start/programs`, `my-computer` or `bin`)
-- `meta`: title, description and Open Graph data for the page builder
-- `load`: a lazy import of the node's content
+- `parent` (for example `desktop`, `my-computer`, `documents` or `hidden`)
+- `title`, `description` and `size`: for the page builder, the window and the status bar
+- `content`: a lazy component for the window; `dialog` for a dialog box; `links`: shortcuts a folder shows
+- `page: false` for nodes with no pre-built page of their own
 
 Everything else is derived from this list: desktop icons, menus, folder contents, the pages to build and the sitemap.
 
 ### Window manager (`src/os/wm.ts`)
 
 - A plain TypeScript store: a reducer plus a subscribe function. React reads it through `useSyncExternalStore`.
-- **Actions:** `open`, `focus`, `close`, `minimize`, `maximize`, `restore`, `move`, `resize`.
+- **Actions:** `open`, `focus`, `blur`, `close`, `closeAll`, `minimize`, `toggleMaximize`, `move`, `resize`.
 - The router only ever talks to the store, and the store only ever talks to the router through the "window in front" value.
 
 ### Folder layout
 
 ```
-src/os/        fs.ts, wm.ts, router.ts
-src/ui/        Window, TitleBar, Button, Taskbar, StartMenu, Menu, DesktopIcon, Dialog
-src/apps/      Notepad, DocViewer, Explorer, GameHost
-src/content/   about, cv (data, see 0008)
-src/games/     one folder per game (plain TypeScript and canvas)
-src/icons/     original SVG icons
+src/os/        the system: fs, wm, router, power, storage, source (C:), the highlighter
+src/ui/        Desktop, Window, Taskbar, Menu, FileIcon, Icon and the pixel icons (icons.ts)
+src/apps/      AppHost (Notepad, Explorer, dialog boxes, the game's frame) and Welcome
+src/content/   copy, about, the site files, the archived CV (see 0008)
+src/game/      Thrust Issues (plain TypeScript and canvas)
+src/build/     the favicons and the share card, drawn at build time
 src/styles/    global CSS (see 0007)
-scripts/       prerender.ts and the CV generators
+scripts/       prerender.ts
 docs/adr/      this
 ```
 
 ### Desktop icon positions (added 2026-12-12)
 
-- **Moving icons:** desktop icons can be dragged with a mouse or pen, on a grid of cells (`src/ui/iconLayout.ts`). Dropping an icon on a taken cell swaps the two icons. Dropping it on the Bin deletes it, which is a crash ([0014](0014-power-and-crashes.md)).
+- **Moving icons:** desktop icons can be dragged with a mouse or pen, on a grid of cells (`src/ui/iconLayout.ts`). Dropping an icon on a taken cell swaps the two icons. Dropping it on the Bin deletes it, with the results in [0014](0014-power-and-crashes.md).
 - **Remembering positions:** they are saved in `localStorage` (`finestre.desktop.icons.v1`, via `src/os/storage.ts`, the one helper for everything Finestre remembers) as cells, not pixels, so they survive resizes and zoom steps. Cells that no longer fit are pulled back onto the screen.
 - **The pre-built page** uses the plain CSS grid. The browser then moves icons to their saved cells. With no saved positions, both layouts are identical, so nothing jumps.
 - **Phones** keep the home-screen grid and have no dragging.
@@ -54,3 +55,11 @@ docs/adr/      this
 
 - Adding a file is one entry in `fs.ts` plus its content.
 - The reducer is pure, so it can be tested without a browser.
+
+## Addendum: links (2026-12-13)
+
+- **A node can be a `link`:** a shortcut to another website. Its `path` is that site's address.
+  - Opening it (double-click, Enter, a tap) opens the address in a new browser tab, through `useOs().open`. No window is created and the address bar of this site does not change.
+  - Its icon is a real `<a target="_blank">`, so Ctrl-click and the middle button also work.
+  - Links get no pre-built page (`page: false`).
+- **The first three:** LinkedIn, GitHub and Terrazza Bellini (terrazzabellini.party, a rooftop party in Pistoia) on the desktop. Their addresses live once, in `SITE.links` (`copy.ts`), which the archived CV uses too. The Bellini icon is our own drawing: a Bellini cocktail with confetti.

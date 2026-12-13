@@ -1,5 +1,5 @@
 /* Plain CSS, in layers (docs/adr/0007, docs/adr/0013-one-design-system.md). */
-@layer reset, tokens, base, primitives, ui, apps, print;
+@layer reset, tokens, base, primitives, ui, apps;
 
 @import "./reset.css" layer(reset);
 @import "./tokens.css" layer(tokens);
@@ -7,4 +7,3 @@
 @import "./primitives.css" layer(primitives);
 @import "./ui.css" layer(ui);
 @import "./apps.css" layer(apps);
-@import "./print.css" layer(print);

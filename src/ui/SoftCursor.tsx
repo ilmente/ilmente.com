@@ -7,7 +7,7 @@ import { Pixels } from './pixels';
 const SCALE = 3;
 
 /** Where the system cursor stays (see ui.css): selectable text and resize corners. */
-const NATIVE_CURSOR = '.notepad, .paper, .window__resize';
+const NATIVE_CURSOR = '.notepad, .window__resize';
 
 /**
  * A pixel-art mouse pointer drawn by the page (docs/adr/0007). Browsers drop custom CSS cursors

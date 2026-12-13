@@ -66,6 +66,11 @@ export function useOs() {
 		() => ({
 			/** `at` places a new window instead of centring it (desktop pixels). */
 			open(node: FsNode, at?: { x: number; y: number }) {
+				// A shortcut to another website: a new browser tab, no window.
+				if (node.kind === 'link') {
+					window.open(node.path, '_blank', 'noopener,noreferrer');
+					return;
+				}
 				store.dispatch(at ? { type: 'open', node, at } : { type: 'open', node });
 				if (node.kind !== 'dialog') syncUrl(store, 'push');
 			},

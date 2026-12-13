@@ -12,7 +12,7 @@ import { usePopover } from './usePopover';
 
 /**
  * Places and programs at the top, so the menu never looks empty; Restart and Shut Down at the
- * bottom, one click each. Files (about.txt, resume.doc) live on the desktop, not here.
+ * bottom, one click each. Files (about.txt) live on the desktop, not here.
  */
 const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 	const computer = byId('my-computer');
@@ -180,7 +180,9 @@ export function Taskbar() {
 						x={menu.x}
 						y={menu.y}
 						above
-						items={[{ label: copy.window.close, onSelect: () => os.close(menu.id) }]}
+						items={[
+							{ label: copy.window.close, glyph: 'close', onSelect: () => os.close(menu.id) },
+						]}
 						label={menu.name}
 						onClose={() => setMenu(null)}
 					/>,

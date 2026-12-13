@@ -1,6 +1,6 @@
 # 0008. CV: one data source, published for people, print and AI
 
-- **Status:** Accepted (built 2026-12-12; `/resume.pdf` not yet)
+- **Status:** Superseded (2026-12-13): the site no longer shows a CV. See "Removed" at the end.
 - **Date:** 2026-12-12
 
 ## Context
@@ -42,3 +42,18 @@ Right now it is hand-written HTML with emoji headings, and it stops at 2023.
 
 - The wording is changed in one place only.
 - **Open:** the owner needs to provide work history after 2023, the current role, and what kind of roles the CV is aimed at.
+
+## Removed (2026-12-13)
+
+The owner took the CV off the site: "LinkedIn should suffice."
+
+- **Gone:**
+  - resume.doc, its page `/resume`, the document viewer and its Print button, and the print styles.
+  - The page's JSON-LD, `resume.md`, and the CV parts of `llms.txt`. `llms.txt` now just sums up the site and points to LinkedIn and GitHub.
+  - The CV's icon.
+- **Kept as an archive:**
+  - The CV data (`src/content/cv.ts`).
+  - `/resume.json`, which the build still writes in the JSON Resume format, linked from nowhere and listed nowhere.
+- **Old links:** `/resume` redirects to the LinkedIn profile (`_redirects`, 301).
+- **The desktop:** LinkedIn and GitHub shortcuts stand where resume.doc was ([0006](0006-virtual-filesystem-and-window-manager.md)).
+- **The error storm** that guarded resume.doc now guards LinkedIn ([0014](0014-power-and-crashes.md)).

@@ -1,7 +1,9 @@
+import { withBadge } from './iconArt';
 import { glyphs, icons } from './icons';
 import { Pixels } from './pixels';
 
 export type IconName = keyof typeof icons;
+export type GlyphName = keyof typeof glyphs;
 
 /**
  * The two icon sizes, and the only ones (docs/adr/0007):
@@ -23,16 +25,20 @@ export function Icon({
 	id,
 	size,
 	selected = false,
+	shortcut = false,
 }: {
 	id: IconName;
 	size: IconSize;
 	selected?: boolean;
+	/** A shortcut (a link to elsewhere): the `shortcut` arrow in the bottom-left corner. */
+	shortcut?: boolean;
 }) {
-	return <Pixels rows={icons[id]} size={ICON_SIZE[size]} selected={selected} slim={SLIM[size]} />;
+	const rows = shortcut ? withBadge(icons[id], icons.shortcut) : icons[id];
+	return <Pixels rows={rows} size={ICON_SIZE[size]} selected={selected} slim={SLIM[size]} />;
 }
 
 /** Glyphs (window controls, arrows): two screen pixels per glyph pixel, like the bevels. */
-export function Glyph({ id }: { id: keyof typeof glyphs }) {
+export function Glyph({ id }: { id: GlyphName }) {
 	const rows = glyphs[id];
 	return <Pixels rows={rows} size={(rows[0]?.length ?? 8) * 2} />;
 }

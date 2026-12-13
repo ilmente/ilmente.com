@@ -1,6 +1,6 @@
 import { type ComponentType, type LazyExoticComponent, lazy, Suspense, useState } from 'react';
 import { copy } from '../content/copy';
-import { type ContentProps, childrenOf, type FsNode, type Location } from '../os/fs';
+import { type ContentProps, type FsNode, folderItems } from '../os/fs';
 import { useOs } from '../os/os';
 import type { Win } from '../os/wm';
 import { Button } from '../ui/Button';
@@ -32,29 +32,9 @@ function Notepad({ win }: { win: Win }) {
 	);
 }
 
-function DocViewer({ win }: { win: Win }) {
-	return (
-		<div className="docviewer fill stack">
-			<div className="docviewer__toolbar" role="toolbar" aria-label={win.node.name}>
-				<Button variant="text" onClick={() => window.print()}>
-					{copy.print}
-				</Button>
-			</div>
-			<div className="docviewer__desk field field--desk fill">
-				<article className="paper flow selectable">
-					<Content node={win.node} search={win.search} />
-				</article>
-			</div>
-		</div>
-	);
-}
-
-const folders: readonly Location[] = ['my-computer', 'bin'];
-const isFolder = (id: string): id is Location => folders.some((folder) => folder === id);
-
 function Explorer({ win }: { win: Win }) {
 	const [selected, setSelected] = useState<string | null>(null);
-	const items: FsNode[] = isFolder(win.node.id) ? childrenOf(win.node.id) : [];
+	const items: FsNode[] = win.node.kind === 'folder' ? folderItems(win.node) : [];
 	return (
 		<div className="explorer fill stack">
 			<div className="explorer__view field fill">
@@ -65,6 +45,7 @@ function Explorer({ win }: { win: Win }) {
 								<FileIcon
 									node={node}
 									variant="folder"
+									shortcut={node.parent !== win.node.id}
 									selected={selected === node.id}
 									onSelect={setSelected}
 								/>
@@ -117,8 +98,6 @@ export function AppHost({ win }: { win: Win }) {
 	switch (win.node.app) {
 		case 'notepad':
 			return <Notepad win={win} />;
-		case 'docviewer':
-			return <DocViewer win={win} />;
 		case 'explorer':
 			return <Explorer win={win} />;
 		case 'game':
@@ -127,5 +106,7 @@ export function AppHost({ win }: { win: Win }) {
 			return <Welcome win={win} />;
 		case 'error':
 			return <ErrorDialog win={win} />;
+		case 'link':
+			return null; // links never open a window (useOs().open)
 	}
 }

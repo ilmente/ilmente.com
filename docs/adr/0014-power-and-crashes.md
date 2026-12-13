@@ -27,11 +27,12 @@ The power state lives outside the window manager because it covers the whole mac
 ### Blue screen of death (built)
 
 - **Trigger:** only trying to delete **My Computer**. Every other deletion gets a funny "Cannot delete" dialog box instead, with its own text per file (owner feedback, 2026-12-12).
-- **resume.doc sets off an HR error storm** (owner feedback, 2026-12-12), like the error cascades of old Windows machines:
-  - the first dialog, a pause, then more and more, faster and faster;
-  - they stack diagonally across the screen, wrapping around when they reach the edge;
-  - 25 dialogs of HR, meetings and office sarcasm (`copy.hrStorm`), ending with "Error quota reached";
-  - one storm at a time. Closing a dialog closes only that one, as tradition demands.
+- **Deleting the LinkedIn shortcut sets off an error storm**, like the error cascades of old Windows machines. It started on resume.doc as an HR storm (2026-12-12). When the CV left the site, the owner moved it to LinkedIn (2026-12-13).
+  - The first dialog, a pause, then more and more, faster and faster.
+  - They stack diagonally across the screen, wrapping around when they reach the edge.
+  - 25 dialogs of LinkedIn culture (`copy.linkedinStorm`): endorsements from strangers, recruiters, "Agree?" posts, Premium. They end with "Error quota reached". The jokes are about LinkedIn, not the owner.
+  - One storm at a time. Closing a dialog closes only that one, as tradition demands.
+- **Every other file** gets one plain "Cannot delete" dialog.
 - **Ways to delete:** pressing Delete or Backspace on a selected or focused icon, choosing Delete in the icon's right-click menu, or dragging the icon onto the Bin. While an icon is dragged over the Bin, the Bin lights up and lifts its lid.
 - **Look:**
   - full-screen palette navy (`--c-bsod`, `#000080`);
@@ -55,7 +56,7 @@ The power state lives outside the window manager because it covers the whole mac
 - **Off survives reloads** (owner feedback, 2026-12-12):
   - Once shut down, the machine stays off, even after a reload or a new visit, until someone presses the power button. It is saved in `localStorage` (`finestre.power.v1`, a key name kept from the machine's first name so saved state survives) through the shared helper `src/os/storage.ts`.
   - A tiny inline script in `index.html` reads the same key before the page draws and marks it `is-off`, so the desktop never flashes before the off screen.
-  - A page that loads already off keeps its window: a link to `/resume` opens the CV as soon as the power comes back.
+  - A page that loads already off keeps its window: a link to `/about` opens about.txt as soon as the power comes back.
   - Search engines and visitors without storage always see the site on.
 - **Normal visits never get these screens**; the site opens straight away.
 - **The blue screen's "press any key"** runs the same Restart.

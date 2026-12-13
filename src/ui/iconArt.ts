@@ -62,3 +62,21 @@ export function slimLines(rows: PixelRows, part: number): Strip[] {
 	});
 	return strips;
 }
+
+/**
+ * Puts a badge in the bottom-left corner of a drawing, as Windows 95 did with the shortcut arrow:
+ * the badge's own pixels (its empty border trimmed) cover the drawing's.
+ */
+export function withBadge(rows: PixelRows, badge: PixelRows): PixelRows {
+	const lit = badge.map((row, y) => [row, y] as const).filter(([row]) => /[^.]/.test(row));
+	const left = Math.min(...lit.map(([row]) => row.search(/[^.]/)));
+	const right = Math.max(
+		...lit.map(([row]) => row.length - 1 - [...row].reverse().join('').search(/[^.]/)),
+	);
+	const trimmed = lit.map(([row]) => row.slice(left, right + 1));
+	const top = rows.length - trimmed.length;
+	return rows.map((row, y) => {
+		const piece = trimmed[y - top];
+		return piece ? piece + row.slice(piece.length) : row;
+	});
+}

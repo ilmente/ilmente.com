@@ -8,113 +8,30 @@
 	line-height: var(--line-file);
 }
 
-/* .doc files */
-.docviewer__toolbar {
-	display: flex;
-	gap: var(--space-1);
-	padding: var(--edge) 0;
+/* Plain text in Notepad (site files, source code): as written, in Notepad's own font and size */
+.notepad__plain {
+	margin: 0;
+	font: inherit;
+	white-space: pre;
+	tab-size: 2;
 }
 
-.docviewer__desk {
-	padding: var(--space-5);
+/* Code colours, like old editors: one class per kind of word (src/os/highlight.ts) */
+.code--comment {
+	color: var(--c-code-comment);
 }
 
-.paper {
-	max-width: 48rem;
-	margin: 0 auto;
-	padding: var(--space-6);
-	background: var(--c-field);
-	box-shadow: var(--panel-padding) var(--panel-padding) 0 var(--c-dark);
-	font-family: var(--font-doc);
-	font-size: var(--text-file);
-	line-height: var(--line-file);
-
-	h1,
-	h2,
-	h3 {
-		font-weight: 700;
-	}
-
-	h1 {
-		font-size: var(--text-title);
-	}
+.code--string {
+	color: var(--c-code-string);
 }
 
-/* The CV inside resume.doc (content/resume.tsx), on screen and on A4 */
-.cv {
-	--flow-space: var(--space-3);
-
-	h2 {
-		font-size: 1.35rem;
-	}
-
-	h3 {
-		font-size: 1.1rem;
-	}
+.code--keyword {
+	color: var(--c-code-keyword);
+	font-weight: 700;
 }
 
-.cv__header {
-	margin-bottom: var(--space-5);
-
-	h1 {
-		margin: 0;
-	}
-}
-
-.cv__label {
-	font-style: italic;
-}
-
-.cv__grid {
-	display: grid;
-	grid-template-columns: 1fr 2fr;
-	gap: var(--space-5);
-}
-
-.cv__aside {
-	--flow-space: var(--space-5);
-}
-
-.cv__main {
-	--flow-space: var(--space-5);
-}
-
-.cv__list {
-	li + li {
-		margin-top: var(--space-1);
-	}
-}
-
-.cv__list--bullets li::before {
-	content: "* ";
-}
-
-.cv__job + .cv__job {
-	margin-top: var(--space-4);
-}
-
-.cv__meta {
-	font-style: italic;
-}
-
-.cv__note,
-.cv__tags {
-	font-size: var(--text-small);
-	color: var(--c-shadow);
-}
-
-/* Only on paper */
-.cv__printed {
-	display: none;
-	margin-top: var(--space-5);
-	font-size: var(--text-small);
-	text-align: right;
-}
-
-@media (max-width: 640px) {
-	.cv__grid {
-		grid-template-columns: 1fr;
-	}
+.code--number {
+	color: var(--c-code-number);
 }
 
 /* Folders */
@@ -191,16 +108,8 @@
 }
 
 @media (max-width: 640px) {
-	.docviewer__desk {
-		padding: var(--space-2);
-	}
-
 	.welcome__main {
 		flex-direction: column;
-	}
-
-	.paper {
-		padding: var(--space-5);
 	}
 }
 
@@ -221,7 +130,7 @@
 	position: relative;
 	color: var(--c-game-text);
 	font-family: var(--font-game);
-	font-size: max(calc(var(--game-px) * 5), 8px);
+	font-size: max(calc(var(--game-px) * 5), var(--text-game-min));
 	line-height: 1.8;
 	-webkit-font-smoothing: none;
 
@@ -269,7 +178,7 @@
 
 .game__note {
 	color: var(--c-face);
-	font-size: max(calc(var(--game-px) * 4), 8px);
+	font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
 }
 
 .game__tracks {
@@ -309,7 +218,7 @@
 	gap: 1em;
 	padding: calc(var(--game-px) * 3) calc(var(--game-px) * 5);
 	color: var(--c-game-accent);
-	font-size: max(calc(var(--game-px) * 4), 8px);
+	font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
 	text-transform: uppercase;
 	text-shadow: var(--game-px) var(--game-px) 0 var(--c-dark);
 }

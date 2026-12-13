@@ -1,2 +1,10 @@
 https://ilmente.it/*            https://ilmente.com/:splat    301
 https://ilmente.netlify.com/*   https://ilmente.com/:splat    301
+
+# Files on C: and in Documents have no page of their own: serve their top folder's page, and the
+# browser opens the right file from the address (docs/adr/0017). 200 = same address, no redirect.
+/c/*                            /c.html                       200
+/documents/*                    /documents.html               200
+
+# The CV page is gone (docs/adr/0008): old links to it go to LinkedIn instead.
+/resume                         https://www.linkedin.com/in/ilmente    301

@@ -16,7 +16,7 @@ The old project only had Prettier. The new one has real logic (window manager, r
   - Open a file directly by its URL.
   - Back and Forward between windows.
   - The 404 dialog.
-  - The A4 print layout of the CV (compared against a saved screenshot).
+  - ~~The A4 print layout of the CV~~ (the CV left the site, 2026-12-13).
   - Keyboard-only navigation.
 - **GitHub Actions** runs all of it on each pull request. Deploys from `master` go to the host chosen in [0011](0011-hosting.md).
 

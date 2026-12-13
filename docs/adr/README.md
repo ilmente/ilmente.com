@@ -11,7 +11,7 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0005 | [URL model: one URL per file, `/` = desktop](0005-url-model.md)                        | Accepted           |
 | 0006 | [Virtual filesystem and window manager](0006-virtual-filesystem-and-window-manager.md) | Accepted           |
 | 0007 | [Styling: plain CSS, original assets](0007-styling-vanilla-css-and-original-assets.md) | Accepted           |
-| 0008 | [CV: one data source for people, print and AI](0008-cv-single-source-ai-and-print.md)  | Proposed           |
+| 0008 | [CV: one data source for people, print and AI](0008-cv-single-source-ai-and-print.md)  | Superseded         |
 | 0009 | [Game: Thrust Issues, a gravity-flyer](0009-game-gravity-flyer.md)                     | Proposed           |
 | 0010 | [Quality tooling](0010-quality-tooling.md)                                             | Accepted (in part) |
 | 0011 | [Hosting: Netlify or the Hetzner server](0011-hosting.md)                              | Proposed           |
@@ -20,5 +20,6 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0014 | [Power and crashes: Shut Down, Restart, blue screen](0014-power-and-crashes.md)        | Accepted           |
 | 0015 | [The Welcome window](0015-welcome-window.md)                                           | Accepted           |
 | 0016 | [Favicons and the share card](0016-icons-and-share-card.md)                            | Accepted           |
+| 0017 | [My Computer: the C: drive and Programs](0017-my-computer-c-drive.md)                  | Accepted           |
 
-**Coming later:** Start menu contents, My Computer, Recycle Bin.
+**Coming later:** Start menu contents, things in the Bin.

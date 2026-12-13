@@ -215,7 +215,7 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
 - **Code:** `src/game/`. Each part is a separate file:
   - `cave.ts`: the map and the rock.
   - `sketch.ts`: drawing maps from shapes.
-  - `tracks.ts`: the ten tracks.
+  - `tracks.ts`: the eleven tracks.
   - `themes.ts`: the looks.
   - `ship.ts`: the sprite and the physics.
   - `race.ts`: gates, clock, crashes and bullets.
@@ -225,7 +225,7 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
   - `Gallery.tsx`: `?themes`, every theme side by side.
 - **Loading and access:**
   - The game loads only when its window opens.
-  - The window opens from Programs ▸ Games in the Start menu, and at `/games/thrust-issues`. It has no desktop icon on purpose: an Easter egg to find (owner, 2026-12-13).
+  - The window opens from Programs ▸ Games in the Start menu, from My Computer ▸ Programs ([0017](0017-my-computer-c-drive.md)), and at `/games/thrust-issues`. It has no desktop icon on purpose: an Easter egg to find (owner, 2026-12-13).
 - **The cave:**
   - Maps are written as tiles of 16 pixels: `#` for rock, `.` for air.
   - Each pixel blends the nearest tiles, so the corners come out round. Noise near the edges makes the walls wobble.

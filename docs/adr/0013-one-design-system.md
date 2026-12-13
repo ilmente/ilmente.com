@@ -26,14 +26,14 @@ All styling comes from one small, named design system. New UI is built by combin
    | ------------- | ---------------------------------------------------------------------------------------------- |
    | `.btn`        | Raised button. Pressed look on `:active`, `[aria-pressed="true"]` and `[aria-expanded="true"]` |
    | `.panel`      | Raised window-style surface: windows, menus                                                    |
-   | `.field`      | Sunken, scrollable content area: text, folders, the document desk                              |
+   | `.field`      | Sunken, scrollable content area: text and folders                                              |
    | `.status`     | Thin sunken strip: status bar, tray                                                            |
    | `.flow`       | Vertical spacing between paragraphs                                                            |
    | `.truncate`   | One line with an ellipsis                                                                      |
    | `.empty`      | "Nothing here" message                                                                         |
    | `.fill`       | Takes the remaining space in a column                                                          |
    | `.stack`      | Column layout with the standard gap                                                            |
-   | `.selectable` | Text the visitor may select (`.txt` and `.doc` content)                                        |
+   | `.selectable` | Text the visitor may select (Notepad's content)                                                |
 
 3. **Components** (`src/ui/`, `src/apps/`). These are React components built from the primitives. Each component's own CSS only does layout (position, size, gaps) and its unique look: for example the title-bar bands or the speech-bubble tail. Shared behaviour lives in shared code:
    - `Button` (`.btn`) for every clickable button
@@ -55,7 +55,7 @@ All styling comes from one small, named design system. New UI is built by combin
   - only the palette colours;
   - gradients dithered between palette colours, never smooth ([0007](0007-styling-vanilla-css-and-original-assets.md));
   - square corners, always: 95 had no rounded corners (owner feedback, 2026-12-12, after a try with soft corners);
-  - no drop shadows on windows, menus or the balloon: the bevels give the depth (owner feedback, 2026-12-12, after a try with dotted shadows). The one shadow is the document's, sitting on its grey desk;
+  - no drop shadows on windows, menus or the balloon: the bevels give the depth (owner feedback, 2026-12-12, after a try with dotted shadows). The one shadow was the CV's page on its grey desk, gone with the CV;
   - no blur, no transparency, no smooth animations. The one exception: the power screens fade in and out through black, in hard steps ([0014](0014-power-and-crashes.md));
   - fonts as in [0007](0007-styling-vanilla-css-and-original-assets.md).
 - **The one place with its own look: inside Thrust Issues' window** (owner, 2026-12-13, look A in [0009](0009-game-gravity-flyer.md)). Inside the window "everything needs to feel like a game":
@@ -65,7 +65,7 @@ All styling comes from one small, named design system. New UI is built by combin
 
   The window around it, its title bar, the taskbar button and the icon follow the rules above.
 - **One phone breakpoint: 640px.** CSS cannot share variables with media queries, so the number lives in two places only: the `@media` rules, and `PHONE_QUERY` in `src/ui/media.ts` for the code.
-- **Selection:** the whole desktop is not selectable. Content areas (`.txt` and `.doc` files) opt back in. Components don't repeat `user-select` themselves.
+- **Selection:** the whole desktop is not selectable. Content areas (Notepad's text) opt back in. Components don't repeat `user-select` themselves.
 
 ## Options considered
 
@@ -87,13 +87,14 @@ Everything the site is built from, and where each part lives. Anything new shoul
 - **System** (`tokens.css`, `--c-*`): desktop teal, face grey, light, highlight, shadow, dark, text, field white, selection navy, link blue, balloon yellow, blue screen, power-on green.
 - **Gradients** (`BANDS` in `src/ui/dither.ts`): title bar (focused and not), the Start band, the power screens.
   - Always dithered, with the one Bayer pattern (`BAYER`, `ditherPick`), shared by the desktop's CSS gradients, the game's caves and the share card.
+- **Code** (`--c-code-*`): comments, strings, keywords and numbers in Notepad, in the old 16-colour editor colours.
 - **Icons** (`palette` in `src/ui/pixels.tsx`): one letter per colour for pixel drawings. The game's ship takes its colours from it too.
 - **The game** (`--c-game-*` in `tokens.css` for its screens; `src/game/themes.ts` for cave art): the one documented exception, inside its window only.
 
 ### Type
 
-- **Fonts** (`--font-*`): UI (DejaVu Sans), `.txt` (Comic), `.doc` (Times), terminal (monospace), game (Press Start 2P, loaded with the game only).
-- **Sizes:** `--text-ui`, `--text-file`, `--text-title`, `--text-band`, `--text-small`, `--text-game`.
+- **Fonts** (`--font-*`): UI (DejaVu Sans), Notepad (Comic, for every text file and the code), terminal (monospace), game (Press Start 2P, loaded with the game only). The `.doc` font (Tinos) left with the CV (2026-12-13).
+- **Sizes:** `--text-ui`, `--text-file`, `--text-band`, `--text-small`, `--text-game` and `--text-game-min`.
 - **Rhythm:** `--line-file`, and `--flow-tight` for lines that belong together.
 
 ### Space, sizes, layers
@@ -106,12 +107,12 @@ Everything the site is built from, and where each part lives. Anything new shoul
 
 ### Primitives (`primitives.css`)
 
-`.btn` (with the variants `text`, `icon`, `bar` and `flat`), `.panel`, `.field` (and `.field--desk`), `.status`, `.flow`, `.stack`, `.fill`, `.truncate`, `.empty`, `.selectable`, `.checkbox`, `.pixels`.
+`.btn` (with the variants `text`, `icon`, `bar` and `flat`), `.panel`, `.field`, `.status`, `.flow`, `.stack`, `.fill`, `.truncate`, `.empty`, `.selectable`, `.checkbox`, `.pixels`.
 
 ### Components
 
 - **The desktop** (`src/ui`): `Button`, `Checkbox`, `Icon` and `Glyph` (one drawing each, in `icons.ts`, two sizes), `Pixels`, `Menu`, `ContextMenu`, `Window`, `Taskbar`, `Desktop`, `FileIcon`, `PowerScreen`, `DosShutdown`, `BlueScreen`, `SoftCursor`.
-- **Apps** (`src/apps`): `AppHost` (Notepad, DocViewer, Explorer, the game's frame, dialog boxes), and `Welcome`.
+- **Apps** (`src/apps`): `AppHost` (Notepad, Explorer, the game's frame, dialog boxes), and `Welcome`.
 - **Shared helpers:**
   - `copy.ts` holds all text.
   - `storage.ts` holds every saved key.

@@ -4,7 +4,7 @@ import { useOs } from '../os/os';
 import { Icon, type IconName } from './Icon';
 import { isPhone, isTouch } from './media';
 
-/** Long names may break before the extension ("resume" / ".doc"), never mid-word. */
+/** Long names may break before the extension ("sitemap" / ".xml"), never mid-word. */
 function Label({ name }: { name: string }) {
 	const dot = name.lastIndexOf('.');
 	if (dot <= 0) return <>{name}</>;
@@ -31,6 +31,8 @@ interface Props {
 	onDragOver?: (id: string, point: { x: number; y: number } | null) => void;
 	/** Shows a different picture, e.g. the Bin with its lid up. */
 	icon?: IconName | undefined;
+	/** A shortcut to a file that lives elsewhere (links always are): the icon gets the arrow. */
+	shortcut?: boolean;
 }
 
 interface Press {
@@ -44,7 +46,16 @@ interface Press {
  * A real link, so it works without JavaScript and can be opened in a new tab.
  * Mouse: click selects, double-click opens, drag moves. Touch and keyboard: one tap or Enter opens.
  */
-export function FileIcon({ node, selected, onSelect, variant, onDrop, onDragOver, icon }: Props) {
+export function FileIcon({
+	node,
+	selected,
+	onSelect,
+	variant,
+	onDrop,
+	onDragOver,
+	icon,
+	shortcut = false,
+}: Props) {
 	const os = useOs();
 	const pointerType = useRef('mouse');
 	const press = useRef<Press | null>(null);
@@ -103,6 +114,8 @@ export function FileIcon({ node, selected, onSelect, variant, onDrop, onDragOver
 	return (
 		<a
 			href={node.path}
+			// Shortcuts to other websites open in a new tab, also with Ctrl-click or the middle button.
+			{...(node.kind === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
 			className={`file-icon file-icon--${variant}`}
 			data-id={node.id}
 			data-selected={selected || undefined}
@@ -114,7 +127,12 @@ export function FileIcon({ node, selected, onSelect, variant, onDrop, onDragOver
 			onClick={onClick}
 			onDoubleClick={() => os.open(node)}
 		>
-			<Icon id={icon ?? node.icon} size="large" selected={selected} />
+			<Icon
+				id={icon ?? node.icon}
+				size="large"
+				selected={selected}
+				shortcut={shortcut || node.kind === 'link'}
+			/>
 			<span className="file-icon__label">
 				<Label name={node.name} />
 			</span>

@@ -21,7 +21,7 @@ Option A of four mockups ("Welcome tips"; the others were a setup wizard, a READ
   - One tip hints that "the Start menu knows things", towards Thrust Issues, without naming it.
 - **When it shows:**
   - Every time someone lands on the bare desktop `/`, and again after Restart or turning the machine back on, like an operating system would.
-  - Someone who followed a link to a file (`/resume`, `/about`) goes straight to it.
+  - Someone who followed a link to a file (`/about`, `/c/…`) goes straight to it.
 - **"Show this Welcome screen next time you visit":**
   - It starts ticked. Unticking it saves `finestre.welcome.v1 = "off"` at once, so a reload already shows the plain desktop, for good on that device.
   - Ticking it again forgets the setting.

@@ -5,7 +5,7 @@ import type { FsNode } from './fs';
 export interface Win {
 	id: string;
 	node: FsNode;
-	/** Query string that belongs to this window, e.g. "?phone=…". */
+	/** Query string that belongs to this window, e.g. "?themes" for the game. */
 	search: string;
 	z: number;
 	/** `null` until the user moves it: the window is centred by CSS. */
@@ -103,9 +103,6 @@ export function reducer(state: WmState, action: WmAction): WmState {
 			};
 	}
 }
-
-export const focusedWindow = (state: WmState): Win | undefined =>
-	state.windows.find((win) => win.id === state.focus);
 
 /** The window whose URL is in the address bar: the top one that is not a dialog. */
 export const urlWindow = (state: WmState): Win | undefined =>

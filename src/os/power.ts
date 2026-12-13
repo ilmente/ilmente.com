@@ -1,7 +1,7 @@
 // The machine's power state (docs/adr/0014-power-and-crashes.md).
 // The screens (src/ui/PowerScreen.tsx) play each sequence and call back when they are done.
 import { useSyncExternalStore } from 'react';
-import { KEYS, load, save } from './storage';
+import { isOff, KEYS, load, save } from './storage';
 
 export type Power =
 	| { mode: 'on' }
@@ -47,8 +47,6 @@ export const power = {
 		if (load(KEYS.power, isOff)) set({ mode: 'off' });
 	},
 };
-
-const isOff = (value: unknown): value is 'off' => value === 'off';
 
 /** Saves the off state, and marks the page so CSS hides the desktop behind it (index.html). */
 function remember(off: boolean) {

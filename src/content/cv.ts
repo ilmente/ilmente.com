@@ -1,7 +1,7 @@
-// The CV, as data: the one source for resume.doc, print, resume.json, resume.md, llms.txt and
-// the JSON-LD (docs/adr/0008-cv-single-source-ai-and-print.md).
-// Facts stay plain; the jokes live in `aside` and `tags` only (docs/adr/0012-humour.md).
-// Phone and email are never stored here: /resume?phone=…&email=… adds them for one link.
+// The CV, as data. Archived: the site no longer shows a CV, and the build only writes it out as
+// /resume.json, linked from nowhere (docs/adr/0008-cv-single-source-ai-and-print.md).
+// Phone and email are never stored here.
+import { SITE } from './copy';
 
 export interface Job {
 	position: string;
@@ -19,18 +19,18 @@ export const cv = {
 	name: 'Alessandro Bellini',
 	label: 'Software Architect',
 	location: { city: 'Berlin', countryCode: 'DE', note: 'Berlin, or remotely' },
-	url: 'https://ilmente.com',
+	url: SITE.url,
 	profiles: [
-		{ network: 'LinkedIn', username: 'ilmente', url: 'https://www.linkedin.com/in/ilmente' },
-		{ network: 'GitHub', username: 'ilmente', url: 'https://github.com/ilmente' },
+		{ network: 'LinkedIn', username: 'ilmente', url: SITE.links.linkedin },
+		{ network: 'GitHub', username: 'ilmente', url: SITE.links.github },
 	],
 	summary: [
 		"I'm a frontend enthusiast, a proper geek. I do enjoy coding.",
 		'In recent years I have focused on architecture: first for e-commerce platforms, now for a fintech trading platform. I love data flow and state management, when thoroughly thought through; functional and smooth UIs; solid testing, especially when it is easy to maintain.',
-		'Slowly, I moved away from an exclusively hands-on approach and got more and more involved with product development. That was made possible by investing time in building cohesive teams where everyone, me included, had the time and opportunity to grow as a professional*, which built trust and delegation.',
+		'Slowly, I moved away from an exclusively hands-on approach and got more and more involved with product development. That was made possible by investing time in building cohesive teams where everyone, me included, had the time and opportunity to grow as a professional, which built trust and delegation.',
 	],
 	summaryNote:
-		'* Sourceability even supported me in creating a programme where the team read and presented one book a month, during working hours. Getting paid to learn: how cool is that?',
+		'Sourceability even supported me in creating a programme where the team read and presented one book a month, during working hours. Getting paid to learn: how cool is that?',
 	work: [
 		{
 			position: 'Software Architect',
@@ -180,5 +180,3 @@ export const cv = {
 		{ language: 'English', fluency: 'Fluent' },
 	],
 } as const;
-
-export const years = (job: Job) => `${job.start}–${job.end ?? 'today'}`;

@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { Glyph, Icon, type IconName } from './Icon';
+import { Glyph, type GlyphName, Icon, type IconName } from './Icon';
 import { isPhone } from './media';
 
 export type MenuEntry =
@@ -14,6 +14,8 @@ export type MenuEntry =
 	| {
 			label: string;
 			icon?: IconName;
+			/** A window-button symbol instead of an icon, in the text's colour (Close: the window's ×). */
+			glyph?: GlyphName;
 			disabled?: boolean;
 			onSelect?: () => void;
 			items?: MenuEntry[];
@@ -156,7 +158,7 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack, backLabe
 							data-index={-1}
 							onClick={onBack}
 						>
-							<span className="menu__icon">
+							<span className="menu__icon menu__icon--glyph">
 								<Glyph id="back" />
 							</span>
 							<span className="menu__label">{backLabel}</span>
@@ -195,8 +197,9 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack, backLabe
 								onDone();
 							}}
 						>
-							<span className="menu__icon">
+							<span className={`menu__icon${entry.glyph ? ' menu__icon--glyph' : ''}`}>
 								{entry.icon && <Icon id={entry.icon} size="small" />}
+								{entry.glyph && <Glyph id={entry.glyph} />}
 							</span>
 							<span className="menu__label">{entry.label}</span>
 							{hasItems && <Glyph id="submenu" />}

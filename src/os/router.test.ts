@@ -10,8 +10,9 @@ describe('router', () => {
 	});
 
 	it('resolves known paths, with or without a trailing slash', () => {
-		expect(resolve('/resume')?.id).toBe('resume');
-		expect(resolve('/resume/')?.id).toBe('resume');
+		expect(resolve('/about')?.id).toBe('about');
+		expect(resolve('/about/')?.id).toBe('about');
+		expect(resolve('/c/src/os/fs.ts')?.name).toBe('fs.ts');
 		expect(normalize('/about///')).toBe('/about');
 	});
 
@@ -22,7 +23,7 @@ describe('router', () => {
 	});
 
 	it('keeps the query string with the file', () => {
-		expect(splitUrl('/resume?phone=1')).toEqual({ pathname: '/resume', search: '?phone=1' });
+		expect(splitUrl('/about?x=1')).toEqual({ pathname: '/about', search: '?x=1' });
 		expect(splitUrl('/about')).toEqual({ pathname: '/about', search: '' });
 	});
 

@@ -17,6 +17,9 @@ export const KEYS = {
 
 type Key = (typeof KEYS)[keyof typeof KEYS];
 
+/** The one value the power and Welcome keys store. */
+export const isOff = (value: unknown): value is 'off' => value === 'off';
+
 /** The stored value, or `undefined` when missing, unreadable or invalid. */
 export function load<T>(key: Key, isValid: (value: unknown) => value is T): T | undefined {
 	try {

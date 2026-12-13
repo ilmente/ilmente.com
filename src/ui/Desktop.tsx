@@ -47,7 +47,7 @@ const gridStyle = {
 } as CSSProperties;
 
 const kindOf = (node: FsNode) =>
-	node.kind === 'folder' ? 'Folder' : node.name.endsWith('.txt') ? 'Text document' : 'Document';
+	node.kind === 'folder' ? 'Folder' : node.kind === 'link' ? 'Internet shortcut' : 'Text document';
 
 const byName = () => [...icons].sort((a, b) => a.name.localeCompare(b.name)).map((n) => n.id);
 const byType = () =>
@@ -115,19 +115,27 @@ function useIconLayout(surface: React.RefObject<HTMLElement | null>) {
 	return { layout, hit, store, rearrange };
 }
 
-/** The HR storm's rhythm: a pause after the first error, then faster and faster. */
+/** The LinkedIn storm's rhythm: a pause after the first error, then faster and faster. */
 const STORM = { firstDelay: 900, startDelay: 280, minDelay: 70, speedUp: 0.8, step: 28 } as const;
 
 /**
- * Opens the HR error dialogs one after another, stacked diagonally across the screen and
- * wrapping around, like the error cascades of old. One storm at a time.
+ * Opens the LinkedIn dialogs one after another, stacked diagonally across the screen and wrapping
+ * around, like the error cascades of old. One storm at a time.
  */
-function useErrorStorm(surface: React.RefObject<HTMLElement | null>) {
+function useLinkedinStorm(surface: React.RefObject<HTMLElement | null>) {
 	const os = useOs();
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const running = useRef(false);
 	const storms = useRef(0);
 
+	// Shutting down, restarting or crashing ends the storm: no errors pop up on a switched-off machine.
+	const mode = usePower().mode;
+	useEffect(() => {
+		if (mode !== 'on') {
+			clearTimeout(timer.current);
+			running.current = false;
+		}
+	}, [mode]);
 	useEffect(() => () => clearTimeout(timer.current), []);
 
 	return useCallback(() => {
@@ -143,13 +151,13 @@ function useErrorStorm(surface: React.RefObject<HTMLElement | null>) {
 		let index = 0;
 		let delay: number = STORM.startDelay;
 		const spawn = () => {
-			const dialog = copy.hrStorm[index];
+			const dialog = copy.linkedinStorm[index];
 			if (!dialog) {
 				running.current = false;
 				return;
 			}
 			const offset = index * STORM.step;
-			os.open(dialogNode(`hr-${storm}-${index}`, dialog), {
+			os.open(dialogNode(`linkedin-${storm}-${index}`, dialog), {
 				x: 24 + (offset % span.x),
 				y: 16 + (offset % span.y),
 			});
@@ -173,7 +181,7 @@ export function Desktop() {
 	const [refreshing, setRefreshing] = useState(false);
 	const surface = useRef<HTMLElement>(null);
 	const { layout, hit, store, rearrange } = useIconLayout(surface);
-	const hrStorm = useErrorStorm(surface);
+	const storm = useLinkedinStorm(surface);
 
 	// Still switched off from the last visit?
 	useEffect(() => power.restore(), []);
@@ -185,7 +193,7 @@ export function Desktop() {
 	}, [os]);
 
 	// Restart and Shut Down come back to a clean desktop (the screen hides the closing).
-	// A page that loads already off keeps its window, so a link to /resume still opens it on power-up.
+	// A page that loads already off keeps its window, so a link to a file still opens it on power-up.
 	const previousMode = useRef(state.mode);
 	useEffect(() => {
 		const before = previousMode.current;
@@ -210,17 +218,17 @@ export function Desktop() {
 		[os],
 	);
 
-	/** Nothing can be deleted. My Computer takes the whole machine down; resume.doc summons HR. */
+	/** Nothing can be deleted. My Computer takes the whole machine down; LinkedIn fights back. */
 	const remove = useCallback(
 		(node: FsNode) => {
 			if (node.id === 'my-computer') {
 				return power.crash('0E : DELETED_COMPUTER_FROM_INSIDE_COMPUTER', node.name);
 			}
-			if (node.id === 'resume') return hrStorm();
+			if (node.id === 'linkedin') return storm();
 			const dialogs: Record<string, DialogCopy> = copy.cannotDelete;
 			alert(`delete-${node.id}`, dialogs[node.id] ?? copy.cannotDelete.other);
 		},
-		[alert, hrStorm],
+		[alert, storm],
 	);
 
 	const onDragOver = useCallback(
@@ -247,6 +255,8 @@ export function Desktop() {
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+			// Typing or playing inside a window never deletes the icon still selected behind it.
+			if ((document.activeElement as HTMLElement | null)?.closest('.window')) return;
 			const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
 				'.file-icon--desktop',
 			)?.dataset.id;
@@ -309,7 +319,7 @@ export function Desktop() {
 					'separator',
 					{
 						label: copy.menu.new,
-						icon: 'document',
+						icon: 'text',
 						items: [
 							{ label: copy.menu.newFolder, icon: 'folder', disabled: true },
 							{ label: copy.menu.newShortcut, icon: 'shortcut', disabled: true },

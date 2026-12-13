@@ -82,9 +82,6 @@
 }
 
 /* The grey desk a document sits on */
-.field--desk {
-	background: var(--c-shadow);
-}
 
 /* Thin sunken strip: status bars, the tray */
 .status {

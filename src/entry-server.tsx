@@ -6,34 +6,31 @@ import { prerender } from 'react-dom/static';
 import { App } from './App';
 import { favicons, shareCard } from './build/images';
 import { copy, SITE } from './content/copy';
-import { toJsonLd, toJsonResume, toLlmsTxt, toMarkdown } from './content/cvFormats';
-import { nodes } from './os/fs';
+import { archiveFiles, siteFiles } from './content/siteFiles';
+import { pagePaths } from './os/fs';
 import { resolve } from './os/router';
 
-export { SITE };
-
-/**
- * Extra files next to the pages: the CV for machines (docs/adr/0008), and the door icons and the
- * share card, drawn from the site's own pixel art (docs/adr/0016).
- */
 /** Drawn once per build. Its address carries a hash of the picture, so chat apps that remember
  * previews by address fetch it again whenever the card changes. */
 const card = shareCard();
 const cardUrl = `${SITE.url}/share.png?v=${createHash('sha256').update(card).digest('hex').slice(0, 8)}`;
 
-export const files = (): Record<string, string | Uint8Array> => ({
-	'resume.json': `${JSON.stringify(toJsonResume(), null, '\t')}\n`,
-	'resume.md': toMarkdown(),
-	'llms.txt': toLlmsTxt(),
-	...favicons(),
-	'share.png': card,
-});
+/**
+ * Extra files next to the pages: robots.txt, the sitemap, llms.txt, the archived CV (docs/adr/0008),
+ * and the door icons and the share card, drawn from the site's own pixel art (docs/adr/0016).
+ */
+export async function files(): Promise<Record<string, string | Uint8Array>> {
+	const pages = routes();
+	const plain = await Promise.all(
+		[...siteFiles, ...archiveFiles].map(
+			async (file) => [file.name, await file.text(pages)] as const,
+		),
+	);
+	return { ...Object.fromEntries(plain), ...favicons(), 'share.png': card };
+}
 
-/** Every URL that gets its own HTML file. */
-export const routes = (): string[] => [
-	'/',
-	...nodes.filter((node) => node.parent !== 'hidden').map((node) => node.path),
-];
+/** Every URL that gets its own HTML file (files on C: and in Documents share their folder's page). */
+export const routes = (): string[] => pagePaths();
 
 const entities: Record<string, string> = {
 	'&': '&amp;',
@@ -71,15 +68,6 @@ function head(url: string): string {
 			? '<meta name="robots" content="noindex" />'
 			: `<link rel="canonical" href="${canonical}" />\n<meta property="og:url" content="${canonical}" />`,
 	];
-	if (node?.id === 'resume') {
-		// JSON in a <script> must not be able to close the tag.
-		const jsonLd = JSON.stringify(toJsonLd()).replace(/</g, '\\u003c');
-		tags.push(
-			`<script type="application/ld+json">${jsonLd}</script>`,
-			'<link rel="alternate" type="application/json" href="/resume.json" title="CV (JSON Resume)" />',
-			'<link rel="alternate" type="text/markdown" href="/resume.md" title="CV (Markdown)" />',
-		);
-	}
 	return tags.join('\n\t\t');
 }
 

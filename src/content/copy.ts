@@ -2,7 +2,15 @@
 
 export const SITE = {
 	url: 'https://ilmente.com',
+	/** Elsewhere: one place for these addresses (the desktop shortcuts, the archived CV). */
+	links: {
+		linkedin: 'https://www.linkedin.com/in/ilmente',
+		github: 'https://github.com/ilmente',
+		bellini: 'https://terrazzabellini.party',
+	},
 	title: 'ilmente.com',
+	/** Whose website this is: for llms.txt and anywhere the site introduces itself. */
+	owner: 'Alessandro Bellini',
 	description:
 		'Alessandro Bellini, frontend architect. A personal website, served on a desktop that time forgot.',
 } as const;
@@ -138,7 +146,6 @@ export const copy = {
 		gate: (next: number, total: number) =>
 			next > total ? 'All gates passed' : `Gate ${next} of ${total}`,
 	},
-	print: 'Print…',
 	objects: (count: number) => `${count} object${count === 1 ? '' : 's'}`,
 	loading: "Loading… please wait. Or don't. It's loading either way.",
 	window: {
@@ -211,177 +218,165 @@ export const copy = {
 		},
 	} satisfies Record<string, DialogCopy>,
 	/**
-	 * Deleting resume.doc sets off an error storm: these open one after another, faster and faster,
-	 * stacked across the screen like the error cascades of old.
+	 * Deleting the LinkedIn shortcut sets off an error storm: these open one after another, faster and
+	 * faster, stacked across the screen like the error cascades of old. Jokes about LinkedIn, not the owner.
 	 */
-	hrStorm: [
+	linkedinStorm: [
 		{
-			title: 'Cannot delete resume.doc',
+			title: 'Cannot delete LinkedIn',
 			lines: [
-				'resume.doc is protected by Human Resources.',
-				'Deleting it requires form 27B, three signatures and a meeting that could have been an email.',
+				'LinkedIn is protected by your professional network.',
+				'Deleting it requires three endorsements and a heartfelt post about what it taught you about leadership.',
 			],
-			ok: "I'll fill in the form",
+			ok: "I'll write the post",
 		},
 		{
-			title: 'Form 27B not found',
-			lines: ['To request form 27B, please fill in form 27A.', 'Form 27A is out of stock.'],
-			ok: 'Of course it is',
+			title: 'Profile views',
+			lines: ['5 people viewed your attempt to delete LinkedIn.', 'Upgrade to Premium to see who.'],
+			ok: 'Upgrade',
 		},
 		{
-			title: 'Meeting invitation',
-			lines: ['Sync: deleting resume.doc', 'Tuesday, 9:00 to 17:00. Optional (mandatory).'],
+			title: 'Say congrats!',
+			lines: ['Congratulate yourself on 0 years at Deleting LinkedIn!'],
+			ok: 'Congrats',
+		},
+		{
+			title: 'New endorsement',
+			lines: ['A former colleague endorsed you for: Deleting LinkedIn.', 'You have never met.'],
+			ok: 'Thanks, stranger',
+		},
+		{
+			title: 'New message',
+			lines: [
+				'Hi! Your profile is a perfect fit for an exciting opportunity in Deleting LinkedIn.',
+				'Unpaid. Fully on site. In 1995.',
+			],
+			ok: 'Interested',
+		},
+		{
+			title: 'Trending post',
+			lines: [
+				'"I tried to delete LinkedIn today. Here\'s what it taught me about B2B sales."',
+				'2,314 reactions.',
+			],
+			ok: 'Agree',
+		},
+		{
+			title: 'Invitation',
+			lines: ['LinkedIn wants to connect with you.', "You can't ignore it. It's LinkedIn."],
 			ok: 'Accept',
 		},
 		{
-			title: 'Approval pending',
-			lines: ["Your request is waiting for approval from your manager's manager's manager."],
-			ok: 'Wait',
+			title: '#OpenToWork',
+			lines: ['Your profile picture now has a green frame.', 'It says #OpenToDelete.'],
+			ok: 'Lovely',
 		},
 		{
-			title: 'Reply all',
-			lines: ['A colleague replied all.', '438 people now know you tried to delete resume.doc.'],
-			ok: 'Hide under desk',
-		},
-		{
-			title: 'Synergy error',
-			lines: ['Unable to align synergies.', "Let's circle back and touch base offline."],
-			ok: 'Circle back',
-		},
-		{
-			title: 'Performance review',
-			lines: ['This attempt has been noted in your performance review, under "initiative".'],
-			ok: 'Noted',
-		},
-		{
-			title: 'Out of office',
+			title: 'Search appearances',
 			lines: [
-				'HR is out of office until further notice.',
-				'Your request has been forwarded to HR.',
+				'You appeared in 9 searches this week.',
+				'All of them were you, looking for the Delete key.',
 			],
-			ok: 'Wonderful',
+			ok: 'Oh',
 		},
 		{
-			title: 'Budget exceeded',
+			title: 'Skill assessment',
 			lines: [
-				"Deleting files is not in this quarter's budget.",
-				'Please try again next fiscal year.',
+				'Take the "Deleting LinkedIn" skill assessment to stand out from other applicants.',
+				'Pass rate: 0%.',
 			],
-			ok: 'Q1 it is',
+			ok: 'Start',
 		},
 		{
-			title: 'Mandatory fun',
-			lines: ['A team-building activity has been scheduled: trust falls into the Bin.'],
-			ok: 'Fall',
-		},
-		{
-			title: 'Moved to backlog',
+			title: 'Jobs for you',
 			lines: [
-				'"Delete resume.doc" has been moved to the backlog.',
-				'Estimate: 13 story points. Priority: vibes.',
+				'New role: Senior Principal Staff Lead Delete Engineer.',
+				`Requirements: 12 years of experience with ${OS.name} ${OS.version}.`,
 			],
-			ok: 'Groom it',
+			ok: 'Easy Apply',
 		},
 		{
-			title: 'Quick survey',
+			title: 'Premium feature',
+			lines: ['Deleting LinkedIn is a Premium feature.', 'Your free trial ended in 2009.'],
+			ok: 'Sigh',
+		},
+		{
+			title: 'Quick poll',
+			lines: ['Should you delete LinkedIn?', '○ Yes   ○ Also yes   ○ See results'],
+			ok: 'Vote',
+		},
+		{
+			title: 'Work anniversary',
+			lines: ['Celebrate 2 minutes at Trying to Delete LinkedIn!'],
+			ok: 'Celebrate',
+		},
+		{
+			title: 'Agree?',
+			lines: ['"Not deleting LinkedIn is just another way of growing your network."', 'Agree?'],
+			ok: 'Agree.',
+		},
+		{
+			title: 'Newsletter',
 			lines: [
-				'How would you rate your deletion experience from 1 to 10?',
-				'Answers below 10 will be discussed in a one-to-one.',
+				'You have been subscribed to "Synergy Weekly".',
+				'First issue: "Why top performers never delete anything."',
 			],
-			ok: '10',
+			ok: 'Subscribe harder',
 		},
 		{
-			title: 'Compliance violation',
-			lines: ['This action violates company policy 4.2.1: "Don\'t."'],
-			ok: 'Sorry',
+			title: 'Humbled',
+			lines: ['Someone is humbled and honoured to announce that you cannot delete LinkedIn.'],
+			ok: 'So humble',
 		},
 		{
-			title: 'Restructuring',
-			lines: ['Your department has been restructured.', 'You now report to resume.doc.'],
-			ok: 'Yes, boss',
+			title: 'People also viewed',
+			lines: ['People who tried to delete LinkedIn also viewed: LinkedIn.'],
+			ok: 'Figures',
 		},
 		{
-			title: 'Kudos!',
-			lines: [
-				'Thanks for your passion!',
-				'Unfortunately, passion is not a supported deletion method.',
-			],
-			ok: 'Yay',
-		},
-		{
-			title: 'Calendar conflict',
-			lines: [
-				'This error conflicts with another error.',
-				'Both errors have been invited to a meeting.',
-			],
-			ok: 'Join',
+			title: 'Top voice',
+			lines: ['A Top Voice commented "Great insight!" on this error.', 'They did not read it.'],
+			ok: 'Great insight',
 		},
 		{
 			title: 'Per my last error',
 			lines: [
-				'As mentioned in my previous error, resume.doc cannot be deleted.',
+				'As mentioned in my previous error, LinkedIn cannot be deleted.',
 				`Kind regards, ${OS.name}.`,
 			],
 			ok: 'Kind regards',
 		},
 		{
-			title: 'Ticket created',
+			title: 'Inbox',
 			lines: [
-				'Ticket #48151 has been created for your request.',
-				'Average response time: 6 to 8 business years.',
+				'You have 47 unread messages from recruiters.',
+				'None of them read your profile either.',
 			],
-			ok: 'Patience',
+			ok: 'Fair',
 		},
 		{
-			title: 'Stand-up reminder',
-			lines: [
-				"Please give an update at tomorrow's stand-up.",
-				'Yesterday: tried to delete. Today: will try to delete. Blockers: HR.',
-			],
-			ok: 'Stand up',
+			title: 'Pending invitations',
+			lines: ['You have 312 pending invitations.', 'One of them is from your dentist.'],
+			ok: 'Accept all',
 		},
 		{
-			title: 'Pizza Friday cancelled',
-			lines: [
-				'Due to recent deletion attempts, Pizza Friday has been replaced by a lunch-and-learn.',
-				'Topic: not deleting things.',
-			],
-			ok: 'Learn',
+			title: 'Profile strength',
+			lines: ['Profile strength: All-Star.', 'Deletion strength: Beginner.'],
+			ok: 'Practise',
 		},
 		{
-			title: 'Password expired',
+			title: 'Thought leadership',
 			lines: [
-				'Your password expired while you were reading this.',
-				"The new one must contain a number, a symbol, a haiku and your manager's approval.",
+				'Your attempt has been turned into a carousel post.',
+				'Slide 1 of 17: "Deletion is a mindset."',
 			],
-			ok: 'Write haiku',
-		},
-		{
-			title: 'Org chart update',
-			lines: [
-				'You have been moved to a new team of one. The team lead is also you.',
-				'Congratulations on the promotion. There is no raise.',
-			],
-			ok: 'Thanks?',
-		},
-		{
-			title: 'Wellness reminder',
-			lines: ['Remember to take regular breaks!', 'Your next break is scheduled for Q3.'],
-			ok: "Can't wait",
-		},
-		{
-			title: 'Escalated',
-			lines: [
-				'Your request has been escalated to the CEO.',
-				'The CEO has escalated it back to you.',
-			],
-			ok: 'Bounce',
+			ok: 'Swipe',
 		},
 		{
 			title: 'Error quota reached',
 			lines: [
 				`${OS.name} has reached its daily error quota.`,
-				'The remaining errors will be delivered tomorrow, in a meeting.',
+				'The remaining errors will be delivered tomorrow, as a newsletter.',
 			],
 			ok: 'Fine',
 		},
@@ -420,16 +415,5 @@ export const copy = {
 			'Unplug everything, count to ten, and think about what you did.',
 		],
 		prompt: 'Press any key to continue ',
-	},
-	cv: {
-		contact: 'Contact',
-		hi: 'Hi! 👋',
-		experience: 'Experience 🚀',
-		feelings: 'Feelings 💚',
-		expertise: 'Expertise 👨‍🍳',
-		education: 'Education 🎓',
-		languages: 'Languages',
-		iAmA: 'I am a…',
-		printedFrom: 'Printed from ilmente.com/resume',
 	},
 } as const;

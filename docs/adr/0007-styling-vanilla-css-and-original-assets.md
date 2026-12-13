@@ -10,7 +10,7 @@ The site should look like a Windows 95 desktop: raised and sunken grey edges, ti
 ## Decision
 
 - **Plain modern CSS:**
-  - Cascade layers (`@layer reset, tokens, base, ui, apps, print`)
+  - Cascade layers (`@layer reset, tokens, base, primitives, ui, apps`)
   - Native nesting and custom properties
   - Class names in BEM style
   - No preprocessor, no CSS-in-JS and no utility framework
@@ -48,8 +48,14 @@ The site should look like a Windows 95 desktop: raised and sunken grey edges, ti
 ## Consequences
 
 - We own every pixel, and must keep it consistent.
-- Printing has its own layer that hides the desktop and keeps only the document (see [0008](0008-cv-single-source-ai-and-print.md)).
+- Printing had its own layer for the CV, removed with it (2026-12-13, [0008](0008-cv-single-source-ai-and-print.md)).
 
 ## Addendum: the game's font (2026-12-13)
 
 Thrust Issues uses Press Start 2P, a free pixel arcade font under the SIL Open Font License, bundled through `@fontsource/press-start-2p` like the other fonts. It is loaded only when the game opens, and used only inside the game's window ([0009](0009-game-gravity-flyer.md), [0013](0013-one-design-system.md)).
+
+## Addendum: LinkedIn and GitHub marks (2026-12-13)
+
+- **The one exception to "original art only":** the desktop shortcuts to the owner's own LinkedIn and GitHub profiles use those companies' marks (LinkedIn's "in" square, GitHub's cat in a circle). Both companies allow their marks in links to someone's own profile.
+- **How they are drawn:** as 16×16 pixel icons in the house style (black outline, two sizes, `linkedin` and `github` in `src/ui/icons.ts`). No other third-party mark is used.
+- **Shortcuts get the arrow:** every link to elsewhere carries the `shortcut` arrow in its bottom-left corner, added on top by `<Icon shortcut>` (`withBadge` in `src/ui/iconArt.ts`), as Windows 95 did. It is never drawn into each logo.

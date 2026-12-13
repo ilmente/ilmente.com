@@ -15,7 +15,12 @@ const entry: ServerEntry = await import(pathToFileURL(join(ssr, 'entry-server.js
 
 async function writePage(url: string, file: string) {
 	const { html, head } = await entry.render(url);
-	const page = template.replace('<!--app-head-->', head).replace('<!--app-html-->', html);
+	// The root remembers which address it was built for: a page served for another address (a
+	// folder's page for a file on C: or in Documents, the 404 page) is drawn afresh instead of hydrated.
+	const page = template
+		.replace('<!--app-head-->', head)
+		.replace('<div id="root">', `<div id="root" data-url="${url}">`)
+		.replace('<!--app-html-->', html);
 	await mkdir(dirname(file), { recursive: true });
 	await writeFile(file, page);
 	console.log(`  ✓ ${url.padEnd(16)} → ${file.slice(root.length)}`);
@@ -24,30 +29,17 @@ async function writePage(url: string, file: string) {
 console.log('Pre-rendering pages…');
 const routes = entry.routes();
 for (const url of routes) {
-	// `/resume` → `resume.html`: served without a trailing-slash redirect by Netlify, Caddy and vite preview.
+	// `/about` → `about.html`: served without a trailing-slash redirect by Netlify, Caddy and vite preview.
 	await writePage(url, join(dist, url === '/' ? 'index.html' : `${url.slice(1)}.html`));
 }
 await writePage('/404', join(dist, '404.html'));
 
-for (const [name, content] of Object.entries(entry.files())) {
+// The plain files next to the pages: robots.txt, the sitemap, llms.txt, icons, the share card, the CV archive.
+const files = await entry.files();
+for (const [name, content] of Object.entries(files)) {
 	await writeFile(join(dist, name), content);
 	console.log(`  ✓ ${name}`);
 }
 
-const sitemap = [
-	'<?xml version="1.0" encoding="UTF-8"?>',
-	'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-	...routes.map((url) => `\t<url><loc>${entry.SITE.url}${url}</loc></url>`),
-	'</urlset>',
-	'',
-].join('\n');
-await writeFile(join(dist, 'sitemap.xml'), sitemap);
-await writeFile(
-	join(dist, 'robots.txt'),
-	`User-agent: *\nAllow: /\n\nSitemap: ${entry.SITE.url}/sitemap.xml\n`,
-);
-
 await rm(ssr, { recursive: true, force: true });
-console.log(
-	`Done: ${routes.length + 1} pages, ${Object.keys(entry.files()).join(', ')}, sitemap.xml, robots.txt.`,
-);
+console.log(`Done: ${routes.length + 1} pages, ${Object.keys(files).join(', ')}.`);

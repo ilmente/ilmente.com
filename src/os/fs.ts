@@ -1,16 +1,30 @@
 // The virtual filesystem: the single list of everything on the desktop.
 // See docs/adr/0006-virtual-filesystem-and-window-manager.md
 import type { ComponentType } from 'react';
-import { copy, type DialogCopy, SITE } from '../content/copy';
+import { copy, type DialogCopy, OS, SITE } from '../content/copy';
+import { siteFiles } from '../content/siteFiles';
+import { sourceNodes } from './source';
+import { textFile } from './textFile';
 
 export type IconId =
-	'computer' | 'bin' | 'text' | 'document' | 'folder' | 'error' | 'ship' | 'logo';
-export type AppId = 'notepad' | 'docviewer' | 'explorer' | 'game' | 'welcome' | 'error';
+	| 'computer'
+	| 'bin'
+	| 'text'
+	| 'folder'
+	| 'drive'
+	| 'linkedin'
+	| 'github'
+	| 'bellini'
+	| 'error'
+	| 'ship'
+	| 'logo';
+/** `link` opens no window: the browser goes to the address in a new tab. */
+export type AppId = 'notepad' | 'explorer' | 'game' | 'welcome' | 'error' | 'link';
 /**
- * 'programs' are opened from the Start menu only (a page of their own, no desktop icon);
- * 'hidden' nodes get no page of their own.
+ * Where a node lives: on the desktop, inside a folder (that folder's id), or nowhere ('hidden':
+ * dialogs and the "not found" page, which get no page of their own).
  */
-export type Location = 'desktop' | 'my-computer' | 'bin' | 'programs' | 'hidden';
+export type Location = 'desktop' | 'hidden' | (string & {});
 
 export interface ContentProps {
 	node: FsNode;
@@ -24,8 +38,8 @@ export interface FsNode {
 	/** What the user sees under the icon and in the title bar. */
 	name: string;
 	icon: IconId;
-	/** Dialogs float over the desktop and never change the URL. */
-	kind: 'file' | 'folder' | 'app' | 'dialog';
+	/** Dialogs float over the desktop and never change the URL; links go to another website. */
+	kind: 'file' | 'folder' | 'app' | 'dialog' | 'link';
 	app: AppId;
 	parent: Location;
 	/** Page <title> and meta description for the pre-rendered page. */
@@ -36,18 +50,25 @@ export interface FsNode {
 	content?: () => Promise<{ default: ComponentType<ContentProps> }>;
 	/** Text for nodes shown as a dialog box (app 'error'). */
 	dialog?: DialogCopy;
+	/** For folders: files that live elsewhere but show up here too, like shortcuts (by id). */
+	links?: readonly string[];
+	/**
+	 * `false`: no pre-built page of its own. Files under /c/ share the C: drive's page, and the
+	 * browser opens the right one from the address (docs/adr/0017).
+	 */
+	page?: false;
 }
 
 export const nodes: readonly FsNode[] = [
 	{
 		id: 'my-computer',
 		path: '/my-computer',
-		name: 'My Computer',
+		name: copy.menu.myComputer,
 		icon: 'computer',
 		kind: 'folder',
 		app: 'explorer',
 		parent: 'desktop',
-		title: 'My Computer · ilmente.com',
+		title: `${copy.menu.myComputer} · ${SITE.title}`,
 		description: 'What is inside this machine.',
 		size: { width: 480, height: 320 },
 	},
@@ -59,7 +80,7 @@ export const nodes: readonly FsNode[] = [
 		kind: 'folder',
 		app: 'explorer',
 		parent: 'desktop',
-		title: 'Bin · ilmente.com',
+		title: `Bin · ${SITE.title}`,
 		description: 'Where old skills come to rest.',
 		size: { width: 480, height: 320 },
 	},
@@ -71,25 +92,34 @@ export const nodes: readonly FsNode[] = [
 		kind: 'file',
 		app: 'notepad',
 		parent: 'desktop',
-		title: 'About · ilmente.com',
+		title: `About · ${SITE.title}`,
 		description: 'Who is Alessandro Bellini? A short introduction, in plain text.',
 		size: { width: 560, height: 420 },
 		content: () => import('../content/about'),
 	},
-	{
-		id: 'resume',
-		path: '/resume',
-		name: 'resume.doc',
-		icon: 'document',
-		kind: 'file',
-		app: 'docviewer',
-		parent: 'desktop',
-		title: 'Resume · Alessandro Bellini',
-		description:
-			'The CV of Alessandro Bellini, Software Architect in Berlin: frontend and software architecture, fintech and e-commerce.',
-		size: { width: 860, height: 640 },
-		content: () => import('../content/resume'),
-	},
+	// Shortcuts to elsewhere: the path is the other site's address, opened in a new tab.
+	...(
+		[
+			['linkedin', 'LinkedIn', SITE.links.linkedin],
+			['github', 'GitHub', SITE.links.github],
+			['bellini', 'Terrazza Bellini', SITE.links.bellini],
+		] as const
+	).map(
+		([id, name, url]): FsNode => ({
+			id,
+			path: url,
+			name,
+			icon: id,
+			kind: 'link',
+			app: 'link',
+			parent: 'desktop',
+			title: name,
+			description:
+				id === 'bellini' ? 'A rooftop summer party in Pistoia.' : `${SITE.owner} on ${name}.`,
+			size: { width: 0, height: null },
+			page: false,
+		}),
+	),
 	{
 		id: 'thrust-issues',
 		path: '/games/thrust-issues',
@@ -104,6 +134,62 @@ export const nodes: readonly FsNode[] = [
 		size: { width: 664, height: 500 },
 		content: () => import('../game/ThrustIssues'),
 	},
+	{
+		id: 'c',
+		path: '/c',
+		name: `${OS.name} ${OS.version} (C:)`,
+		icon: 'drive',
+		kind: 'folder',
+		app: 'explorer',
+		parent: 'my-computer',
+		title: `${OS.name} ${OS.version} (C:) · ${SITE.title}`,
+		description: 'The source code of this website, as a disk: every folder and file, readable.',
+		size: { width: 560, height: 360 },
+	},
+	{
+		id: 'documents',
+		path: '/documents',
+		name: 'Documents',
+		icon: 'folder',
+		kind: 'folder',
+		app: 'explorer',
+		parent: 'my-computer',
+		title: `Documents · ${SITE.title}`,
+		description: "The site's own files: about.txt, and what it tells machines.",
+		size: { width: 560, height: 360 },
+		links: ['about'],
+	},
+	{
+		id: 'programs',
+		path: '/programs',
+		name: copy.menu.programs,
+		icon: 'folder',
+		kind: 'folder',
+		app: 'explorer',
+		parent: 'my-computer',
+		title: `${copy.menu.programs} · ${SITE.title}`,
+		description: 'The programs installed on this machine.',
+		size: { width: 480, height: 320 },
+	},
+	// The files the site serves to machines, readable in Notepad (the real ones are at /robots.txt…).
+	// Like the files on C:, they share their folder's page (docs/adr/0017).
+	...siteFiles.map(
+		(file): FsNode => ({
+			id: `documents:${file.name}`,
+			path: `/documents/${file.name}`,
+			name: file.name,
+			icon: 'text',
+			kind: 'file',
+			app: 'notepad',
+			parent: 'documents',
+			title: `${file.name} · ${SITE.title}`,
+			description: file.about,
+			size: { width: 680, height: 480 },
+			page: false,
+			content: textFile(file.name, () => file.text(pagePaths())),
+		}),
+	),
+	...sourceNodes,
 ];
 
 const byPathMap = new Map(nodes.map((node) => [node.path, node]));
@@ -113,6 +199,24 @@ export const byPath = (path: string): FsNode | undefined => byPathMap.get(path);
 export const byId = (id: string): FsNode | undefined => byIdMap.get(id);
 export const childrenOf = (location: Location): FsNode[] =>
 	nodes.filter((node) => node.parent === location);
+
+/** What a folder window lists: what lives there and its shortcuts; drives, folders, files, by name. */
+export const folderItems = (folder: FsNode): FsNode[] => {
+	const linked = (folder.links ?? []).flatMap((id) => byId(id) ?? []);
+	// Drives first (as in My Computer), then folders, then files.
+	const kind = (node: FsNode) => (node.icon === 'drive' ? 0 : node.kind === 'folder' ? 1 : 2);
+	return [...childrenOf(folder.id), ...linked].sort(
+		(a, b) => kind(a) - kind(b) || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
+	);
+};
+
+/** Every address with a pre-built page of its own (scripts/prerender.ts, the sitemap). */
+export function pagePaths(): string[] {
+	return [
+		'/',
+		...nodes.filter((n) => n.parent !== 'hidden' && n.page !== false).map((n) => n.path),
+	];
+}
 
 /** The pseudo-file shown for any unknown URL. It owns that URL, so it is not a 'dialog'. */
 export const notFound = (path: string): FsNode => ({
