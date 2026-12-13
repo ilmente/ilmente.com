@@ -184,13 +184,12 @@ export const copy = {
 		 */
 		story: {
 			who: 'The story so far',
-			/** Who is speaking on the last two cards: the one who hands out the assignments. */
+			/** Who is speaking on the last card: the one who hands out the assignments. */
 			boss: 'CTO',
 			cards: [
 				'Behold Production, and its three mighty feature flags. All three are off.',
 				'One in Code Town. One in Stack Valley. One on Release Island. Each was "nearly done" two quarters ago.',
 				'Your mission: switch on all three. The roadmap calls it a quick win.',
-				'In other words: a Tuesday. Have a coffee first.',
 			],
 			next: 'Esc: skip   Enter: next',
 			tapNext: 'Back: skip   Start: next',

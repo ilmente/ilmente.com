@@ -137,8 +137,9 @@ export interface Play {
 	/** People already talked to (by their place in the level's list) and enemies already met. */
 	met: ReadonlySet<number | Kind>;
 	/**
-	 * The dialogue on screen, and which of its lines. The game waits while there is one. Only QA
-	 * and Security get one: a close-up stops the game, and the owner found it stopped it too often.
+	 * The dialogue on screen, and which of its lines. The game waits while there is one. Only the
+	 * CTO at the start of a level, QA, Security and the bosses get one: a close-up stops the game,
+	 * and the owner found it stopped it too often.
 	 */
 	talk: { key: TalkKey; line: number } | null;
 	/**
@@ -208,8 +209,9 @@ export const startPlay = (level: Level, connections: number = CONNECTIONS.start)
 	shots: [],
 	saved: level.start,
 	met: new Set(),
-	talk: null,
-	say: level.intro ? { key: level.intro, age: 0 } : null,
+	// The CTO hands over the assignment: a moment that is allowed to stop the game.
+	talk: level.intro ? { key: level.intro, line: 0 } : null,
+	say: null,
 	board: level.chase ? level.start.x - CHASE.lead : null,
 	pressed: false,
 	shield: 0,
@@ -376,13 +378,13 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			saved: { x: door.to.x + TILE / 2, y: door.to.y },
 			shots: [],
 			talk: null,
-			say: door.talk ? { key: door.talk, age: 0 } : null,
+			say: null,
 		};
 	}
 	let { done, met, saved, remark, sudo } = play;
 	let talk: Play['talk'] = null;
 	// A bubble lasts a few seconds for each of its lines, then it is gone.
-	let say: Play['say'] =
+	const say: Play['say'] =
 		play.say && play.say.age + DT < copy.superGame.talk[play.say.key].lines.length * SAY
 			? { ...play.say, age: play.say.age + DT }
 			: null;
@@ -416,10 +418,9 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	level.people.forEach((person, index) => {
 		if (met.has(index) || !touches(hero, person)) return;
 		met = new Set(met).add(index);
-		// QA and Security are worth stopping for. Anyone else says it in a bubble.
+		// QA and Security are worth stopping for. Nobody else says anything.
 		if (person.talk) {
 			if (person.who === 'qa' || person.who === 'security') talk = { key: person.talk, line: 0 };
-			else say = { key: person.talk, at: index, age: 0 };
 		}
 		// QA saves his place, and so does the DevOps guy, right before what he has to fight.
 		if (person.who === 'bouncer') return;
@@ -470,9 +471,12 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			kind === 'issue' ||
 			(isBoss(actor) && actor.mode === 'wait');
 		// It introduces itself in a bubble, and nothing stops.
-		if (!out || mute || met.has(kind) || !near) continue;
+		// Only a boss says its piece, and a boss is a moment that may stop the game: but not in
+		// the middle of a jump. Everyone else is met without a word.
+		if (!isBoss(actor) || talk || !out || mute || met.has(kind) || !near || !hero.grounded)
+			continue;
 		met = new Set(met).add(kind);
-		say = { key: kind, by: kind, age: 0 };
+		talk = { key: kind, line: 0 };
 	}
 
 	let next: Play = {
@@ -532,9 +536,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 					),
 					shots: [],
 					remark: remarked(next, 'boss'),
-					say: LAST_WORDS[actor.kind]
-						? { key: LAST_WORDS[actor.kind] as TalkKey, by: actor.kind, age: 0 }
-						: next.say,
+					talk: LAST_WORDS[actor.kind] ? { key: LAST_WORDS[actor.kind] as TalkKey, line: 0 } : null,
 				};
 			continue;
 		}

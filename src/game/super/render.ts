@@ -225,8 +225,6 @@ const poseOf = (play: Play, tick: number): Pose => {
 };
 
 const names = copy.superGame.names;
-/** Product, flying the Gira board, says something this often, for this long, in seconds. */
-const PILOT = { every: 6, says: 3 } as const;
 /** The level that ends at the Deploy button. */
 const DEPLOY = 'deploy-on-friday';
 /** Whether the visitor's system asks for less motion: the backend's code then stands still. */
@@ -480,13 +478,8 @@ export function drawFrame(
 	}
 	// The Gira board, over everything it has reached.
 	if (play.board !== null) {
-		// The pilot has things to say too, every so often.
-		const lines = copy.superGame.pilot;
-		const saying =
-			play.time % PILOT.every < PILOT.says
-				? (lines[Math.floor(play.time / PILOT.every) % lines.length] ?? null)
-				: null;
-		giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick, saying);
+		// The pilot says nothing for now: only the two leads have bubbles (owner).
+		giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick, null);
 	}
 	for (const shot of play.shots) {
 		// Whatever hurts has a flame behind it. The two things he can jump on have none.
@@ -670,7 +663,7 @@ function production(rect: Rect, on: boolean) {
 export const drawEnding = (ctx: CanvasRenderingContext2D) => production(painter(ctx), true);
 
 /** How many cards the story has: one picture each, in order. */
-export const STORY_CARDS = 4;
+export const STORY_CARDS = 3;
 
 /**
  * A card of the story. Production at night with its three flags off; the whole map, small;
@@ -692,12 +685,11 @@ export function drawStory(ctx: CanvasRenderingContext2D, card: number, map: HTML
 		ctx.imageSmoothingEnabled = false;
 		return;
 	}
-	// The last two are close-ups: the hero on the left, what he has been handed on the right.
+	// The last one is a close-up: the hero on the left, the CTO on the right.
 	closeUpSky(rect, VIEW.width, VIEW.height);
 	pad(rect, 184, 106, 112);
 	pad(rect, 24, 106, 112);
 	sprite(rect, HERO.stand, 48, 44, false, 4);
-	// The CTO hands him the mission; on the last card there is coffee too.
+	// The CTO hands him the mission, and off he goes.
 	sprite(rect, CTO, 208, 44, false, 4);
-	if (card > 2) sprite(rect, MOKA, 150, 74, false, 2);
 }

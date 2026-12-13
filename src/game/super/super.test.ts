@@ -490,16 +490,12 @@ describe('friends and items', () => {
 		return play;
 	};
 
-	it('a level opens with a bubble, not a close-up, and nothing waits for it', () => {
+	it('a level opens with the CTO handing over the assignment, and waits for it to be read', () => {
 		const start = startPlay(level1);
-		expect(start.talk).toBeNull();
-		expect(start.say).toEqual({ key: 'intro1', age: 0 });
-		expect(advance(start, none, level1).time).toBeGreaterThan(0);
-		// It stays for each of its lines, and then it is gone.
-		let play = start;
-		const lasts = copy.superGame.talk.intro1.lines.length * SAY;
-		for (let step = 0; step < (lasts + 0.5) * 60; step++) play = advance(play, none, level1);
-		expect(play.say?.key).not.toBe('intro1');
+		expect(start.talk).toEqual({ key: 'intro1', line: 0 });
+		expect(copy.superGame.talk.intro1.face).toBe('cto');
+		expect(advance(start, none, level1).time).toBe(0);
+		expect(start.say).toBeNull();
 	});
 
 	it('waits while QA is talking, and reads on with a new press only', () => {
@@ -527,15 +523,12 @@ describe('friends and items', () => {
 		expect(readOn(second).talk).toBeNull();
 	});
 
-	it('has each enemy introduce itself once, in a bubble that stops nothing', () => {
+	it('an enemy is met without a word: nothing stops, and nobody has a bubble', () => {
 		const pair = levelOf({ id: 'pair', rows: ['.@...y.y.F', '##########'] });
 		const first = advance(startPlay(pair), none, pair);
 		expect(first.talk).toBeNull();
-		expect(first.say).toEqual({ key: 'python', by: 'python', age: 0 });
-		// The other Python, just as near, has nothing to add: the same bubble simply runs on.
-		const after = advance(first, none, pair);
-		expect(after.say?.age).toBeGreaterThan(0);
-		expect(after.time).toBeGreaterThan(first.time);
+		expect(first.say).toBeNull();
+		expect(first.time).toBeGreaterThan(0);
 	});
 });
 
@@ -877,19 +870,12 @@ describe('level 2 only', () => {
 			expect(after.shield).toBe(RULES.grace);
 		});
 
-		it('an introduction no longer waits for him to land: it stops nothing', () => {
+		it('a boss says its piece in a close-up, once he has landed; nobody else says anything', () => {
 			const hall = arena(['.........', '.........', '.@...y.F.', '#########']);
-			const start = startPlay(hall);
-			const hero: Hero = {
-				...start.hero,
-				y: start.hero.y - 20,
-				grounded: false,
-				vy: -100,
-				airTime: 1,
-			};
-			const said = advance({ ...start, hero }, none, hall);
-			expect(said.talk).toBeNull();
-			expect(said.say?.key).toBe('python');
+			let play: Play = startPlay(hall);
+			for (let step = 0; step < 60; step++) play = advance(play, none, hall);
+			expect(play.talk).toBeNull();
+			expect(play.say).toBeNull();
 		});
 	});
 
@@ -1845,10 +1831,8 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 				grounded: false,
 			};
 			let play: Play = { ...startPlay(room), hero: above, actors: [almost], met: new Set([kind]) };
-			for (let step = 0; step < 10 && play.say?.key !== last; step++)
-				play = advance(play, none, room);
-			expect(play.say?.key).toBe(last);
-			expect(play.talk).toBeNull();
+			for (let step = 0; step < 10 && !play.talk; step++) play = advance(play, none, room);
+			expect(play.talk?.key).toBe(last);
 			expect(copy.superGame.talk[last].lines.length).toBeGreaterThan(0);
 		}
 	});
@@ -1903,7 +1887,7 @@ describe('Level 3, whole: Deploy on Friday', () => {
 		);
 	});
 
-	it('the bouncer has something to say and saves nothing', () => {
+	it('the bouncer says nothing and saves nothing: he is just there', () => {
 		const room = levelOf({
 			id: 'room',
 			says: { bouncer: ['bouncer'] },
@@ -1912,7 +1896,7 @@ describe('Level 3, whole: Deploy on Friday', () => {
 		const bouncer = room.people[0] as { x: number; y: number };
 		const beside = { ...heroAt(bouncer.x, bouncer.y + TILE - BOX.height), grounded: true };
 		const met = advance({ ...startPlay(room), hero: beside }, none, room);
-		expect(met.say?.key).toBe('bouncer');
+		expect(met.say).toBeNull();
 		expect(met.talk).toBeNull();
 		expect(met.saved).toEqual(room.start);
 		expect(met.sudo).toBe(0);
@@ -1983,14 +1967,14 @@ describe('The Gira board, and who gets a close-up', () => {
 
 	it('comes on behind him in level 3 only, and catches whoever stands still', () => {
 		expect(startPlay(level1).board).toBeNull();
-		const start = startPlay(level3);
+		const start = { ...startPlay(level3), talk: null };
 		expect(start.board).toBe(level3.start.x - CHASE.lead);
 		const waited = run({ ...start, actors: [] }, none, CHASE.lead / CHASE.pace + 1);
 		expect(waited.state).toBe('fell');
 	});
 
 	it('is never far behind, comes back behind him after a death, and stops for the first boss', () => {
-		const start = { ...startPlay(level3), actors: [] };
+		const start = { ...startPlay(level3), actors: [], talk: null };
 		const far = { ...start, hero: { ...start.hero, x: 60 * TILE, y: start.hero.y } };
 		expect(advance(far, none, level3).board).toBeGreaterThanOrEqual(60 * TILE - CHASE.far);
 		const back = resume({
@@ -2030,10 +2014,10 @@ describe('The Gira board, and who gets a close-up', () => {
 			}
 	});
 
-	it('only QA and Security stop the game to talk; a bubble is short enough to read in time', () => {
-		expect(SAY).toBeGreaterThan(2);
+	it('only the CTO, QA, Security and the bosses stop the game to talk', () => {
 		const start = startPlay(level3);
-		expect(start.talk).toBeNull();
-		expect(start.say?.key).toBe('intro3');
+		expect(start.talk?.key).toBe('intro3');
+		expect(start.say).toBeNull();
+		expect(SAY).toBeGreaterThan(2);
 	});
 });

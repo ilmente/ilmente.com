@@ -637,6 +637,16 @@ The owner liked the board and asked for it to be a real one.
 - **Slightly faster** (owner: "I can be very fast"): 42 px/s where it was 34.
 - The owner also said he would put some of the old dialogue back into bubbles, "but let's keep it that way right now": not done.
 
+### Who stops the game, settled (2026-12-14)
+
+The owner, after playing with bubbles for everyone: taking the close-ups away went one step too far, and the bubbles were one thing too many.
+
+- **A close-up, which stops the game, for four kinds of moment and no other:** the CTO handing over the assignment at the start of each level ("I like that. Like the CTO talking to me"); QA; Security; and a boss's first and last words, "because those are stopping moments… but not when you have enemies". A boss waits for him to land before it speaks.
+- **A bubble only for the frontend lead and the backend lead.** Nobody else has one "for the moment, because they're confusing": not the enemies, not the bouncer ("it's just there… it's fine"), not the DevOps guy, not the pilot of the Gira board, not a pipeline's far end. Enemies are met without a word. The lines are all still in `copy.ts`, and so is the bubble for anyone (`say`, `speech`), unused, for when he wants some back.
+  - Lost with it, in level 2: the DevOps guy no longer explains the fight with Kubernetes. He still saves the place.
+- **The story has three cards, not four.** The coffee is gone (owner: "I just don't understand that coffee reference… it's forced"): no moka pot, no "a Tuesday. Have a coffee first." The CTO gives the mission on the last card, and off he goes.
+- **He finds the level "quite hard".** Nothing was changed for that yet.
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.
