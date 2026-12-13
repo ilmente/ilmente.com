@@ -28,41 +28,6 @@ export function center(rows: PixelRows): PixelRows {
 	);
 }
 
-export interface Strip {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-	char: string;
-}
-
-const OUTLINE = 'k';
-const isFill = (char: string | undefined): char is string =>
-	char !== undefined && char !== EMPTY && char !== OUTLINE;
-
-/**
- * Slimmer black lines for big icons: every black pixel gives up a `part` of itself (in icon
- * pixels) to each coloured neighbour, drawn as a thin strip of that colour over its edge. The
- * outline loses `part` on its inside only; a line inside the shape loses it on both sides.
- */
-export function slimLines(rows: PixelRows, part: number): Strip[] {
-	const strips: Strip[] = [];
-	const at = (x: number, y: number) => rows[y]?.[x];
-	rows.forEach((row, y) => {
-		[...row].forEach((char, x) => {
-			if (char !== OUTLINE) return;
-			const sides = [
-				{ char: at(x - 1, y), x, y, width: part, height: 1 },
-				{ char: at(x + 1, y), x: x + 1 - part, y, width: part, height: 1 },
-				{ char: at(x, y - 1), x, y, width: 1, height: part },
-				{ char: at(x, y + 1), x, y: y + 1 - part, width: 1, height: part },
-			];
-			for (const side of sides) if (isFill(side.char)) strips.push({ ...side, char: side.char });
-		});
-	});
-	return strips;
-}
-
 /**
  * Puts a badge in the bottom-left corner of a drawing, as Windows 95 did with the shortcut arrow:
  * the badge's own pixels (its empty border trimmed) cover the drawing's.

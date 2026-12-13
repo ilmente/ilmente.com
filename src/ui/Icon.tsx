@@ -9,16 +9,10 @@ export type GlyphName = keyof typeof glyphs;
  * The two icon sizes, and the only ones (docs/adr/0007):
  * - small: menus, title bars, the taskbar, the Start button;
  * - large: the desktop, folders, dialog boxes, the power button.
- * Both show the same 16×16 drawing.
+ * Both show the same 16×16 drawing, pixel for pixel: a large icon pixel is 4 screen pixels square.
  */
 export const ICON_SIZE = { small: 24, large: 64 } as const;
 
-/**
- * Large icons are 4 screen pixels per icon pixel, so their black lines would be 4px wide. Each
- * line gives up one screen pixel to the colour next to it: outlines 3px, lines inside 2px, closer
- * to the 2px bevels, with the drawing unchanged.
- */
-const SLIM = { small: 0, large: 1 / 4 } as const;
 export type IconSize = keyof typeof ICON_SIZE;
 
 export function Icon({
@@ -34,7 +28,7 @@ export function Icon({
 	shortcut?: boolean;
 }) {
 	const rows = shortcut ? withBadge(icons[id], icons.shortcut) : icons[id];
-	return <Pixels rows={rows} size={ICON_SIZE[size]} selected={selected} slim={SLIM[size]} />;
+	return <Pixels rows={rows} size={ICON_SIZE[size]} selected={selected} />;
 }
 
 /** Glyphs (window controls, arrows): two screen pixels per glyph pixel, like the bevels. */

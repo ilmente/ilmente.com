@@ -1,6 +1,5 @@
 // Tiny pixel-art renderer: every icon is drawn by hand as rows of palette characters.
 // Original artwork only, 256-colour palette (docs/adr/0007-styling-vanilla-css-and-original-assets.md).
-import { slimLines } from './iconArt';
 
 export const palette: Record<string, string> = {
 	k: '#000000',
@@ -63,13 +62,10 @@ export function Pixels({
 	rows,
 	size,
 	selected = false,
-	slim = 0,
 }: {
 	rows: PixelRows;
 	size: number;
 	selected?: boolean;
-	/** Thins black lines by this part of a pixel on each coloured side (iconArt.ts). */
-	slim?: number;
 }) {
 	const width = rows[0]?.length ?? 0;
 	const height = rows.length;
@@ -94,17 +90,6 @@ export function Pixels({
 					fill={run.color}
 				/>
 			))}
-			{slim > 0 &&
-				slimLines(drawn, slim).map((strip) => (
-					<rect
-						key={`slim-${strip.x}-${strip.y}-${strip.width}`}
-						x={strip.x}
-						y={strip.y}
-						width={strip.width}
-						height={strip.height}
-						fill={palette[strip.char]}
-					/>
-				))}
 		</svg>
 	);
 }
