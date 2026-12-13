@@ -159,3 +159,8 @@
 	outline: var(--focus-ring);
 	outline-offset: var(--edge);
 }
+
+/* Pixel drawings (icons, glyphs) keep their size: a long line of text next to one never squeezes it */
+.pixels {
+	flex: none;
+}

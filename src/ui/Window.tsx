@@ -76,6 +76,7 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 
 	const classes = [
 		'window panel stack',
+		isDialog && 'is-dialog',
 		focused && 'is-focused',
 		placed && 'is-placed',
 		win.maximized && 'is-maximized',

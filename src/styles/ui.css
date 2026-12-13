@@ -647,6 +647,14 @@
 		margin: 0;
 	}
 
+	/* Dialog boxes stay dialog boxes: as tall as their text, centred, not the whole screen */
+	.window.is-dialog {
+		width: calc(100% - var(--space-4)) !important;
+		height: fit-content !important;
+		max-height: calc(100% - var(--space-4));
+		margin: auto;
+	}
+
 	.window__resize,
 	.window__control--maximize,
 	.task__label {
