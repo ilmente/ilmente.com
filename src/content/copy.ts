@@ -248,22 +248,6 @@ export const copy = {
 		],
 		/** What Marketing sends across the screen, a different one each time, in this order. */
 		buzzwords: ['AI', '10X', 'SYNERGY', 'PIVOT', 'VIRAL', 'SEAMLESS', 'NEXT-GEN', 'DISRUPT'],
-		/**
-		 * Who somebody is, in two or three words, under their name in a conversation.
-		 */
-		roles: {
-			hero: 'Software architect',
-			cto: 'Hands out the tickets',
-			qa: 'Was right all along',
-			security: 'First answer: no',
-			product: 'Has a quick question',
-			mgmt: 'Has a feeling',
-			nega: 'It depends',
-			k8s: 'Desired state: chaos',
-			devops: 'Ran one command',
-			felead: 'It works in Chrome',
-			belead: 'It returned 200',
-		},
 		/** Words thrown as plates: Management's priorities, and the Negative Architect's questions. */
 		thrown: { p0: 'P0', urgent: 'URGENT', question: '?' },
 		/** Over Management while a stomp counts, and once he has given in. */
@@ -533,8 +517,8 @@ export const copy = {
 				who: 'Product',
 				face: 'product',
 				lines: [
-					'Ha. There you are, all three of you. By the way.',
-					'These are the tickets. They are all yours, and they are all due today. I would run.',
+					'Hi team! Quick sync, two minutes. I turned the roadmap into a board. It flies now.',
+					'Everything on it is a must-have, and it is all due today. No pressure. I will be right behind you.',
 				],
 			},
 			intro3: {

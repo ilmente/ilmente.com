@@ -29,7 +29,6 @@ import {
 	CTO,
 	canopy,
 	checkbox,
-	closeUpSky,
 	contractStrip,
 	DASHBOARD,
 	DATA_TEAM,
@@ -50,7 +49,6 @@ import {
 	giraBoard,
 	glow,
 	HERO,
-	INK,
 	ISSUE,
 	LEGAL,
 	LINKEDIN,
@@ -61,8 +59,10 @@ import {
 	MANAGEMENT_CALL,
 	MANAGEMENT_STEP,
 	MARKETING,
+	MEETING_FLOOR,
 	MOKA,
 	MONEY,
+	meetingRoom,
 	NIGHT_COLOUR,
 	NOTE,
 	NOTE_DONE,
@@ -71,10 +71,8 @@ import {
 	POINT,
 	type Pose,
 	PRODUCT,
-	pad,
 	pipeline,
 	pips,
-	plate,
 	QA,
 	REORG,
 	REST_AWAKE,
@@ -107,7 +105,6 @@ import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
 import { LIFT, platformsAt } from './lifts';
 import { type Flags, flagOn, PLACES, type Trip, walking, whereOn } from './map';
 import { burning, guarded, type Play, SAY } from './play';
-import { write } from './tiny';
 
 export const VIEW = { width: 320, height: 200 } as const;
 
@@ -561,8 +558,7 @@ const FACES: Record<Face, { rows: readonly string[]; tone: Tone; reversed?: bool
 	legal: { rows: LEGAL, tone: 'enemy' },
 	data: { rows: DATA_TEAM, tone: 'enemy' },
 	care: { rows: CARE, tone: 'enemy' },
-	// Close up, Management is shown from the waist up, or he would not fit.
-	mgmt: { rows: MANAGEMENT.slice(0, 28), tone: 'enemy' },
+	mgmt: { rows: MANAGEMENT, tone: 'enemy' },
 	nega: { rows: HERO.stand, tone: 'enemy', reversed: true },
 	devops: { rows: DEVOPS, tone: 'friend' },
 	qa: { rows: QA, tone: 'friend' },
@@ -573,44 +569,52 @@ const FACES: Record<Face, { rows: readonly string[]; tone: Tone; reversed?: bool
  * A conversation, close up: the level gives way to the two of them drawn four times bigger, the
  * other one top right, the hero bottom left, each with a name plate. The words go in the box below.
  */
-export function drawCloseUp(ctx: CanvasRenderingContext2D, play: Play) {
-	if (!play.talk) return;
-	const rect = painter(ctx);
-	const { face } = copy.superGame.talk[play.talk.key];
-	const { rows, tone, reversed } = FACES[face];
-	closeUpSky(rect, VIEW.width, VIEW.height);
-	// The two of them stand on one line: the hero on the left, whoever it is on the right.
-	const floor = 124;
-	pad(rect, 12, floor, 140);
-	pad(rect, 184, floor, 124);
+/**
+ * The two sides of the meeting room's table: the hero on the left, with the two leads if they
+ * are with him, and whoever he is listening to on the right. No names and no platforms: the
+ * words below say who is speaking, and it is the same picture for every conversation in the game.
+ */
+function meeting(
+	rect: Rect,
+	tick: number,
+	other: { rows: readonly string[]; reversed?: boolean },
+	hero: readonly string[],
+	leads: readonly Actor['kind'][],
+) {
+	meetingRoom(rect, VIEW.width, VIEW.height, tick);
 	// Four times bigger; the knight, already a head taller, three; Management, two.
-	const scale = rows.length > 24 ? 2 : rows.length > TILE ? 3 : 4;
-	const wide = (rows[0]?.length ?? TILE) * scale;
+	const scale = other.rows.length > 24 ? 2 : other.rows.length > TILE ? 3 : 4;
+	const wide = (other.rows[0]?.length ?? TILE) * scale;
 	// Whoever it is looks at him: everyone is drawn facing left but his own opposite.
 	sprite(
 		rect,
-		rows,
-		246 - wide / 2,
-		floor + 2 - rows.length * scale,
-		reversed === true,
+		other.rows,
+		250 - wide / 2,
+		MEETING_FLOOR - other.rows.length * scale,
+		other.reversed === true,
 		scale,
-		reversed ? REVERSED : undefined,
+		other.reversed ? REVERSED : undefined,
 	);
-	// With him, in level 3: the two leads, a little behind.
-	const leads = play.actors.filter((actor) => actor.kind === 'felead' || actor.kind === 'belead');
-	leads.forEach((lead, index) => {
-		const picture = lead.kind === 'felead' ? FE_LEAD : BE_LEAD;
-		sprite(rect, picture, 8 + index * 40, floor + 2 - 48, true, 3);
+	leads.forEach((kind, index) => {
+		sprite(
+			rect,
+			kind === 'felead' ? FE_LEAD : BE_LEAD,
+			4 + index * 38,
+			MEETING_FLOOR - 48,
+			true,
+			3,
+		);
 	});
-	const hero = (play.hero.tall ? SENIOR : HERO).stand;
-	sprite(rect, hero, leads.length ? 84 : 50, floor + 2 - hero.length * 4, false, 4);
-	// Along the top, the same two: his name and his connections; theirs, and who they are.
-	plate(rect, names.hero, 12, 12, 140, 26, 'neutral');
-	sprite(rect, LINKEDIN, 15, 22);
-	write(rect, copy.superGame.connections(play.connections), 34, 28, INK);
-	plate(rect, names[face], 168, 12, 140, 26, tone);
-	const roles: Record<string, string> = copy.superGame.roles;
-	write(rect, roles[face] ?? '', 172, 28, INK);
+	sprite(rect, hero, leads.length ? 74 : 44, MEETING_FLOOR - hero.length * 4, false, 4);
+}
+
+export function drawCloseUp(ctx: CanvasRenderingContext2D, play: Play, tick = 0) {
+	if (!play.talk) return;
+	const { face } = copy.superGame.talk[play.talk.key];
+	const leads = play.actors
+		.map((actor) => actor.kind)
+		.filter((kind) => kind === 'felead' || kind === 'belead');
+	meeting(painter(ctx), tick, FACES[face], (play.hero.tall ? SENIOR : HERO).stand, leads);
 }
 
 /** The whole map, painted once: it is bigger than the screen, and scrolls. */
@@ -700,11 +704,6 @@ export function drawStory(ctx: CanvasRenderingContext2D, card: number, map: HTML
 		ctx.imageSmoothingEnabled = false;
 		return;
 	}
-	// The last one is a close-up: the hero on the left, the CTO on the right.
-	closeUpSky(rect, VIEW.width, VIEW.height);
-	pad(rect, 184, 106, 112);
-	pad(rect, 24, 106, 112);
-	sprite(rect, HERO.stand, 48, 44, false, 4);
-	// The CTO hands him the mission, and off he goes.
-	sprite(rect, CTO, 208, 44, false, 4);
+	// The last one is the meeting room: the CTO gives him the mission, and off he goes.
+	meeting(rect, 0, FACES.cto, HERO.stand, []);
 }

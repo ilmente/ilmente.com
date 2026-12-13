@@ -350,7 +350,7 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 			} else if (tick === remarkUntil && remarkEl.current) remarkEl.current.textContent = '';
 			// Someone talking takes the whole screen; otherwise the level, with the counter on it.
 			const closeUp = play.current.talk && showing === 'playing' && !pausedRef.current;
-			if (closeUp) drawCloseUp(ctx, play.current);
+			if (closeUp) drawCloseUp(ctx, play.current, tick);
 			else {
 				drawFrame(ctx, picture, backdrops, level, play.current, tick);
 				drawCounter(ctx);

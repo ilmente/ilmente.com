@@ -51,13 +51,14 @@ export type Pose = keyof typeof HERO;
 
 /** The Senior: the same man, eight pixels taller. */
 export const SENIOR: Record<Pose, PixelRows> = (() => {
-	// The same man, eight pixels taller, and with a belly: the coffee came with pastries (owner).
+	// The same man, eight pixels taller, and rounder all over: wider on both sides, not a bump in
+	// front (owner: "I want the guy to become round").
 	const tall = (legs: readonly string[]): PixelRows => [
 		...HEAD.slice(0, 12),
 		'..kttkttttkttk..',
-		'..kttktttttkttk.',
-		'..kttkttttttkttk',
-		'..kttktttttkttk.',
+		'.kttkttttttkttk.',
+		'.kttkttttttkttk.',
+		'.kttkttttttkttk.',
 		'..kppkttttkppk..',
 		'...kkknnnnkkk...',
 		'....knnkknnk....',
@@ -74,9 +75,9 @@ export const SENIOR: Record<Pose, PixelRows> = (() => {
 		jump: [
 			...HERO.jump.slice(0, 12),
 			'..kttkttttk.....',
-			'..kttktttttk....',
-			'..kttkttttttk...',
-			'..kttktttttk....',
+			'.kttkttttttk....',
+			'.kttkttttttk....',
+			'.kttkttttttk....',
 			'..kppkttttk.....',
 			'...kkknnnnkkk...',
 			'....knnkknnk....',
@@ -472,6 +473,67 @@ export const BE_LEAD: PixelRows = [
 	'....knnkknnk....',
 	'...kkkk..kkkk...',
 ];
+
+/**
+ * The meeting room: where every conversation in the game happens, the same one each time (owner).
+ * A wall with a whiteboard nobody may wipe, a window, a screen that is still connecting; a carpet,
+ * and a table between the two sides. `floor` is where everybody's feet are.
+ */
+export const MEETING_FLOOR = 132;
+export function meetingRoom(rect: Rect, width: number, height: number, tick: number) {
+	rect(0, 0, width, height, '#ffffcc');
+	rect(0, MEETING_FLOOR - 26, width, 2, '#cccc99');
+	// The whiteboard.
+	rect(14, 18, 78, 50, BLACK);
+	rect(15, 19, 76, 48, WHITE);
+	rect(22, 26, 16, 10, '#3399ff');
+	rect(23, 27, 14, 8, WHITE);
+	rect(38, 30, 10, 1, '#3399ff');
+	rect(48, 26, 16, 10, '#3399ff');
+	rect(49, 27, 14, 8, WHITE);
+	rect(55, 36, 1, 8, '#3399ff');
+	rect(46, 44, 20, 9, '#3399ff');
+	rect(47, 45, 18, 7, WHITE);
+	rect(70, 24, 8, 8, '#ffcc33');
+	rect(72, 36, 8, 8, '#ff6666');
+	write(rect, 'DO NOT ERASE', 21, 58, '#cc0000');
+	rect(15, 67, 76, 2, '#999999');
+	// The window: the same sky as outside, and two towers.
+	rect(112, 18, 96, 50, BLACK);
+	rect(113, 19, 94, 48, '#99ccff');
+	rect(124, 40, 14, 27, '#6699cc');
+	rect(144, 30, 18, 37, '#6699cc');
+	rect(176, 46, 22, 21, '#6699cc');
+	rect(160, 19, 1, 48, BLACK);
+	rect(113, 42, 94, 1, BLACK);
+	// The screen on the wall, which has been connecting since the meeting began.
+	rect(228, 18, 78, 50, BLACK);
+	rect(230, 20, 74, 42, '#000033');
+	for (let dot = 0; dot < 8; dot++) {
+		const angle = (dot * Math.PI) / 4;
+		const lit = (dot + Math.floor(tick / 8)) % 8 < 3;
+		rect(
+			Math.round(266 + Math.cos(angle) * 8),
+			Math.round(36 + Math.sin(angle) * 8),
+			2,
+			2,
+			lit ? WHITE : '#336699',
+		);
+	}
+	write(rect, 'CONNECTING...', 242, 52, '#99ccff');
+	rect(262, 62, 10, 6, BLACK);
+	// The carpet, and the table between them, with the thing everyone talks into.
+	rect(0, MEETING_FLOOR - 2, width, height - MEETING_FLOOR + 2, '#666699');
+	rect(0, MEETING_FLOOR - 2, width, 1, '#333366');
+	rect(146, MEETING_FLOOR - 26, 44, 6, BLACK);
+	rect(147, MEETING_FLOOR - 25, 42, 4, '#cc9966');
+	rect(147, MEETING_FLOOR - 25, 42, 1, '#ffcc99');
+	rect(152, MEETING_FLOOR - 20, 4, 20, '#996633');
+	rect(180, MEETING_FLOOR - 20, 4, 20, '#996633');
+	rect(160, MEETING_FLOOR - 30, 16, 4, BLACK);
+	rect(162, MEETING_FLOOR - 29, 12, 2, '#666666');
+	rect(167, MEETING_FLOOR - 29, 2, 1, LIGHTS.ok);
+}
 
 /** The door Product pops out of: a frame, and the dark behind it. */
 export function door(rect: Rect, x: number, y: number) {

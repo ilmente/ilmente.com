@@ -661,6 +661,16 @@ The owner could still not beat Management, and could not tell when a stomp count
 - **In level 3 the two leads stand with him** in every conversation, a little behind (owner: when the CTO talks, "it should be me, the backend lead and the frontend lead as well").
 - **Seen:** frames painted from the game's own code: the new conversation, the opening with the board in view, Management pacing with an URGENT falling, and on a call. **Not seen:** the fight played.
 
+### One meeting room for every conversation (2026-12-14)
+
+- **Every conversation in the game looks the same** (owner: "I want the same panel everywhere… Level 1, 2, or 3, everywhere"): a meeting room, the hero on the left of its table (with the two leads in level 3), whoever he is listening to on the right, and the words below. `meetingRoom` in `art.ts`, `meeting` in `render.ts`; the story's last card uses it too.
+  - **No name plates and no platforms** (owner: "I'm never answering, usually I'm always listening… I would remove any label, mine or whoever I'm talking to"). The speaker's name is in the box with the words, as it always was. His connections are no longer shown during a conversation.
+  - **The room:** a whiteboard with a diagram and "DO NOT ERASE", a window, a screen on the wall that is still "CONNECTING...", a carpet, and a table with the thing everyone talks into. General office humour ([0012](0012-humour.md)).
+  - **Gone after an hour:** the two or three words under each name. The CTO "does not hand out tickets, she gives orders" (owner), and with no labels there is nowhere to put them.
+  - Management is shown whole, at twice his size.
+- **Product's word at the start of level 3 is funnier** (owner: "make this thing fun"): "Hi team! Quick sync, two minutes. I turned the roadmap into a board. It flies now." / "Everything on it is a must-have, and it is all due today. No pressure. I will be right behind you."
+- **The big hero is round,** wider on both sides of his middle, where he had a bump in front (owner: the belly "doesn't look good… I want the guy to become round").
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.

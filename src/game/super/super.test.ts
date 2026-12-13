@@ -2056,14 +2056,6 @@ describe('Who he talks to, and how it is shown', () => {
 		expect(play.talk).toBeNull();
 	});
 
-	it('everyone who gets a close-up has two or three words about who they are', () => {
-		const roles: Record<string, string> = copy.superGame.roles;
-		for (const face of ['hero', 'cto', 'qa', 'security', 'product', 'mgmt', 'nega', 'k8s'])
-			expect(roles[face]?.split(' ').length, face).toBeGreaterThanOrEqual(2);
-		// It is written in the small alphabet, in a plate 140 pixels wide.
-		for (const role of Object.values(roles)) expect(widthOf(role)).toBeLessThan(132);
-	});
-
 	it('level 3 has four QAs: none half-way up the tower', () => {
 		expect(level3.people.filter((person) => person.who === 'qa').length).toBe(4);
 	});
