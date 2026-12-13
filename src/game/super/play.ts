@@ -6,13 +6,14 @@ import {
 	act,
 	beaten,
 	bodyOf,
+	CHAMBER,
 	calmed,
+	chamberOf,
 	contractOf,
 	fly,
 	isBoss,
 	PACE,
 	type Shot,
-	shown,
 	solidNow,
 	spawn,
 	split,
@@ -99,7 +100,7 @@ export const SAY = 3.4;
  * the picture, `near` behind him, and holds still for `hold` so that he sees it before it moves. It stops `short` of the first
  * boss, for good.
  */
-export const CHASE = { pace: 42, lead: 170, far: 380, short: 190, near: 56, hold: 2.5 } as const;
+export const CHASE = { pace: 56, lead: 170, far: 380, short: 190, near: 56, hold: 2.5 } as const;
 
 /** Where the board stops: short of the first boss, or never. */
 export const boardStop = (level: Level): number => {
@@ -369,6 +370,20 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		level.lifts.length > 0
 			? ride(moved.hero, play.hero, platformsAt(level, play.time), platformsAt(level, time))
 			: moved.hero;
+	// In a boss's chamber with the boss awake, he stays in: its sides are walls until it is beaten.
+	const keeper = play.actors.find(
+		(actor) =>
+			isBoss(actor) &&
+			actor.mode !== 'wait' &&
+			!beaten(actor) &&
+			Math.abs(play.hero.x + BOX.width / 2 - chamberOf(actor)) <= CHAMBER + TILE,
+	);
+	if (keeper) {
+		const from = chamberOf(keeper) - CHAMBER;
+		const to = chamberOf(keeper) + CHAMBER - BOX.width;
+		if (hero.x < from || hero.x > to)
+			hero = { ...hero, x: Math.min(Math.max(hero.x, from), to), vx: 0 };
+	}
 	// Down a pipeline: standing on one that leads somewhere, and pressing down.
 	// Not past Kubernetes, though: while it lives, the pipelines in its stretch stay shut.
 	const door =
@@ -463,23 +478,12 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		return acted.born ? [acted.actor, acted.born] : [acted.actor];
 	});
 	for (const actor of actors) {
-		const near = Math.abs(actor.x + TILE / 2 - middle.x) < RULES.meet;
-		// Not a recruiter still down his pipeline: he introduces himself once he is out.
-		const out = actor.mode !== 'gone' && shown(actor) === 1;
-		// What falls out of iOS and Kubernetes has nothing to add. Kubernetes speaks once awake.
+		// Only a boss says its piece, and a boss is a moment that may stop the game. It speaks the
+		// moment it wakes, which is the moment he steps into its chamber. Everyone else is met
+		// without a word.
 		const { kind } = actor;
-		// The two leads are with him from the start: nobody is introduced.
-		if (kind === 'felead' || kind === 'belead') continue;
-		const mute =
-			kind === 'extra' ||
-			kind === 'whale' ||
-			kind === 'issue' ||
-			(isBoss(actor) && actor.mode === 'wait');
-		// It introduces itself in a bubble, and nothing stops.
-		// Only a boss says its piece, and a boss is a moment that may stop the game: but not in
-		// the middle of a jump. Everyone else is met without a word.
-		if (!isBoss(actor) || talk || !out || mute || met.has(kind) || !near || !hero.grounded)
-			continue;
+		if (kind !== 'k8s' && kind !== 'mgmt' && kind !== 'nega') continue;
+		if (talk || actor.mode === 'wait' || beaten(actor) || met.has(kind)) continue;
 		met = new Set(met).add(kind);
 		talk = { key: kind, line: 0 };
 	}

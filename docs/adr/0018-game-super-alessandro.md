@@ -680,6 +680,12 @@ The owner still could not beat him: the jumps came "randomly", and touching his 
 - **His head is forgiving** (owner: "everything that is more or less the head, I should be bouncing off of it and not dying"): touching the top 16 pixels of him, from above or from the side, is a bounce. Off a call it does nothing else; on a call it counts. His body is still a hit.
 - **Not played.** Whether a run at 70 px/s and hops at 60 can be read and dodged is for him to say.
 
+### A boss's chamber is locked, and the board is faster (2026-12-14)
+
+- **Once he steps into a boss's chamber he cannot leave it,** by either side, until the boss is beaten (owner: "once you're in, you're in… you bounce off the border"). The chamber is 150 pixels either side of its middle, the width of the picture, so its walls are the edges of what he sees (`CHAMBER`, `chamberOf` in `actors.ts`). It holds for all three bosses: Kubernetes, Management and the Negative Architect. A death still puts him back outside, beside QA, with the boss asleep.
+- **The boss speaks the moment he steps in** (owner: "the first thing is the dialogue, and then the chamber"): as it wakes, wherever he is and whether or not he has landed. It used to wait until he was close and on the ground.
+- **The Gira board is faster again:** 56 px/s, a little over half his walking pace (owner: "it needs really to rush me"). It was 34, then 42.
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.

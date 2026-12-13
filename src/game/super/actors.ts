@@ -340,6 +340,14 @@ export const isBoss = (actor: Pick<Actor, 'kind'>) =>
 export const beaten = (actor: Actor) =>
 	actor.mode === 'gone' || (actor.kind === 'mgmt' && actor.mode === 'down');
 
+/**
+ * A boss's chamber: the middle of it, and how far either side he can go once he is in. It is as
+ * wide as the picture, less a little, so its walls are the edges of what he sees.
+ */
+export const CHAMBER = 150;
+export const chamberOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
+	actor.home.x + (actor.kind === 'k8s' ? TILE : TILE / 2);
+
 /** How many stomps a boss takes. */
 export const stompsOf = (actor: Pick<Actor, 'kind'>) =>
 	actor.kind === 'mgmt'

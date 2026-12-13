@@ -7,6 +7,8 @@ import {
 	act,
 	beaten,
 	bodyOf,
+	CHAMBER,
+	chamberOf,
 	contractOf,
 	fly,
 	isBoss,
@@ -2095,5 +2097,63 @@ describe('Who he talks to, and how it is shown', () => {
 
 	it('level 3 has four QAs: none half-way up the tower', () => {
 		expect(level3.people.filter((person) => person.who === 'qa').length).toBe(4);
+	});
+});
+
+describe("A boss's chamber", () => {
+	const hall = levelOf({
+		id: 'hall',
+		rows: [
+			'@...............................................F',
+			'.................................................',
+			'........................N........................',
+			'#################################################',
+		],
+	});
+	const floor = 2 * TILE;
+	const walkTo = (play: Play, input: Input, seconds: number) => {
+		let next = play;
+		for (let step = 0; step < seconds * 60; step++) {
+			next = advance(next, input, hall);
+			// Read whatever is said, so that he can go on walking.
+			while (next.talk) next = readOn(next);
+		}
+		return next;
+	};
+
+	it('the boss speaks the moment he steps in, in the air or not', () => {
+		let play: Play = { ...startPlay(hall), hero: heroAt(13 * TILE, floor - 20) };
+		for (let step = 0; step < 240 && !play.talk; step++)
+			play = advance(play, { ...none, right: true }, hall);
+		expect(play.talk).toEqual({ key: 'nega', line: 0 });
+		const boss = play.actors[0] as Actor;
+		expect(Math.abs(play.hero.x - chamberOf(boss))).toBeGreaterThan(CHAMBER - 2 * TILE);
+	});
+
+	it('once in, he cannot leave by either side until the boss is beaten', () => {
+		const inside = walkTo(
+			{ ...startPlay(hall), hero: heroAt(13 * TILE, floor), shield: 99 },
+			{ ...none, right: true },
+			3,
+		);
+		const boss = inside.actors[0] as Actor;
+		const middle = chamberOf(boss);
+		const left = walkTo({ ...inside, shield: 99 }, { ...none, left: true }, 6);
+		expect(left.hero.x).toBeGreaterThanOrEqual(middle - CHAMBER);
+		const right = walkTo({ ...inside, shield: 99 }, { ...none, right: true }, 8);
+		if (right.state === 'playing')
+			expect(right.hero.x + BOX.width).toBeLessThanOrEqual(middle + CHAMBER);
+		// Beaten, the way on is open.
+		const free = walkTo(
+			{ ...inside, actors: inside.actors.map((actor) => ({ ...actor, mode: 'gone' as const })) },
+			{ ...none, right: true },
+			6,
+		);
+		expect(free.state === 'won' || free.hero.x > middle + CHAMBER).toBe(true);
+	});
+
+	it('outside it, with the boss asleep, he walks where he likes', () => {
+		const before = walkTo(startPlay(hall), { ...none, right: true }, 0.5);
+		expect(walkTo(before, { ...none, left: true }, 1).hero.x).toBeLessThan(before.hero.x);
 	});
 });
