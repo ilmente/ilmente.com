@@ -34,6 +34,8 @@ All styling comes from one small, named design system. New UI is built by combin
    | `.fill`       | Takes the remaining space in a column                                                          |
    | `.stack`      | Column layout with the standard gap                                                            |
    | `.selectable` | Text the visitor may select (Notepad's content)                                                |
+   | `.checkbox`   | Sunken square with a tick: the Welcome window's "show next time"                               |
+   | `.pixels`     | Pixel drawings (icons, glyphs) keep their size beside long text                                |
 
 3. **Components** (`src/ui/`, `src/apps/`). These are React components built from the primitives. Each component's own CSS only does layout (position, size, gaps) and its unique look: for example the title-bar bands or the speech-bubble tail. Shared behaviour lives in shared code:
    - `Button` (`.btn`) for every clickable button
@@ -114,7 +116,8 @@ Everything the site is built from, and where each part lives. Anything new shoul
 - **The desktop** (`src/ui`): `Button`, `Checkbox`, `Icon` and `Glyph` (one drawing each, in `icons.ts`, two sizes), `Pixels`, `Menu`, `ContextMenu`, `Window`, `Taskbar`, `Desktop`, `FileIcon`, `PowerScreen`, `DosShutdown`, `BlueScreen`, `SoftCursor`.
 - **Apps** (`src/apps`): `AppHost` (Notepad, Explorer, the game's frame, dialog boxes), and `Welcome`.
 - **Shared helpers:**
-  - `copy.ts` holds all text.
+  - `copy.ts` holds all text; `vary.ts` deals the text that changes every time (`deck`, `roll`, [0012](0012-humour.md)).
+  - `fileMenu.ts` builds every file's right-click menu; `ContextMenu` shows any menu on the desktop (`menuPoint` places it, from the mouse or the keyboard); `os.alert()` is the one way to show a dialog box.
   - `storage.ts` holds every saved key.
   - `media.ts` holds the phone, touch, mouse and orientation tests, used by both code and CSS comments.
   - `dither.ts` holds the dots and the gradients.

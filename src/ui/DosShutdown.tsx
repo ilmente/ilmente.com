@@ -1,12 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { copy } from '../content/copy';
 import { DOS_SHUTDOWN_PAUSE, type DosLine, dosShutdown } from '../content/dosShutdown';
+import { roll } from '../content/vary';
 
-const hexByte = () =>
-	Math.floor(Math.random() * 256)
-		.toString(16)
-		.toUpperCase()
-		.padStart(2, '0');
+const hexByte = () => roll(256).toString(16).toUpperCase().padStart(2, '0');
 
 /** One line of plausible-looking memory dump. It means nothing. */
 const hexLine = () => {

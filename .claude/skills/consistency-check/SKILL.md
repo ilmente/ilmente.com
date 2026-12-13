@@ -32,6 +32,8 @@ It checks, across `src/`, `docs/` and `package.json`:
 - **Copy:** visible text, `aria-label`, `title`, `alt` written in components instead of
   `src/content/copy.ts` (about.tsx is the owner's own words and is exempt).
 - **Media queries:** only `src/ui/media.ts` calls `matchMedia` with a query.
+- **Dice:** only `src/content/vary.ts` (and the game) calls `Math.random`. Copy that changes is a list
+  in `copy.ts` dealt by `deck()`.
 - **Icons:** every drawing is 16×16, uses palette letters from `src/ui/pixels.tsx`, and is used.
 - **Privacy:** no email address or phone number anywhere in `src/` or `docs/`.
 - **Records:** every ADR is listed in `docs/adr/README.md`.

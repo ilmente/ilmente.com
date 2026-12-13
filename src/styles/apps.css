@@ -8,11 +8,13 @@
 	line-height: var(--line-file);
 }
 
-/* Plain text in Notepad (site files, source code): as written, in Notepad's own font and size */
+/* Plain text in Notepad (site files, source code, the Bin's files): as written, in Notepad's own font and size,
+   wrapped at the window's edge (Word Wrap on, owner 2026-12-13) */
 .notepad__plain {
 	margin: 0;
 	font: inherit;
-	white-space: pre;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 	tab-size: 2;
 }
 

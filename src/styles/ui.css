@@ -60,7 +60,7 @@
 
 .file-icon__label {
 	padding: 0 var(--space-1);
-	overflow-wrap: break-word;
+	overflow-wrap: anywhere; /* a name with no break in it still fits its cell */
 }
 
 .file-icon--folder {

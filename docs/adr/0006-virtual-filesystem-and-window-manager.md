@@ -36,7 +36,7 @@ Everything else is derived from this list: desktop icons, menus, folder contents
 src/os/        the system: fs, wm, router, power, storage, source (C:), the highlighter
 src/ui/        Desktop, Window, Taskbar, Menu, FileIcon, Icon and the pixel icons (icons.ts)
 src/apps/      AppHost (Notepad, Explorer, dialog boxes, the game's frame) and Welcome
-src/content/   copy, about, the site files, the archived CV (see 0008)
+src/content/   copy, vary (rotating copy), about, the site files, the archived CV (see 0008)
 src/game/      Thrust Issues (plain TypeScript and canvas)
 src/build/     the favicons and the share card, drawn at build time
 src/styles/    global CSS (see 0007)

@@ -8,8 +8,8 @@ import {
 	useMemo,
 	useSyncExternalStore,
 } from 'react';
-import { SITE } from '../content/copy';
-import type { FsNode } from './fs';
+import { type DialogCopy, SITE } from '../content/copy';
+import { dialogNode, type FsNode, type IconId } from './fs';
 import { resolve } from './router';
 import { type Store, urlWindow, type WmState } from './wm';
 
@@ -73,6 +73,18 @@ export function useOs() {
 				}
 				store.dispatch(at ? { type: 'open', node, at } : { type: 'open', node });
 				if (node.kind !== 'dialog') syncUrl(store, 'push');
+			},
+			/**
+			 * Shows a dialog box. Pass a function for text that changes every time: when the same box
+			 * is already open it just comes forward, and no new joke is used up unseen.
+			 */
+			alert(id: string, dialog: DialogCopy | (() => DialogCopy), icon?: IconId) {
+				const open = store.getState().windows.find((win) => win.id === `dialog-${id}`);
+				if (open) return store.dispatch({ type: 'focus', id: open.id });
+				store.dispatch({
+					type: 'open',
+					node: dialogNode(id, typeof dialog === 'function' ? dialog() : dialog, icon),
+				});
 			},
 			focus(id: string) {
 				store.dispatch({ type: 'focus', id });

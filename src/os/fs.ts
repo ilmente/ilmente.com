@@ -81,7 +81,7 @@ export const nodes: readonly FsNode[] = [
 		app: 'explorer',
 		parent: 'desktop',
 		title: `Bin · ${SITE.title}`,
-		description: 'Where old skills come to rest.',
+		description: 'Deleted files. Some of them more than once.',
 		size: { width: 480, height: 320 },
 	},
 	{
@@ -122,7 +122,7 @@ export const nodes: readonly FsNode[] = [
 	),
 	{
 		id: 'thrust-issues',
-		path: '/games/thrust-issues',
+		path: '/programs/thrust-issues',
 		name: copy.game.title,
 		icon: 'ship',
 		kind: 'app',
@@ -189,6 +189,23 @@ export const nodes: readonly FsNode[] = [
 			content: textFile(file.name, () => file.text(pagePaths())),
 		}),
 	),
+	// What's in the Bin: plain text, sharing the Bin's page like the files in Documents.
+	...copy.binFiles.map(
+		(file): FsNode => ({
+			id: `bin:${file.name}`,
+			path: `/bin/${file.name}`,
+			name: file.name,
+			icon: 'text',
+			kind: 'file',
+			app: 'notepad',
+			parent: 'bin',
+			title: `${file.name} · ${SITE.title}`,
+			description: file.lines[0] ?? '',
+			size: { width: 520, height: 300 },
+			page: false,
+			content: textFile(file.name, async () => file.lines.join('\n\n')),
+		}),
+	),
 	...sourceNodes,
 ];
 
@@ -232,6 +249,16 @@ export const notFound = (path: string): FsNode => ({
 	size: { width: 440, height: null },
 	dialog: copy.notFound,
 });
+
+/** What kind of file a node is, as Properties and "Arrange by Type" say it. */
+export const kindOf = (node: FsNode): string =>
+	node.kind === 'folder'
+		? copy.types.folder
+		: node.kind === 'link'
+			? copy.types.link
+			: node.kind === 'app'
+				? copy.types.program
+				: copy.types.text;
 
 /** A dialog box over the desktop, e.g. "Cannot delete". The same id refocuses the same dialog. */
 export const dialogNode = (id: string, dialog: DialogCopy, icon: IconId = 'error'): FsNode => ({

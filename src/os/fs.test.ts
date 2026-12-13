@@ -43,6 +43,22 @@ describe('file system', () => {
 		expect(byPath('/c/src/game')?.kind).toBe('folder');
 	});
 
+	it('keeps three abandoned files in the Bin, readable, with no page of their own', () => {
+		const bin = byId('bin');
+		if (!bin) throw new Error('no Bin');
+		const files = folderItems(bin);
+		expect(files.map((node) => node.name).sort()).toEqual([
+			'website_final.txt',
+			'website_final_FINAL.txt',
+			'website_final_FINAL_v2_use_this_one.txt',
+		]);
+		for (const file of files) {
+			expect(file.path).toBe(`/bin/${file.name}`);
+			expect(file.app).toBe('notepad');
+		}
+		expect(pagePaths().some((path) => path.startsWith('/bin/'))).toBe(false);
+	});
+
 	it('puts LinkedIn, GitHub and Terrazza Bellini on the desktop as shortcuts to their sites', () => {
 		for (const id of ['linkedin', 'github', 'bellini']) {
 			const link = byId(id);

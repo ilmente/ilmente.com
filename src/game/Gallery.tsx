@@ -1,5 +1,5 @@
 // Every cave theme side by side, on the same stretch of the first race: for choosing and tuning
-// themes (src/game/themes.ts). Opened with /games/thrust-issues?themes
+// themes (src/game/themes.ts). Opened with /programs/thrust-issues?themes
 import { useEffect, useRef } from 'react';
 import { caveOf } from './cave';
 import { paintCave } from './paint';

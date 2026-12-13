@@ -1,4 +1,7 @@
 // All user-facing text lives here (docs/adr/0012-humour.md): general humour, never personal.
+// Text that changes every time is a list of variants, dealt by a deck (vary.ts): `tip()`,
+// `accessDenied()` and `fileProperties()` hand out the next one.
+import { deck } from './vary';
 
 export const SITE = {
 	url: 'https://ilmente.com',
@@ -29,7 +32,46 @@ export interface DialogCopy {
 	title: string;
 	lines: readonly string[];
 	ok: string;
+	/** A second button that just closes the box; `ok` then goes on to `next`, when there is one. */
+	cancel?: string;
+	/** The box that follows `ok`, as in "Are you sure?" and then what happened. */
+	next?: DialogCopy;
 }
+
+/** What Properties says about a file, dealt fresh each time (see `copy.fileProperties`). */
+const properties = {
+	size: deck([
+		'bigger on the inside',
+		'3 KB, or 4 if you count the feelings',
+		'exactly one floppy disk, if you squint',
+		'0 bytes on disk, 2 MB in spirit',
+		'too big to email in 1995',
+		'about the size of a sandwich',
+		'small enough to lose, big enough to matter',
+		'unknown. It keeps moving when measured',
+	]),
+	created: deck([
+		'before you got here',
+		'on a Tuesday, probably',
+		'1 January 1980, like everything whose clock battery died',
+		'at 3 a.m., which explains a lot',
+		'during a thunderstorm, by the light of the monitor',
+		'before the internet was finished',
+		'last week, says the file. Last century, says the font',
+		'nobody remembers, and nobody is asking',
+	]),
+	attributes: deck([
+		'read-only, load-bearing, slightly haunted',
+		'hidden from no one',
+		'archive, but emotionally',
+		'system file. Please do not touch. Seriously',
+		'compressed by 0%, proudly',
+		'fragile, this side up',
+		'contains small parts, not suitable for children under 3',
+		'read-only on weekdays, read-mostly on weekends',
+	]),
+	ok: deck(['Huh', 'Noted', 'Fascinating', 'Very informative', 'Good to know']),
+} satisfies Record<string, () => string>;
 
 export const copy = {
 	start: 'Start',
@@ -40,7 +82,6 @@ export const copy = {
 	menu: {
 		myComputer: 'My Computer',
 		programs: 'Programs',
-		games: 'Games',
 		accessories: 'Accessories',
 		tapeDeck: 'Tape Deck (tape stuck, find a pencil)',
 		shutDown: 'Shut Down',
@@ -57,6 +98,8 @@ export const copy = {
 		open: 'Open',
 		delete: 'Delete',
 		rename: 'Rename (it was named like that on purpose)',
+		emptyBin: 'Empty Bin',
+		restore: 'Restore',
 	},
 	power: {
 		/** The start-up screen: one or two lines under the progress bar, quick ones. */
@@ -183,16 +226,17 @@ export const copy = {
 		nextTip: 'Next Tip',
 		close: 'Close',
 		again: 'Show this Welcome screen next time you visit',
-		tips: [
+		/** The next tip: a different one each time, all of them before any comes back. */
+		tip: deck([
 			"You can drag the icons anywhere and they'll stay there. It's the closest thing to commitment this computer offers.",
 			'Deleting My Computer is not recommended. The last person who tried is still waiting for the blue screen to finish.',
 			'Not every program has a desktop icon. Some prefer to be found. The Start menu knows things.',
-			'Doors 95 is not Windows. Windows go up and down. Doors go in and out. Completely different thing.',
+			'To shut down, click Start. It made perfect sense in 1995, and it will again if you stop thinking about it.',
 			'Doors 95 needs 4 MB of memory. It found several gigabytes and is now emotionally unprepared.',
 			"Ctrl+Alt+Delete won't help you here. Nothing will. Enjoy the website.",
 			"There is no Undo on this desktop. Live with your choices, like it's 1995.",
 			"You are reading a tip. You're welcome.",
-		],
+		]),
 	},
 	cannotDelete: {
 		bin: {
@@ -211,12 +255,51 @@ export const copy = {
 			],
 			ok: 'Oh no',
 		},
-		other: {
+	} satisfies Record<string, DialogCopy>,
+	/** Every other file that refuses to be deleted, in a different way each time. */
+	accessDenied: deck<DialogCopy>([
+		{
 			title: 'Access denied',
 			lines: ['You do not have permission to delete this.', "Nobody does. It's very freeing."],
 			ok: 'OK',
 		},
-	} satisfies Record<string, DialogCopy>,
+		{
+			title: 'Access denied',
+			lines: [
+				'Deleting this file needs administrator rights.',
+				'The administrator left in 1997 and took the password with them.',
+			],
+			ok: 'Classic',
+		},
+		{
+			title: 'Access denied',
+			lines: ['This file is protected.', 'Not by anything technical. It just asked nicely.'],
+			ok: 'Fair',
+		},
+		{
+			title: 'Access denied',
+			lines: [
+				"You need permission from the file's owner.",
+				"The file's owner is the file. It said no.",
+			],
+			ok: 'Rude',
+		},
+		{
+			title: 'Access denied',
+			lines: ['Please insert the Delete disk (disk 3 of 2) and try again.'],
+			ok: 'Searching…',
+		},
+		{
+			title: 'Access denied',
+			lines: ['Deleting is temporarily unavailable.', 'Please try again in 1995.'],
+			ok: 'Will do',
+		},
+		{
+			title: 'Access denied',
+			lines: ['Access denied.', 'Politely, though. With a smile and a little wave.'],
+			ok: 'Thanks?',
+		},
+	]),
 	/**
 	 * Deleting the LinkedIn shortcut sets off an error storm: these open one after another, faster and
 	 * faster, stacked across the screen like the error cascades of old. Jokes about LinkedIn, not the owner.
@@ -390,23 +473,66 @@ export const copy = {
 		],
 		ok: 'Very nice',
 	} satisfies DialogCopy,
+	/** The kinds of file, as Properties and "Arrange by Type" name them. */
+	types: { folder: 'Folder', link: 'Internet shortcut', program: 'Program', text: 'Text document' },
+	/** Properties of any file: the type is true, the rest changes every time it's asked. */
 	fileProperties: (name: string, kind: string): DialogCopy => ({
 		title: `${name} Properties`,
 		lines: [
 			`Type: ${kind}.`,
-			'Size: bigger on the inside.',
-			'Created: before you got here.',
-			'Attributes: read-only, load-bearing, slightly haunted.',
+			`Size: ${properties.size()}.`,
+			`Created: ${properties.created()}.`,
+			`Attributes: ${properties.attributes()}.`,
 		],
-		ok: 'Spooky',
+		ok: properties.ok(),
+	}),
+	/** What's in the Bin: files abandoned mid-rename. They open in Notepad. */
+	binFiles: [
+		{
+			name: 'website_final.txt',
+			lines: ['Final version. Nothing left to change.', 'Saved at 23:58.'],
+		},
+		{
+			name: 'website_final_FINAL.txt',
+			lines: [
+				"OK, now it's final. Just one small fix to the colours.",
+				'And the font. And the layout. And the colours again.',
+				'Saved at 02:14.',
+			],
+		},
+		{
+			name: 'website_final_FINAL_v2_use_this_one.txt',
+			lines: [
+				'This one. Really. Ignore the others.',
+				"If you're reading this, the others were ignored, and so, eventually, was this one.",
+				'Saved at 04:40.',
+			],
+		},
+	],
+	emptyBinDialog: (count: number): DialogCopy => ({
+		title: copy.menu.emptyBin,
+		lines: [`Delete these ${count} files forever? Forever is a long time. They have families.`],
+		ok: 'Delete forever',
+		cancel: 'Keep them',
+		next: {
+			title: 'Bin emptied',
+			lines: ["The files have been deleted forever. Forever lasted 0.3 seconds. They're back."],
+			ok: 'Of course they are',
+		},
+	}),
+	cannotRestore: (name: string): DialogCopy => ({
+		title: 'Cannot restore',
+		lines: [`${name} has settled in here and doesn't want to go back. It has made friends.`],
+		ok: 'Fair enough',
 	}),
 	emptyFolder: "This folder is empty. It's not you, it's the folder.",
+	/** Never shown while the Bin keeps its files, kept for the day it doesn't. */
 	emptyBin:
 		'The Bin is empty. Suspiciously empty. As if someone tidied up before the police arrived.',
 	bsod: {
 		title: OS.name,
 		exception: (code: string) =>
-			`A fatal exception ${code} has occurred at 0028:DE1E7E00 in VXD MY_COMPUTER(01). The current application has been terminated, and so has every other one.`,
+			`Error ${code} at DE1E7E00: MY_COMPUTER was holding everything else up, and has stopped. Everything else has stopped too.`,
 		cause: (culprit: string) =>
 			`You tried to delete ${culprit} while using ${culprit}. That's sawing off the branch you're sitting on, except the branch is also the saw, and the saw is on fire.`,
 		options: [

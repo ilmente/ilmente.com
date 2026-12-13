@@ -15,7 +15,7 @@ The owner wants a game on the desktop, inspired by _Gravitation_ (James Shaughne
 - **Plain TypeScript and `<canvas>`:**
   - A fixed-step game loop with `requestAnimationFrame`.
   - No game engine. The game loads only when its window opens.
-- **URL:** `/games/thrust-issues`. Best times and scores are kept in `localStorage`.
+- **URL:** `/programs/thrust-issues` (was `/games/thrust-issues` until 2026-12-13; the old address was dropped with no redirect, owner's call). Best times and scores are kept in `localStorage`.
 
 ## Name
 
@@ -77,7 +77,7 @@ The owner wants many more looks than three, each with its own colours and feel: 
 
 Decor and ambience are only looks: the ship flies through them. Each cave map names its theme.
 
-Ten themes to start, all shown side by side at `/games/thrust-issues?themes`:
+Ten themes to start, all shown side by side at `/programs/thrust-issues?themes`:
 
 | Theme       | Fill   | Sky                 | Decor       | Ambience  | Physics                |
 | ----------- | ------ | ------------------- | ----------- | --------- | ---------------------- |
@@ -125,7 +125,7 @@ Hand-made tracks (`src/game/tracks.ts`), at least one per theme, ordered from wa
   - After a finish, Space goes on to the next cave and Enter races again.
   - The best times are kept per track in `localStorage` (`finestre.thrust-issues.v2`).
 
-The desktop icon for the game is the game's own ship, pixel for pixel, with a wide flame from the notch (owner's pick, 2026-12-13). A test keeps the ship part the same as the game's sprite.
+The game's icon is its own ship, pixel for pixel, with a wide flame from the notch (owner's pick, 2026-12-13). A test keeps the ship part the same as the game's sprite.
 
 ### Look A: the game's screens (2026-12-13)
 
@@ -225,7 +225,7 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
   - `Gallery.tsx`: `?themes`, every theme side by side.
 - **Loading and access:**
   - The game loads only when its window opens.
-  - The window opens from Programs ▸ Games in the Start menu, from My Computer ▸ Programs ([0017](0017-my-computer-c-drive.md)), and at `/games/thrust-issues`. It has no desktop icon on purpose: an Easter egg to find (owner, 2026-12-13).
+  - The window opens from Programs in the Start menu (the Games submenu went on 2026-12-13: one game needs no folder), from My Computer ▸ Programs ([0017](0017-my-computer-c-drive.md)), and at `/programs/thrust-issues`. It has no desktop icon on purpose: an Easter egg to find (owner, 2026-12-13).
 - **The cave:**
   - Maps are written as tiles of 16 pixels: `#` for rock, `.` for air.
   - Each pixel blends the nearest tiles, so the corners come out round. Noise near the edges makes the walls wobble.
@@ -244,7 +244,7 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
 - **On screen:**
   - The next gate's tag sits on the edge of the screen while the gate is off it.
   - A fuel gauge is in the top left.
-  - Gate number, time and best time are in the window's status bar.
+  - Gate number, time and best time are drawn on the picture (look A, above).
   - The best time is kept in `localStorage`.
   - The game pauses whenever it loses keyboard focus.
 

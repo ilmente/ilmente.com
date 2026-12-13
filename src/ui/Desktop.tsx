@@ -7,14 +7,15 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { copy, type DialogCopy, SITE } from '../content/copy';
-import { byId, childrenOf, dialogNode, type FsNode, welcomeNode } from '../os/fs';
+import { copy, SITE } from '../content/copy';
+import { byId, childrenOf, dialogNode, type FsNode, kindOf, welcomeNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power, usePower } from '../os/power';
 import { wantsWelcome } from '../os/welcome';
-import { ContextMenu } from './ContextMenu';
+import { ContextMenu, menuPoint } from './ContextMenu';
 import { gradients } from './dither';
 import { FileIcon } from './FileIcon';
+import { emptyBinEntry, fileMenu, refuseDelete } from './fileMenu';
 import {
 	arrange,
 	cellAt,
@@ -45,9 +46,6 @@ const gridStyle = {
 	'--cell-pad-x': `${GRID.padX}px`,
 	'--cell-pad-y': `${GRID.padY}px`,
 } as CSSProperties;
-
-const kindOf = (node: FsNode) =>
-	node.kind === 'folder' ? 'Folder' : node.kind === 'link' ? 'Internet shortcut' : 'Text document';
 
 const byName = () => [...icons].sort((a, b) => a.name.localeCompare(b.name)).map((n) => n.id);
 const byType = () =>
@@ -212,12 +210,6 @@ export function Desktop() {
 		return () => clearTimeout(timer);
 	}, [state.mode, os]);
 
-	const alert = useCallback(
-		(id: string, dialog: DialogCopy, icon?: FsNode['icon']) =>
-			os.open(dialogNode(id, dialog, icon)),
-		[os],
-	);
-
 	/** Nothing can be deleted. My Computer takes the whole machine down; LinkedIn fights back. */
 	const remove = useCallback(
 		(node: FsNode) => {
@@ -225,10 +217,9 @@ export function Desktop() {
 				return power.crash('0E : DELETED_COMPUTER_FROM_INSIDE_COMPUTER', node.name);
 			}
 			if (node.id === 'linkedin') return storm();
-			const dialogs: Record<string, DialogCopy> = copy.cannotDelete;
-			alert(`delete-${node.id}`, dialogs[node.id] ?? copy.cannotDelete.other);
+			refuseDelete(os)(node);
 		},
-		[alert, storm],
+		[os, storm],
 	);
 
 	const onDragOver = useCallback(
@@ -255,8 +246,8 @@ export function Desktop() {
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key !== 'Delete' && event.key !== 'Backspace') return;
-			// Typing or playing inside a window never deletes the icon still selected behind it.
-			if ((document.activeElement as HTMLElement | null)?.closest('.window')) return;
+			// Typing or playing in a window, or using a menu, never deletes the icon selected behind it.
+			if ((document.activeElement as HTMLElement | null)?.closest('.window, .context-menu')) return;
 			const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
 				'.file-icon--desktop',
 			)?.dataset.id;
@@ -273,11 +264,10 @@ export function Desktop() {
 		const target = event.target as Element;
 		if (target.closest('.window')) return; // inside windows, the browser's own menu
 		event.preventDefault();
-		const zoom = surface.current?.currentCSSZoom || 1;
 		const id = target.closest<HTMLElement>('.file-icon--desktop')?.dataset.id;
 		const icon = id ? byId(id) : undefined;
 		if (icon) setSelected(icon.id);
-		setMenu({ x: event.clientX / zoom, y: event.clientY / zoom, icon });
+		setMenu({ ...menuPoint(event, target.closest<HTMLElement>('.file-icon')), icon });
 	};
 
 	const refresh = () => {
@@ -287,23 +277,7 @@ export function Desktop() {
 
 	const menuItems = (icon?: FsNode): MenuEntry[] =>
 		icon
-			? [
-					{ label: copy.menu.open, icon: icon.icon, onSelect: () => os.open(icon) },
-					'separator',
-					{ label: copy.menu.delete, icon: 'bin', onSelect: () => remove(icon) },
-					{ label: copy.menu.rename, icon: 'pencil', disabled: true },
-					'separator',
-					{
-						label: copy.menu.properties,
-						icon: 'properties',
-						onSelect: () =>
-							alert(
-								`properties-${icon.id}`,
-								copy.fileProperties(icon.name, kindOf(icon)),
-								icon.icon,
-							),
-					},
-				]
+			? fileMenu(icon, os, { remove, extra: icon.id === 'bin' ? [emptyBinEntry(icon, os)] : [] })
 			: [
 					{
 						label: copy.menu.arrange,
@@ -329,7 +303,7 @@ export function Desktop() {
 					{
 						label: copy.menu.properties,
 						icon: 'properties',
-						onSelect: () => alert('display-properties', copy.displayProperties, 'computer'),
+						onSelect: () => os.alert('display-properties', copy.displayProperties, 'computer'),
 					},
 				];
 

@@ -16,12 +16,12 @@ Humour is a requirement, not decoration. Every part of the site is checked for i
 - **Design**
   - The Shut Down and Restart screens, the boot screen.
   - The blue screen of death (deleting anything on the desktop triggers it).
-  - Desktop icons with odd file names, and a Bin with things in it (not yet: the Bin is empty).
+  - Desktop icons with odd file names, and a Bin with things in it (built 2026-12-13, [0017](0017-my-computer-c-drive.md)).
   - Hover text (tooltips), and a right-click menu that does silly things.
 - **Copy**
-  - **System dialogs and errors:** the 404 is "This file has been moved, deleted, or never existed. Possibly all three."
-  - **Confirmation prompts and status text:** "Please insert disk 2 of 47."
-  - Loading messages, the "About this computer" box, and the game's game-over lines.
+  - **System dialogs and errors:** the 404 ("…looked everywhere: under the desktop, behind the taskbar, inside the Bin. Nothing."), "Cannot delete", "Access denied" ("Please insert the Delete disk (disk 3 of 2)").
+  - **Status text and properties:** Properties ("Attributes: archive, but emotionally"), the Welcome tips, the start-up lines.
+  - The examples live in `copy.ts`; the lines above show the tone, not the exact text.
 - **Language**
   - Fake technical terms, fake error codes, and a release-notes tone.
   - English only (owner feedback, 2026-12-12): a mix of Italian and English names was confusing. The machine is **Doors 95** (not windows: doors), the music player is the **Tape Deck**.
@@ -48,3 +48,15 @@ Humour is a requirement, not decoration. Every part of the site is checked for i
 
 - All the funny text lives in one place (`src/content/copy.ts`), so it can be reviewed, rewritten or translated without touching components.
 - Code review asks two questions: is it clear, and is it funny?
+
+## Addendum: copy that changes every time (2026-12-13)
+
+Some jokes rotate, so a second look gets a new one (owner, 2026-12-13: "funnier and more rotating"; "organise the code… consistent and reusable").
+
+- **One way to do it.** The variants are a list in `copy.ts`. A deck (`deck()` in `src/content/vary.ts`) deals them: every line once before any comes back, never the same twice in a row. Callers ask copy for the next one and never pick for themselves.
+- **What rotates:**
+  - the Welcome tips (`copy.welcome.tip()`);
+  - Properties of any file: size, created, attributes and the button (`copy.fileProperties()`). The type stays true;
+  - "Access denied", for every file without a "Cannot delete" text of its own (`copy.accessDenied()`).
+- **What doesn't:** the LinkedIn storm keeps its order, the build-up is the joke. The dialogs written for one file (the Bin, about.txt) stay as they are.
+- **Dice:** `roll()` and `deck()` in `vary.ts` are the only calls to `Math.random` outside the game. The consistency check enforces it.

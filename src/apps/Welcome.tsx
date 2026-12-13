@@ -9,12 +9,10 @@ import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Icon } from '../ui/Icon';
 
-const { tips } = copy.welcome;
-
 export function Welcome({ win }: { win: Win }) {
 	const os = useOs();
-	// Each visit starts on a different tip.
-	const [tip, setTip] = useState(() => Math.floor(Math.random() * tips.length));
+	// Each visit starts on a different tip, and Next Tip goes through them all before repeating.
+	const [tip, setTip] = useState(copy.welcome.tip);
 	const [again, setAgain] = useState(true);
 	const about = byId('about');
 
@@ -38,7 +36,7 @@ export function Welcome({ win }: { win: Win }) {
 							<p>
 								<strong>{copy.welcome.didYouKnow}</strong>
 							</p>
-							<p aria-live="polite">{tips[tip]}</p>
+							<p aria-live="polite">{tip}</p>
 						</div>
 					</div>
 					<p>{copy.welcome.intro}</p>
@@ -49,7 +47,7 @@ export function Welcome({ win }: { win: Win }) {
 							{copy.welcome.about}
 						</Button>
 					)}
-					<Button variant="text" onClick={() => setTip((tip + 1) % tips.length)}>
+					<Button variant="text" onClick={() => setTip(copy.welcome.tip())}>
 						{copy.welcome.nextTip}
 					</Button>
 					<Button

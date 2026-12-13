@@ -1,10 +1,19 @@
-import { type ComponentType, type LazyExoticComponent, lazy, Suspense, useState } from 'react';
-import { copy } from '../content/copy';
+import {
+	type ComponentType,
+	type LazyExoticComponent,
+	lazy,
+	type MouseEvent,
+	Suspense,
+	useState,
+} from 'react';
+import { copy, type DialogCopy } from '../content/copy';
 import { type ContentProps, type FsNode, folderItems } from '../os/fs';
 import { useOs } from '../os/os';
 import type { Win } from '../os/wm';
 import { Button } from '../ui/Button';
+import { ContextMenu, menuPoint } from '../ui/ContextMenu';
 import { FileIcon } from '../ui/FileIcon';
+import { fileMenu, restoreEntry } from '../ui/fileMenu';
 import { Icon } from '../ui/Icon';
 import { Welcome } from './Welcome';
 
@@ -33,15 +42,24 @@ function Notepad({ win }: { win: Win }) {
 }
 
 function Explorer({ win }: { win: Win }) {
+	const os = useOs();
 	const [selected, setSelected] = useState<string | null>(null);
+	const [menu, setMenu] = useState<{ x: number; y: number; node: FsNode } | null>(null);
 	const items: FsNode[] = win.node.kind === 'folder' ? folderItems(win.node) : [];
+	// Only the Bin's files have a menu of ours (Restore); elsewhere, the browser's own.
+	const onContextMenu = (event: MouseEvent<HTMLElement>, node: FsNode) => {
+		if (win.node.id !== 'bin') return;
+		event.preventDefault();
+		setSelected(node.id);
+		setMenu({ ...menuPoint(event), node });
+	};
 	return (
 		<div className="explorer fill stack">
 			<div className="explorer__view field fill">
 				{items.length > 0 ? (
 					<ul className="explorer__items">
 						{items.map((node) => (
-							<li key={node.id}>
+							<li key={node.id} onContextMenu={(event) => onContextMenu(event, node)}>
 								<FileIcon
 									node={node}
 									variant="folder"
@@ -57,6 +75,15 @@ function Explorer({ win }: { win: Win }) {
 				)}
 			</div>
 			<p className="explorer__status status">{copy.objects(items.length)}</p>
+			{menu && (
+				<ContextMenu
+					x={menu.x}
+					y={menu.y}
+					items={fileMenu(menu.node, os, { extra: [restoreEntry(menu.node, os)] })}
+					label={menu.node.name}
+					onClose={() => setMenu(null)}
+				/>
+			)}
 		</div>
 	);
 }
@@ -71,7 +98,7 @@ function Game({ win }: { win: Win }) {
 
 function ErrorDialog({ win }: { win: Win }) {
 	const os = useOs();
-	const dialog = win.node.dialog ?? copy.notFound;
+	const dialog: DialogCopy = win.node.dialog ?? copy.notFound;
 	return (
 		<div className="dialog stack">
 			<div className="dialog__message">
@@ -86,9 +113,22 @@ function ErrorDialog({ win }: { win: Win }) {
 				</div>
 			</div>
 			<div className="dialog__buttons">
-				<Button variant="text" onClick={() => os.close(win.id)} autoFocus>
+				<Button
+					variant="text"
+					onClick={() => {
+						os.close(win.id);
+						const base = win.id.replace(/^dialog-/, '');
+						if (dialog.next) os.alert(`${base}-next`, dialog.next, win.node.icon);
+					}}
+					autoFocus
+				>
 					{dialog.ok}
 				</Button>
+				{dialog.cancel && (
+					<Button variant="text" onClick={() => os.close(win.id)}>
+						{dialog.cancel}
+					</Button>
+				)}
 			</div>
 		</div>
 	);

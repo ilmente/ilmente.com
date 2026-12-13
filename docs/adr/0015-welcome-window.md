@@ -17,7 +17,7 @@ Option A of four mockups ("Welcome tips"; the others were a setup wizard, a READ
   - The buttons are Read about.txt, Next Tip and Close. Open resume.doc was there at first; the owner took it out (2026-12-13).
 - **Tips:**
   - Eight jokes, all general computer and 90s humour, never personal ([0012](0012-humour.md)).
-  - Each visit starts on a random one, and Next Tip goes round them.
+  - Each visit starts on a random one, and Next Tip deals the rest: every tip once before any repeats ([0012](0012-humour.md)).
   - One tip hints that "the Start menu knows things", towards Thrust Issues, without naming it.
 - **When it shows:**
   - Every time someone lands on the bare desktop `/`, and again after Restart or turning the machine back on, like an operating system would.

@@ -1,11 +1,10 @@
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { copy, OS } from '../content/copy';
 import { byId, type FsNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power } from '../os/power';
 import { Button } from './Button';
-import { ContextMenu } from './ContextMenu';
+import { ContextMenu, menuPoint } from './ContextMenu';
 import { Glyph, Icon } from './Icon';
 import { Menu, type MenuEntry } from './Menu';
 import { usePopover } from './usePopover';
@@ -25,11 +24,7 @@ const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 			label: copy.menu.programs,
 			icon: 'folder',
 			items: [
-				{
-					label: copy.menu.games,
-					icon: 'joystick',
-					items: game ? [{ label: game.name, icon: game.icon, onSelect: () => open(game) }] : [],
-				},
+				...(game ? [{ label: game.name, icon: game.icon, onSelect: () => open(game) }] : []),
 				{
 					label: copy.menu.accessories,
 					icon: 'folder',
@@ -139,16 +134,8 @@ export function Taskbar() {
 	/** Right-click a running program: Close, the same as its window's ×. */
 	const onTaskMenu = (event: MouseEvent<HTMLElement>, id: string, name: string) => {
 		event.preventDefault();
-		const zoom = bar.current?.currentCSSZoom || 1;
-		// From the keyboard (Shift+F10, the Menu key) there is no pointer: open it over the button.
-		const fromKeyboard = event.clientX === 0 && event.clientY === 0;
-		const box = event.currentTarget.getBoundingClientRect();
-		const x = fromKeyboard ? box.left : event.clientX;
-		const y = fromKeyboard ? box.top : event.clientY;
-		setMenu({ x: x / zoom, y: y / zoom, id, name });
+		setMenu({ ...menuPoint(event), id, name });
 	};
-	// The menu belongs to the desktop, so it can open above the taskbar.
-	const desktop = bar.current?.parentElement;
 
 	return (
 		<section ref={bar} className="taskbar" aria-label={copy.taskbarLabel}>
@@ -173,21 +160,16 @@ export function Taskbar() {
 				<TrayApp />
 				<Clock />
 			</div>
-			{menu &&
-				desktop &&
-				createPortal(
-					<ContextMenu
-						x={menu.x}
-						y={menu.y}
-						above
-						items={[
-							{ label: copy.window.close, glyph: 'close', onSelect: () => os.close(menu.id) },
-						]}
-						label={menu.name}
-						onClose={() => setMenu(null)}
-					/>,
-					desktop,
-				)}
+			{menu && (
+				<ContextMenu
+					x={menu.x}
+					y={menu.y}
+					above
+					items={[{ label: copy.window.close, glyph: 'close', onSelect: () => os.close(menu.id) }]}
+					label={menu.name}
+					onClose={() => setMenu(null)}
+				/>
+			)}
 		</section>
 	);
 }

@@ -167,6 +167,19 @@ for (const file of code) {
 		report('warn', 'leftover', `${rel(file)}:${lineOf(text, m.index)}`, m[0]);
 }
 
+// 9a. Dice: Math.random only in src/content/vary.ts (decks of copy) and the game's own code.
+for (const file of code) {
+	if (rel(file) === 'src/content/vary.ts' || rel(file).startsWith('src/game/')) continue;
+	const text = read(file);
+	for (const m of text.matchAll(/Math\.random\(/g))
+		report(
+			'error',
+			'random',
+			`${rel(file)}:${lineOf(text, m.index)}`,
+			'use roll() or deck() from src/content/vary.ts',
+		);
+}
+
 // 9. Media queries: code asks src/ui/media.ts, never matchMedia with its own query.
 for (const file of code) {
 	if (rel(file) === 'src/ui/media.ts') continue;

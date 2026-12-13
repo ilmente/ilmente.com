@@ -59,3 +59,11 @@ Thrust Issues uses Press Start 2P, a free pixel arcade font under the SIL Open F
 - **The one exception to "original art only":** the desktop shortcuts to the owner's own LinkedIn and GitHub profiles use those companies' marks (LinkedIn's "in" square, GitHub's cat in a circle). Both companies allow their marks in links to someone's own profile.
 - **How they are drawn:** as 16×16 pixel icons in the house style (black outline, two sizes, `linkedin` and `github` in `src/ui/icons.ts`). No other third-party mark is used.
 - **Shortcuts get the arrow:** every link to elsewhere carries the `shortcut` arrow in its bottom-left corner, added on top by `<Icon shortcut>` (`withBadge` in `src/ui/iconArt.ts`), as Windows 95 did. It is never drawn into each logo.
+
+## Addendum: no Windows name for visitors (2026-12-13)
+
+- **What visitors see never names Windows or Microsoft** (owner, 2026-12-13: "let's honour ADR 7"). Doors 95 stands on its own; the joke works without pointing at what it parodies.
+  - The Welcome tip "Doors 95 is not Windows…" was replaced by one about shutting down from Start.
+  - The blue screen says what happened in its own words, not in the shape of the real error text.
+  - The font list asks for Comic Sans MS first, which only uses a copy already on the visitor's machine. The site ships Comic Relief, a free font, and nothing of Microsoft's.
+- **The ADRs and code comments may still say "Windows 95"** where they explain what the look is based on. They are notes for whoever works on the site, not part of the desktop.

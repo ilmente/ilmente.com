@@ -36,7 +36,7 @@ const app = (
 );
 
 // A page built for this address is hydrated. A page built for another one (a folder's page serving
-// a file on C: or in Documents, the 404 page) or none at all (the dev server) is drawn afresh.
+// a file on C:, in Documents or in the Bin, the 404 page) or none at all (the dev server) is drawn afresh.
 if (root.firstElementChild && normalize(root.dataset.url ?? '') === normalize(location.pathname))
 	hydrateRoot(root, app);
 else {

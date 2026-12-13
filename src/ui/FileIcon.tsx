@@ -1,18 +1,21 @@
-import { type MouseEvent, type PointerEvent, useRef } from 'react';
+import { Fragment, type MouseEvent, type PointerEvent, useRef } from 'react';
 import type { FsNode } from '../os/fs';
 import { useOs } from '../os/os';
 import { Icon, type IconName } from './Icon';
 import { isPhone, isTouch } from './media';
 
-/** Long names may break before the extension ("sitemap" / ".xml"), never mid-word. */
+/** A file name that may wrap: after `_` or `-`, before the extension, mid-word only if nothing else fits. */
 function Label({ name }: { name: string }) {
-	const dot = name.lastIndexOf('.');
-	if (dot <= 0) return <>{name}</>;
+	// The parts of one name never move, so their place is their key.
+	const parts = name.split(/(?<=[_-])|(?=\.[^.]+$)/);
 	return (
 		<>
-			{name.slice(0, dot)}
-			<wbr />
-			{name.slice(dot)}
+			{parts.map((part, index) => (
+				<Fragment key={index}>
+					{index > 0 && <wbr />}
+					{part}
+				</Fragment>
+			))}
 		</>
 	);
 }

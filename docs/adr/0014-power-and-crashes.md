@@ -26,14 +26,14 @@ The power state lives outside the window manager because it covers the whole mac
 
 ### Blue screen of death (built)
 
-- **Trigger:** only trying to delete **My Computer**. Every other deletion gets a funny "Cannot delete" dialog box instead, with its own text per file (owner feedback, 2026-12-12).
+- **Trigger:** only trying to delete **My Computer**. Every other deletion gets a funny dialog box instead (owner feedback, 2026-12-12): the Bin and about.txt have their own "Cannot delete" text; the rest get "Access denied", a different one each time ([0012](0012-humour.md)).
 - **Deleting the LinkedIn shortcut sets off an error storm**, like the error cascades of old Windows machines. It started on resume.doc as an HR storm (2026-12-12). When the CV left the site, the owner moved it to LinkedIn (2026-12-13).
   - The first dialog, a pause, then more and more, faster and faster.
   - They stack diagonally across the screen, wrapping around when they reach the edge.
   - 25 dialogs of LinkedIn culture (`copy.linkedinStorm`): endorsements from strangers, recruiters, "Agree?" posts, Premium. They end with "Error quota reached". The jokes are about LinkedIn, not the owner.
   - One storm at a time. Closing a dialog closes only that one, as tradition demands.
-- **Every other file** gets one plain "Cannot delete" dialog.
-- **Ways to delete:** pressing Delete or Backspace on a selected or focused icon, choosing Delete in the icon's right-click menu, or dragging the icon onto the Bin. While an icon is dragged over the Bin, the Bin lights up and lifts its lid.
+- **Every other file** gets one dialog, no storm.
+- **Ways to delete:** pressing Delete or Backspace on a selected or focused icon, choosing Delete in the icon's right-click menu (on the desktop, or on a file inside the Bin), or dragging the icon onto the Bin. While an icon is dragged over the Bin, the Bin lights up and lifts its lid.
 - **Look:**
   - full-screen palette navy (`--c-bsod`, `#000080`);
   - monospace text, and a grey "Doors" label;
@@ -65,5 +65,5 @@ The power state lives outside the window manager because it covers the whole mac
 ## Consequences
 
 - The power modes are `on`, `crashed`, `shutting-down`, `off`, `restarting` and `booting`. Timings live in `POWER_MS` in `src/ui/PowerScreen.tsx` and in the DOS script's delays.
-- Deleting is never possible, by design. If the site ever needs real deleting (for example in the Bin), it gets its own ADR.
+- Deleting is never possible, by design. If the site ever needs real deleting, it gets its own ADR. The Bin's Empty Bin only pretends ([0017](0017-my-computer-c-drive.md)).
 - Everything covering the whole screen (the blue screen, the DOS shutdown screen, the start-up screen) is driven by the power state, never by the window manager.

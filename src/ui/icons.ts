@@ -11,7 +11,6 @@ const drawn: Record<
 	| 'bin-open'
 	| 'power'
 	| 'restart'
-	| 'joystick'
 	| 'tape'
 	| 'properties'
 	| 'pencil'
@@ -164,25 +163,6 @@ const drawn: Record<
 		'...zzz....zzz...',
 		'....zzzzzzzz....',
 		'.....zzzzzz.....',
-		'................',
-	],
-	/** Games. */
-	joystick: [
-		'................',
-		'......kkkk......',
-		'.....krrrrk.....',
-		'.....krrrrk.....',
-		'......kkkk......',
-		'.......kk.......',
-		'.......kk.......',
-		'.......kk.......',
-		'...kkkkkkkkkk...',
-		'..kggggggggrgk..',
-		'..kgggggggggdk..',
-		'..kddddddddddk..',
-		'...kkkkkkkkkk...',
-		'................',
-		'................',
 		'................',
 	],
 	/**

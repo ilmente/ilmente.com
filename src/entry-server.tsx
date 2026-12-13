@@ -29,7 +29,7 @@ export async function files(): Promise<Record<string, string | Uint8Array>> {
 	return { ...Object.fromEntries(plain), ...favicons(), 'share.png': card };
 }
 
-/** Every URL that gets its own HTML file (files on C: and in Documents share their folder's page). */
+/** Every URL that gets its own HTML file (files on C:, in Documents and in the Bin share their folder's page). */
 export const routes = (): string[] => pagePaths();
 
 const entities: Record<string, string> = {

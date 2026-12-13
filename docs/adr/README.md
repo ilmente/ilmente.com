@@ -22,4 +22,4 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0016 | [Favicons and the share card](0016-icons-and-share-card.md)                            | Accepted           |
 | 0017 | [My Computer: the C: drive and Programs](0017-my-computer-c-drive.md)                  | Accepted           |
 
-**Coming later:** Start menu contents, things in the Bin.
+**Coming later:** more Start menu contents.

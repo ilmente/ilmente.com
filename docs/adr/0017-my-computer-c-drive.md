@@ -24,23 +24,34 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
 - **The source on C:** (`/c/…`) mirrors the project folder by folder: `src`, `docs`, `scripts` and the root configuration files.
   - The build lists them with Vite's `import.meta.glob`. Each file's text is its own small download, fetched only when its window opens, so the first load only grows by the list of names (about 6 KB compressed).
   - Lockfiles, images and dotfiles are left out. No source file holds an email address or a phone number; the CV keeps them out on purpose ([0008](0008-cv-single-source-ai-and-print.md)).
-- **Plain text in Notepad** (site files, code) keeps its line breaks (`textFile`, `.notepad__plain`).
+- **Plain text in Notepad** (site files, code) keeps its line breaks, and wraps at the window's edge, like Word Wrap switched on (owner, 2026-12-13; `textFile`, `.notepad__plain`).
   - It uses Notepad's own Comic font and file size, like about.txt: one Notepad, one look (owner, 2026-12-13).
   - Code is coloured like an old editor: comments green, strings maroon, keywords bold navy, numbers purple (`--c-code-*`).
   - The colouring comes from a small highlighter of our own (`src/os/highlight.ts`), with a few patterns each for TypeScript and JavaScript, CSS, JSON, Markdown and XML, chosen by the file's extension. There is no library, and the text always comes back character for character.
 - **Pages:**
   - Folders and pages get their own pre-built page as before (`pagePaths`, which also feeds the sitemap).
-  - The hundred-odd files under `/c/` and `/documents/` do not: that would add about 9 MB of near-identical pages. Netlify serves `/c/*` from the C: drive's page and `/documents/*` from Documents' page (`_redirects`, status 200, the address unchanged).
-  - Every pre-built page records the address it was built for (`data-url` on the root). When it is served for another address (a file under `/c/` or `/documents/`, or the 404 page), the browser draws the right window afresh instead of hydrating.
+  - The hundred-odd files under `/c/`, `/documents/` and `/bin/` do not: that would add about 9 MB of near-identical pages. Netlify serves each from its top folder's page (`/c/*` from C:, `/documents/*` from Documents, `/bin/*` from the Bin) (`_redirects`, status 200, the address unchanged).
+  - Every pre-built page records the address it was built for (`data-url` on the root). When it is served for another address (a file under `/c/`, `/documents/` or `/bin/`, or the 404 page), the browser draws the right window afresh instead of hydrating.
   - On another host (for example Caddy on the Hetzner server, [0011](0011-hosting.md)), the same rule is one rewrite line.
 - **The drive** has its own 16×16 icon, `drive`.
 
 ## Consequences
 
 - Links to any source file work, and are shareable.
-- Files under `/c/` and `/documents/` are not in the sitemap.
+- Files under `/c/`, `/documents/` and `/bin/` are not in the sitemap.
 - New folders are plain data in `src/os/fs.ts`. New source files appear on their own.
 
 ## Considered and declined: browsing in one window
 
 Folders open in a new window each, Windows 95's default. Browsing in a single window was possible at medium effort: windows would need an identity apart from the folder they show, plus Back-button handling inside a window and an Up button. The owner decided it is not needed (2026-12-13).
+
+## Addendum: things in the Bin (2026-12-13)
+
+The owner picked files abandoned mid-rename, plus things the Bin can do (ideas A and D of a short list).
+
+- **Three files**, readable in Notepad, at `/bin/<name>` and sharing the Bin's page like the files in Documents: `website_final.txt`, `website_final_FINAL.txt` and `website_final_FINAL_v2_use_this_one.txt`. Their text lives in `copy.binFiles`. The joke is about saving files, as anyone does, not about the owner ([0012](0012-humour.md)).
+- **Empty Bin**, in the Bin's right-click menu on the desktop: "Delete these 3 files forever?", with Delete forever and Keep them. Delete forever leads to "Bin emptied… They're back." The files never go anywhere.
+  - A dialog may now have a second button (`cancel`) and a box that follows its first (`next`), both in `DialogCopy`. They are plain data, so dialogs stay plain data too.
+- **Restore**, in a right-click menu on files in the Bin: "Cannot restore… It has made friends." That menu is the only one inside a folder window. It is the same file menu as on the desktop (`fileMenu` in `src/ui/fileMenu.ts`: Open, Delete, Rename, Properties), with Restore added, as the desktop's Bin adds Empty Bin. Elsewhere in windows, right-click stays the browser's own.
+- **The Bin keeps its one icon.** No second, "full" drawing ([0013](0013-one-design-system.md): one drawing per thing).
+- **Long names wrap** after an underscore or a hyphen, and before the extension, so they never spill into the next icon.
