@@ -671,6 +671,15 @@ The owner could still not beat Management, and could not tell when a stomp count
 - **Product's word at the start of level 3 is funnier** (owner: "make this thing fun"): "Hi team! Quick sync, two minutes. I turned the roadmap into a board. It flies now." / "Everything on it is a must-have, and it is all due today. No pressure. I will be right behind you."
 - **The big hero is round,** wider on both sides of his middle, where he had a bump in front (owner: the belly "doesn't look good… I want the guy to become round").
 
+### Management, learnable (2026-12-14)
+
+The owner still could not beat him: the jumps came "randomly", and touching his head from the side was a death.
+
+- **The same round every time** (owner: "I need to have some sort of a pattern… at least I know what to expect"): he **runs** to one end of his arena, on the ground; turns and **hops all the way back** to the other end, a jump on every landing; and there his **phone rings**. Then again, the other way. A test checks that two rounds are the same, step for step.
+- **He throws all the while he is moving,** one thing every 1.6 s, in the same order as before. There is no volley to count any more: the call comes at the end of the hops.
+- **His head is forgiving** (owner: "everything that is more or less the head, I should be bouncing off of it and not dying"): touching the top 16 pixels of him, from above or from the side, is a bounce. Off a call it does nothing else; on a call it counts. His body is still a hit.
+- **Not played.** Whether a run at 70 px/s and hops at 60 can be read and dodged is for him to say.
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.

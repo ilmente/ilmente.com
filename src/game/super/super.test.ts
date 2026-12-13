@@ -1727,23 +1727,39 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 		}
 	});
 
-	it('Management stands on the floor, paces his arena, and jumps, without ever leaving it', () => {
+	it('Management does the same round every time: a run to one end, hops all the way back, a call', () => {
 		const stood = boss('mgmt');
 		expect(stood.y + bodyOf(stood).dy + bodyOf(stood).height).toBe(floor + TILE);
-		let actor = stood;
-		let highest = stood.y;
-		const xs: number[] = [];
-		for (let step = 0; step < 20 * 60; step++) {
-			actor = act(actor, heroAtX(8 * TILE), hall).actor;
-			// Keep him pacing: a call would stop him where he is.
-			if (actor.mode === 'pending') actor = { ...actor, mode: 'throw', clock: 0, cool: 9, size: 0 };
-			highest = Math.min(highest, actor.y);
-			xs.push(actor.x + 15);
-		}
 		const middle = 12 * TILE + TILE / 2;
-		expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(PACE.mgmtReach);
-		expect(Math.max(...xs.map((x) => Math.abs(x - middle)))).toBeLessThan(PACE.mgmtReach + TILE);
-		expect(highest).toBeLessThan(stood.y - 20);
+		/** What he does, part by part, until the phone has rung twice. */
+		const round = () => {
+			let actor = stood;
+			const parts: string[] = [];
+			let highest = stood.y;
+			const shots: string[] = [];
+			for (
+				let step = 0;
+				step < 60 * 60 && parts.filter((part) => part === 'call').length < 2;
+				step++
+			) {
+				const acted = act(actor, heroAtX(8 * TILE), hall);
+				actor = acted.actor;
+				if (acted.shot) shots.push(acted.shot.kind);
+				expect(Math.abs(actor.x + 15 - middle)).toBeLessThan(PACE.mgmtReach + TILE);
+				const part = actor.mode === 'pending' ? 'call' : actor.size === 1 ? 'hop' : 'run';
+				if (actor.mode !== 'wait' && parts[parts.length - 1] !== part) parts.push(part);
+				// He leaves the ground only while hopping.
+				if (part === 'run' || part === 'call') expect(actor.y).toBeGreaterThanOrEqual(stood.y - 1);
+				highest = Math.min(highest, actor.y);
+			}
+			return { parts, highest, shots };
+		};
+		const first = round();
+		expect(first.parts).toEqual(['run', 'hop', 'call', 'run', 'hop', 'call']);
+		expect(first.highest).toBeLessThan(stood.y - 20);
+		// One thing after another, always in the same order.
+		expect(first.shots.slice(0, 4)).toEqual(['p0', 'urgent', 'money', 'reorg']);
+		expect(round()).toEqual(first);
 	});
 
 	it('on the phone he stands still, and that is when a stomp counts', () => {
@@ -1755,16 +1771,37 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 		expect(copy.superGame.outOfOffice).toBe('On a call');
 	});
 
-	it('Management throws a volley of four different things, then is out of office', () => {
-		const { actor, shots } = watch(
-			boss('mgmt'),
-			8 * TILE,
-			PACE.mgmtFirst + PACE.mgmtEvery[0] * 4 + 0.3,
-		);
-		expect(shots).toEqual(['p0', 'urgent', 'money', 'reorg']);
-		expect(actor.mode).toBe('pending');
-		const back = watch(actor, 8 * TILE, PACE.mgmtOut[0] + 1.5);
-		expect(back.shots.length).toBeGreaterThan(0);
+	it('his head is forgiving: touching it from the side is a bounce, his body is a hit', () => {
+		const room = levelOf({
+			id: 'room',
+			rows: ['@.........F', '...........', '...........', '...........', '###########'],
+		});
+		const running: Actor = {
+			...spawn({ kind: 'mgmt', x: 5 * TILE, y: 3 * TILE }),
+			mode: 'throw',
+			cool: 99,
+			clock: 0.1,
+		};
+		const body = bodyOf(running);
+		const top = running.y + body.dy;
+		const start: Play = { ...startPlay(room), actors: [running], met: new Set(['mgmt' as const]) };
+		// Beside his head, level with it, not falling: still a bounce.
+		const beside = {
+			...heroAt(running.x + body.dx - BOX.width + 2, top + 2 - BOX.height + 8),
+			vy: 0,
+			grounded: false,
+		};
+		const bounced = advance({ ...start, hero: beside }, none, room);
+		expect(bounced.state).toBe('playing');
+		expect(bounced.hero.vy).toBeLessThan(0);
+		expect(bounced.connections).toBe(CONNECTIONS.start);
+		// Down at his chest: that is a hit, as with anyone.
+		const low = {
+			...heroAt(running.x + body.dx - BOX.width + 2, top + 22),
+			vy: 0,
+			grounded: false,
+		};
+		expect(advance({ ...start, hero: low }, none, room).state).toBe('fell');
 	});
 
 	it('a stomp counts only while he is out of office, and the fifth makes him give in', () => {

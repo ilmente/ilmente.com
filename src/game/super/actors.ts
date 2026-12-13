@@ -177,8 +177,7 @@ export const PACE = {
 	issue: 40,
 	issueLife: 8,
 	/**
-	 * Management wakes when the hero is this close and never leaves his throne. He throws a volley
-	 * of `mgmtVolley`, one every `mgmtEvery` (calm, then angry: from `mgmtAngry` stomps on), in
+	 * Management wakes when the hero is this close. He throws something every `mgmtEvery` (calm, then angry: from `mgmtAngry` stomps on), in
 	 * turn: a P0 straight at him, an URGENT down on his head from `urgentDrop` above, money along
 	 * the floor, and a change of position that drifts after him. Then he is out of office for
 	 * `mgmtOut`: the only time a stomp counts. `mgmtStomps` of them and he gives in.
@@ -186,15 +185,19 @@ export const PACE = {
 	mgmtNear: 150,
 	mgmtStomps: 3,
 	mgmtAngry: 2,
-	mgmtVolley: 4,
 	mgmtEvery: [1.6, 1.2],
 	mgmtOut: [4, 3.2],
 	/** How long after waking before the first thing is thrown. */
 	mgmtFirst: 2,
-	/** He paces at `mgmtPace`, no further than `mgmtReach` from the middle, and jumps this often. */
-	mgmtPace: 45,
+	/**
+	 * He runs at `mgmtPace` to one end of his arena, `mgmtReach` from the middle, and hops back
+	 * to the other at `mgmtHop`, a jump on every landing. His head is `mgmtHead` pixels of him:
+	 * landing anywhere on it is a bounce, never a hit.
+	 */
+	mgmtPace: 70,
+	mgmtHop: 60,
 	mgmtReach: 100,
-	mgmtJump: 2.4,
+	mgmtHead: 16,
 	urgent: 150,
 	urgentDrop: 120,
 	money: 110,
@@ -835,9 +838,9 @@ function orchestrate(actor: Actor, dx: number, hero: Spot): Acted {
 }
 
 /**
- * Management: asleep on his feet until the hero comes. Then he paces his arena, jumps now and
- * then, and throws a volley, one thing after another; and then his phone rings. He stops to take
- * the call, which is the only time a stomp counts.
+ * Management: asleep on his feet until the hero comes. Then, round after round: he runs to one
+ * end of his arena, hops all the way back, and his phone rings. He stops to take the call, which
+ * is the only time a stomp counts. He throws things all the while he is moving.
  */
 function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 	if (actor.mode === 'down') return still(weighed(actor, 0, level, false));
@@ -845,7 +848,14 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 	if (actor.mode === 'wait')
 		return still(
 			Math.abs(dx) < PACE.mgmtNear
-				? { ...actor, mode: 'throw', clock: 0, cool: PACE.mgmtFirst, size: 0, dir: towards }
+				? {
+						...actor,
+						mode: 'throw',
+						clock: 0,
+						cool: PACE.mgmtFirst,
+						size: 0,
+						dir: towards > 0 ? -1 : 1,
+					}
 				: actor,
 		);
 	const angry = actor.stomps >= PACE.mgmtAngry ? 1 : 0;
@@ -854,29 +864,40 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 		const stood = weighed(actor, 0, level, false);
 		return still(
 			actor.clock >= (PACE.mgmtOut[angry] ?? 3)
-				? { ...stood, mode: 'throw', clock: 0, cool: 0.6, size: 0 }
+				? {
+						...stood,
+						mode: 'throw',
+						clock: 0,
+						cool: 0.6,
+						size: 0,
+						dir: stood.x + 15 > actor.home.x + TILE / 2 ? -1 : 1,
+					}
 				: stood,
 		);
 	}
-	// Pacing: he turns at the ends of his arena, and jumps every so often.
+	// Always the same round, so that it can be learned (owner): he runs to one end of his arena,
+	// turns, hops all the way back to the other, and there his phone rings. `size` is which part
+	// he is at: 0 running, 1 hopping back.
 	const middle = actor.x + 15;
 	const centre = actor.home.x + TILE / 2;
-	let { dir } = actor;
-	if (middle > centre + PACE.mgmtReach) dir = -1;
-	if (middle < centre - PACE.mgmtReach) dir = 1;
-	const jump =
-		Math.floor(actor.clock / PACE.mgmtJump) !== Math.floor((actor.clock - DT) / PACE.mgmtJump);
-	const moved = weighed({ ...actor, dir }, dir * PACE.mgmtPace, level, jump);
+	const hopping = actor.size === 1;
+	const atEnd =
+		actor.dir > 0 ? middle >= centre + PACE.mgmtReach : middle <= centre - PACE.mgmtReach;
+	const grounded = onFloor(actor, level);
+	if (atEnd && grounded) {
+		// The end of the run: round he turns. The end of the hops: the phone.
+		if (hopping) return still({ ...actor, mode: 'pending', clock: 0, size: 0 });
+		return still({ ...actor, dir: actor.dir > 0 ? -1 : 1, size: 1 });
+	}
+	const moved = hopping
+		? weighed(actor, actor.dir * PACE.mgmtHop, level, grounded)
+		: weighed(actor, actor.dir * PACE.mgmtPace, level, false);
 	const cooled = { ...moved, cool: actor.cool - DT } satisfies Actor;
 	if (cooled.cool > 0) return still(cooled);
-	// The volley is thrown, he has landed, and the phone rings.
-	if (actor.size >= PACE.mgmtVolley)
-		return still(onFloor(cooled, level) ? { ...cooled, mode: 'pending', clock: 0 } : cooled);
 	const thrown = {
 		...cooled,
 		cool: PACE.mgmtEvery[angry] ?? 1,
 		step: actor.step + 1,
-		size: actor.size + 1,
 	} satisfies Actor;
 	const hand = { x: moved.x + 15, y: moved.y + 18 };
 	const floor = actor.home.y + TILE;

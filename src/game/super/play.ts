@@ -10,6 +10,7 @@ import {
 	contractOf,
 	fly,
 	isBoss,
+	PACE,
 	type Shot,
 	shown,
 	solidNow,
@@ -521,7 +522,13 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			continue;
 		}
 		const from = next.hero.y + heightOf(next.hero) - next.hero.vy * DT;
-		if (next.hero.vy > 0 && from <= top + 6) {
+		// Management's head is forgiving: touching it anywhere is a bounce, from above or from the
+		// side. Everyone else has to be landed on.
+		const onHead =
+			actor.kind === 'mgmt' &&
+			actor.mode !== 'down' &&
+			next.hero.y + heightOf(next.hero) <= top + PACE.mgmtHead;
+		if (onHead || (next.hero.vy > 0 && from <= top + 6)) {
 			next = {
 				...next,
 				// iOS breaks open, and even that is a purchase: a screen repair, if he can pay.
