@@ -1,6 +1,22 @@
 // The one phone breakpoint, shared with the CSS @media rules (docs/adr/0013-one-design-system.md).
+import { useSyncExternalStore } from 'react';
+
 export const PHONE_QUERY = '(max-width: 640px)';
 export const TOUCH_QUERY = '(hover: none)';
+export const PORTRAIT_QUERY = '(orientation: portrait)';
 
 export const isPhone = () => matchMedia(PHONE_QUERY).matches;
 export const isTouch = () => matchMedia(TOUCH_QUERY).matches;
+
+/** Whether a media query matches, kept up to date (a phone turned sideways). Off on the server. */
+export function useMedia(query: string): boolean {
+	return useSyncExternalStore(
+		(onChange) => {
+			const list = matchMedia(query);
+			list.addEventListener('change', onChange);
+			return () => list.removeEventListener('change', onChange);
+		},
+		() => matchMedia(query).matches,
+		() => false,
+	);
+}

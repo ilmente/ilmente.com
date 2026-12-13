@@ -441,6 +441,9 @@ export const glyphs = {
 		'd.wd.wd.',
 	],
 	close: ['kk....kk', '.kk..kk.', '..kkkk..', '...kk...', '..kkkk..', '.kk..kk.', 'kk....kk'],
+	/** Arrows on the game's touch buttons. */
+	up: ['...z...', '..zzz..', '.zzzzz.', 'zzzzzzz'],
+	down: ['zzzzzzz', '.zzzzz.', '..zzz..', '...z...'],
 	/** The tick in a checkbox. */
 	check: ['......k', '.....kk', 'k...kkk', 'kk.kkk.', 'kkkkk..', '.kkk...', '..k....'],
 } satisfies Record<string, PixelRows>;

@@ -4,14 +4,16 @@ import '@fontsource/press-start-2p/latin-400.css';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { copy } from '../content/copy';
 import type { ContentProps } from '../os/fs';
-import { useWm } from '../os/os';
+import { useOs, useWm } from '../os/os';
 import { KEYS, load, save } from '../os/storage';
+import { PORTRAIT_QUERY, TOUCH_QUERY, useMedia } from '../ui/media';
 import { type Cave, caveOf } from './cave';
 import { ThemeGallery } from './Gallery';
 import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, type Race, startRace } from './race';
 import { drawFrame, VIEW } from './render';
 import { DT, type Input } from './ship';
+import { type Action, Gamepad, TurnSideways } from './Touch';
 import { type Track, tracks } from './tracks';
 
 type Phase = 'caves' | 'playing' | 'finished';
@@ -72,7 +74,10 @@ export default function ThrustIssues({ node, search }: ContentProps) {
 }
 
 function RaceGame({ id }: { id: string }) {
+	const os = useOs();
 	const screen = useRef<HTMLDivElement>(null);
+	/** Where the picture sits on a phone held sideways: between the two sets of buttons. */
+	const padScreen = useRef<HTMLDivElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const status = useRef<HTMLSpanElement>(null);
@@ -126,10 +131,18 @@ function RaceGame({ id }: { id: string }) {
 		if (windowState.startsWith('true|')) screen.current?.focus();
 	}, [windowState]);
 
+	// Phones: upright, ask to be turned; sideways, fill the screen with buttons on both sides.
+	const touch = useMedia(TOUCH_QUERY);
+	const portrait = useMedia(PORTRAIT_QUERY);
+	const minimized = windowState.split('|')[2] === 'true';
+	const fullScreen = touch && !portrait && !minimized;
+	const touchRef = useRef(touch);
+	touchRef.current = touch;
+
 	// Keep the picture as big as the window allows, in whole steps while it is at least double size.
 	// `--px` is one game pixel, so the text on top scales with the picture.
 	useEffect(() => {
-		const box = screen.current;
+		const box = fullScreen ? padScreen.current : screen.current;
 		const el = stage.current;
 		if (!box || !el) return;
 		const fit = () => {
@@ -143,12 +156,10 @@ function RaceGame({ id }: { id: string }) {
 		const observer = new ResizeObserver(fit);
 		observer.observe(box);
 		return () => observer.disconnect();
-	}, []);
+	}, [fullScreen]);
 
 	// The game loop: fixed steps of physics, one drawing per screen refresh.
 	useEffect(() => {
-		const ctx = canvas.current?.getContext('2d');
-		if (!ctx) return;
 		if (!scene.current) show(0);
 		const sunset = paintSunset(VIEW.width, VIEW.height);
 		const veil = paintVeil(VIEW.width, VIEW.height);
@@ -163,8 +174,12 @@ function RaceGame({ id }: { id: string }) {
 			pending = Math.min(pending + (now - last) / 1000, 0.25);
 			last = now;
 			const here = scene.current;
-			if (!here || !race.current) return;
-			const running = phaseRef.current === 'playing' && focusedRef.current;
+			// The canvas moves between the window and the phone's full screen: draw on the current one.
+			const ctx = canvas.current?.getContext('2d');
+			if (!here || !race.current || !ctx) return;
+			// No keyboard on a phone, so nothing to lose focus: it never pauses for that.
+			const awake = focusedRef.current || touchRef.current;
+			const running = phaseRef.current === 'playing' && awake;
 			while (pending >= DT) {
 				pending -= DT;
 				tick++;
@@ -188,7 +203,7 @@ function RaceGame({ id }: { id: string }) {
 			if (phaseRef.current === 'caves') ctx.drawImage(sunset, 0, 0);
 			else {
 				drawFrame(ctx, here.picture, here.cave, race.current, tick);
-				if (phaseRef.current === 'finished' || !focusedRef.current) ctx.drawImage(veil, 0, 0);
+				if (phaseRef.current === 'finished' || !awake) ctx.drawImage(veil, 0, 0);
 			}
 			const { track: current, cave } = here;
 			const text = `${current.name} · ${copy.game.gate(race.current.passed + 1, cave.gates.length)} · ${formatTime(race.current.time)}`;
@@ -254,9 +269,131 @@ function RaceGame({ id }: { id: string }) {
 		if (!value) input.current = idle();
 	};
 
+	/** The phone's buttons: held while flying, tapped everywhere else. */
+	const press = (action: Action, down: boolean) => {
+		if (phase === 'playing') {
+			const control = ({ left: 'left', right: 'right', push: 'thrust', fire: 'fire' } as const)[
+				action as 'left' | 'right' | 'push' | 'fire'
+			];
+			if (control) input.current[control] = down;
+			return;
+		}
+		if (!down) return;
+		if (phase === 'caves') {
+			if (action === 'up') show((index - 1 + tracks.length) % tracks.length);
+			if (action === 'down') show((index + 1) % tracks.length);
+			if (action === 'fly' && isUnlocked(index, bests)) fly(index);
+			if (action === 'back') os.minimize(id);
+			return;
+		}
+		if (performance.now() - finishedAt.current < FINISH_PAUSE) return;
+		if (action === 'fly') fly(index + 1 < tracks.length ? index + 1 : index);
+		if (action === 'back') {
+			show(index);
+			go('caves');
+		}
+	};
+
+	/** A tap picks a cave; a tap on the one already picked flies it. */
+	const choose = (i: number) => {
+		if (i === index && isUnlocked(i, bests)) fly(i);
+		else show(i);
+	};
+
 	const nextTrack = tracks[index + 1];
 
 	const bestTime = best === undefined ? null : formatTime(best);
+
+	const stageEl = (
+		<div
+			ref={stage}
+			className={`game__stage${touch ? ' is-touch' : ''}`}
+			style={{ '--px': 2 } as CSSProperties}
+		>
+			<canvas ref={canvas} width={VIEW.width} height={VIEW.height} />
+			{phase === 'caves' && (
+				<div className="game__menu">
+					<h3 className="game__title">{copy.game.title}</h3>
+					<p className="game__subtitle">{copy.game.subtitle}</p>
+					<ol className="game__tracks" aria-label={copy.game.caves}>
+						{tracks.map((t, i) => {
+							const open = isUnlocked(i, bests);
+							const time = bests[t.id];
+							return (
+								// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
+								<li
+									key={t.id}
+									className={['game__track', i === index && 'is-selected', !open && 'is-locked']
+										.filter(Boolean)
+										.join(' ')}
+									aria-current={i === index}
+									onClick={() => choose(i)}
+									onDoubleClick={() => open && fly(i)}
+								>
+									<span>{i === index ? '>' : ''}</span>
+									<span className="truncate">{t.name}</span>
+									<span>{copy.game.kinds[t.kind]}</span>
+									<span className="game__time">
+										{open ? (time === undefined ? '–' : formatTime(time)) : copy.game.locked}
+									</span>
+								</li>
+							);
+						})}
+					</ol>
+					<p className="game__hint">
+						{isUnlocked(index, bests)
+							? touch
+								? copy.game.tap
+								: copy.game.choose
+							: copy.game.lockedNote}
+					</p>
+					{!touch && (
+						<p className="game__keys">
+							{copy.game.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
+						</p>
+					)}
+					<p className="game__note">{copy.game.goal}</p>
+				</div>
+			)}
+			{phase === 'playing' && !focused && !touch && (
+				<div className="game__menu">
+					<h3 className="game__title">{copy.game.paused.title}</h3>
+					<p className="game__subtitle">{copy.game.paused.line}</p>
+				</div>
+			)}
+			{phase === 'finished' && result && (
+				<div className="game__menu">
+					<h3 className="game__title">{copy.game.finished(formatTime(result.time))}</h3>
+					<p className="game__subtitle">
+						{result.best ? copy.game.newBest : copy.game.best(bestTime)}
+					</p>
+					{touch ? (
+						<>
+							<p className="game__hint">
+								{nextTrack ? copy.game.tapNext(nextTrack.name) : copy.game.tapLast}
+							</p>
+							<p className="game__keys">{copy.game.tapBack}</p>
+						</>
+					) : (
+						<>
+							<p className="game__hint">
+								{nextTrack ? copy.game.next(nextTrack.name) : copy.game.lastCave}
+							</p>
+							<p className="game__keys">{copy.game.again}</p>
+							<p className="game__keys">{copy.game.back}</p>
+						</>
+					)}
+				</div>
+			)}
+			{phase !== 'caves' && (
+				<p className="game__hud">
+					{/* Written by the game loop, not by React: it changes every tenth of a second. */}
+					<span ref={status} />
+					<span className="game__best">{copy.game.best(bestTime)}</span>
+				</p>
+			)}
+		</div>
+	);
 
 	return (
 		<div
@@ -271,74 +408,19 @@ function RaceGame({ id }: { id: string }) {
 			onFocus={() => setFocus(true)}
 			onBlur={() => setFocus(false)}
 		>
-			<div ref={stage} className="game__stage" style={{ '--px': 2 } as CSSProperties}>
-				<canvas ref={canvas} width={VIEW.width} height={VIEW.height} />
-				{phase === 'caves' && (
-					<div className="game__menu">
-						<h3 className="game__title">{copy.game.title}</h3>
-						<p className="game__subtitle">{copy.game.subtitle}</p>
-						<ol className="game__tracks" aria-label={copy.game.caves}>
-							{tracks.map((t, i) => {
-								const open = isUnlocked(i, bests);
-								const time = bests[t.id];
-								return (
-									// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
-									<li
-										key={t.id}
-										className={['game__track', i === index && 'is-selected', !open && 'is-locked']
-											.filter(Boolean)
-											.join(' ')}
-										aria-current={i === index}
-										onClick={() => show(i)}
-										onDoubleClick={() => open && fly(i)}
-									>
-										<span>{i === index ? '>' : ''}</span>
-										<span className="truncate">{t.name}</span>
-										<span>{copy.game.kinds[t.kind]}</span>
-										<span className="game__time">
-											{open ? (time === undefined ? '–' : formatTime(time)) : copy.game.locked}
-										</span>
-									</li>
-								);
-							})}
-						</ol>
-						<p className="game__hint">
-							{isUnlocked(index, bests) ? copy.game.choose : copy.game.lockedNote}
-						</p>
-						<p className="game__keys">
-							{copy.game.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
-						</p>
-						<p className="game__note">{copy.game.goal}</p>
-						<p className="game__note game__touch">{copy.game.touch}</p>
-					</div>
-				)}
-				{phase === 'playing' && !focused && (
-					<div className="game__menu">
-						<h3 className="game__title">{copy.game.paused.title}</h3>
-						<p className="game__subtitle">{copy.game.paused.line}</p>
-					</div>
-				)}
-				{phase === 'finished' && result && (
-					<div className="game__menu">
-						<h3 className="game__title">{copy.game.finished(formatTime(result.time))}</h3>
-						<p className="game__subtitle">
-							{result.best ? copy.game.newBest : copy.game.best(bestTime)}
-						</p>
-						<p className="game__hint">
-							{nextTrack ? copy.game.next(nextTrack.name) : copy.game.lastCave}
-						</p>
-						<p className="game__keys">{copy.game.again}</p>
-						<p className="game__keys">{copy.game.back}</p>
-					</div>
-				)}
-				{phase !== 'caves' && (
-					<p className="game__hud">
-						{/* Written by the game loop, not by React: it changes every tenth of a second. */}
-						<span ref={status} />
-						<span className="game__best">{copy.game.best(bestTime)}</span>
-					</p>
-				)}
-			</div>
+			{fullScreen ? (
+				<Gamepad
+					flying={phase === 'playing'}
+					onPress={press}
+					onExit={() => os.minimize(id)}
+					screen={padScreen}
+				>
+					{stageEl}
+				</Gamepad>
+			) : (
+				stageEl
+			)}
+			{touch && portrait && <TurnSideways />}
 		</div>
 	);
 }

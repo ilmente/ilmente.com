@@ -25,6 +25,7 @@
 	--c-game-text: #ffffff;
 	--c-game-accent: #66ffff;
 	--c-game-locked: #9999cc;
+	--c-game-key: #330066; /* the phone's touch buttons */
 
 	/*
 	 * Gradients are dithered: dots of the next colour grow denser until it takes over.

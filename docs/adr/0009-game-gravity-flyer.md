@@ -168,6 +168,23 @@ The owner liked gravity changing from cave to cave, and asked for a cave where i
   - A soft landing is measured against the cave's own "down": close to nose down, and slow upwards.
 - **The track:** Head Over Heels (11th, pro) is the first one. Bumps hanging from the ceiling are what you trip over.
 
+### Phones: layout A (2026-12-13)
+
+The owner picked layout A, "gamepad", from three mockups (the others were the owner's own split, with buttons stacked on both sides, and buttons laid over the picture).
+
+- **Upright:** the game window shows "Turn your phone sideways – Gravity works better this way", with a small pixel picture, in the game's look.
+- **Sideways:**
+  - The game leaves its window and fills the screen.
+  - Turning sits under the left thumb: two big buttons side by side. Push sits under the right thumb, biggest and yellow, with Fire just above it. The picture is in the middle, as big as fits.
+  - Exit, top right, sends the window to the taskbar. Tapping the taskbar brings the game back.
+- **The buttons change job:**
+  - In the cave list: up and down choose, Fly flies, Back exits.
+  - On the results: Fly goes on to the next cave, Back returns to the list.
+  - Flying: the buttons are held, like keys, and several can be held at once.
+  - A cave in the list can also be tapped: once to pick it, again to fly.
+- **Never paused on a phone:** with no keyboard, there is no focus to lose. The keyboard hints become tap hints.
+- **Detected by** `(hover: none)` and `(orientation: portrait)` (`useMedia` in `src/ui/media.ts`). The code is in `src/game/Touch.tsx`, and the button colour is a token (`--c-game-key`).
+
 ### Things to shoot: doors and turrets (2026-12-13)
 
 Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
@@ -237,7 +254,6 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
   - ↑ pushes the ship forward, in the direction its nose points. Letting go stops the push, and gravity takes over while the ship keeps its momentum.
   - ← → turn the ship. Space fires.
   - ↓ is a shield that burns fuel, or is left unused at first.
-  - On phones, the left thumb turns, and the right thumb has push and fire buttons.
 - **Rules:**
   - Pushing burns fuel. You refill by landing softly on a pad.
   - Touching rock destroys the ship.
