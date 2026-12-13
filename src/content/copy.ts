@@ -142,6 +142,29 @@ export const copy = {
 		],
 		ok: 'Act natural',
 	} satisfies DialogCopy,
+	/** The Welcome window on a first visit (docs/adr/0015). Tips: general jokes, never personal. */
+	welcome: {
+		title: 'Welcome',
+		heading: 'Welcome to',
+		name: 'ilmente',
+		domain: '.com',
+		didYouKnow: 'Did you know…',
+		intro: 'This is the personal website of Alessandro Bellini. Make yourself at home.',
+		about: 'Read about.txt',
+		nextTip: 'Next Tip',
+		close: 'Close',
+		again: 'Show this Welcome screen next time you visit',
+		tips: [
+			"You can drag the icons anywhere and they'll stay there. It's the closest thing to commitment this computer offers.",
+			'Deleting My Computer is not recommended. The last person who tried is still waiting for the blue screen to finish.',
+			'Not every program has a desktop icon. Some prefer to be found. The Start menu knows things.',
+			'Doors 95 is not Windows. Windows go up and down. Doors go in and out. Completely different thing.',
+			'Doors 95 needs 4 MB of memory. It found several gigabytes and is now emotionally unprepared.',
+			"Ctrl+Alt+Delete won't help you here. Nothing will. Enjoy the website.",
+			"There is no Undo on this desktop. Live with your choices, like it's 1995.",
+			"You are reading a tip. You're welcome.",
+		],
+	},
 	cannotDelete: {
 		bin: {
 			title: 'Cannot delete Bin',

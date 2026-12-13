@@ -18,5 +18,6 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0012 | [The site is funny](0012-humour.md)                                                    | Accepted           |
 | 0013 | [One design system: reuse first](0013-one-design-system.md)                            | Accepted           |
 | 0014 | [Power and crashes: Shut Down, Restart, blue screen](0014-power-and-crashes.md)        | Accepted           |
+| 0015 | [The Welcome window](0015-welcome-window.md)                                           | Accepted           |
 
 **Coming later:** Start menu contents, My Computer, Recycle Bin.

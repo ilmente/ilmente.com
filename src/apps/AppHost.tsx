@@ -6,6 +6,7 @@ import type { Win } from '../os/wm';
 import { Button } from '../ui/Button';
 import { FileIcon } from '../ui/FileIcon';
 import { Icon } from '../ui/Icon';
+import { Welcome } from './Welcome';
 
 const lazyContent = new Map<string, LazyExoticComponent<ComponentType<ContentProps>>>();
 
@@ -122,6 +123,8 @@ export function AppHost({ win }: { win: Win }) {
 			return <Explorer win={win} />;
 		case 'game':
 			return <Game win={win} />;
+		case 'welcome':
+			return <Welcome win={win} />;
 		case 'error':
 			return <ErrorDialog win={win} />;
 	}

@@ -8,7 +8,6 @@ import type { PixelRows } from './pixels';
  */
 const drawn: Record<
 	| IconId
-	| 'logo'
 	| 'bin-open'
 	| 'power'
 	| 'restart'
@@ -442,4 +441,6 @@ export const glyphs = {
 		'd.wd.wd.',
 	],
 	close: ['kk....kk', '.kk..kk.', '..kkkk..', '...kk...', '..kkkk..', '.kk..kk.', 'kk....kk'],
+	/** The tick in a checkbox. */
+	check: ['......k', '.....kk', 'k...kkk', 'kk.kkk.', 'kkkkk..', '.kkk...', '..k....'],
 } satisfies Record<string, PixelRows>;

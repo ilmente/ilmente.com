@@ -40,7 +40,7 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 	const titleId = `window-title-${win.id}`;
 	const placed = win.x !== null && win.y !== null && !win.maximized;
 	/** Dialog boxes: just a close button, no resizing or maximizing. */
-	const isDialog = win.node.app === 'error';
+	const isDialog = win.node.kind === 'dialog' || win.node.app === 'error';
 
 	const onDragStart = (event: ReactPointerEvent<HTMLElement>) => {
 		const el = ref.current;

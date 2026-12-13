@@ -58,3 +58,14 @@ Netlify serves the static site and pull-request previews. Hetzner runs only the 
 ## Decision
 
 Pending the owner's choice.
+
+## Addendum: caching and new versions (2026-12-13)
+
+The owner saw the live site stay on an old version and suspected caching. Checked:
+
+- **Already in place:**
+  - Every JS and CSS file has a hash of its content in its name (Vite's default), so each build that changes a file gives it a new name. `/assets/*` is cached for a year as `immutable`, which is safe because a name never changes content.
+  - The HTML pages point to those files and are revalidated on every visit (`max-age=0, must-revalidate`, checked on the live site). A new deploy therefore reaches visitors on their next page load.
+  - There is no service worker, so nothing old keeps serving pages.
+- **Added:** a page left open across a deploy still points at the old file names, which are gone. Loading something on demand (a file, the game) then fails. The page now reloads once when that happens (`vite:preloadError` in `src/entry-client.tsx`), at most once a minute.
+- **The real cause, that time:** Netlify had not published the latest push (commit 5013e41). The live site still served the one before, although a clean build of 5013e41 works. That needs checking in Netlify's dashboard: a failed or skipped build, locked auto-publishing, or used-up build minutes.

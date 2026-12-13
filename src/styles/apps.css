@@ -147,9 +147,56 @@
 	justify-content: center;
 }
 
+/* The Welcome window: text and a tip on the left, the buttons in a column on the right */
+.welcome {
+	--stack-gap: var(--space-3);
+
+	padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.welcome__main {
+	display: flex;
+	gap: var(--space-4);
+}
+
+.welcome__text {
+	--flow-space: var(--space-3);
+
+	flex: 1;
+	min-width: 0;
+}
+
+.welcome__heading {
+	font-size: var(--text-band);
+	font-weight: 400;
+}
+
+.welcome__tip {
+	--flow-space: 0.4em;
+
+	display: flex;
+	gap: var(--space-3);
+	min-height: 8rem;
+	padding: var(--space-3);
+}
+
+.welcome__buttons {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+.welcome__close {
+	margin-top: auto;
+}
+
 @media (max-width: 640px) {
 	.docviewer__desk {
 		padding: var(--space-2);
+	}
+
+	.welcome__main {
+		flex-direction: column;
 	}
 
 	.paper {

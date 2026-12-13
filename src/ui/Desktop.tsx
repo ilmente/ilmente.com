@@ -8,9 +8,10 @@ import {
 	useState,
 } from 'react';
 import { copy, type DialogCopy, SITE } from '../content/copy';
-import { byId, childrenOf, dialogNode, type FsNode } from '../os/fs';
+import { byId, childrenOf, dialogNode, type FsNode, welcomeNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power, usePower } from '../os/power';
+import { wantsWelcome } from '../os/welcome';
 import { ContextMenu } from './ContextMenu';
 import { gradients } from './dither';
 import { FileIcon } from './FileIcon';
@@ -177,6 +178,12 @@ export function Desktop() {
 	// Still switched off from the last visit?
 	useEffect(() => power.restore(), []);
 
+	// Landing on the bare desktop: say hello (docs/adr/0015). A link to a file opens just that file.
+	const landedOnFile = useRef(windows.length > 0);
+	useEffect(() => {
+		if (wantsWelcome(landedOnFile.current)) os.open(welcomeNode);
+	}, [os]);
+
 	// Restart and Shut Down come back to a clean desktop (the screen hides the closing).
 	// A page that loads already off keeps its window, so a link to /resume still opens it on power-up.
 	const previousMode = useRef(state.mode);
@@ -184,6 +191,13 @@ export function Desktop() {
 		const before = previousMode.current;
 		previousMode.current = state.mode;
 		if (state.mode === 'off' && before === 'shutting-down') os.closeAll();
+		// Like any OS, it greets you again after starting up.
+		if (
+			state.mode === 'on' &&
+			(before === 'booting' || before === 'restarting') &&
+			wantsWelcome(false)
+		)
+			os.open(welcomeNode);
 		// Restart fades in over the desktop: close the windows once the screen is black.
 		if (state.mode !== 'restarting') return;
 		const timer = setTimeout(os.closeAll, POWER_MS.fade);

@@ -3,8 +3,9 @@
 import type { ComponentType } from 'react';
 import { copy, type DialogCopy } from '../content/copy';
 
-export type IconId = 'computer' | 'bin' | 'text' | 'document' | 'folder' | 'error' | 'ship';
-export type AppId = 'notepad' | 'docviewer' | 'explorer' | 'game' | 'error';
+export type IconId =
+	'computer' | 'bin' | 'text' | 'document' | 'folder' | 'error' | 'ship' | 'logo';
+export type AppId = 'notepad' | 'docviewer' | 'explorer' | 'game' | 'welcome' | 'error';
 /**
  * 'programs' are opened from the Start menu only (a page of their own, no desktop icon);
  * 'hidden' nodes get no page of their own.
@@ -142,3 +143,17 @@ export const dialogNode = (id: string, dialog: DialogCopy, icon: IconId = 'error
 	size: { width: 440, height: null },
 	dialog,
 });
+
+/** The Welcome window on a first visit (docs/adr/0015): a dialog, so it never changes the URL. */
+export const welcomeNode: FsNode = {
+	id: 'welcome',
+	path: '',
+	name: copy.welcome.title,
+	icon: 'logo',
+	kind: 'dialog',
+	app: 'welcome',
+	parent: 'hidden',
+	title: copy.welcome.title,
+	description: '',
+	size: { width: 600, height: null },
+};

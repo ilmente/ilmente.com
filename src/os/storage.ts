@@ -11,6 +11,8 @@ export const KEYS = {
 	power: 'finestre.power.v1',
 	/** Thrust Issues: the best time on each track, in seconds, by track id (src/game). */
 	thrustIssues: 'finestre.thrust-issues.v2',
+	/** "off" once the visitor unticks "Show this Welcome screen next time" (docs/adr/0015). */
+	welcome: 'finestre.welcome.v1',
 } as const;
 
 type Key = (typeof KEYS)[keyof typeof KEYS];
