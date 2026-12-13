@@ -625,6 +625,18 @@ The owner again, having played further. This is for the whole game, not only lev
 - **Found while checking:** an enemy's bubble crashed the drawing (it asked where the hero was before that had been read). The tests did not see it, because they do not draw; painting frames in a browser did.
 - **Seen:** frames painted from the game's own code: the CTO's bubble, the leads talking, the board with Product at the stick, customer care's bubble, Marketing's buzzword in flames. **Not seen:** any of it played through, and whether the board's pace is right.
 
+### The board, done properly (2026-12-13)
+
+The owner liked the board and asked for it to be a real one.
+
+- **Three columns, each filled from the top with no gaps** (owner: "every column is full to the top part. They cannot be just randomly filled"): to do is full, doing is half of it, done is two. The first drawing left holes in the columns.
+- **It says "GIRA BOARD".**
+- **The aeroplane flies above it and carries it on two ropes** (owner), where it used to push from behind. The board hangs from under the aeroplane to the bottom of the picture. The dark behind it is gone: the level shows behind.
+- **A banner streams from the tail with "PRODUCT" on it,** a letter at a time, waving.
+- **The pilot talks,** in a bubble over the aeroplane, every six seconds (`superGame.pilot`): "By the way.", "Quick question.", "Is it done?", and so on.
+- **Slightly faster** (owner: "I can be very fast"): 42 px/s where it was 34.
+- The owner also said he would put some of the old dialogue back into bubbles, "but let's keep it that way right now": not done.
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.

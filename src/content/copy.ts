@@ -236,6 +236,17 @@ export const copy = {
 				'Who owns this service?',
 			],
 		},
+		/** What Product says from the aeroplane that carries the Gira board, in a bubble over it. */
+		pilot: [
+			'By the way.',
+			'Quick question.',
+			'Is it done?',
+			'Small change.',
+			'Can it be blue?',
+			'Any blockers?',
+			'It is one line of code.',
+			'Just the whole thing.',
+		],
 		/** What Marketing sends across the screen, a different one each time, in this order. */
 		buzzwords: ['AI', '10X', 'SYNERGY', 'PIVOT', 'VIRAL', 'SEAMLESS', 'NEXT-GEN', 'DISRUPT'],
 		/** Words thrown as plates: Management's priorities, and the Negative Architect's questions. */

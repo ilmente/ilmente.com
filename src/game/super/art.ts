@@ -532,46 +532,83 @@ export function speech(
 }
 
 /**
- * The Gira board: a wall of tickets in three columns that nobody has ever finished, pushed along
- * by Product in a small aeroplane. `edge` is its right edge; it is as tall as the picture.
+ * The Gira board: three columns of tickets, each filled from the top down with no gaps, as a
+ * board is, and fewer in each. It hangs on two ropes from a small aeroplane that flies above it,
+ * Product at the stick, a banner with his name streaming from the tail. `edge` is the board's
+ * right edge; `top` and `height` are the picture's. `saying` is what the pilot is saying, if
+ * anything.
  */
-export function giraBoard(rect: Rect, edge: number, top: number, height: number, tick: number) {
-	const width = 58;
+export function giraBoard(
+	rect: Rect,
+	edge: number,
+	top: number,
+	height: number,
+	tick: number,
+	saying: string | null,
+) {
+	const width = 62;
 	const left = edge - width;
-	// Behind it there is nothing to go back to.
-	rect(left - 400, top, 400, height, '#000033');
-	rect(left, top, width, height, BLACK);
-	rect(left + 1, top, width - 2, height, '#003366');
-	rect(left + 1, top + 20, width - 2, 11, '#0066cc');
-	write(rect, 'GIRA', left + 21, top + 23, WHITE);
+	const head = top + 66;
+	// The board, from under the aeroplane down to the bottom of the picture.
+	rect(left, head, width, top + height - head, BLACK);
+	rect(left + 1, head + 1, width - 2, top + height - head - 1, '#003366');
+	rect(left + 1, head + 1, width - 2, 10, '#0066cc');
+	write(rect, 'GIRA BOARD', left + 11, head + 4, WHITE);
 	const cards = ['#ffcc33', '#ff6666', '#66cc33', '#3399ff', '#cc3399'];
-	for (let column = 0; column < 3; column++) {
-		const x = left + 3 + column * 18;
-		rect(x, top + 33, 16, height - 33, '#000033');
-		for (let card = 0; top + 36 + card * 13 < top + height - 4; card++) {
-			// Fewer and fewer get as far as the last column.
-			if ((card * 3 + column * 5) % 7 < column * 2) continue;
-			rect(x + 1, top + 36 + card * 13, 14, 10, cards[(card + column * 2) % cards.length] ?? WHITE);
-			rect(x + 3, top + 39 + card * 13, 8, 1, BLACK);
-			rect(x + 3, top + 42 + card * 13, 5, 1, BLACK);
+	const room = Math.floor((top + height - head - 16) / 12);
+	// To do is full, doing is half of it, done is two.
+	[room, Math.ceil(room / 2), 2].forEach((count, column) => {
+		const x = left + 3 + column * 19;
+		rect(x, head + 13, 18, top + height - head - 13, '#000033');
+		for (let card = 0; card < count; card++) {
+			const y = head + 15 + card * 12;
+			rect(x + 1, y, 16, 10, cards[(card + column * 2) % cards.length] ?? WHITE);
+			rect(x + 3, y + 3, 9, 1, BLACK);
+			rect(x + 3, y + 6, 6, 1, BLACK);
 		}
-	}
+	});
 	// The leading edge, striped like anything that is coming for you.
-	for (let stripe = 0; stripe < height; stripe += 8)
-		rect(edge - 3, top + stripe, 3, 4, (stripe / 8) % 2 ? '#ffcc00' : BLACK);
-	// The aeroplane, behind the board, with Product at the stick.
-	const bob = Math.floor(tick / 12) % 2;
-	const px = left - 40;
-	const py = top + 54 + bob;
-	rect(px, py + 6, 34, 10, BLACK);
-	rect(px + 1, py + 7, 32, 8, '#cccccc');
-	rect(px + 1, py + 7, 32, 2, WHITE);
-	rect(px - 5, py + 1, 8, 8, BLACK);
-	rect(px - 4, py + 2, 6, 6, '#cc0000');
-	rect(px + 8, py + 13, 20, 4, BLACK);
-	rect(px + 9, py + 14, 18, 2, '#999999');
-	rect(px + 34, py + 5 + (tick % 4 < 2 ? 0 : 3), 2, 9, BLACK);
-	sprite(rect, PRODUCT.slice(0, 9), px + 9, py - 3);
+	for (let stripe = 0; stripe < top + height - head; stripe += 8)
+		rect(edge - 3, head + stripe, 3, 4, (stripe / 8) % 2 ? '#ffcc00' : BLACK);
+	// The aeroplane, above it, nose to the right.
+	const bob = Math.floor(tick / 14) % 2;
+	const px = left + 12;
+	const py = top + 36 + bob;
+	// Two ropes, from its belly to the board's top corners.
+	for (let step = 0; step <= 10; step++) {
+		const down = py + 14 + ((head - py - 14) * step) / 10;
+		rect(Math.round(px + 6 - ((px + 6 - left - 2) * step) / 10), Math.round(down), 1, 2, '#cc9966');
+		rect(
+			Math.round(px + 30 + ((edge - 4 - px - 30) * step) / 10),
+			Math.round(down),
+			1,
+			2,
+			'#cc9966',
+		);
+	}
+	rect(px, py + 5, 38, 10, BLACK);
+	rect(px + 1, py + 6, 36, 8, '#cccccc');
+	rect(px + 1, py + 6, 36, 2, WHITE);
+	rect(px + 1, py + 12, 36, 2, '#999999');
+	// Its tail, its wing, its propeller.
+	rect(px - 5, py, 8, 8, BLACK);
+	rect(px - 4, py + 1, 6, 6, '#cc0000');
+	rect(px + 10, py + 12, 20, 4, BLACK);
+	rect(px + 11, py + 13, 18, 2, '#999999');
+	rect(px + 38, py + 4 + (tick % 4 < 2 ? 0 : 3), 2, 9, BLACK);
+	sprite(rect, PRODUCT.slice(0, 9), px + 12, py - 4);
+	// The banner, streaming from the tail: his name, a letter at a time, on the wind.
+	const name = 'PRODUCT';
+	rect(px - 9, py + 4, 5, 1, BLACK);
+	[...name].forEach((letter, index) => {
+		const from = name.length - 1 - index;
+		const x = px - 15 - from * 5;
+		const wave = Math.round(Math.sin(tick / 7 + from * 0.9) * 2);
+		rect(x - 1, py + wave, 6, 9, BLACK);
+		rect(x, py + 1 + wave, 5, 7, '#ffcc00');
+		write(rect, letter, x + 1, py + 2 + wave, BLACK);
+	});
+	if (saying) bubble(rect, saying, px + 18, py - 20);
 }
 
 /** What one of the leads is saying: dark words on a white bubble, over a head. `x` is its middle. */

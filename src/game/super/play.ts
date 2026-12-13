@@ -97,7 +97,7 @@ export const SAY = 3.4;
  * `far` behind; a death puts it `lead` behind where he comes back. It stops `short` of the first
  * boss, for good.
  */
-export const CHASE = { pace: 34, lead: 170, far: 380, short: 190 } as const;
+export const CHASE = { pace: 42, lead: 170, far: 380, short: 190 } as const;
 
 /** Where the board stops: short of the first boss, or never. */
 export const boardStop = (level: Level): number => {

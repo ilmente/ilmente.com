@@ -225,6 +225,8 @@ const poseOf = (play: Play, tick: number): Pose => {
 };
 
 const names = copy.superGame.names;
+/** Product, flying the Gira board, says something this often, for this long, in seconds. */
+const PILOT = { every: 6, says: 3 } as const;
 /** The level that ends at the Deploy button. */
 const DEPLOY = 'deploy-on-friday';
 /** Whether the visitor's system asks for less motion: the backend's code then stands still. */
@@ -477,7 +479,15 @@ export function drawFrame(
 		else speech(rect, said.who, line, cam.x + VIEW.width / 2, cam.y + 62, view);
 	}
 	// The Gira board, over everything it has reached.
-	if (play.board !== null) giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick);
+	if (play.board !== null) {
+		// The pilot has things to say too, every so often.
+		const lines = copy.superGame.pilot;
+		const saying =
+			play.time % PILOT.every < PILOT.says
+				? (lines[Math.floor(play.time / PILOT.every) % lines.length] ?? null)
+				: null;
+		giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick, saying);
+	}
 	for (const shot of play.shots) {
 		// Whatever hurts has a flame behind it. The two things he can jump on have none.
 		if (shot.kind !== 'sso' && shot.kind !== 'reorg')
