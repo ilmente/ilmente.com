@@ -9,10 +9,13 @@ export const SITE = {
 } as const;
 
 export const OS = {
-	/** Italian for "windows". */
-	name: 'Finestre',
+	/** Not windows. Doors. Completely different thing. */
+	name: 'Doors',
 	version: '95',
 } as const;
+
+/** The year the site first went up, for the copyright line. */
+const SINCE = 2006;
 
 /** A dialog box: a title, a few lines, and one button that admits defeat. */
 export interface DialogCopy {
@@ -28,14 +31,14 @@ export const copy = {
 	desktopLabel: 'Desktop',
 	desktopMenuLabel: 'Desktop menu',
 	menu: {
+		myComputer: 'My Computer',
 		programs: 'Programs',
 		games: 'Games',
 		accessories: 'Accessories',
-		sgravitazione: 'Sgravitazione (still loading since 1995)',
-		mangianastri: 'Mangianastri (tape stuck, find a pencil)',
+		game: 'Freefall (still loading since 1995)',
+		tapeDeck: 'Tape Deck (tape stuck, find a pencil)',
 		shutDown: 'Shut Down',
 		restart: 'Restart',
-		turnOff: 'Shut down',
 		arrange: 'Arrange Icons',
 		byName: 'by Name',
 		byType: 'by Type',
@@ -50,38 +53,19 @@ export const copy = {
 		rename: 'Rename (it was named like that on purpose)',
 	},
 	power: {
-		shutDown: {
-			title: 'Finestre is shutting down…',
-			hints: [
-				'Saving your settings. Just kidding, there are none.',
-				'Closing 47 programs you forgot were open.',
-				'Telling the hamsters they can go home.',
-			],
-		},
-		restart: {
-			title: 'Finestre is restarting…',
-			hints: ['Turning it off and on again. The oldest trick in the manual.'],
-		},
-		updates: {
-			title: 'Installing updates…',
-			hints: ['Do not turn off your computer. Do not look directly at the progress bar.'],
-			total: 3482,
-			progress: (count: number, total: number) =>
-				`Installing update ${count.toLocaleString('en')} of ${total.toLocaleString('en')}`,
-		},
-		joke: {
-			title: 'Just kidding.',
-			hints: ['There were no updates. We just like watching you wait.'],
-		},
-		booting: 'Starting Finestre',
-		turnOn: 'Turn Finestre on',
+		/** The start-up screen: one or two lines under the progress bar, quick ones. */
+		startup: [`Starting ${OS.name} ${OS.version}…`, 'Warming up the pixels…'],
+		shuttingDown: `${OS.name} is shutting down`,
+		booting: `Starting ${OS.name}`,
+		turnOn: `Turn ${OS.name} on`,
 		powerBackUp: 'Power back up',
 	},
 	tray: {
 		label: 'ilmente',
 		close: 'Close',
 		lines: [
-			'ilmente is running on Finestre 95.',
+			`© ${SINCE}–${new Date().getFullYear()} ilmente.com`,
+			`Running on ${OS.name} ${OS.version} (made with Claude).`,
 			'Uptime: since you got here. Bugs: features, actually.',
 		],
 	},
@@ -98,7 +82,7 @@ export const copy = {
 	notFound: {
 		title: 'File not found',
 		lines: [
-			'Finestre looked everywhere: under the desktop, behind the taskbar, inside the Bin. Nothing.',
+			`${OS.name} looked everywhere: under the desktop, behind the taskbar, inside the Bin. Nothing.`,
 			'The file was moved, deleted, or never existed. Check the address, or close this and act natural.',
 		],
 		ok: 'Act natural',
@@ -236,7 +220,7 @@ export const copy = {
 			title: 'Per my last error',
 			lines: [
 				'As mentioned in my previous error, resume.doc cannot be deleted.',
-				'Kind regards, Finestre.',
+				`Kind regards, ${OS.name}.`,
 			],
 			ok: 'Kind regards',
 		},
@@ -296,7 +280,7 @@ export const copy = {
 		{
 			title: 'Error quota reached',
 			lines: [
-				'Finestre has reached its daily error quota.',
+				`${OS.name} has reached its daily error quota.`,
 				'The remaining errors will be delivered tomorrow, in a meeting.',
 			],
 			ok: 'Fine',
@@ -325,14 +309,14 @@ export const copy = {
 	emptyBin:
 		'The Bin is empty. Suspiciously empty. As if someone tidied up before the police arrived.',
 	bsod: {
-		title: 'Finestre',
+		title: OS.name,
 		exception: (code: string) =>
 			`A fatal exception ${code} has occurred at 0028:DE1E7E00 in VXD MY_COMPUTER(01). The current application has been terminated, and so has every other one.`,
 		cause: (culprit: string) =>
 			`You tried to delete ${culprit} while using ${culprit}. That's sawing off the branch you're sitting on, except the branch is also the saw, and the saw is on fire.`,
 		options: [
-			'Press any key to restart Finestre.',
-			'Press CTRL+ALT+DEL to restart Finestre, but angrily.',
+			`Press any key to restart ${OS.name}.`,
+			`Press CTRL+ALT+DEL to restart ${OS.name}, but angrily.`,
 			'Unplug everything, count to ten, and think about what you did.',
 		],
 		prompt: 'Press any key to continue ',

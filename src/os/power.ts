@@ -31,12 +31,12 @@ export const power = {
 	shutDown: () => set({ mode: 'shutting-down' }),
 	/** No page reload: the restart is a show, and the desktop comes back fresh. */
 	restart: () => set({ mode: 'restarting' }),
-	/** The power button on the "off" screen. Finestre stays on after a reload again. */
+	/** The power button on the "off" screen. The machine stays on after a reload again. */
 	boot() {
 		remember(false);
 		set({ mode: 'booting' });
 	},
-	/** End of Shut Down. Finestre stays off, even after a reload, until the power button. */
+	/** End of Shut Down. The machine stays off, even after a reload, until the power button. */
 	off() {
 		remember(true);
 		set({ mode: 'off' });

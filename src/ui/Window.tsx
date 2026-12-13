@@ -108,7 +108,7 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 					if (!isPhone() && !isDialog) os.toggleMaximize(win.id);
 				}}
 			>
-				<Icon id={win.node.icon} size={24} />
+				<Icon id={win.node.icon} size="small" />
 				<h2 id={titleId} className="window__title truncate">
 					{win.node.name}
 				</h2>
@@ -151,7 +151,9 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 					role="presentation"
 					title={copy.window.resize}
 					onPointerDown={onResizeStart}
-				/>
+				>
+					<Glyph id="grip" />
+				</div>
 			)}
 		</section>
 	);

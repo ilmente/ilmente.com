@@ -114,7 +114,7 @@ export function FileIcon({ node, selected, onSelect, variant, onDrop, onDragOver
 			onClick={onClick}
 			onDoubleClick={() => os.open(node)}
 		>
-			<Icon id={icon ?? node.icon} selected={selected} />
+			<Icon id={icon ?? node.icon} size="large" selected={selected} />
 			<span className="file-icon__label">
 				<Label name={node.name} />
 			</span>

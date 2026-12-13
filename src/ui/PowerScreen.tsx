@@ -1,158 +1,140 @@
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
-import { copy } from '../content/copy';
+import { copy, OS } from '../content/copy';
 import { type Power, power } from '../os/power';
 import { BlueScreen } from './BlueScreen';
 import { Button } from './Button';
-import { DosBoot } from './DosBoot';
+import { DosShutdown } from './DosShutdown';
 import { Icon } from './Icon';
+import { bootLogo } from './icons';
+import { Pixels } from './pixels';
 
-/** How long each part lasts, in ms (owner feedback: "a bit slower"). */
-const MS = { hint: 1300, fade: 1200, restart: 1600, updates: 3400, joke: 2000 } as const;
+/** How long each part lasts, in ms. Every screen fades in and out, in steps, through black. */
+export const POWER_MS = { fade: 450, startup: 2800 } as const;
 
-interface Phase {
-	title: string;
-	hints: readonly string[];
-	ms: number;
-	/** Count fake updates up to this number while the phase runs. */
-	updates?: number;
-	/** Fade to black at the end of Shut Down. */
-	fade?: boolean;
+type Step = 'dos' | 'startup';
+
+interface Plan {
+	steps: Step[];
+	end: () => void;
+	/** Ends on the desktop: the black lifts at the end, instead of staying. */
+	lift: boolean;
 }
 
-const perHint = (hints: readonly string[]) => hints.length * MS.hint;
+/** What each power mode plays, and where it ends. */
+const plans: Record<'shutting-down' | 'restarting' | 'booting', Plan> = {
+	'shutting-down': { steps: ['dos'], end: power.off, lift: false },
+	restarting: { steps: ['dos', 'startup'], end: power.on, lift: true },
+	booting: { steps: ['startup'], end: power.on, lift: true },
+};
 
-const shutDown: Phase[] = [
-	{ ...copy.power.shutDown, ms: perHint(copy.power.shutDown.hints) },
-	{
-		title: copy.power.shutDown.title,
-		hints: copy.power.shutDown.hints.slice(-1),
-		ms: MS.fade,
-		fade: true,
-	},
-];
-
-const restart: Phase[] = [
-	{ ...copy.power.restart, ms: MS.restart },
-	{ ...copy.power.updates, ms: MS.updates, updates: copy.power.updates.total },
-	{ ...copy.power.joke, ms: MS.joke },
-];
+const fadeStyle = { '--fade-ms': `${POWER_MS.fade}ms` } as CSSProperties;
 
 /** Everything that covers the whole screen: driven by the power state, never by windows. */
 export function PowerScreen({ state }: { state: Power }) {
+	// Where we came from: only a screen that starts over the desktop fades the desktop out.
+	const [mode, setMode] = useState(state.mode);
+	const [from, setFrom] = useState(state.mode);
+	if (mode !== state.mode) {
+		setFrom(mode);
+		setMode(state.mode);
+	}
+
 	switch (state.mode) {
 		case 'on':
 			return null;
 		case 'crashed':
 			return <BlueScreen code={state.code} culprit={state.culprit} />;
-		case 'shutting-down':
-			return <Sequence key="shut-down" phases={shutDown} onDone={power.off} />;
-		case 'restarting':
-			return <Restart />;
-		case 'booting':
-			return <DosBoot onDone={power.on} />;
 		case 'off':
 			return <OffScreen />;
+		default:
+			return <Sequence key={state.mode} {...plans[state.mode]} fadeIn={from === 'on'} />;
 	}
 }
 
-/** Restart: the updates joke, then the DOS boot, then the desktop. */
-function Restart() {
-	const [booting, setBooting] = useState(false);
-	const boot = useCallback(() => setBooting(true), []);
-	return booting ? <DosBoot onDone={power.on} /> : <Sequence phases={restart} onDone={boot} />;
-}
-
-/** Steps through the phases, then calls `onDone`. */
-function Sequence({ phases, onDone }: { phases: Phase[]; onDone: () => void }) {
+/**
+ * Plays the steps one after another, each fading in from black and out to black. At the very end
+ * the black lifts too, when the desktop is waiting behind it.
+ */
+function Sequence({ steps, end, lift, fadeIn }: Plan & { fadeIn: boolean }) {
 	const [index, setIndex] = useState(0);
-	const phase = phases[index];
+	const [leaving, setLeaving] = useState(false);
+	const step = steps[index];
+	const last = index === steps.length - 1;
+
+	const next = useCallback(() => setLeaving(true), []);
 
 	useEffect(() => {
-		if (!phase) return onDone();
-		const timer = setTimeout(() => setIndex(index + 1), phase.ms);
+		if (!leaving) return;
+		const timer = setTimeout(() => {
+			if (last) return end();
+			setLeaving(false);
+			setIndex((i) => i + 1);
+		}, POWER_MS.fade);
 		return () => clearTimeout(timer);
-	}, [index, phase, onDone]);
+	}, [leaving, last, end]);
 
-	const shown = phase ?? phases[phases.length - 1];
-	if (!shown) return null;
+	const classes = ['power', fadeIn && 'is-fading-in', leaving && last && lift && 'is-lifting'];
 	return (
-		<div className="power-screen" role="status">
-			<div className="power-screen__logo">
-				<Icon id="finestre" size={128} />
+		<div className={classes.filter(Boolean).join(' ')} style={fadeStyle}>
+			<div key={index} className={`power__step${leaving ? ' is-leaving' : ''}`}>
+				{step === 'dos' && <DosShutdown onDone={next} />}
+				{step === 'startup' && <Startup onDone={next} />}
 			</div>
-			<p className="power-screen__text">{shown.title}</p>
-			{shown.updates ? (
-				<Updates key={index} total={shown.updates} ms={shown.ms} />
-			) : (
-				<Progress key={index} ms={shown.fade ? undefined : shown.ms} />
-			)}
-			<Hints key={`hints-${index}`} hints={shown.hints} every={MS.hint} />
-			{shown.fade && <div className="power-screen__fade" style={msStyle(shown.ms)} />}
 		</div>
 	);
 }
 
-const msStyle = (ms: number) => ({ '--sequence-ms': `${ms}ms` }) as CSSProperties;
+/** Start-up: the logo, big; the name, small; a progress bar and a line or two under it. */
+function Startup({ onDone }: { onDone: () => void }) {
+	const [hint, setHint] = useState(0);
+	useEffect(() => {
+		const hints = copy.power.startup.length;
+		const every = POWER_MS.startup / hints;
+		const timer = setInterval(() => setHint((i) => Math.min(i + 1, hints - 1)), every);
+		const done = setTimeout(onDone, POWER_MS.startup);
+		return () => {
+			clearInterval(timer);
+			clearTimeout(done);
+		};
+	}, [onDone]);
 
-/** A bar that fills in blocks: over `ms`, or full when no time is given. */
-function Progress({ ms, value }: { ms?: number | undefined; value?: number }) {
-	const style =
-		value !== undefined
-			? { width: `${Math.round(value * 16) * (100 / 16)}%`, animation: 'none' }
-			: ms === undefined
-				? { width: '100%', animation: 'none' }
-				: msStyle(ms);
 	return (
-		<div className="power-screen__progress" aria-hidden="true">
-			<div className="power-screen__bar" style={style} />
+		<div
+			className="startup"
+			role="status"
+			aria-label={copy.power.booting}
+			style={{ '--sequence-ms': `${POWER_MS.startup}ms` } as CSSProperties}
+		>
+			<div className="startup__logo">
+				<Pixels rows={bootLogo} size={256} />
+			</div>
+			<p className="startup__name">
+				{OS.name} <b>{OS.version}</b>
+			</p>
+			<div className="startup__progress" aria-hidden="true">
+				<div className="startup__bar" />
+			</div>
+			<p className="startup__hint">{copy.power.startup[hint]}</p>
 		</div>
 	);
-}
-
-/** Fake updates: counts up, slowly at first, then suspiciously fast. */
-function Updates({ total, ms }: { total: number; ms: number }) {
-	const [count, setCount] = useState(1);
-	useEffect(() => {
-		const start = performance.now();
-		const timer = setInterval(() => {
-			const t = Math.min(1, (performance.now() - start) / ms);
-			setCount(Math.max(1, Math.round(total * t ** 2)));
-		}, 50);
-		return () => clearInterval(timer);
-	}, [total, ms]);
-	return (
-		<>
-			<Progress value={count / total} />
-			<p className="power-screen__count">{copy.power.updates.progress(count, total)}</p>
-		</>
-	);
-}
-
-/** One hint at a time, changing every `every` ms. */
-function Hints({ hints, every }: { hints: readonly string[]; every: number }) {
-	const [index, setIndex] = useState(0);
-	useEffect(() => {
-		if (hints.length < 2) return;
-		const timer = setInterval(() => setIndex((i) => Math.min(i + 1, hints.length - 1)), every);
-		return () => clearInterval(timer);
-	}, [hints, every]);
-	return <p className="power-screen__hint">{hints[index]}</p>;
 }
 
 /** Off: a black screen, a power button, and a very small note. */
 function OffScreen() {
 	return (
-		<div className="power-screen power-screen--off">
-			<Button
-				variant="flat"
-				className="power-screen__button"
-				aria-label={copy.power.turnOn}
-				onClick={power.boot}
-				autoFocus
-			>
-				<Icon id="power" size={64} />
-			</Button>
-			<p className="power-screen__small">{copy.power.powerBackUp}</p>
+		<div className="power power--off" style={fadeStyle}>
+			<div className="power__step off">
+				<Button
+					variant="flat"
+					className="off__button"
+					aria-label={copy.power.turnOn}
+					onClick={power.boot}
+					autoFocus
+				>
+					<Icon id="power" size="large" />
+				</Button>
+				<p className="off__note">{copy.power.powerBackUp}</p>
+			</div>
 		</div>
 	);
 }

@@ -1,9 +1,14 @@
 import type { IconId } from '../os/fs';
+import { center } from './iconArt';
 import type { PixelRows } from './pixels';
 
-export const icons: Record<
+/**
+ * Every icon, drawn once at 16×16 and centred in its square. Shown small in menus, title bars and
+ * the taskbar, and large on the desktop: the same drawing at both sizes.
+ */
+const drawn: Record<
 	| IconId
-	| 'finestre'
+	| 'logo'
 	| 'bin-open'
 	| 'power'
 	| 'restart'
@@ -124,61 +129,61 @@ export const icons: Record<
 		'.....kkkkkk.....',
 		'................',
 	],
-	/** The Finestre logo: a window with three panes in green, white and red. */
-	finestre: [
-		'kkkkkkkkkkkkkkkk',
-		'kvwvvkwwwwkrwrrk',
-		'kwvvvkwwwwkwrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kkkkkkkkkkkkkkkk',
-		'kvwvvkwwwwkrwrrk',
-		'kwvvvkwwwwkwrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kvvvvkwwwwkrrrrk',
-		'kkkkkkkkkkkkkkkk',
-		'.dddddddddddddd.',
+	/** The logo: a wooden door with four sunken panels and a brass knob, trailing squares. */
+	logo: [
+		'................',
+		'......kkkkkkkkk.',
+		'......khhhhhhck.',
+		'...mm.khchmchck.',
+		'...mm.khchmchck.',
+		'.h....khchmchck.',
+		'......khhhmhhck.',
+		'...hh.khmmmmyck.',
+		'...hh.khmmmmmck.',
+		'.m....khchmchck.',
+		'......khchmchck.',
+		'...mm.khchmchck.',
+		'...mm.khhhmhhck.',
+		'......kccccccck.',
+		'......kkkkkkkkk.',
+		'................',
 	],
 	/** Power symbol, drawn in the text colour. */
 	power: [
 		'................',
 		'.......zz.......',
 		'.......zz.......',
+		'....z..zz..z....',
 		'...zz..zz..zz...',
+		'..zzz..zz..zzz..',
 		'..zz...zz...zz..',
-		'.zz....zz....zz.',
-		'.zz....zz....zz.',
-		'.zz..........zz.',
-		'.zz..........zz.',
-		'.zz..........zz.',
+		'.zzz...zz...zzz.',
+		'.zzz...zz...zzz.',
+		'.zzz........zzz.',
 		'..zz........zz..',
 		'..zzz......zzz..',
-		'...zzzz..zzzz...',
+		'...zzz....zzz...',
+		'....zzzzzzzz....',
 		'.....zzzzzz.....',
-		'................',
 		'................',
 	],
 	/** Circular arrow for Restart and Refresh, drawn in the text colour. */
 	restart: [
 		'................',
+		'........z.......',
 		'.....zzzzzz.....',
-		'...zzz....zzz.z.',
-		'..zz........zzz.',
-		'.zz........zzzz.',
-		'.zz.............',
-		'.zz.............',
-		'.zz.............',
+		'....zzzzzz......',
+		'...zzz..z.......',
+		'..zzz...........',
+		'..zz............',
+		'.zzz........zzz.',
 		'.zz..........zz.',
-		'.zz..........zz.',
+		'.zzz........zzz.',
 		'..zz........zz..',
+		'..zzz......zzz..',
 		'...zzz....zzz...',
+		'....zzzzzzzz....',
 		'.....zzzzzz.....',
-		'................',
-		'................',
 		'................',
 	],
 	/** Games. */
@@ -200,7 +205,7 @@ export const icons: Record<
 		'................',
 		'................',
 	],
-	/** Sgravitazione's spaceship. */
+	/** The game's spaceship. */
 	ship: [
 		'.......kk.......',
 		'......kwwk......',
@@ -219,7 +224,7 @@ export const icons: Record<
 		'.......rr.......',
 		'................',
 	],
-	/** Mangianastri's cassette. */
+	/** The Tape Deck's cassette. */
 	tape: [
 		'................',
 		'................',
@@ -335,6 +340,49 @@ export const icons: Record<
 	],
 };
 
+export const icons = Object.fromEntries(
+	Object.entries(drawn).map(([id, rows]) => [id, center(rows)]),
+) as typeof drawn;
+
+/**
+ * The start-up screen's logo: the Start button's door, drawn once more at 32×32 because it is
+ * shown very big. It is artwork, not an icon: icons are drawn once, at 16×16 (iconArt.ts).
+ */
+export const bootLogo: PixelRows = [
+	'................................',
+	'................................',
+	'............kkkkkkkkkkkkkkkk....',
+	'............khhhhhhhhhhhhhck....',
+	'............khmmmmmmmmmmmmck....',
+	'........mmm.khcccchmmcccchck....',
+	'........mmm.khcmmmhmmcmmmhck....',
+	'........mmm.khcmmmhmmcmmmhck....',
+	'....hh......khcmmmhmmcmmmhck....',
+	'....hh......khcmmmhmmcmmmhck....',
+	'............khcmmmhmmcmmmhck....',
+	'.m......hhh.khcmmmhmmcmmmhck....',
+	'........hhh.khhhhhhmmhhhhhck....',
+	'........hhh.khmmmmmmmmmmmmck....',
+	'....mm......khmmmmmmmmmmyyck....',
+	'....mm......khmmmmmmmmmmyock....',
+	'............khmmmmmmmmmmmmck....',
+	'.h......mmm.khcccchmmcccchck....',
+	'........mmm.khcmmmhmmcmmmhck....',
+	'........mmm.khcmmmhmmcmmmhck....',
+	'....hh......khcmmmhmmcmmmhck....',
+	'....hh......khcmmmhmmcmmmhck....',
+	'............khcmmmhmmcmmmhck....',
+	'........hhh.khcmmmhmmcmmmhck....',
+	'........hhh.khcmmmhmmcmmmhck....',
+	'........hhh.khhhhhhmmhhhhhck....',
+	'............khmmmmmmmmmmmmck....',
+	'............khmmmmmmmmmmmmck....',
+	'............kcccccccccccccck....',
+	'............kkkkkkkkkkkkkkkk....',
+	'................................',
+	'................................',
+];
+
 export const glyphs = {
 	minimize: ['........', '........', '........', '........', '........', '.kkkkkk.', '.kkkkkk.'],
 	maximize: [
@@ -378,5 +426,18 @@ export const glyphs = {
 	],
 	/** The ▸ on menu items with a submenu; drawn in the text colour. */
 	submenu: ['z...', 'zz..', 'zzz.', 'zzzz', 'zzz.', 'zz..', 'z...'],
+	/** The ◂ on the row that leads back out of a submenu, on phones. */
+	back: ['...z', '..zz', '.zzz', 'zzzz', '.zzz', '..zz', '...z'],
+	/** The resize grip in a window's corner: light and dark diagonal lines. */
+	grip: [
+		'......wd',
+		'.....wd.',
+		'....wd..',
+		'...wd.wd',
+		'..wd.wd.',
+		'.wd.wd..',
+		'wd.wd.wd',
+		'd.wd.wd.',
+	],
 	close: ['kk....kk', '.kk..kk.', '..kkkk..', '...kk...', '..kkkk..', '.kk..kk.', 'kk....kk'],
 } satisfies Record<string, PixelRows>;

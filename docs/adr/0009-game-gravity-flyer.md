@@ -1,4 +1,4 @@
-# 0009. Game: Sgravitazione, a gravity-flyer
+# 0009. Game: Freefall, a gravity-flyer
 
 - **Status:** Proposed (to be discussed)
 - **Date:** 2026-12-12
@@ -23,4 +23,4 @@ Single or multiplayer, levels or endless play, controls (keyboard, touch, gamepa
 
 ## Name
 
-**Sgravitazione**, chosen by the owner on 2026-12-12. It sounds like _gravitazione_ ("gravitation"), but _sgravarsi_ means "to unload": giving birth, or a big dump. The URL is `/games/sgravitazione`. (Earlier working name: Gravitazione.)
+**Freefall** (working name, 2026-12-12). The site went English only, so the first name, _Sgravitazione_ (an Italian pun on gravitation and "unloading"), was dropped. The URL will be `/games/freefall`. The owner may still pick an English name with the same cheek.

@@ -1,5 +1,6 @@
 // Tiny pixel-art renderer: every icon is drawn by hand as rows of palette characters.
 // Original artwork only, 256-colour palette (docs/adr/0007-styling-vanilla-css-and-original-assets.md).
+import { slimLines } from './iconArt';
 
 const palette: Record<string, string> = {
 	k: '#000000',
@@ -14,6 +15,12 @@ const palette: Record<string, string> = {
 	r: '#cc0000',
 	c: '#663300',
 	v: '#339933',
+	h: '#cc9966',
+	m: '#996633',
+	s: '#cccccc',
+	i: '#ffff99',
+	q: '#33cccc',
+	e: '#ff6666',
 	/** The current text colour, for glyphs that sit on selected rows. */
 	z: 'currentColor',
 };
@@ -53,13 +60,17 @@ export function Pixels({
 	rows,
 	size,
 	selected = false,
+	slim = 0,
 }: {
 	rows: PixelRows;
 	size: number;
 	selected?: boolean;
+	/** Thins black lines by this part of a pixel on each coloured side (iconArt.ts). */
+	slim?: number;
 }) {
 	const width = rows[0]?.length ?? 0;
 	const height = rows.length;
+	const drawn = selected ? dither(rows) : rows;
 	return (
 		<svg
 			className="pixels"
@@ -70,7 +81,7 @@ export function Pixels({
 			aria-hidden="true"
 			focusable="false"
 		>
-			{runsOf(selected ? dither(rows) : rows).map((run) => (
+			{runsOf(drawn).map((run) => (
 				<rect
 					key={`${run.x}-${run.y}`}
 					x={run.x}
@@ -80,6 +91,17 @@ export function Pixels({
 					fill={run.color}
 				/>
 			))}
+			{slim > 0 &&
+				slimLines(drawn, slim).map((strip) => (
+					<rect
+						key={`slim-${strip.x}-${strip.y}-${strip.width}`}
+						x={strip.x}
+						y={strip.y}
+						width={strip.width}
+						height={strip.height}
+						fill={palette[strip.char]}
+					/>
+				))}
 		</svg>
 	);
 }

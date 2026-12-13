@@ -42,7 +42,7 @@ describe('desktop icon layout', () => {
 		const { cols, rows } = gridSize(1000, 600);
 		const position = cellPosition({ col: 2, row: 1 });
 		expect(cellAt(position.left + 10, position.top + 10, cols, rows)).toEqual({ col: 2, row: 1 });
-		expect(gridSize(GRID.pad * 2 + GRID.width, GRID.pad * 2 + GRID.height)).toEqual({
+		expect(gridSize(GRID.padX * 2 + GRID.width, GRID.padY * 2 + GRID.height)).toEqual({
 			cols: 1,
 			rows: 1,
 		});

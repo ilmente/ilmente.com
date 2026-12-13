@@ -24,7 +24,7 @@ Humour is a requirement, not decoration. Every part of the site is checked for i
   - Loading messages, the "About this computer" box, and the game's game-over lines.
 - **Language**
   - Fake technical terms, fake error codes, and a release-notes tone.
-  - Italian sprinkled in where it fits naturally (Finestre, Mangianastri), never forced.
+  - English only (owner feedback, 2026-12-12): a mix of Italian and English names was confusing. The machine is **Doors 95** (not windows: doors), the music player is the **Tape Deck**.
   - Gross or vulgar is allowed where the owner asks for it, for example game names.
 
 ### The voice

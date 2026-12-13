@@ -50,10 +50,13 @@ All styling comes from one small, named design system. New UI is built by combin
 - **No duplicates.** If two components need the same declarations, those declarations become a primitive or a token.
 - **No new colours, fonts or sizes** outside `tokens.css`. A new one needs a reason in the pull request, and in an ADR if it changes the feel.
 - **The vibe is fixed:**
-  - chunky 2px edges;
+  - chunky 2px edges, and nothing thinner: 2px (`--edge`) is the smallest line; icons are the exception, shown as drawn at their two sizes ([0007](0007-styling-vanilla-css-and-original-assets.md));
+  - one icon, one design, two sizes (`small`, `large`); never a new size or a second drawing for one place;
   - only the palette colours;
-  - gradients as hard bands, never smooth;
-  - no rounded corners, no blur, no soft shadows, no transparency, no smooth animations. The one exception: Shut Down fades to black, in 8 hard steps (owner's request, [0014](0014-power-and-crashes.md));
+  - gradients dithered between palette colours, never smooth ([0007](0007-styling-vanilla-css-and-original-assets.md));
+  - square corners, always: 95 had no rounded corners (owner feedback, 2026-12-12, after a try with soft corners);
+  - no drop shadows on windows, menus or the balloon: the bevels give the depth (owner feedback, 2026-12-12, after a try with dotted shadows). The one shadow is the document's, sitting on its grey desk;
+  - no blur, no transparency, no smooth animations. The one exception: the power screens fade in and out through black, in hard steps ([0014](0014-power-and-crashes.md));
   - fonts as in [0007](0007-styling-vanilla-css-and-original-assets.md).
 - **One phone breakpoint: 640px.** CSS cannot share variables with media queries, so the number lives in two places only: the `@media` rules, and `PHONE_QUERY` in `src/ui/media.ts` for the code.
 - **Selection:** the whole desktop is not selectable. Content areas (`.txt` and `.doc` files) opt back in. Components don't repeat `user-select` themselves.

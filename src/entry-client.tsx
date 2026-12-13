@@ -21,5 +21,5 @@ const app = (
 );
 
 // Pre-rendered pages are hydrated; the dev server starts from an empty root.
-if (root.hasChildNodes()) hydrateRoot(root, app);
+if (root.firstElementChild) hydrateRoot(root, app);
 else createRoot(root).render(app);

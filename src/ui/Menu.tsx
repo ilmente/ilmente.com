@@ -7,6 +7,7 @@ import {
 	useState,
 } from 'react';
 import { Glyph, Icon, type IconName } from './Icon';
+import { isPhone } from './media';
 
 export type MenuEntry =
 	| 'separator'
@@ -27,25 +28,43 @@ interface Props {
 	autoFocus?: boolean;
 	/** Arrow Left inside a submenu: back to the parent item. */
 	onBack?: () => void;
+	/** On phones a submenu replaces its parent in the same panel; this row leads back. */
+	backLabel?: string;
 }
 
-/** A submenu panel; flips left or up when it would leave the screen, like the old ones did. */
+/**
+ * A submenu panel. When it would leave the screen it flips left (or up), like the old ones did; if
+ * there is no room on the left either, it slides back just enough to stay on screen.
+ */
 function Submenu({ children }: { children: ReactNode }) {
 	const ref = useRef<HTMLDivElement>(null);
-	const [flip, setFlip] = useState({ left: false, up: false });
+	const [place, setPlace] = useState({ left: false, up: false, shift: 0 });
 	useLayoutEffect(() => {
-		const rect = ref.current?.getBoundingClientRect();
-		if (!rect) return;
-		setFlip({ left: rect.right > innerWidth, up: rect.bottom > innerHeight });
+		const el = ref.current;
+		const rect = el?.getBoundingClientRect();
+		const parent = el?.parentElement?.getBoundingClientRect();
+		if (!el || !rect || !parent) return;
+		const zoom = el.currentCSSZoom || 1;
+		const overflow = rect.right - innerWidth;
+		const fitsLeft = parent.left - rect.width >= 0;
+		setPlace({
+			left: overflow > 0 && fitsLeft,
+			up: rect.bottom > innerHeight,
+			shift: overflow > 0 && !fitsLeft ? Math.ceil(overflow / zoom) : 0,
+		});
 	}, []);
 	const classes = [
 		'menu__sub',
 		'panel',
-		flip.left && 'menu__sub--left',
-		flip.up && 'menu__sub--up',
+		place.left && 'menu__sub--left',
+		place.up && 'menu__sub--up',
 	];
 	return (
-		<div ref={ref} className={classes.filter(Boolean).join(' ')}>
+		<div
+			ref={ref}
+			className={classes.filter(Boolean).join(' ')}
+			style={place.shift ? { translate: `-${place.shift}px 0` } : undefined}
+		>
 			{children}
 		</div>
 	);
@@ -54,10 +73,16 @@ function Submenu({ children }: { children: ReactNode }) {
 /**
  * Every menu on the desktop: the Start menu, right-click menus, their submenus (docs/adr/0013).
  * Mouse: hover opens submenus, click runs. Keyboard: arrows move, Right/Left in and out, Enter runs.
+ * Phones have no room for submenus side by side: a submenu takes its parent's place, with a row
+ * on top to go back, so everything stays inside the screen.
  */
-export function Menu({ items, label, onDone, autoFocus = false, onBack }: Props) {
+export function Menu({ items, label, onDone, autoFocus = false, onBack, backLabel }: Props) {
 	const [open, setOpen] = useState<{ index: number; focus: boolean } | null>(null);
 	const list = useRef<HTMLDivElement>(null);
+	// Menus only exist after a click, never in the pre-built page, so this can read the screen.
+	const [drill] = useState(isPhone);
+	const opened = open && items[open.index];
+
 	const buttons = () =>
 		Array.from(
 			list.current?.querySelectorAll<HTMLButtonElement>(':scope > div > button:not(:disabled)') ??
@@ -67,6 +92,20 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack }: Props)
 	useEffect(() => {
 		if (autoFocus) buttons()[0]?.focus();
 	}, [autoFocus]);
+
+	if (drill && opened && opened !== 'separator' && opened.items) {
+		return (
+			<Menu
+				key={opened.label}
+				items={opened.items}
+				label={opened.label}
+				onDone={onDone}
+				autoFocus={open.focus}
+				backLabel={opened.label}
+				onBack={() => setOpen(null)}
+			/>
+		);
+	}
 
 	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		const all = buttons();
@@ -107,6 +146,25 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack }: Props)
 
 	return (
 		<div ref={list} className="menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
+			{backLabel && onBack && (
+				<>
+					<div className="menu__entry" role="none">
+						<button
+							type="button"
+							role="menuitem"
+							className="menu__item menu__back"
+							data-index={-1}
+							onClick={onBack}
+						>
+							<span className="menu__icon">
+								<Glyph id="back" />
+							</span>
+							<span className="menu__label">{backLabel}</span>
+						</button>
+					</div>
+					<hr className="menu__separator" />
+				</>
+			)}
 			{items.map((entry, index) => {
 				if (entry === 'separator') {
 					return <hr key={`separator-${index}`} className="menu__separator" />;
@@ -118,9 +176,9 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack }: Props)
 						key={entry.label}
 						className="menu__entry"
 						role="none"
-						onPointerEnter={() =>
-							setOpen(hasItems && !entry.disabled ? { index, focus: false } : null)
-						}
+						onPointerEnter={() => {
+							if (!drill) setOpen(hasItems && !entry.disabled ? { index, focus: false } : null);
+						}}
 					>
 						<button
 							type="button"
@@ -131,12 +189,15 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack }: Props)
 							aria-haspopup={hasItems ? 'menu' : undefined}
 							aria-expanded={hasItems ? isOpen : undefined}
 							onClick={(event) => {
-								if (hasItems) return setOpen({ index, focus: event.detail === 0 || !isOpen });
+								if (hasItems)
+									return setOpen({ index, focus: event.detail === 0 || drill || !isOpen });
 								entry.onSelect?.();
 								onDone();
 							}}
 						>
-							<span className="menu__icon">{entry.icon && <Icon id={entry.icon} size={24} />}</span>
+							<span className="menu__icon">
+								{entry.icon && <Icon id={entry.icon} size="small" />}
+							</span>
 							<span className="menu__label">{entry.label}</span>
 							{hasItems && <Glyph id="submenu" />}
 						</button>

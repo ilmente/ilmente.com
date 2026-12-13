@@ -8,15 +8,19 @@ export interface Cell {
 }
 export type Layout = Record<string, Cell>;
 
-/** The one source of the desktop grid's size (applied to the CSS as custom properties). */
-export const GRID = { width: 144, height: 120, gap: 8, pad: 12 } as const;
+/**
+ * The one source of the desktop grid's size (applied to the CSS as custom properties).
+ * Cells leave room for longer labels; the top margin is larger than the side one, so the first
+ * icon's picture sits as far from the top as from the left (labels are centred under it).
+ */
+export const GRID = { width: 120, height: 116, gap: 8, padX: 12, padY: 32 } as const;
 
-const fit = (space: number, cell: number) =>
-	Math.max(1, Math.floor((space - 2 * GRID.pad + GRID.gap) / (cell + GRID.gap)));
+const fit = (space: number, cell: number, pad: number) =>
+	Math.max(1, Math.floor((space - 2 * pad + GRID.gap) / (cell + GRID.gap)));
 
 export const gridSize = (width: number, height: number) => ({
-	cols: fit(width, GRID.width),
-	rows: fit(height, GRID.height),
+	cols: fit(width, GRID.width, GRID.padX),
+	rows: fit(height, GRID.height, GRID.padY),
 });
 
 const key = ({ col, row }: Cell) => `${col}:${row}`;
@@ -56,13 +60,13 @@ export function arrange(ids: readonly string[], saved: Layout, cols: number, row
 
 /** The cell under a point, in desktop pixels. */
 export const cellAt = (x: number, y: number, cols: number, rows: number): Cell => ({
-	col: clamp(Math.floor((x - GRID.pad + GRID.gap / 2) / (GRID.width + GRID.gap)), cols),
-	row: clamp(Math.floor((y - GRID.pad + GRID.gap / 2) / (GRID.height + GRID.gap)), rows),
+	col: clamp(Math.floor((x - GRID.padX + GRID.gap / 2) / (GRID.width + GRID.gap)), cols),
+	row: clamp(Math.floor((y - GRID.padY + GRID.gap / 2) / (GRID.height + GRID.gap)), rows),
 });
 
 export const cellPosition = ({ col, row }: Cell) => ({
-	left: GRID.pad + col * (GRID.width + GRID.gap),
-	top: GRID.pad + row * (GRID.height + GRID.gap),
+	left: GRID.padX + col * (GRID.width + GRID.gap),
+	top: GRID.padY + row * (GRID.height + GRID.gap),
 });
 
 /** The icon at `cell`, if any. */

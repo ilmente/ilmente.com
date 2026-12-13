@@ -85,7 +85,7 @@ function ErrorDialog({ win }: { win: Win }) {
 	return (
 		<div className="dialog stack">
 			<div className="dialog__message">
-				<Icon id={win.node.icon} size={48} />
+				<Icon id={win.node.icon} size="large" />
 				<div className="flow">
 					<p>
 						<strong>{dialog.title}</strong>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { copy, OS } from '../content/copy';
+import { byId, type FsNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power } from '../os/power';
 import { Button } from './Button';
@@ -7,35 +8,40 @@ import { Glyph, Icon } from './Icon';
 import { Menu, type MenuEntry } from './Menu';
 import { usePopover } from './usePopover';
 
-const startItems: MenuEntry[] = [
-	{
-		label: copy.menu.programs,
-		icon: 'folder',
-		items: [
-			{
-				label: copy.menu.games,
-				icon: 'joystick',
-				items: [{ label: copy.menu.sgravitazione, icon: 'ship', disabled: true }],
-			},
-			{
-				label: copy.menu.accessories,
-				icon: 'folder',
-				items: [{ label: copy.menu.mangianastri, icon: 'tape', disabled: true }],
-			},
-		],
-	},
-	'separator',
-	{
-		label: copy.menu.shutDown,
-		icon: 'power',
-		items: [
-			{ label: copy.menu.restart, icon: 'restart', onSelect: () => power.restart() },
-			{ label: copy.menu.turnOff, icon: 'power', onSelect: () => power.shutDown() },
-		],
-	},
-];
+/**
+ * Places and programs at the top, so the menu never looks empty; Restart and Shut Down at the
+ * bottom, one click each. Files (about.txt, resume.doc) live on the desktop, not here.
+ */
+const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
+	const computer = byId('my-computer');
+	return [
+		...(computer
+			? [{ label: copy.menu.myComputer, icon: computer.icon, onSelect: () => open(computer) }]
+			: []),
+		{
+			label: copy.menu.programs,
+			icon: 'folder',
+			items: [
+				{
+					label: copy.menu.games,
+					icon: 'joystick',
+					items: [{ label: copy.menu.game, icon: 'ship', disabled: true }],
+				},
+				{
+					label: copy.menu.accessories,
+					icon: 'folder',
+					items: [{ label: copy.menu.tapeDeck, icon: 'tape', disabled: true }],
+				},
+			],
+		},
+		'separator',
+		{ label: copy.menu.restart, icon: 'restart', onSelect: () => power.restart() },
+		{ label: copy.menu.shutDown, icon: 'power', onSelect: () => power.shutDown() },
+	];
+};
 
 function StartMenu() {
+	const os = useOs();
 	const { open, toggle, close, ref } = usePopover();
 	const [fromKeyboard, setFromKeyboard] = useState(false);
 	return (
@@ -50,7 +56,7 @@ function StartMenu() {
 					toggle();
 				}}
 			>
-				<Icon id="finestre" size={24} />
+				<Icon id="logo" size="small" />
 				{copy.start}
 			</Button>
 			<nav
@@ -61,13 +67,12 @@ function StartMenu() {
 			>
 				<div className="start-menu__band" aria-hidden="true">
 					<span>
-						{OS.name}
-						<b>{OS.version}</b>
+						{OS.name} <b>{OS.version}</b>
 					</span>
 				</div>
 				{open && (
 					<Menu
-						items={startItems}
+						items={startItems((node) => os.open(node))}
 						label={copy.startMenuLabel}
 						onDone={close}
 						autoFocus={fromKeyboard}
@@ -138,7 +143,7 @@ export function Taskbar() {
 							aria-pressed={win.id === focus}
 							onClick={() => (win.id === focus ? os.minimize(win.id) : os.focus(win.id))}
 						>
-							<Icon id={win.node.icon} size={24} />
+							<Icon id={win.node.icon} size="small" />
 							<span className="task__label truncate">{win.node.name}</span>
 						</Button>
 					</li>

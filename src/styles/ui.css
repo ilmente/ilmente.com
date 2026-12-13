@@ -24,7 +24,7 @@
 	grid-auto-columns: var(--cell-width);
 	gap: var(--cell-gap);
 	height: 100%;
-	padding: var(--cell-pad);
+	padding: var(--cell-pad-y) var(--cell-pad-x);
 
 	/* Free layout: icons sit on their remembered cells (src/ui/iconLayout.ts) */
 	&.is-refreshing {
@@ -109,12 +109,12 @@
 	gap: var(--space-2);
 	min-height: var(--titlebar-height);
 	padding: 3px var(--space-1) 3px var(--panel-padding);
-	background: var(--bands-title-inactive);
+	background: var(--dither-title-inactive);
 	color: var(--c-highlight);
 	touch-action: none;
 
 	.is-focused & {
-		background: var(--bands-title);
+		background: var(--dither-title);
 		color: var(--c-light);
 	}
 }
@@ -137,20 +137,9 @@
 	position: absolute;
 	right: var(--space-1);
 	bottom: var(--space-1);
-	width: 16px;
-	height: 16px;
+	display: flex;
 	cursor: nwse-resize;
 	touch-action: none;
-	background: linear-gradient(
-		135deg,
-		transparent 40%,
-		var(--c-light) 0 50%,
-		var(--c-shadow) 0 60%,
-		transparent 0 70%,
-		var(--c-light) 0 80%,
-		var(--c-shadow) 0 90%,
-		transparent 0
-	);
 }
 
 /* Menus (Menu.tsx): the Start menu, right-click menus and their submenus */
@@ -209,8 +198,8 @@
 
 .menu__separator {
 	margin: var(--space-1) var(--edge);
-	border-top: 1px solid var(--c-shadow);
-	border-bottom: 1px solid var(--c-light);
+	border-top: var(--edge) solid var(--c-shadow);
+	border-bottom: var(--edge) solid var(--c-light);
 }
 
 .menu__sub {
@@ -269,10 +258,8 @@
 	left: 0;
 	display: flex;
 
-	/* Start menu rows are taller than other menus, and sit at the bottom like the original */
 	> .menu {
-		min-width: 15rem;
-		justify-content: flex-end;
+		min-width: 14rem;
 	}
 
 	.menu__item {
@@ -280,23 +267,27 @@
 	}
 }
 
+/* The band down the side: the name, read bottom to top, in the middle */
 .start-menu__band {
 	display: flex;
-	align-items: flex-end;
-	width: 2.5rem;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
 	padding: var(--space-2) 0;
-	background: var(--bands-start);
+	background: var(--dither-start);
 	color: var(--c-light);
 
 	span {
 		writing-mode: vertical-rl;
 		transform: rotate(180deg);
-		font-size: var(--text-band);
+		font-size: 1.125rem;
 		font-weight: 700;
+		letter-spacing: 0.05em;
+		white-space: nowrap;
 	}
 
 	b {
-		margin-top: var(--space-1);
+		color: var(--c-balloon);
 	}
 }
 
@@ -350,7 +341,6 @@
 	padding: var(--space-3) var(--space-4);
 	border: var(--edge) solid var(--c-dark);
 	background: var(--c-balloon);
-	box-shadow: var(--space-1) var(--space-1) 0 var(--c-dark);
 
 	&::after {
 		content: "";
@@ -370,47 +360,89 @@
 	font-weight: 700;
 }
 
-/* Shut Down, Restart, boot and off screens (PowerScreen.tsx) */
-.power-screen {
+/*
+ * Shut Down, Restart, start-up and off screens (PowerScreen.tsx). A black backdrop holds the
+ * screens; each one fades in and out through black, in steps, like an old monitor.
+ */
+.power {
 	position: fixed;
 	inset: 0;
 	z-index: 20000;
+	background: var(--c-dark);
+
+	&.is-fading-in {
+		animation: fade-in var(--fade-ms) steps(6, end) both;
+	}
+
+	&.is-lifting {
+		animation: fade-out var(--fade-ms) steps(6, end) both;
+	}
+}
+
+.power__step {
+	position: absolute;
+	inset: 0;
+	animation: fade-in var(--fade-ms) steps(6, end) both;
+
+	&.is-leaving {
+		animation: fade-out var(--fade-ms) steps(6, end) both;
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+/* Start-up: a big logo on the night sky, a small name, a thin bar and one quick line */
+.startup {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: var(--space-4);
+	gap: var(--space-3);
+	height: 100%;
 	padding: var(--space-5);
-	background: var(--bands-power);
+	background: var(--dither-power);
 	color: var(--c-light);
 	text-align: center;
 }
 
-.power-screen__text {
+.startup__logo svg {
+	width: min(16rem, 60vw);
+	height: auto;
+}
+
+.startup__name {
 	font-size: var(--text-band);
-	font-weight: 700;
+	letter-spacing: 0.05em;
+
+	b {
+		color: var(--c-balloon);
+	}
 }
 
-.power-screen__hint,
-.power-screen__count {
-	max-width: 32rem;
-	min-height: 1.2em;
-	color: var(--c-highlight);
-}
-
-.power-screen__progress {
-	width: 18rem;
-	height: 1.5rem;
-	padding: var(--space-1);
+.startup__progress {
+	width: min(16rem, 70vw);
+	height: 1rem;
+	margin-top: var(--space-4);
+	padding: 3px;
 	background: var(--c-face);
 	box-shadow: var(--bevel-field);
 }
 
-.power-screen__bar {
+.startup__bar {
 	width: 0;
 	height: 100%;
-	background: repeating-linear-gradient(90deg, var(--c-select) 0 0.75rem, transparent 0 1rem);
-	animation: fill var(--sequence-ms) steps(16, end) forwards;
+	background: repeating-linear-gradient(90deg, var(--c-select) 0 6px, transparent 0 8px);
+	animation: fill var(--sequence-ms) steps(24, end) forwards;
 }
 
 @keyframes fill {
@@ -419,27 +451,23 @@
 	}
 }
 
-/* End of Shut Down: black creeps in, in steps, like an old monitor powering down */
-.power-screen__fade {
-	position: absolute;
-	inset: 0;
-	background: var(--c-dark);
-	opacity: 0;
-	animation: fade-out var(--sequence-ms) steps(8, end) forwards;
+.startup__hint {
+	min-height: 1.2em;
+	font-size: var(--text-small);
+	color: var(--c-highlight);
 }
 
-@keyframes fade-out {
-	to {
-		opacity: 1;
-	}
-}
-
-.power-screen--off {
+/* Off: nothing but a power button and a very small note */
+.off {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
 	gap: var(--space-2);
-	background: var(--c-dark);
+	text-align: center;
 }
 
-.power-screen__button {
+.off__button {
 	color: var(--c-shadow);
 
 	&:hover,
@@ -448,7 +476,7 @@
 	}
 }
 
-.power-screen__small {
+.off__note {
 	font-size: var(--text-small);
 	color: var(--c-shadow);
 }
@@ -465,11 +493,10 @@
 	}
 }
 
-/* The DOS boot screen (DosBoot.tsx): grey text on black, scrolling up */
+/* Shut Down's DOS screen (DosShutdown.tsx): grey text on black, scrolling up */
 .dos {
-	position: fixed;
+	position: absolute;
 	inset: 0;
-	z-index: 20000;
 	overflow: hidden;
 	padding: var(--space-4) var(--space-5);
 	background: var(--c-dark);
@@ -481,6 +508,30 @@
 
 	b {
 		color: var(--c-light);
+	}
+
+	/* The picture collapses to a bright line, then to a dot, then nothing */
+	&.is-switching-off {
+		animation: crt-off 650ms ease-in forwards;
+	}
+}
+
+@keyframes crt-off {
+	0% {
+		transform: none;
+		filter: none;
+	}
+	45% {
+		transform: scale(1, 0.004);
+		filter: brightness(4);
+	}
+	80% {
+		transform: scale(0.004, 0.004);
+		filter: brightness(6);
+	}
+	100% {
+		transform: scale(0, 0);
+		filter: brightness(6);
 	}
 }
 
@@ -610,5 +661,15 @@
 	.balloon {
 		min-width: 0;
 		width: min(18rem, calc(100vw - var(--space-4)));
+	}
+
+	/* Submenus open in place (Menu.tsx): long labels wrap instead of leaving the panel */
+	.start-menu > .menu {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.menu__item {
+		white-space: normal;
 	}
 }

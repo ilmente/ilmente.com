@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { copy } from '../content/copy';
-import { DOS_BOOT_PAUSE, type DosLine, dosBoot } from '../content/dosBoot';
+import { DOS_SHUTDOWN_PAUSE, type DosLine, dosShutdown } from '../content/dosShutdown';
 
 const hexByte = () =>
 	Math.floor(Math.random() * 256)
@@ -21,59 +21,41 @@ const hexLine = () => {
 	return `${address}  ${bytes.join(' ')}  ${ascii}`;
 };
 
-/** The memory test: counts up in 1024K steps, like the real thing. */
-function MemoryTest({ to }: { to: number }) {
-	const [kb, setKb] = useState(0);
-	useEffect(() => {
-		const timer = setInterval(() => {
-			setKb((value) => {
-				if (value >= to) clearInterval(timer);
-				return Math.min(to, value + 1024);
-			});
-		}, 12);
-		return () => clearInterval(timer);
-	}, [to]);
-	return (
-		<>
-			Memory Test : {String(kb).padStart(6, ' ')}K {kb >= to ? 'OK' : ''}
-		</>
-	);
-}
-
 const render = (line: DosLine): ReactNode[] => {
-	if ('memory' in line) return [<MemoryTest key="memory" to={line.memory} />];
 	if ('hex' in line) return Array.from({ length: line.hex }, hexLine);
 	return [line.bright ? <b key="bright">{line.text}</b> : line.text];
 };
 
 /**
- * The boot screen: DOS text scrolling by, too fast to read (docs/adr/0014).
- * Any key or click skips it.
+ * Shut Down: DOS text scrolling by, too fast to read, then the picture collapses to a line and a
+ * dot, like an old monitor switching off (docs/adr/0014). Any key or click skips to the end.
  */
-export function DosBoot({ onDone }: { onDone: () => void }) {
+export function DosShutdown({ onDone }: { onDone: () => void }) {
 	const [lines, setLines] = useState<ReactNode[]>([]);
+	const [off, setOff] = useState(false);
 	const screen = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		const timers: ReturnType<typeof setTimeout>[] = [];
+		const switchOff = () => setOff(true);
 		let at = 0;
-		for (const line of dosBoot) {
+		for (const line of dosShutdown) {
 			at += line.delay;
 			timers.push(setTimeout(() => setLines((all) => [...all, ...render(line)]), at));
 		}
-		timers.push(setTimeout(onDone, at + DOS_BOOT_PAUSE));
-		// Skip on the next key or click (not the one that started the boot).
+		timers.push(setTimeout(switchOff, at + DOS_SHUTDOWN_PAUSE));
+		// Skip on the next key or click (not the one that started it).
 		const skip = setTimeout(() => {
-			addEventListener('keydown', onDone, { once: true });
-			addEventListener('pointerdown', onDone, { once: true });
+			addEventListener('keydown', switchOff, { once: true });
+			addEventListener('pointerdown', switchOff, { once: true });
 		}, 300);
 		return () => {
 			for (const timer of timers) clearTimeout(timer);
 			clearTimeout(skip);
-			removeEventListener('keydown', onDone);
-			removeEventListener('pointerdown', onDone);
+			removeEventListener('keydown', switchOff);
+			removeEventListener('pointerdown', switchOff);
 		};
-	}, [onDone]);
+	}, []);
 
 	// Keep the newest line in view, like a real terminal scrolling up.
 	useEffect(() => {
@@ -82,7 +64,15 @@ export function DosBoot({ onDone }: { onDone: () => void }) {
 	}, [lines]);
 
 	return (
-		<div ref={screen} className="dos" role="status" aria-label={copy.power.booting}>
+		<div
+			ref={screen}
+			className={`dos${off ? ' is-switching-off' : ''}`}
+			role="status"
+			aria-label={copy.power.shuttingDown}
+			onAnimationEnd={(event) => {
+				if (event.animationName === 'crt-off') onDone();
+			}}
+		>
 			{lines.map((line, index) => (
 				<div key={index} className="dos__line">
 					{line}

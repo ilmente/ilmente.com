@@ -1,11 +1,11 @@
-// Everything Finestre remembers between visits, in localStorage (docs/adr/0014, docs/adr/0006).
+// Everything the machine remembers between visits, in localStorage (docs/adr/0014, docs/adr/0006).
 // One place for the keys, the JSON and the "storage might not work" handling.
 
 export const KEYS = {
 	/** Desktop icon cells (src/ui/iconLayout.ts). */
 	icons: 'finestre.desktop.icons.v1',
 	/**
-	 * "off" while Finestre is shut down. Also read by the inline script in index.html,
+	 * "off" while the machine is shut down. Also read by the inline script in index.html,
 	 * so the desktop never flashes before the off screen.
 	 */
 	power: 'finestre.power.v1',
@@ -31,6 +31,6 @@ export function save(key: Key, value: unknown) {
 		if (value === undefined) localStorage.removeItem(key);
 		else localStorage.setItem(key, JSON.stringify(value));
 	} catch {
-		// Private mode or storage full: Finestre just won't remember. Not worth a blue screen.
+		// Private mode or storage full: the machine just won't remember. Not worth a blue screen.
 	}
 }

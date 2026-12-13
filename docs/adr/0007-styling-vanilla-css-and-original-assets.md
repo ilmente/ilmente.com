@@ -17,11 +17,18 @@ The site should look like a Windows 95 desktop: raised and sunken grey edges, ti
 - **The raised and sunken edges** are a small set of `box-shadow` variables (`--bevel-out`, `--bevel-in`, `--bevel-field`) used everywhere.
 - **Colours: 256 only.** Every colour comes from the old 256-colour palette: the 20 Windows system colours plus the 216 "web-safe" ones.
   - The desktop is `#009999`, the palette colour closest to the brand teal `#159192`.
-  - Gradients (title bars, the Start menu band) are hard bands of palette colours, never smooth blends.
+  - Gradients (title bars, the Start menu band, the start-up screen) are **dithered** between palette colours, never smooth blends (owner feedback, 2026-12-12): dots of the next colour grow denser until it takes over, through a 4×4 ordered-dither pattern of 2px dots (`src/ui/dither.ts`).
   - Selected icons get a checkerboard of navy pixels instead of a colour filter.
 - **Chunky, 16-bit feel** (owner feedback, 2026-12-12):
   - Edges are two 2px lines, not 1px.
-  - Desktop icons are 48px, taskbar icons 24px, and the taskbar is 44px tall, before scaling.
+  - **2px (`--edge`) is the thinnest line anywhere** (owner feedback, 2026-12-12): bevels, menu separators, the resize grip and glyphs. Icons are the exception: small ones are shown as drawn (1.5px per pixel); large ones have 3px outlines and 2px inner lines.
+  - The taskbar is 44px tall, before scaling.
+- **Icons: one design each, two sizes** (owner feedback, 2026-12-12: "reuse, don't duplicate"). Each icon is drawn once, at 16×16, in `src/ui/icons.ts`, centred in its square. `<Icon size="small" | "large">` is the only way to show one:
+  - **small, 24px:** every menu (the Start menu's first level too), title bars, the taskbar, the Start button;
+  - **large, 64px:** the desktop, folders, dialog boxes, the power button.
+  - Both sizes show the same drawing, the first-generation icons, as they were (owner feedback, 2026-12-12: they read best). Shown large, an icon pixel is 4px, so each black line gives up one screen pixel to the colour beside it (`slimLines` in `src/ui/iconArt.ts`): outlines 3px, lines inside the drawing 2px, closer to the 2px bevels without changing the drawing (owner feedback, 2026-12-12).
+  - Tried and dropped on 2026-12-12: a second hand-drawn 32×32 set (too polished, and two designs of one icon drift apart), then large icons worked out from the small ones with thinned outlines, with and without black (hard to read, the computer most of all).
+- **The logo** is a wooden door with four sunken panels and a brass knob, trailing squares to the left like the old waving flag's (option A, chosen by the owner on 2026-12-12 out of nine).
 - **Low-res screen feel** (owner feedback, 2026-12-12): the desktop should feel like a **1024×768** screen. CSS `zoom` scales it up in steps of 1/4 as the browser grows.
   - A step is used only when the browser is at least 1024 × zoom wide and 640 × zoom tall. That also leaves room for at least 4 desktop icons per column.
   - The steps: ×1.25 from 1280×800 (most laptops), ×1.5 from 1536×960, ×1.75 from 1792×1120, ×2 from 2048×1280, ×2.5 from 2560×1600, and ×3 from 3072×1920. Phones and small windows stay at ×1.

@@ -12,6 +12,7 @@ import { byId, childrenOf, dialogNode, type FsNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power, usePower } from '../os/power';
 import { ContextMenu } from './ContextMenu';
+import { gradients } from './dither';
 import { FileIcon } from './FileIcon';
 import {
 	arrange,
@@ -27,7 +28,7 @@ import {
 } from './iconLayout';
 import type { MenuEntry } from './Menu';
 import { isPhone } from './media';
-import { PowerScreen } from './PowerScreen';
+import { POWER_MS, PowerScreen } from './PowerScreen';
 import { SoftCursor } from './SoftCursor';
 import { Taskbar } from './Taskbar';
 import { Window } from './Window';
@@ -40,7 +41,8 @@ const gridStyle = {
 	'--cell-width': `${GRID.width}px`,
 	'--cell-height': `${GRID.height}px`,
 	'--cell-gap': `${GRID.gap}px`,
-	'--cell-pad': `${GRID.pad}px`,
+	'--cell-pad-x': `${GRID.padX}px`,
+	'--cell-pad-y': `${GRID.padY}px`,
 } as CSSProperties;
 
 const kindOf = (node: FsNode) =>
@@ -181,9 +183,11 @@ export function Desktop() {
 	useEffect(() => {
 		const before = previousMode.current;
 		previousMode.current = state.mode;
-		if (state.mode === 'restarting' || (state.mode === 'off' && before === 'shutting-down')) {
-			os.closeAll();
-		}
+		if (state.mode === 'off' && before === 'shutting-down') os.closeAll();
+		// Restart fades in over the desktop: close the windows once the screen is black.
+		if (state.mode !== 'restarting') return;
+		const timer = setTimeout(os.closeAll, POWER_MS.fade);
+		return () => clearTimeout(timer);
 	}, [state.mode, os]);
 
 	const alert = useCallback(
@@ -306,7 +310,7 @@ export function Desktop() {
 				];
 
 	return (
-		<div className="desktop">
+		<div className="desktop" style={gradients}>
 			<main
 				ref={surface}
 				className="desktop__surface"
