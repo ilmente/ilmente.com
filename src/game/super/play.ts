@@ -94,10 +94,11 @@ export const SAY = 3.4;
 /**
  * The Gira board: pushed along from the left by Product in an aeroplane, at `pace`, so that
  * nobody goes back or stands about (owner). It starts `lead` behind him and is never more than
- * `far` behind; a death puts it `lead` behind where he comes back. It stops `short` of the first
+ * `far` behind; a death puts it `lead` behind where he comes back. At the very start it is in
+ * the picture, `near` behind him, and holds still for `hold` so that he sees it before it moves. It stops `short` of the first
  * boss, for good.
  */
-export const CHASE = { pace: 42, lead: 170, far: 380, short: 190 } as const;
+export const CHASE = { pace: 42, lead: 170, far: 380, short: 190, near: 56, hold: 2.5 } as const;
 
 /** Where the board stops: short of the first boss, or never. */
 export const boardStop = (level: Level): number => {
@@ -212,7 +213,7 @@ export const startPlay = (level: Level, connections: number = CONNECTIONS.start)
 	// The CTO hands over the assignment: a moment that is allowed to stop the game.
 	talk: level.intro ? { key: level.intro, line: 0 } : null,
 	say: null,
-	board: level.chase ? level.start.x - CHASE.lead : null,
+	board: level.chase ? level.start.x - CHASE.near : null,
 	pressed: false,
 	shield: 0,
 	sudo: 0,
@@ -325,6 +326,9 @@ export function readOn(play: Play): Play {
 	const line = play.talk.line + 1;
 	const more = line < copy.superGame.talk[play.talk.key].lines.length;
 	if (more) return { ...play, talk: { ...play.talk, line } };
+	// Some are followed by another: the CTO, and then Product with the tickets.
+	const said = copy.superGame.talk[play.talk.key];
+	if ('next' in said) return { ...play, talk: { key: said.next, line: 0 }, pressed: true };
 	// Closing it. The press must not also make him jump; and since the conversation took his eyes
 	// off the level, he gets a moment: nothing in the air, nobody mid-attack, nothing can hurt him.
 	return {
@@ -597,10 +601,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	// caught.
 	if (next.board !== null) {
 		const middle = next.hero.x + BOX.width / 2;
-		const board = Math.min(
-			Math.max(next.board + CHASE.pace * DT, middle - CHASE.far),
-			boardStop(level),
-		);
+		const pace = time < CHASE.hold ? 0 : CHASE.pace;
+		const board = Math.min(Math.max(next.board + pace * DT, middle - CHASE.far), boardStop(level));
 		next = { ...next, board };
 		if (middle < board && next.sudo === 0) return died(next);
 	}

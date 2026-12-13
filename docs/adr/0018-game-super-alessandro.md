@@ -647,6 +647,20 @@ The owner, after playing with bubbles for everyone: taking the close-ups away we
 - **The story has three cards, not four.** The coffee is gone (owner: "I just don't understand that coffee reference… it's forced"): no moka pot, no "a Tuesday. Have a coffee first." The CTO gives the mission on the last card, and off he goes.
 - **He finds the level "quite hard".** Nothing was changed for that yet.
 
+### Management on his feet, and conversations side by side (2026-12-14)
+
+The owner could still not beat Management, and could not tell when a stomp counted: "sometimes I hit, sometimes I don't".
+
+- **Management stands, walks and jumps** (owner: "I don't like the management being static in the middle… like a normal person, really big, and he moves and jumps and throws stuff"). The throne is gone. He paces his arena at 45 px/s, no further than 100 pixels from its middle, jumps every 2.4 s, and throws as before. Drawn again at 30×40: standing, a step on, and on the phone.
+- **He can be hit when he takes a phone call** (owner's idea). After each volley his phone rings: he stops where he is, his arm goes up with the phone at his ear and bobs, and his plate says "On a call". That is the only time a stomp counts, and now it can be seen. Any other time a stomp bounces off, as before. Still three stomps.
+- **One QA fewer in level 3** (owner: two were "too close to each other"): the one half-way up the tower is gone. Four are left: after the train, in the courtyard, and one before each boss.
+- **The big hero** raises a fist when he jumps, as the small one does, and has a belly (owner: "big and fat, like I have a little bit of belly").
+- **The Gira board is in the picture when level 3 starts** (owner: "otherwise you don't understand that this thing is coming"): 56 pixels behind him, and it holds still for 2.5 s before it moves. The level's start moved seven tiles in to make room for it.
+- **Product has a word first:** after the CTO's assignment comes a second close-up, Product, to all three of them: "These are the tickets. They are all yours, and they are all due today. I would run." (`next` on a dialogue in `copy.ts` names the one that follows it.)
+- **Conversations are on one line** (owner: the two used to stand one above and one below, "really Pokémon style", and not aligned). Both stand on the same floor, the hero on the left, the other on the right. Along the top: his name with his connections, and theirs with **two or three words about who they are** (`superGame.roles`): the CTO "Hands out the tickets", QA "Was right all along", Security "First answer: no", Product "Has a quick question", Management "Has a feeling", the Negative Architect "It depends".
+- **In level 3 the two leads stand with him** in every conversation, a little behind (owner: when the CTO talks, "it should be me, the backend lead and the frontend lead as well").
+- **Seen:** frames painted from the game's own code: the new conversation, the opening with the board in view, Management pacing with an URGENT falling, and on a call. **Not seen:** the fight played.
+
 ### Next
 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.

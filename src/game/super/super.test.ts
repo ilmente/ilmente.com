@@ -1727,10 +1727,32 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 		}
 	});
 
-	it('Management sits with his feet on the floor and never leaves his throne', () => {
-		const sat = boss('mgmt');
-		expect(sat.y + 42).toBe(floor + TILE);
-		expect(watch(sat, 10 * TILE, 12).actor.x).toBe(sat.x);
+	it('Management stands on the floor, paces his arena, and jumps, without ever leaving it', () => {
+		const stood = boss('mgmt');
+		expect(stood.y + bodyOf(stood).dy + bodyOf(stood).height).toBe(floor + TILE);
+		let actor = stood;
+		let highest = stood.y;
+		const xs: number[] = [];
+		for (let step = 0; step < 20 * 60; step++) {
+			actor = act(actor, heroAtX(8 * TILE), hall).actor;
+			// Keep him pacing: a call would stop him where he is.
+			if (actor.mode === 'pending') actor = { ...actor, mode: 'throw', clock: 0, cool: 9, size: 0 };
+			highest = Math.min(highest, actor.y);
+			xs.push(actor.x + 15);
+		}
+		const middle = 12 * TILE + TILE / 2;
+		expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(PACE.mgmtReach);
+		expect(Math.max(...xs.map((x) => Math.abs(x - middle)))).toBeLessThan(PACE.mgmtReach + TILE);
+		expect(highest).toBeLessThan(stood.y - 20);
+	});
+
+	it('on the phone he stands still, and that is when a stomp counts', () => {
+		const calling: Actor = { ...boss('mgmt'), mode: 'pending', clock: 0 };
+		const after = watch(calling, 8 * TILE, 1).actor;
+		expect(after.x).toBe(calling.x);
+		expect(after.mode).toBe('pending');
+		expect(stomp(after).stomps).toBe(1);
+		expect(copy.superGame.outOfOffice).toBe('On a call');
 	});
 
 	it('Management throws a volley of four different things, then is out of office', () => {
@@ -1968,8 +1990,10 @@ describe('The Gira board, and who gets a close-up', () => {
 	it('comes on behind him in level 3 only, and catches whoever stands still', () => {
 		expect(startPlay(level1).board).toBeNull();
 		const start = { ...startPlay(level3), talk: null };
-		expect(start.board).toBe(level3.start.x - CHASE.lead);
-		const waited = run({ ...start, actors: [] }, none, CHASE.lead / CHASE.pace + 1);
+		// It is in the picture from the first moment, and holds still while he takes it in.
+		expect(start.board).toBe(level3.start.x - CHASE.near);
+		expect(run({ ...start, actors: [] }, none, CHASE.hold - 0.2).board).toBe(start.board);
+		const waited = run({ ...start, actors: [] }, none, CHASE.hold + CHASE.near / CHASE.pace + 1);
 		expect(waited.state).toBe('fell');
 	});
 
@@ -1993,7 +2017,7 @@ describe('The Gira board, and who gets a close-up', () => {
 			board: stop - 1,
 			hero: { ...start.hero, x: stop + 100, y: level3.flag.y },
 		};
-		expect(run(atTop, none, 2).board).toBe(stop);
+		expect(run({ ...atTop, time: 99 }, none, 2).board).toBe(stop);
 	});
 
 	it('in every level, nobody stands within seven tiles of QA or Security', () => {
@@ -2019,5 +2043,28 @@ describe('The Gira board, and who gets a close-up', () => {
 		expect(start.talk?.key).toBe('intro3');
 		expect(start.say).toBeNull();
 		expect(SAY).toBeGreaterThan(2);
+	});
+});
+
+describe('Who he talks to, and how it is shown', () => {
+	it('in level 3 the CTO is followed by Product, with the tickets', () => {
+		let play = startPlay(level3);
+		expect(play.talk?.key).toBe('intro3');
+		for (let line = 0; line < copy.superGame.talk.intro3.lines.length; line++) play = readOn(play);
+		expect(play.talk).toEqual({ key: 'pilot3', line: 0 });
+		for (let line = 0; line < copy.superGame.talk.pilot3.lines.length; line++) play = readOn(play);
+		expect(play.talk).toBeNull();
+	});
+
+	it('everyone who gets a close-up has two or three words about who they are', () => {
+		const roles: Record<string, string> = copy.superGame.roles;
+		for (const face of ['hero', 'cto', 'qa', 'security', 'product', 'mgmt', 'nega', 'k8s'])
+			expect(roles[face]?.split(' ').length, face).toBeGreaterThanOrEqual(2);
+		// It is written in the small alphabet, in a plate 140 pixels wide.
+		for (const role of Object.values(roles)) expect(widthOf(role)).toBeLessThan(132);
+	});
+
+	it('level 3 has four QAs: none half-way up the tower', () => {
+		expect(level3.people.filter((person) => person.who === 'qa').length).toBe(4);
 	});
 });

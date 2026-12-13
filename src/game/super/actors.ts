@@ -20,8 +20,8 @@ const BODIES: Partial<
 	whale: { dx: 1, dy: 5, width: 21, height: 7 },
 	data: { dx: 1, dy: 4, width: 22, height: 12 },
 	issue: { dx: 4, dy: 9, width: 8, height: 7 },
-	// Management, throne and all, is 34×42: his solid part is the man, from the top of his head.
-	mgmt: { dx: 9, dy: 5, width: 16, height: 37 },
+	// Management is 30×40: his solid part is the man, from the top of his head to his shoes.
+	mgmt: { dx: 7, dy: 1, width: 16, height: 38 },
 	extra: { dx: 3, dy: 5, width: 10, height: 10 },
 };
 
@@ -191,6 +191,10 @@ export const PACE = {
 	mgmtOut: [4, 3.2],
 	/** How long after waking before the first thing is thrown. */
 	mgmtFirst: 2,
+	/** He paces at `mgmtPace`, no further than `mgmtReach` from the middle, and jumps this often. */
+	mgmtPace: 45,
+	mgmtReach: 100,
+	mgmtJump: 2.4,
 	urgent: 150,
 	urgentDrop: 120,
 	money: 110,
@@ -306,8 +310,8 @@ function placed(kind: Kind, x: number, y: number): Spot {
 	if (kind === 'k8s') return { x: x + TILE - TILE * 1.5, y: y + TILE - PACE.k8sUp.throw };
 	// REST and the third party are two tiles tall, and written on the floor.
 	if (kind === 'rest' || kind === 'third') return { x, y: y - TILE };
-	// Management is written on the floor under the middle of his throne.
-	if (kind === 'mgmt') return { x: x + TILE / 2 - 17, y: y + TILE - 42 };
+	// Management is written on the floor in the middle of his arena, and stands there.
+	if (kind === 'mgmt') return { x: x + TILE / 2 - 15, y: y + TILE - 39 };
 	return { x, y };
 }
 
@@ -632,7 +636,7 @@ export function act(
 		case 'k8s':
 			return orchestrate(actor, dx, hero);
 		case 'mgmt':
-			return manage(actor, dx, hero);
+			return manage(actor, dx, hero, level);
 		case 'nega':
 			return oppose(actor, hero);
 		case 'product':
@@ -831,36 +835,51 @@ function orchestrate(actor: Actor, dx: number, hero: Spot): Acted {
 }
 
 /**
- * Management: asleep on his throne until the hero comes. Then a volley, one thing after another,
- * and out of office for a while, which is the only time a stomp counts. He never gets up.
+ * Management: asleep on his feet until the hero comes. Then he paces his arena, jumps now and
+ * then, and throws a volley, one thing after another; and then his phone rings. He stops to take
+ * the call, which is the only time a stomp counts.
  */
-function manage(actor: Actor, dx: number, hero: Spot): Acted {
-	if (actor.mode === 'down') return still(actor);
+function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
+	if (actor.mode === 'down') return still(weighed(actor, 0, level, false));
+	const towards = dx < 0 ? -1 : 1;
 	if (actor.mode === 'wait')
 		return still(
 			Math.abs(dx) < PACE.mgmtNear
-				? { ...actor, mode: 'throw', clock: 0, cool: PACE.mgmtFirst, size: 0 }
+				? { ...actor, mode: 'throw', clock: 0, cool: PACE.mgmtFirst, size: 0, dir: towards }
 				: actor,
 		);
 	const angry = actor.stomps >= PACE.mgmtAngry ? 1 : 0;
-	if (actor.mode === 'pending')
+	// On the phone: he stands where he is.
+	if (actor.mode === 'pending') {
+		const stood = weighed(actor, 0, level, false);
 		return still(
 			actor.clock >= (PACE.mgmtOut[angry] ?? 3)
-				? { ...actor, mode: 'throw', clock: 0, cool: 0.6, size: 0 }
-				: actor,
+				? { ...stood, mode: 'throw', clock: 0, cool: 0.6, size: 0 }
+				: stood,
 		);
-	const cooled = { ...actor, cool: actor.cool - DT } satisfies Actor;
+	}
+	// Pacing: he turns at the ends of his arena, and jumps every so often.
+	const middle = actor.x + 15;
+	const centre = actor.home.x + TILE / 2;
+	let { dir } = actor;
+	if (middle > centre + PACE.mgmtReach) dir = -1;
+	if (middle < centre - PACE.mgmtReach) dir = 1;
+	const jump =
+		Math.floor(actor.clock / PACE.mgmtJump) !== Math.floor((actor.clock - DT) / PACE.mgmtJump);
+	const moved = weighed({ ...actor, dir }, dir * PACE.mgmtPace, level, jump);
+	const cooled = { ...moved, cool: actor.cool - DT } satisfies Actor;
 	if (cooled.cool > 0) return still(cooled);
-	if (actor.size >= PACE.mgmtVolley) return still({ ...actor, mode: 'pending', clock: 0 });
+	// The volley is thrown, he has landed, and the phone rings.
+	if (actor.size >= PACE.mgmtVolley)
+		return still(onFloor(cooled, level) ? { ...cooled, mode: 'pending', clock: 0 } : cooled);
 	const thrown = {
 		...cooled,
 		cool: PACE.mgmtEvery[angry] ?? 1,
 		step: actor.step + 1,
 		size: actor.size + 1,
 	} satisfies Actor;
-	const hand = { x: actor.x + 17, y: actor.y + 20 };
+	const hand = { x: moved.x + 15, y: moved.y + 18 };
 	const floor = actor.home.y + TILE;
-	const towards = dx < 0 ? -1 : 1;
 	const what = actor.step % 4;
 	if (what === 0) return { actor: thrown, shot: aimed('p0', hand.x, hand.y, hero) };
 	if (what === 1)

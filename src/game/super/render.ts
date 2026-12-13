@@ -58,6 +58,8 @@ import {
 	laser,
 	lava,
 	MANAGEMENT,
+	MANAGEMENT_CALL,
+	MANAGEMENT_STEP,
 	MARKETING,
 	MOKA,
 	MONEY,
@@ -284,7 +286,12 @@ function drawActor(rect: Rect, actor: Actor, tick: number) {
 		EXTRAS[actor.size]?.(rect, actor.x + 2, actor.y + 4);
 		return;
 	}
-	const rows = rowsOf(actor);
+	let rows = rowsOf(actor);
+	// Management on the phone, his arm bobbing; or pacing, a step at a time.
+	if (actor.kind === 'mgmt' && actor.mode === 'pending')
+		rows = MANAGEMENT_CALL[Math.floor(tick / 10) % 2] ?? MANAGEMENT;
+	if (actor.kind === 'mgmt' && actor.mode === 'throw' && Math.floor(tick / 8) % 2 === 0)
+		rows = MANAGEMENT_STEP;
 	// The two leads: drawn like anyone, named in green, and every so often one of them says
 	// something, in a bubble that stops nothing.
 	if (actor.kind === 'felead' || actor.kind === 'belead') {
@@ -321,11 +328,7 @@ function drawActor(rect: Rect, actor: Actor, tick: number) {
 	// except the big 3 and the boss, which read one way only.
 	const moving = actor.mode === 'walk' || actor.mode === 'charge';
 	const bob = moving && !flies && actor.kind !== 'whale' && Math.floor(tick / 10) % 2 === 0 ? 1 : 0;
-	const turns =
-		actor.kind !== 'third' &&
-		actor.kind !== 'k8s' &&
-		actor.kind !== 'rest' &&
-		actor.kind !== 'mgmt';
+	const turns = actor.kind !== 'third' && actor.kind !== 'k8s' && actor.kind !== 'rest';
 	// The hero's drawing faces right, so his opposite is turned the other way round.
 	const flip = actor.kind === 'nega' ? actor.dir < 0 : turns && actor.dir > 0;
 	const colours = actor.kind === 'nega' ? REVERSED : undefined;
@@ -559,7 +562,7 @@ const FACES: Record<Face, { rows: readonly string[]; tone: Tone; reversed?: bool
 	data: { rows: DATA_TEAM, tone: 'enemy' },
 	care: { rows: CARE, tone: 'enemy' },
 	// Close up, Management is shown from the waist up, or he would not fit.
-	mgmt: { rows: MANAGEMENT.slice(0, 30), tone: 'enemy' },
+	mgmt: { rows: MANAGEMENT.slice(0, 28), tone: 'enemy' },
 	nega: { rows: HERO.stand, tone: 'enemy', reversed: true },
 	devops: { rows: DEVOPS, tone: 'friend' },
 	qa: { rows: QA, tone: 'friend' },
@@ -576,26 +579,38 @@ export function drawCloseUp(ctx: CanvasRenderingContext2D, play: Play) {
 	const { face } = copy.superGame.talk[play.talk.key];
 	const { rows, tone, reversed } = FACES[face];
 	closeUpSky(rect, VIEW.width, VIEW.height);
-	pad(rect, 184, 76, 112);
-	pad(rect, 14, 124, 124);
-	// Four times bigger; the knight, already a head taller, three. Feet on the pad either way.
+	// The two of them stand on one line: the hero on the left, whoever it is on the right.
+	const floor = 124;
+	pad(rect, 12, floor, 140);
+	pad(rect, 184, floor, 124);
+	// Four times bigger; the knight, already a head taller, three; Management, two.
 	const scale = rows.length > 24 ? 2 : rows.length > TILE ? 3 : 4;
 	const wide = (rows[0]?.length ?? TILE) * scale;
-	// The hero's opposite looks back at him.
+	// Whoever it is looks at him: everyone is drawn facing left but his own opposite.
 	sprite(
 		rect,
 		rows,
-		240 - wide / 2,
-		78 - rows.length * scale,
+		246 - wide / 2,
+		floor + 2 - rows.length * scale,
 		reversed === true,
 		scale,
 		reversed ? REVERSED : undefined,
 	);
-	sprite(rect, (play.hero.tall ? SENIOR : HERO).stand.slice(0, 16), 44, 62, false, 4);
-	plate(rect, names[face], 16, 14, 110, 12, tone);
-	plate(rect, names.hero, 184, 96, 124, 28, 'neutral');
-	sprite(rect, LINKEDIN, 187, 106);
-	write(rect, copy.superGame.connections(play.connections), 206, 112, INK);
+	// With him, in level 3: the two leads, a little behind.
+	const leads = play.actors.filter((actor) => actor.kind === 'felead' || actor.kind === 'belead');
+	leads.forEach((lead, index) => {
+		const picture = lead.kind === 'felead' ? FE_LEAD : BE_LEAD;
+		sprite(rect, picture, 8 + index * 40, floor + 2 - 48, true, 3);
+	});
+	const hero = (play.hero.tall ? SENIOR : HERO).stand;
+	sprite(rect, hero, leads.length ? 84 : 50, floor + 2 - hero.length * 4, false, 4);
+	// Along the top, the same two: his name and his connections; theirs, and who they are.
+	plate(rect, names.hero, 12, 12, 140, 26, 'neutral');
+	sprite(rect, LINKEDIN, 15, 22);
+	write(rect, copy.superGame.connections(play.connections), 34, 28, INK);
+	plate(rect, names[face], 168, 12, 140, 26, tone);
+	const roles: Record<string, string> = copy.superGame.roles;
+	write(rect, roles[face] ?? '', 172, 28, INK);
 }
 
 /** The whole map, painted once: it is bigger than the screen, and scrolls. */
