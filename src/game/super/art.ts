@@ -395,6 +395,49 @@ export const DEVOPS: PixelRows = [
 // Level 3's cast: departments, drawn as people (never real ones). Nothing uses them yet:
 // see "Level 3: Deploy on Friday, the plan" in docs/adr/0018-game-super-alessandro.md
 
+/**
+ * The CTO: the one who hands out the assignments (owner). A Black woman with a big afro, a blue
+ * blazer over a white shirt. A type, like everyone here, and nobody in particular.
+ */
+export const CTO: PixelRows = [
+	'....kkkkkkkk....',
+	'..kkcccccccckk..',
+	'.kcccccccccccck.',
+	'.kcccccccccccck.',
+	'.kcccmmmmmmccck.',
+	'.kccmkkmmkkmcck.',
+	'..kcmmmmmmmmck..',
+	'...kkmmrrmmkk...',
+	'...kbbbwwbbbk...',
+	'..kbbbbwwbbbbk..',
+	'..kbbkbbbbkbbk..',
+	'..kbbkbbbbkbbk..',
+	'..kmmkbbbbkmmk..',
+	'...kkknnnnkkk...',
+	'....knnkknnk....',
+	'...kkkk..kkkk...',
+];
+
+/** The bouncer: broad, in grey, arms crossed, sunglasses on at dusk. Not tonight. */
+export const BOUNCER: PixelRows = [
+	'....kkkkkkkk....',
+	'...kkkkkkkkkk...',
+	'...kkhhhhhhkk...',
+	'...kkkkkkkkkk...',
+	'...khhhhhhhhk...',
+	'....khhkkhhk....',
+	'.kkkkkkkkkkkkkk.',
+	'kddddddddddddddk',
+	'kddkddddddddkddk',
+	'kddkkkkkkkkkkddk',
+	'kkhhhhhddhhhhhkk',
+	'.kkkkddddddkkkk.',
+	'...kddddddddk...',
+	'...kddkkkkddk...',
+	'...kddk..kddk...',
+	'..kkkkk..kkkkk..',
+];
+
 /** Product: a lilac jumper, and a ticket in his hand. He follows. */
 export const PRODUCT: PixelRows = [
 	'................',
@@ -1503,16 +1546,127 @@ function disc(rect: Rect, cx: number, cy: number, radius: number, colour: string
 	}
 }
 
-/** Production on a Friday: a rack like level 1's first ones, but its lights are red. */
-const hotRack: Ground = (rect, x, y, top, seed) => {
-	rect(x, y, 16, 16, BLACK);
-	rect(x + 1, y + 1, 14, 14, '#333333');
-	for (const unit of [3, 7, 11]) {
-		rect(x + 2, y + unit, 12, 2, '#666666');
-		rect(x + 11, y + unit, 2, 2, (seed + unit) % 3 ? LIGHTS.down : LIGHTS.busy);
+/**
+ * Berlin's ground: paving stones (owner: "just stone... it's less distracting"). Two courses to a
+ * tile, grey on grey, a paler edge along the top. Racks with red lights were the first version.
+ */
+const paving: Ground = (rect, x, y, top, seed) => {
+	rect(x, y, 16, 16, '#666666');
+	for (const course of [0, 8]) {
+		const shift = course ? 4 : 0;
+		rect(x, y + course, 16, 7, '#808080');
+		rect(x + ((shift + 7) % 16), y + course, 1, 7, '#666666');
+		rect(x + ((shift + 15) % 16), y + course, 1, 7, '#666666');
 	}
-	if (top) rect(x, y, 16, 2, '#999999');
+	rect(x + ((seed * 5) % 11) + 2, y + 3 + (seed % 2) * 8, 2, 1, '#999999');
+	if (top) rect(x, y, 16, 1, '#b3b3b3');
 };
+
+/** Fire on the street: flames that come and go. `lit` 0 is embers only, 1 is full. */
+export function flames(rect: Rect, x: number, y: number, lit: number, tick: number) {
+	rect(x + 2, y + 13, 12, 3, BLACK);
+	rect(x + 3, y + 14, 10, 1, lit > 0 ? '#ff6600' : '#993300');
+	if (lit <= 0) return;
+	const flick = Math.floor(tick / 6) % 2;
+	const tall = Math.round(10 * lit);
+	rect(x + 3, y + 14 - tall, 10, tall, '#ff6600');
+	rect(x + 5 - flick, y + 11 - tall, 3, 4, '#ff6600');
+	rect(x + 9 + flick, y + 12 - tall, 3, 3, '#ff6600');
+	rect(x + 5, y + 16 - tall, 6, tall - 2, '#ffcc00');
+	rect(x + 7, y + 13 - tall + flick, 2, 3, '#ffcc00');
+	rect(x + 7, y + 11, 2, 3, WHITE);
+}
+
+/** The red Deploy button, on its striped stand: where level 3 ends. `base` is the floor. */
+export function deployButton(rect: Rect, x: number, base: number, pressed: boolean) {
+	rect(x - 8, base - 10, 30, 10, BLACK);
+	for (let stripe = 0; stripe < 28; stripe += 4)
+		rect(x - 7 + stripe, base - 9, 4, 8, (stripe / 4) % 2 ? BLACK : '#ffcc00');
+	const top = base - (pressed ? 14 : 20);
+	rect(x - 5, top, 24, base - 10 - top, BLACK);
+	rect(x - 4, top + 1, 22, base - 11 - top, pressed ? '#990000' : '#cc0000');
+	rect(x - 3, top + 1, 20, 2, pressed ? '#cc0000' : '#ff6666');
+	write(rect, 'DEPLOY', x - 4, base - 28 - (pressed ? 0 : 6), WHITE);
+}
+
+/** Berlin's own things that move, in place of the frontend's: see `TRACKS` and `PLATFORMS`. */
+export const BERLIN_TRACKS = {
+	// The viaduct's rail.
+	slider: (rect: Rect, x: number, y: number, length: number) => {
+		rect(x, y + 9, length, 3, BLACK);
+		rect(x, y + 10, length, 1, '#999999');
+		for (let tie = 2; tie < length; tie += 8) rect(x + tie, y + 12, 3, 2, DUSK.brick);
+	},
+	// "Coming soon": an outline, and nothing in it.
+	progress: (rect: Rect, x: number, y: number, length: number) => {
+		for (let dash = 0; dash < length; dash += 4) {
+			rect(x + dash, y, 2, 1, WHITE);
+			rect(x + dash, y + 8, 2, 1, WHITE);
+		}
+		rect(x, y, 1, 9, WHITE);
+		rect(x + length - 1, y, 1, 9, WHITE);
+	},
+	// A lift's mast.
+	scroll: (rect: Rect, x: number, y: number, length: number) => {
+		rect(x + 6, y - 4, 4, length + 16, BLACK);
+		rect(x + 7, y - 3, 2, length + 14, '#999999');
+	},
+	// A big wheel.
+	spinner: (rect: Rect, cx: number, cy: number, radius: number) => {
+		for (let dot = 0; dot < 48; dot++) {
+			const angle = (dot / 48) * Math.PI * 2;
+			rect(
+				Math.round(cx + Math.cos(angle) * radius),
+				Math.round(cy + Math.sin(angle) * radius) + 4,
+				1,
+				1,
+				DUSK.window,
+			);
+		}
+		for (let spoke = 0; spoke < 6; spoke++) {
+			const angle = (spoke / 6) * Math.PI * 2;
+			for (let step = 4; step < radius; step += 4)
+				rect(
+					Math.round(cx + Math.cos(angle) * step),
+					Math.round(cy + Math.sin(angle) * step) + 4,
+					1,
+					1,
+					DUSK.gate,
+				);
+		}
+		rect(cx - 2, cy + 2, 4, 4, BLACK);
+	},
+} as const;
+
+export const BERLIN_PLATFORMS = {
+	// The yellow train: one car.
+	slider: (rect: Rect, x: number, y: number, width: number) => {
+		rect(x, y, width, 10, BLACK);
+		rect(x + 1, y + 1, width - 2, 8, '#ffcc00');
+		rect(x + 1, y + 1, width - 2, 1, '#ffff99');
+		for (let pane = 3; pane < width - 6; pane += 7) rect(x + pane, y + 3, 5, 3, '#333366');
+		rect(x + 1, y + 8, width - 2, 1, '#cc9900');
+	},
+	// A lift's cabin floor.
+	scroll: (rect: Rect, x: number, y: number, width: number) => {
+		rect(x, y, width, 9, BLACK);
+		rect(x + 1, y + 1, width - 2, 7, '#999999');
+		rect(x + 1, y + 1, width - 2, 2, '#cccccc');
+		for (let stripe = 2; stripe < width - 3; stripe += 6) rect(x + stripe, y + 5, 3, 2, '#ffcc00');
+	},
+	// What was announced, for as long as it lasts.
+	progress: (rect: Rect, x: number, y: number, width: number) => {
+		if (width < 3) return;
+		rect(x + 1, y + 1, width - 2, 7, '#cc3399');
+		rect(x + 2, y + 2, width - 3, 2, '#ff99cc');
+	},
+	// A gondola of the big wheel.
+	spinner: (rect: Rect, x: number, y: number, width: number) => {
+		rect(x, y, width, 8, BLACK);
+		rect(x + 1, y + 1, width - 2, 6, '#cc0000');
+		rect(x + 2, y + 2, width - 4, 1, '#ff6666');
+	},
+} as const;
 
 /** A piece of the Wall, painted: grey concrete under three patches of colour. */
 const WALL_PAINT = ['#ff3399', '#33cccc', '#ffcc33', '#66cc33', '#9966ff'] as const;
@@ -1715,7 +1869,7 @@ export const SCENERY = {
 		},
 		far: (rect) => skyline(rect, 168),
 		near: landmarks,
-		ground: hotRack,
+		ground: paving,
 		block: wallPiece,
 	},
 } as const satisfies Record<string, Scenery>;

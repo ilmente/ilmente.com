@@ -42,6 +42,7 @@ export interface LevelMap {
 	 * Level 3's: `p` Product, who follows, `s` Sales, who sprints, `M` Marketing, `L` Legal, `d` the
 	 * data team and `c` customer care; and its two bosses, each written on the floor in the middle
 	 * of its arena: `B` Management and `N` the Negative Architect.
+	 * `f` is a fire on the street, on and off by the clock, and `G` the bouncer.
 	 * Friends: `Q` QA, `S` Security, `O` the DevOps guy. And `.` is air.
 	 */
 	rows: readonly string[];
@@ -57,6 +58,7 @@ export interface LevelMap {
 		qa?: readonly TalkKey[];
 		security?: readonly TalkKey[];
 		devops?: readonly TalkKey[];
+		bouncer?: readonly TalkKey[];
 		/** What is said on coming out of each pipeline. */
 		warp?: readonly TalkKey[];
 	};
@@ -141,9 +143,12 @@ const KINDS: Record<string, Kind> = {
 	N: 'nega',
 };
 
-/** Someone to talk to: QA and the DevOps guy save your place, Security hands over sudo. */
+/**
+ * Someone to talk to: QA and the DevOps guy save your place, Security hands over sudo, and the
+ * bouncer only has something to say.
+ */
 export interface Person extends Spot {
-	who: 'qa' | 'security' | 'devops';
+	who: 'qa' | 'security' | 'devops' | 'bouncer';
 	talk: TalkKey | null;
 }
 
@@ -173,6 +178,8 @@ export interface Level {
 	lifts: readonly Lift[];
 	/** The columns whose floor is lava. */
 	lava: ReadonlySet<number>;
+	/** Fires on the street, by the tile each burns in: on and off, by the clock. */
+	fires: readonly Spot[];
 	intro: TalkKey | null;
 }
 
@@ -186,6 +193,7 @@ export function levelOf(map: LevelMap): Level {
 	const spawns: (Spot & { kind: Kind })[] = [];
 	const people: Person[] = [];
 	const lava = new Set<number>();
+	const fires: Spot[] = [];
 	const lifts: Lift[] = [];
 	const at = (r: number, c: number) => map.rows[r]?.[c];
 	const ways: Spot[] = [];
@@ -205,6 +213,8 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'Q') people.push({ ...spot, who: 'qa', talk: null });
 			if (char === 'S') people.push({ ...spot, who: 'security', talk: null });
 			if (char === 'O') people.push({ ...spot, who: 'devops', talk: null });
+			if (char === 'G') people.push({ ...spot, who: 'bouncer', talk: null });
+			if (char === 'f') fires.push(spot);
 			if (char === 'v') ways.push(spot);
 			if (char === '^') outs.push(spot);
 			if (char === '~') lava.add(c);
@@ -227,7 +237,7 @@ export function levelOf(map: LevelMap): Level {
 		});
 	});
 	// Each of them gets the next line written for their kind, left to right.
-	const said = { qa: 0, security: 0, devops: 0 };
+	const said = { qa: 0, security: 0, devops: 0, bouncer: 0 };
 	const placed = [...people]
 		.sort((a, b) => a.x - b.x)
 		.map((person) => ({ ...person, talk: map.says?.[person.who]?.[said[person.who]++] ?? null }));
@@ -265,6 +275,7 @@ export function levelOf(map: LevelMap): Level {
 		zones,
 		lifts,
 		lava,
+		fires,
 		intro: map.intro ?? null,
 	};
 }

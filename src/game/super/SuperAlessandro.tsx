@@ -551,7 +551,7 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 			)}
 			{phase === 'story' && (
 				<p className="game__talk">
-					<strong>{text.story.who}</strong>
+					<strong>{card > 1 ? text.story.boss : text.story.who}</strong>
 					{text.story.cards[card]}
 					<small>{touch ? text.story.tapNext : text.story.next}</small>
 				</p>
@@ -574,7 +574,11 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 				<div className="game__menu">
 					<h3 className="game__title">{text.ending.title}</h3>
 					<p className="game__subtitle">{text.ending.line}</p>
+					{text.ending.after.map((line) => (
+						<p key={line}>{line}</p>
+					))}
 					<p>{text.ending.credits}</p>
+					<p>{text.ending.last}</p>
 					<p className="game__hint">{touch ? text.tapToMap : text.toMap}</p>
 				</div>
 			)}

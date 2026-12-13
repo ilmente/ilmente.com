@@ -16,11 +16,15 @@ import {
 } from './actors';
 import {
 	ANDROID_HOT,
+	BERLIN_PLATFORMS,
+	BERLIN_TRACKS,
+	BOUNCER,
 	bug,
 	build,
 	buzzword,
 	CARE,
 	CONTRACT,
+	CTO,
 	canopy,
 	checkbox,
 	closeUpSky,
@@ -30,10 +34,12 @@ import {
 	DEVOPS,
 	DIAGRAM_WIDTH,
 	database,
+	deployButton,
 	ENEMY,
 	EXTRAS,
 	event,
 	flag,
+	flames,
 	flat,
 	glow,
 	HERO,
@@ -90,7 +96,7 @@ import { BOX, heightOf } from './hero';
 import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
 import { LIFT, platformsAt } from './lifts';
 import { type Flags, flagOn, PLACES, type Trip, walking, whereOn } from './map';
-import { guarded, type Play } from './play';
+import { burning, guarded, type Play } from './play';
 import { write } from './tiny';
 
 export const VIEW = { width: 320, height: 200 } as const;
@@ -130,8 +136,9 @@ export function paintLevel(level: Level): HTMLCanvasElement {
 				trunk(rect, ((col + end + 1) * TILE) / 2, row * TILE + 8, (foot - row) * TILE - 8);
 			}
 		for (const lift of level.lifts) {
-			if (lift.kind === 'spinner') TRACKS.spinner(rect, lift.x, lift.y, LIFT.radius);
-			else TRACKS[lift.kind](rect, lift.x, lift.y, lift.length);
+			const tracks = zoneAt(level, lift.x).theme === 'berlin' ? BERLIN_TRACKS : TRACKS;
+			if (lift.kind === 'spinner') tracks.spinner(rect, lift.x, lift.y, LIFT.radius);
+			else tracks[lift.kind](rect, lift.x, lift.y, lift.length);
 		}
 		for (let col = 0; col < level.cols; col++) {
 			const scenery = SCENERY[zoneAt(level, col * TILE).theme];
@@ -210,9 +217,11 @@ const poseOf = (play: Play, tick: number): Pose => {
 };
 
 const names = copy.superGame.names;
+/** The level that ends at the Deploy button. */
+const DEPLOY = 'deploy-on-friday';
 /** Whether the visitor's system asks for less motion: the backend's code then stands still. */
 const STILL = typeof matchMedia === 'function' && matchMedia(STILL_QUERY).matches;
-const PEOPLE = { qa: QA, security: SECURITY, devops: DEVOPS } as const;
+const PEOPLE = { qa: QA, security: SECURITY, devops: DEVOPS, bouncer: BOUNCER } as const;
 const SHOTS = {
 	bug,
 	offer,
@@ -401,11 +410,23 @@ export function drawFrame(
 		const rows = PEOPLE[person.who];
 		const top = person.y + TILE - rows.length;
 		sprite(rect, rows, person.x + (TILE - (rows[0]?.length ?? TILE)) / 2, top);
-		label(rect, names[person.who], person.x + TILE / 2, top - LABEL_GAP, 'friend');
+		label(
+			rect,
+			names[person.who],
+			person.x + TILE / 2,
+			top - LABEL_GAP,
+			person.who === 'bouncer' ? 'neutral' : 'friend',
+		);
 	}
-	for (const platform of platformsAt(level, play.time))
-		PLATFORMS[platform.kind](rect, platform.x, platform.y, platform.width);
-	flag(rect, level.flag.x + 1, level.flag.y + TILE, play.state === 'won');
+	for (const platform of platformsAt(level, play.time)) {
+		const platforms = zoneAt(level, platform.x).theme === 'berlin' ? BERLIN_PLATFORMS : PLATFORMS;
+		platforms[platform.kind](rect, platform.x, platform.y, platform.width);
+	}
+	for (const fire of level.fires) flames(rect, fire.x, fire.y, burning(fire, play.time), tick);
+	// Release Island ends at the red button, not at a flag: the flag goes on on Monday.
+	if (level.id === DEPLOY)
+		deployButton(rect, level.flag.x, level.flag.y + TILE, play.state === 'won');
+	else flag(rect, level.flag.x + 1, level.flag.y + TILE, play.state === 'won');
 	for (const actor of play.actors) drawActor(rect, actor, tick);
 	for (const shot of play.shots) {
 		// A laser is drawn along the way it is going; everything else looks the same from any side.
@@ -461,6 +482,8 @@ type Face = (typeof copy.superGame.talk)[keyof typeof copy.superGame.talk]['face
 /** Who is drawn in a close-up, and in which colour their name plate is. */
 const FACES: Record<Face, { rows: readonly string[]; tone: Tone; reversed?: boolean }> = {
 	ticket: { rows: NOTE, tone: 'neutral' },
+	cto: { rows: CTO, tone: 'friend' },
+	bouncer: { rows: BOUNCER, tone: 'neutral' },
 	node: { rows: ENEMY.node, tone: 'enemy' },
 	python: { rows: ENEMY.python, tone: 'enemy' },
 	php: { rows: ENEMY.php, tone: 'enemy' },
@@ -611,5 +634,7 @@ export function drawStory(ctx: CanvasRenderingContext2D, card: number, map: HTML
 	pad(rect, 184, 106, 112);
 	pad(rect, 24, 106, 112);
 	sprite(rect, HERO.stand, 48, 44, false, 4);
-	sprite(rect, card === 2 ? NOTE : MOKA, 208, 44, false, 4);
+	// The CTO hands him the mission; on the last card there is coffee too.
+	sprite(rect, CTO, 208, 44, false, 4);
+	if (card > 2) sprite(rect, MOKA, 150, 74, false, 2);
 }

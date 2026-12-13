@@ -57,8 +57,10 @@ import {
 } from './map';
 import {
 	advance,
+	burning,
 	CONNECTIONS,
 	canResume,
+	FIRE,
 	guarded,
 	type Play,
 	RULES,
@@ -69,7 +71,7 @@ import {
 	startPlay,
 	total,
 } from './play';
-import { level1, levels } from './rooms';
+import { level1, level3, levels } from './rooms';
 import { widthOf, write } from './tiny';
 
 const none: Input = { left: false, right: false, jump: false, down: false };
@@ -512,7 +514,7 @@ const emptied = (map: (typeof levels)[number]['map']): Level =>
 	levelOf({
 		id: map.id,
 		...(map.zones ? { zones: map.zones } : {}),
-		rows: map.rows.map((row) => row.replace(/[nyhjriawzktKpsMLdcBNOQSm]/g, '.')),
+		rows: map.rows.map((row) => row.replace(/[nyhjriawzktKpsMLdcBNOQSmGf]/g, '.')),
 	});
 
 /**
@@ -522,7 +524,7 @@ const emptied = (map: (typeof levels)[number]['map']): Level =>
  */
 const bridged = (map: (typeof levels)[number]['map']): Level => {
 	const empty = emptied(map);
-	const rows = map.rows.map((row) => [...row.replace(/[nyhjriawzktKpsMLdcBNOQSm]/g, '.')]);
+	const rows = map.rows.map((row) => [...row.replace(/[nyhjriawzktKpsMLdcBNOQSmGf]/g, '.')]);
 	const floor = (col: number, row: number) => {
 		const line = rows[row];
 		if (line && col >= 0 && col < line.length) line[col] = '#';
@@ -1810,5 +1812,84 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 			expect(play.talk?.key).toBe(last);
 			expect(copy.superGame.talk[last].lines.length).toBeGreaterThan(0);
 		}
+	});
+});
+
+describe('Level 3, whole: Deploy on Friday', () => {
+	it('is the tallest level, and has everyone and everything the plan asked for', () => {
+		expect(level3.rows).toBeGreaterThan(level1.rows + 10);
+		const kinds = new Set(level3.spawns.map((one) => one.kind));
+		for (const kind of [
+			'product',
+			'sales',
+			'marketing',
+			'legal',
+			'data',
+			'care',
+			'mgmt',
+			'nega',
+		] as const)
+			expect(kinds.has(kind), kind).toBe(true);
+		const lifts = new Set(level3.lifts.map((lift) => lift.kind));
+		expect(lifts.has('slider')).toBe(true);
+		expect(lifts.has('progress')).toBe(true);
+		expect(level3.fires.length).toBeGreaterThan(3);
+		expect(level3.people.filter((person) => person.who === 'bouncer').length).toBe(1);
+		// Management, then the Negative Architect, then the button: in that order, at the top.
+		const at = (kind: string) => level3.spawns.find((one) => one.kind === kind)?.x ?? 0;
+		expect(at('mgmt')).toBeLessThan(at('nega'));
+		expect(at('nega')).toBeLessThan(level3.flag.x);
+		expect(level3.flag.y).toBeLessThan(level3.start.y - 10 * TILE);
+	});
+
+	it('everyone who speaks in it has a line', () => {
+		for (const person of level3.people) expect(person.talk, person.who).not.toBeNull();
+	});
+
+	it('a fire comes and goes, and each keeps its own time', () => {
+		const fire = { x: 0, y: 0 };
+		const round = FIRE.rise * 2 + FIRE.high + FIRE.low;
+		expect(burning(fire, FIRE.rise + 0.1)).toBe(1);
+		expect(burning(fire, round - 0.1)).toBe(0);
+		expect(burning(fire, round + FIRE.rise + 0.1)).toBe(1);
+		expect(burning({ x: 5 * TILE, y: 0 }, round - 0.1)).not.toBe(0);
+	});
+
+	it('a fire hurts while it burns, and not while it is out', () => {
+		const room = levelOf({
+			id: 'room',
+			rows: ['@.........F', '...........', '....f......', '###########'],
+		});
+		const fire = room.fires[0] as { x: number; y: number };
+		const inIt = { ...heroAt(fire.x + 3, fire.y + TILE - BOX.height), grounded: true };
+		const round = FIRE.rise * 2 + FIRE.high + FIRE.low;
+		const phase = (fire.x / TILE) * 0.37;
+		const base: Play = { ...startPlay(room), hero: inIt };
+		expect(advance({ ...base, time: FIRE.rise + 0.2 - phase + round }, none, room).state).toBe(
+			'fell',
+		);
+		expect(advance({ ...base, time: round - 0.3 - phase + round }, none, room).state).toBe(
+			'playing',
+		);
+	});
+
+	it('the bouncer has something to say and saves nothing', () => {
+		const room = levelOf({
+			id: 'room',
+			says: { bouncer: ['bouncer'] },
+			rows: ['@.........F', '...........', '....G......', '###########'],
+		});
+		const bouncer = room.people[0] as { x: number; y: number };
+		const beside = { ...heroAt(bouncer.x, bouncer.y + TILE - BOX.height), grounded: true };
+		const met = advance({ ...startPlay(room), hero: beside }, none, room);
+		expect(met.talk?.key).toBe('bouncer');
+		expect(met.saved).toEqual(room.start);
+		expect(met.sudo).toBe(0);
+	});
+
+	it('the CTO hands out every assignment, and has the last two cards of the story', () => {
+		for (const key of ['intro1', 'intro2', 'intro3'] as const)
+			expect(copy.superGame.talk[key].face).toBe('cto');
+		expect(copy.superGame.story.boss).toBe(copy.superGame.names.cto);
 	});
 });

@@ -453,7 +453,7 @@ The owner played levels 1 and 2 again. Built:
 
 ## Level 3: Deploy on Friday, the plan (2026-12-13)
 
-Planned with the owner in words, with the cast drawn for his review along the way. Nothing of it is built except the drawings (see the end of this section). Where this differs from the tables and the screenplay above (Marketing as the boss, Product shortening the sprint, the pivots), this wins.
+Planned with the owner in words, with the cast drawn for his review along the way, then built the same day: first a draft street, then the whole level (see "Built so far" and "The whole level" at the end of this section). Where this differs from the tables and the screenplay above (Marketing as the boss, Product shortening the sprint, the pivots), this wins.
 
 - **The place:** Release Island: Berlin at dusk, as first mocked: the TV tower and the skyline, a little of the Wall, the Reichstag, the Brandenburg Gate, buildings.
 - **No timer.** The sprint as a countdown is dropped for this level.
@@ -565,11 +565,39 @@ Read from `lifts.ts`, `play.ts`, `actors.ts` and `level.ts` as they are today.
 - **Management** (`B`, written on the floor in the middle of his arena): asleep on his throne until the hero is within 150 pixels, and he never leaves it. A volley of four, one every 1.3 s: a P0 straight at him, an URGENT down on his head, money along the floor, and a change of position that drifts after him and can be jumped on, like Kubernetes's padlock. Then he is "Out of office" for 3 s, the only time a stomp counts. Five stomps; from the third he is angry (0.9 s, and 2.4 s out). Beaten, he stays on his throne under a plate that says "Fine", and says his line. Close up he is shown from the waist up, twice the size, or he would not fit.
 - **The Negative Architect** (`N`): stands where the hero would be on the other side of the arena's middle, so walking towards him brings him closer and walking away sends him off. While the hero is in the air he ducks and stays where he is, which is when he can be landed on. He asks a question (an orange "?") every 2.4 s, sooner after each stomp. Three stomps. He is the hero's own drawing through a reversed palette (`REVERSED`), black left black. His name plate says "Nega Architect": the full name did not fit over a head.
 - **Seen in the browser:** both close-ups, Management seated in his arena with the camera held, the Negative Architect opposite the hero. Not seen: either fight played through. A hero who stands still in front of Management is dead in under two seconds.
-- **A draft street** (`level3Map` in `rooms.ts`, in the Berlin scenery) puts the six one after another, with QA twice, Security, a moka pot and two 1kups, and ends at a flag. After customer care come QA and Management's arena, then QA and the Negative Architect's, then the flag (166 tiles in all). It is not the level: no rooftops, tower or Deploy button. Release Island is open on the map for it, named "Level 3: Deploy on Friday (draft)"; the barrier and the "coming soon" plate are gone while it is. Known wrinkle: finishing the draft switches the third flag on, so with the other two on it leads to the placeholder ending.
+- **A draft street, since replaced by the whole level** (`level3Map` in `rooms.ts`, in the Berlin scenery) puts the six one after another, with QA twice, Security, a moka pot and two 1kups, and ends at a flag. After customer care come QA and Management's arena, then QA and the Negative Architect's, then the flag (166 tiles in all). It is not the level: no rooftops, tower or Deploy button. Release Island is open on the map for it, named "Level 3: Deploy on Friday (draft)"; the barrier and the "coming soon" plate are gone while it is. Known wrinkle: finishing the draft switches the third flag on, so with the other two on it leads to the placeholder ending.
+
+### The whole level (2026-12-13)
+
+The owner, before leaving it to be built in one go: "build the whole level, build the whole thing… so I can actually see it", and no questions. It replaces the draft street. He has not played it; what follows is what was built, including where it is simpler than the plan.
+
+- **The ground is paving stone** (owner: "just stone… it's less distracting… it's Berlin"). Grey on grey, two courses to a tile. The racks with red lights are gone from the ground.
+- **The CTO hands out the assignments** (owner: the story and each level opened with the hero talking to a ticket, and to a coffee pot, "which is not very clear"; he asked for one person, and suggested a CTO, a Black woman with an afro). She speaks the opening of all three levels in place of "Ticket SUPER-N", and the last two cards of the story, where her name is over the words. The mission and the tickets are the same; she is the one saying them. On the story's last card the moka pot stands between the two of them. A type, like everyone else ([0012](0012-humour.md)).
+- **Five stretches** (`level3Map`, 250 tiles long and 29 high, where the others are 13 and 19):
+  1. **The street:** Product, QA, a pit, Sales, a moka pot, two fires, Marketing, a pit with a 1kup over it.
+  2. **The viaduct:** a ten-tile drop crossed on the yellow train; customer care; a platform that is "coming soon"; Security; Legal; a fire; QA.
+  3. **The club:** the bouncer ("Not tonight."), a stair of Wall pieces, and three rooftops with nothing between them, holding the data team, Marketing, a moka pot and Sales; then down into the courtyard: a pit, a fire, QA.
+  4. **The tower:** five steps of three tiles each, a Wall piece before each as a foothold, with Legal, customer care, the data team, two fires and a 1kup hidden in a sticky note.
+  5. **The top,** fifteen tiles above the street: QA, Management, a moka pot, QA, the Negative Architect, Security, the Deploy button.
+- **What moves is level 2's, in Berlin's clothes** (`BERLIN_TRACKS`, `BERLIN_PLATFORMS`): the slider is the yellow train on a rail, the progress bar is "coming soon" (a dotted outline that fills in pink and empties), and a lift and a big wheel are drawn for the scroll bar and the spinner, which the level does not use yet. Nothing new in the rules: they all still go by the clock.
+- **Fire** (`f` in a level; `burning` in `play.ts`): flames that grow, burn for 1.2 s, die down and are out for 1.6 s, each on its own time. Touching one while it burns is a hit. `sudo` walks through.
+- **The bouncer** (`G`) is someone to talk to and nothing else: he saves nothing and gives nothing. The wall behind him is five tiles high, so the way on is the stair.
+- **The Deploy button** stands where a flag would, on a striped stand, and goes down when touched. It works only once both bosses are beaten. The level's last line: "Deployed. Flag off. Nobody noticed. That is the point."
+- **The ending is Monday:** "Monday, 09:00", the three flags flying, then QA's and Security's last words, the credits and "Reopened."
+- **Simpler than the plan,** and why:
+  - **The tower is a stair,** not lifts. The test that walks every level end to end cannot wait for a lift, so the way up had to be walkable. Lifts and the big wheel can be added beside it as the quicker way.
+  - **"Coming soon" comes and goes by the clock;** it does not vanish because he landed on it.
+  - **The fall is short:** off the last roof into a courtyard, with a pit to jump. Nothing to steer round in the air.
+  - **The train is one car** going there and back; the backdrop's viaduct has no train on it.
+  - **The gaps between the rooftops have no bottom:** an alley there would have been a hole with no way out.
+  - **No hatch is drawn** for customer care, and Legal has no clauses.
+- **Seen:** the story's cards with the CTO, the level's opening, the first screen on stone, the ending, and twelve still frames painted from the game's own code along the whole level, in a browser. **Not seen:** any of it played from start to finish. The lengths, the timings and how hard it is are first guesses.
+- **Tests:** the level is walked end to end and checked for reach like the other two; fire on and off, and what it does to him; the bouncer; the CTO in all three openings; and that the level has everyone and everything listed above, in order.
 
 ### Next
 
-1. The engine, in the order of the list above; then the level's layout; then playing and tuning.
+1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.
+2. From the plan, still not built: lifts and the big wheel on the tower, platforms that vanish underfoot, a longer fall, the hatch, HR.
 
 ## Planned next
 

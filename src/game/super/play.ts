@@ -73,6 +73,21 @@ const OUTSIDE: ReadonlySet<Shot['kind']> = new Set([
 /** What a boss says when the last stomp lands, if anything. */
 const LAST_WORDS: Partial<Record<Kind, TalkKey>> = { mgmt: 'mgmtDone', nega: 'negaDone' };
 
+/**
+ * How high a fire burns at a time, 0 to 1: it grows for `rise`, burns for `high`, dies down for
+ * `rise` again and is out for `low`. Each one keeps its own time, by where it stands, so a row of
+ * them is not a wall.
+ */
+export const FIRE = { rise: 0.4, high: 1.2, low: 1.6 } as const;
+export function burning(fire: Spot, time: number): number {
+	const round = FIRE.rise * 2 + FIRE.high + FIRE.low;
+	const at = (time + (fire.x / TILE) * 0.37) % round;
+	if (at < FIRE.rise) return at / FIRE.rise;
+	if (at < FIRE.rise + FIRE.high) return 1;
+	if (at < FIRE.rise * 2 + FIRE.high) return 1 - (at - FIRE.rise - FIRE.high) / FIRE.rise;
+	return 0;
+}
+
 /** Things worth a line of commentary on screen (the lines are dealt in copy.ts). */
 export type Remark = 'stomp' | 'hurt' | 'coffee' | 'sudo' | 'up' | 'saved' | 'fee' | 'boss';
 
@@ -363,6 +378,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		met = new Set(met).add(index);
 		if (person.talk) talk = { key: person.talk, line: 0 };
 		// QA saves his place, and so does the DevOps guy, right before what he has to fight.
+		if (person.who === 'bouncer') return;
 		if (person.who !== 'security') {
 			saved = person;
 			remark = remarked({ ...play, remark }, 'saved');
@@ -506,6 +522,15 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		else next = hurt({ ...next, shots: rest });
 		if (next.state !== 'playing') return next;
 	}
+
+	// A fire on the street, while it burns.
+	if (next.sudo === 0)
+		for (const fire of level.fires)
+			if (burning(fire, time) > 0.4 && overlaps(next.hero, fire.x + 4, fire.y + 5, 8, 11)) {
+				next = hurt(next);
+				break;
+			}
+	if (next.state !== 'playing') return next;
 
 	// Legal's contract, rolled out along the floor: it cannot be stomped, only jumped.
 	for (const actor of next.actors) {

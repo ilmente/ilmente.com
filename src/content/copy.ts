@@ -174,8 +174,8 @@ export const copy = {
 				won: 'Centred. Nobody touch anything.',
 			},
 			'deploy-on-friday': {
-				name: 'Level 3: Deploy on Friday (draft)',
-				won: 'End of the draft street. The rest is coming soon.',
+				name: 'Level 3: Deploy on Friday',
+				won: 'Deployed. Flag off. Nobody noticed. That is the point.',
 			},
 		},
 		/**
@@ -184,11 +184,13 @@ export const copy = {
 		 */
 		story: {
 			who: 'The story so far',
+			/** Who is speaking on the last two cards: the one who hands out the assignments. */
+			boss: 'CTO',
 			cards: [
 				'Behold Production, and its three mighty feature flags. All three are off.',
 				'One in Code Town. One in Stack Valley. One on Release Island. Each was "nearly done" two quarters ago.',
 				'Your mission: switch on all three. The roadmap calls it a quick win.',
-				'In other words: a Tuesday.',
+				'In other words: a Tuesday. Have a coffee first.',
 			],
 			next: 'Esc: skip   Enter: next',
 			tapNext: 'Back: skip   Start: next',
@@ -251,6 +253,8 @@ export const copy = {
 			qa: 'QA',
 			security: 'Security',
 			ticket: 'Ticket',
+			cto: 'CTO',
+			bouncer: 'Bouncer',
 		},
 		/** The dialogue box: how to read on, and back. */
 		next: 'Del: back   Enter: next',
@@ -261,11 +265,11 @@ export const copy = {
 		 */
 		talk: {
 			intro1: {
-				who: 'Ticket SUPER-1',
-				face: 'ticket',
+				who: 'CTO',
+				face: 'cto',
 				lines: [
-					'Monday, 09:00. Title: Make it work. Acceptance criteria: see title.',
-					'You: "It works on my machine." Reply: "Then we ship your machine."',
+					'Monday, 09:00. Ticket SUPER-1 is yours: make it work. Acceptance criteria: see title.',
+					'It works on your machine? Good. Then we ship your machine.',
 				],
 			},
 			node: {
@@ -333,11 +337,11 @@ export const copy = {
 				lines: ['I sold it in March. I also sold the thing after it. You are welcome.'],
 			},
 			intro2: {
-				who: 'Ticket SUPER-2',
-				face: 'ticket',
+				who: 'CTO',
+				face: 'cto',
 				lines: [
-					'The design is final. File: design_v7_final_FINAL2.',
-					'Move everything three pixels left. No, my left.',
+					'Ticket SUPER-2. The design is final. The file is called design_v7_final_FINAL2.',
+					'They want everything three pixels left. No, their left.',
 				],
 			},
 			ios: {
@@ -456,10 +460,31 @@ export const copy = {
 					'Saved. He ducks when you jump. Think about that.',
 				],
 			},
+			bouncer: {
+				who: 'Bouncer',
+				face: 'bouncer',
+				lines: ['Not tonight.', 'Not in that hoodie. The roof is not my problem, though.'],
+			},
+			security4: {
+				who: 'Security',
+				face: 'security',
+				lines: [
+					'Have you done the threat model? …It is Friday. I will allow it.',
+					'Take sudo. I have logged that I allowed it.',
+				],
+			},
+			qa9: {
+				who: 'QA',
+				face: 'qa',
+				lines: ['The tower. I filed it as "too tall". Closed: works as designed.', 'Saved.'],
+			},
 			intro3: {
-				who: 'Ticket SUPER-3',
-				face: 'ticket',
-				lines: ['Friday, 16:55. Title: Ship it. Reason: a feeling. Whose: do not ask.'],
+				who: 'CTO',
+				face: 'cto',
+				lines: [
+					'Friday, 16:55. Ticket SUPER-3: ship it today. Reason: a feeling. Whose: do not ask.',
+					'I said no. I was outvoted by one person. Go up there and say it again, properly.',
+				],
 			},
 			qa5: {
 				who: 'QA',
@@ -603,9 +628,15 @@ export const copy = {
 		tapToMap: 'Start: back to the map',
 		/** All three flags on. A placeholder until Release Island is built and the game has its last scene. */
 		ending: {
-			title: 'All three flags on',
-			line: 'It works in production. Nobody knows why.',
+			title: 'Monday, 09:00',
+			line: 'All three flags on. It works in production. Nobody knows why.',
+			/** The two who were right all along have the last words. */
+			after: [
+				'QA: "It works? …I\'ll write the test anyway."',
+				'Security: "I told no one I told you so. It is in the log."',
+			],
 			credits: 'No engineers were harmed. Several were paged.',
+			last: 'Reopened.',
 		},
 	},
 	game: {
