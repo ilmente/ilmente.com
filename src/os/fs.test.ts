@@ -59,8 +59,8 @@ describe('file system', () => {
 		expect(pagePaths().some((path) => path.startsWith('/bin/'))).toBe(false);
 	});
 
-	it('puts LinkedIn, GitHub and Terrazza Bellini on the desktop as shortcuts to their sites', () => {
-		for (const id of ['linkedin', 'github', 'bellini']) {
+	it('puts LinkedIn, GitHub, Terrazza Bellini and Square Duck on the desktop as shortcuts to their sites', () => {
+		for (const id of ['linkedin', 'github', 'bellini', 'squareduck']) {
 			const link = byId(id);
 			expect(link?.kind).toBe('link');
 			expect(link?.parent).toBe('desktop');

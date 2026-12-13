@@ -15,6 +15,7 @@ export type IconId =
 	| 'linkedin'
 	| 'github'
 	| 'bellini'
+	| 'squareduck'
 	| 'error'
 	| 'ship'
 	| 'logo';
@@ -100,22 +101,22 @@ export const nodes: readonly FsNode[] = [
 	// Shortcuts to elsewhere: the path is the other site's address, opened in a new tab.
 	...(
 		[
-			['linkedin', 'LinkedIn', SITE.links.linkedin],
-			['github', 'GitHub', SITE.links.github],
-			['bellini', 'Terrazza Bellini', SITE.links.bellini],
+			['linkedin', 'LinkedIn', `${SITE.owner} on LinkedIn.`],
+			['github', 'GitHub', `${SITE.owner} on GitHub.`],
+			['bellini', 'Terrazza Bellini', 'A rooftop summer party in Pistoia.'],
+			['squareduck', 'Square Duck', 'Words and their definitions, framed for the wall.'],
 		] as const
 	).map(
-		([id, name, url]): FsNode => ({
+		([id, name, description]): FsNode => ({
 			id,
-			path: url,
+			path: SITE.links[id],
 			name,
 			icon: id,
 			kind: 'link',
 			app: 'link',
 			parent: 'desktop',
 			title: name,
-			description:
-				id === 'bellini' ? 'A rooftop summer party in Pistoia.' : `${SITE.owner} on ${name}.`,
+			description,
 			size: { width: 0, height: null },
 			page: false,
 		}),

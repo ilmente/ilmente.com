@@ -247,6 +247,28 @@ const drawn: Record<
 		'........kkkkkkk.',
 		'................',
 	],
+	/**
+	 * Square Duck's mark, as pixels: a pink square with two eyes and a beak that sticks out of it.
+	 * The shortcut to squareduck.ink.
+	 */
+	squareduck: [
+		'................',
+		'.kkkkkkkkkkkk...',
+		'.kjjjjjjjjjjk...',
+		'.kjjjjkjjjkjk...',
+		'.kjjjjjjjjjjk...',
+		'.kjjjjjjkkkjk...',
+		'.kjjjjjjkyykk...',
+		'.kjjjjjjkyyyyk..',
+		'.kjjjjjjkyyyyyk.',
+		'.kjjjjjjkyyyyk..',
+		'.kjjjjjjkyykk...',
+		'.kjjjjjjkkkjk...',
+		'.kjjjjjjjjjjk...',
+		'.kjjjjjjjjjjk...',
+		'.kkkkkkkkkkkk...',
+		'................',
+	],
 	/** A hard drive: C:. */
 	drive: [
 		'................',

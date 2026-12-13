@@ -10,6 +10,7 @@ export const SITE = {
 		linkedin: 'https://www.linkedin.com/in/ilmente',
 		github: 'https://github.com/ilmente',
 		bellini: 'https://terrazzabellini.party',
+		squareduck: 'https://squareduck.ink',
 	},
 	title: 'ilmente.com',
 	/** Whose website this is: for llms.txt and anywhere the site introduces itself. */

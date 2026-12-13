@@ -63,3 +63,4 @@ docs/adr/      this
   - Its icon is a real `<a target="_blank">`, so Ctrl-click and the middle button also work.
   - Links get no pre-built page (`page: false`).
 - **The first three:** LinkedIn, GitHub and Terrazza Bellini (terrazzabellini.party, a rooftop party in Pistoia) on the desktop. Their addresses live once, in `SITE.links` (`copy.ts`), which the archived CV uses too. The Bellini icon is our own drawing: a Bellini cocktail with confetti.
+- **Square Duck** (squareduck.ink, words and their definitions to frame) joined them on 2026-12-13. Its icon is the site's own mark as pixels: a pink square with two eyes and a beak sticking out of it.
