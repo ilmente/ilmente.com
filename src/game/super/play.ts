@@ -13,6 +13,7 @@ import {
 	headOf,
 	isBoss,
 	isRecruiter,
+	lasting,
 	PACE,
 	type Shot,
 	solidNow,
@@ -60,9 +61,14 @@ export const RULES = {
 	bounce: 230,
 	/** How long a 1kup that jumped out of a sticky note stays in the air. */
 	pop: 0.8,
-	/** How far into lava his feet can dip before it has him, in pixels. */
+	/** How long everything hangs when Internet Explorer is stomped: its window, and nothing else. */
+	crash: 3,
+	/** How far into lava, or water, his feet can dip before it has him, in pixels. */
 	lavaDip: 5,
 } as const;
+
+/** How fast a flood goes down once he is out of it, in px/s. */
+const FLOOD_DRAIN = 80;
 
 /** What the enemies outside a boss's arena throw: none of it flies while the boss is awake. */
 const OUTSIDE: ReadonlySet<Shot['kind']> = new Set(['bug', 'offer', 'event', 'laser']);
@@ -128,9 +134,21 @@ export const CHASE = { far: 380, short: 190, near: 56, hold: 1 } as const;
 
 /**
  * A broken block: it shakes for `hold` seconds under him, then it is gone, and `back` seconds
- * after that it is there again. So he lands on one and jumps, and waits somewhere else.
+ * after that it is there again. So he lands on one and jumps, and waits somewhere else. A run of
+ * them is so many pieces, two wide (`pieceAt`).
  */
 export const BROKEN = { hold: 0.4, back: 3 } as const;
+
+/**
+ * The columns of the piece a broken block is part of. A run of them is cut into pieces two wide,
+ * from its left end: each goes by itself, so he can walk from one that is going onto the next.
+ */
+export function pieceAt(level: Level, col: number, row: number): number[] {
+	let from = col;
+	while (tileAt(level, from - 1, row) === 'broken') from--;
+	const first = from + Math.floor((col - from) / 2) * 2;
+	return [first, first + 1].filter((one) => tileAt(level, one, row) === 'broken');
+}
 
 /** The broken blocks that are not there at `time`, by tile index. */
 export const droppedAt = (shaken: Play['shaken'], time: number): ReadonlySet<number> => {
@@ -222,6 +240,17 @@ export interface Play {
 	remark: { what: Remark; count: number } | null;
 	/** How far down the level the top of the picture is: the camera, up and down. */
 	look: number;
+	/** How far the water has risen where there is a memory leak, in pixels. */
+	flood: number;
+	/** Everyone the level started with, as written: after a death they are all back. */
+	cast: Level['spawns'];
+	/**
+	 * Internet Explorer's window, while it is up: how long it has left, and which of its lines it
+	 * shows. Nothing moves and the clock stops, as for a dialogue; then the game carries on.
+	 */
+	crash: { left: number; nth: number } | null;
+	/** How many times Internet Explorer has gone down so far. */
+	crashes: number;
 }
 
 /** Where the camera would settle with the hero standing where he is: his feet low in the picture. */
@@ -281,6 +310,10 @@ export const startPlay = (
 	popped: null,
 	remark: null,
 	look: lookFor(level, heroAt(level.start.x, level.start.y)),
+	flood: 0,
+	cast: level.spawns,
+	crash: null,
+	crashes: 0,
 });
 
 /**
@@ -393,20 +426,17 @@ export const canResume = (play: Play) => play.state === 'fell' && play.gone >= R
 
 /**
  * Carrying on after a death, when the player says so: back at the last saved place with what he
- * had, as a Junior, safe for a moment. With no connections left, it is over.
+ * had, as a Junior, safe for a moment, and with every enemy back as the level began. With no
+ * connections left, it is over.
  */
 export function resume(play: Play): Play {
 	if (!canResume(play)) return play;
 	if (play.connections <= 0) return { ...play, state: 'over' };
 	const hero = heroAt(play.saved.x, play.saved.y);
-	// A boss he died fighting goes back to sleep where it started, with the stomps it has taken:
-	// he comes back outside its arena, and the fight starts again when he walks in.
-	const actors = play.actors.flatMap((actor): Actor[] => {
-		if (actor.kind === 'whale' || actor.kind === 'agent') return [];
-		if (!isBoss(actor) || beaten(actor)) return [actor];
-		const size = actor.kind === 'k8s' ? actor.size : 0;
-		return [{ ...spawn({ kind: actor.kind, ...actor.home }), stomps: actor.stomps, size }];
-	});
+	// Everything starts over (owner: "it's a full reset"): everyone he got rid of is back where
+	// they were written, and a boss is asleep again with none of the stomps it took. What he
+	// picked up, and who he has talked to, he keeps.
+	const actors = play.cast.map(spawn);
 	// The board starts again too: if he comes back on its floor, it is behind him as at first.
 	return {
 		...play,
@@ -416,6 +446,8 @@ export function resume(play: Play): Play {
 		shaken: new Map(),
 		board: null,
 		boardAge: 0,
+		flood: 0,
+		crash: null,
 		shield: RULES.shield,
 	};
 }
@@ -454,6 +486,15 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	// A dialogue holds everything still, until it is read to its end (`readOn`).
 	if (play.talk) return play;
 
+	// Internet Explorer's window: everything hangs until it goes away by itself. Then he gets a
+	// moment, as after a conversation.
+	if (play.crash) {
+		const left = play.crash.left - DT;
+		return left > 0
+			? { ...play, crash: { ...play.crash, left } }
+			: { ...play, crash: null, shield: Math.max(play.shield, RULES.grace) };
+	}
+
 	// Dead: nothing moves and the clock stops, until the player carries on (`resume`).
 	if (play.state === 'fell') return { ...play, gone: play.gone + DT };
 	const time = play.time + DT;
@@ -467,10 +508,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		for (const x of [moved.hero.x, moved.hero.x + BOX.width - 0.001]) {
 			const under = Math.floor(x / TILE);
 			if (tileAt(level, under, row) !== 'broken') continue;
-			// Side by side they are one piece: all of it goes together.
-			let from = under;
-			while (tileAt(level, from - 1, row) === 'broken') from--;
-			for (let col = from; tileAt(level, col, row) === 'broken'; col++) {
+			// Two side by side are one piece, and go together.
+			for (const col of pieceAt(level, under, row)) {
 				const index = indexOf(level, col, row);
 				if (!shaken.has(index)) shaken = new Map(shaken).set(index, time);
 			}
@@ -521,6 +560,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			// Whatever was behind him stays on the floor he left: the next floor has its own.
 			board: null,
 			boardAge: 0,
+			flood: 0,
 		};
 	}
 	let { done, met, saved, remark, sudo } = play;
@@ -635,9 +675,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		if (!overlaps(next.hero, actor.x + body.dx, top, body.width, body.height)) continue;
 		const becomes = (after: readonly Actor[]) =>
 			next.actors.flatMap((other) => (other === actor ? after : [other]));
-		// sudo gets rid of anything he touches, but not a third party, and not the boss.
+		// sudo gets rid of anything he touches, but not a third party or a database, and not the
+		// boss.
 		if (next.sudo > 0) {
-			if (actor.kind !== 'third' && !isBoss(actor))
+			if (!lasting(actor) && !isBoss(actor))
 				next = { ...next, actors: becomes([{ ...actor, mode: 'gone' }]) };
 			continue;
 		}
@@ -658,6 +699,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				},
 				lost: next.lost + (actor.kind === 'ios' ? takes(actor, score(next)) : 0),
 				remark: remarked(next, actor.kind === 'ios' ? 'fee' : 'stomp'),
+				// Internet Explorer goes down, and takes everything with it for a moment.
+				...(actor.kind === 'explorer'
+					? { crash: { left: RULES.crash, nth: next.crashes }, crashes: next.crashes + 1 }
+					: {}),
 			};
 			// The last stomp on a boss: everything it threw is gone, and it has a last word.
 			const now = next.actors.find((other) => other.kind === actor.kind && isBoss(other));
@@ -747,6 +792,18 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	const under = Math.floor((next.hero.x + BOX.width / 2) / TILE);
 	const surface = level.height - TILE * 2 + RULES.lavaDip;
 	if (level.lava.has(under) && next.hero.y + heightOf(next.hero) > surface) return died(next);
+	// A memory leak: while he is in it the water rises, over floor and all, and it is the same
+	// water. Once he is out, it goes down again.
+	{
+		const middle = next.hero.x + BOX.width / 2;
+		const leak = zoneAt(level, middle).flood;
+		const inside = leak !== null && middle >= leak.from && middle < leak.to;
+		const flood = inside
+			? Math.min(next.flood + leak.rise * DT, leak.top)
+			: Math.max(next.flood - FLOOD_DRAIN * DT, 0);
+		next = { ...next, flood };
+		if (inside && next.hero.y + heightOf(next.hero) > surface - flood) return died(next);
+	}
 	// Not while a boss is still in the way.
 	const bosses = next.actors.filter((actor) => isBoss(actor));
 	const blocked = bosses.some((actor) => !beaten(actor));

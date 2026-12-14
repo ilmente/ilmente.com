@@ -12,6 +12,7 @@ import {
 	fly,
 	isBoss,
 	PACE,
+	QUEUE,
 	spawn,
 	stomp,
 	takes,
@@ -37,7 +38,7 @@ import {
 	SECURITY,
 	SENIOR,
 } from './art';
-import { BOX, DT, type Hero, heroAt, type Input, MOVE, move, TALL } from './hero';
+import { BOX, DT, type Hero, heroAt, ICE, type Input, MOVE, move, TALL } from './hero';
 import { type Level, levelOf, paceAt, TILE, tileAt, zoneAt } from './level';
 import { filled, LIFT, platformsAt, stopsOf } from './lifts';
 import {
@@ -70,6 +71,7 @@ import {
 	guarded,
 	handOf,
 	type Play,
+	pieceAt,
 	RULES,
 	readBack,
 	readOn,
@@ -433,7 +435,8 @@ describe('enemies', () => {
 		let offers = 0;
 		for (let step = 0; step < 60 * 6; step++) {
 			const before = play.shots.length;
-			play = go(play, none, DT, office);
+			// Nothing can hurt him: a death would send the recruiter back to where he started.
+			play = go({ ...play, shield: 99 }, none, DT, office);
 			seen.add(play.actors[0]?.mode ?? '');
 			if (play.shots.length > before) offers++;
 		}
@@ -558,7 +561,7 @@ describe('friends and items', () => {
 });
 
 /** Everyone and everything that could be in the walker's way, as written in a level. */
-const SOMEBODY = /[nyhjriawzktKBRANHdcOQSYEJCPWVXmf]/g;
+const SOMEBODY = /[nyhjriawzktesqbpIZGKBRANHdcOQSYEJCPWVXmf]/g;
 
 /**
  * A level's rows with nobody in them. One that ends with its boss gets a button where the boss
@@ -580,8 +583,9 @@ const emptied = (map: (typeof levels)[number]['map']): Level =>
 	levelOf({ id: map.id, ...(map.zones ? { zones: map.zones } : {}), rows: cleared(map) });
 
 /**
- * The same, with every moving platform where it is when he needs it: a slider's track and a
- * progress bar are floor, and so is the pit under a spinner. Scroll bars lead to extras, never to
+ * The same, with every moving platform where it is when he needs it: a slider's track, a
+ * tortoise's and a progress bar are floor, and so is the pit under a spinner. A lily pad holds
+ * for as long as he needs it. Scroll bars lead to extras, never to
  * the way on, so they are left out. Whether each kind can be ridden has tests of its own.
  */
 const bridged = (map: (typeof levels)[number]['map']): Level => {
@@ -592,7 +596,7 @@ const bridged = (map: (typeof levels)[number]['map']): Level => {
 		if (line && col >= 0 && col < line.length) line[col] = '#';
 	};
 	for (const lift of empty.lifts) {
-		if (lift.kind === 'slider' || lift.kind === 'progress')
+		if (lift.kind === 'slider' || lift.kind === 'progress' || lift.kind === 'tortoise')
 			for (let tile = 0; tile < lift.length / TILE; tile++)
 				floor(lift.x / TILE + tile, lift.y / TILE);
 		if (lift.kind === 'spinner') {
@@ -610,7 +614,7 @@ const bridged = (map: (typeof levels)[number]['map']): Level => {
 	return levelOf({
 		id: map.id,
 		...(map.zones ? { zones: map.zones } : {}),
-		rows: rows.map((row) => row.join('').replace(/[:*]/g, '.')),
+		rows: rows.map((row) => row.join('').replace(/[:*]/g, '.').replace(/%/g, '=')),
 	});
 };
 
@@ -680,6 +684,11 @@ for (const { level, map } of levels)
 			() => {
 				const empty = bridged(map);
 				let play = startPlay(empty);
+				// Level 2's frontend ends in a climb over things that turn, which nobody walks: there the
+				// walk starts where the first pipeline comes out. The map of what can be reached, below,
+				// vouches for the climb.
+				const out = map.id === 'one-checkbox' ? empty.doors[0]?.to : undefined;
+				if (out) play = { ...play, hero: heroAt(out.x + TILE / 2, out.y) };
 				/** The column of every fall, for whoever has to fix the level. */
 				const falls: number[] = [];
 				for (let step = 0; step < 60 * 120 && play.state !== 'won'; step++) {
@@ -1015,24 +1024,307 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		});
 	});
 
-	it('takes the cookie banner off Web first, then Web', () => {
-		const site = arena(['.........', '.........', '.@..w..F.', '#########']);
-		const once = stompOnce(startPlay(site), site);
-		expect(first(once)?.stomps).toBe(1);
-		expect(first(once)?.mode).toBe('walk');
-		expect(first(stompOnce(once, site))?.mode).toBe('gone');
+	it('has four browsers, which only walk up and down, each at its own pace, and take one stomp', () => {
+		const paces: number[] = [];
+		for (const [letter, kind] of [
+			['w', 'chrome'],
+			['I', 'explorer'],
+			['Z', 'safari'],
+			['G', 'firefox'],
+		] as const) {
+			const site = wide(letter);
+			const walker = first(startPlay(site));
+			expect(walker?.kind).toBe(kind);
+			const after = first(watch(startPlay(site), 1, site));
+			paces.push(Math.abs((after?.x ?? 0) - (walker?.x ?? 0)));
+			expect(paces[paces.length - 1]).toBeCloseTo(PACE.browser[kind], 0);
+			expect(first(stompOnce(startPlay(site), site))?.mode).toBe('gone');
+		}
+		// Chrome is the one in a hurry; Internet Explorer is in none.
+		expect(Math.max(...paces)).toBe(paces[0]);
+		expect(Math.min(...paces)).toBe(paces[1]);
+		const level2 = levels[1]?.level as Level;
+		const browsers = level2.spawns.filter((one) => one.kind in PACE.browser);
+		expect(browsers.map((one) => one.kind).sort()).toEqual([
+			'chrome',
+			'explorer',
+			'firefox',
+			'safari',
+		]);
+		for (const one of browsers) expect(zoneAt(level2, one.x).theme).toBe('frontend');
 	});
 
-	it('wakes REST by coming close, and REST forgets', () => {
+	it('hangs everything for a moment when Internet Explorer is stomped, and then carries on', () => {
+		const site = arena(['.........', '.........', '.@..I..F.', '#########']);
+		const down = stompOnce(startPlay(site), site);
+		expect(down.actors.find((actor) => actor.kind === 'explorer')?.mode).toBe('gone');
+		expect(down.crash).toEqual({ left: RULES.crash, nth: 0 });
+		// While its window is up nothing moves, the clock stops, and nothing can get him.
+		const hung = go(down, right, RULES.crash - 0.5, site);
+		expect(hung.crash).not.toBeNull();
+		expect([hung.time, hung.hero.x, hung.hero.y]).toEqual([down.time, down.hero.x, down.hero.y]);
+		expect(hung.actors).toEqual(down.actors);
+		// Then it is gone by itself, he has a moment, and the game goes on.
+		const after = go(hung, none, 0.6, site);
+		expect(after.crash).toBeNull();
+		expect(after.time).toBeGreaterThan(down.time);
+		// The next one says something else; and a death takes the window with it.
+		expect(after.crashes).toBe(1);
+		expect(copy.superGame.crash.says.length).toBeGreaterThan(1);
+		expect(resume({ ...down, state: 'fell', gone: 5 }).crash).toBeNull();
+	});
+
+	it('has an endpoint stay shut until he comes close, snap at him, and shut again', () => {
 		const api = wide('z');
+		const home = first(startPlay(api))?.x ?? 0;
 		expect(first(watch(startPlay(api), 1, api))?.mode).toBe('wait');
 		const near = { ...startPlay(api), hero: heroAt(16 * TILE, 2 * TILE) };
-		expect(first(watch(near, 0.5, api))?.mode).toBe('charge');
-		// And it does run: two tiles tall, its feet are still on the floor.
-		expect(first(watch(near, 0.5, api))?.x).not.toBe(first(near)?.x);
-		// The hero is suddenly a long way off: REST runs on a while, then no longer knows why.
-		const away = { ...watch(near, 0.5, api), hero: heroAt(TILE, 2 * TILE) };
-		expect(first(watch(away, 3, api))?.mode).toBe('wait');
+		// It opens first, where it is: that is the warning.
+		const open = first(watch(near, PACE.endpointWarn / 2, api));
+		expect([open?.mode, open?.x]).toEqual(['warm', home]);
+		// Then it snaps straight at where he is by then, to its left and below its head, as far as it
+		// reaches and no further, and comes back.
+		const top = first(startPlay(api))?.y ?? 0;
+		const reached: number[] = [];
+		const xs: number[] = [];
+		const ys: number[] = [];
+		watch(near, PACE.endpointWarn + PACE.endpointBite, api, (play) => {
+			const head = first(play);
+			if (!head) return;
+			xs.push(head.x);
+			ys.push(head.y);
+			reached.push(Math.hypot(head.x - home, head.y - top));
+		});
+		expect(Math.max(...reached)).toBeGreaterThan(PACE.endpointReach - 1);
+		expect(Math.max(...reached)).toBeLessThanOrEqual(PACE.endpointReach + 0.001);
+		expect(Math.min(...xs)).toBeLessThan(home - PACE.endpointReach / 2);
+		expect(Math.max(...ys)).toBeGreaterThan(top);
+		expect(Math.max(...xs)).toBe(home);
+		// It goes for him in the air as well: jumping over it is no way past.
+		let trap = first(startPlay(api)) as Actor;
+		const over = { x: trap.x + TILE, y: trap.y - 2 * TILE };
+		const up: number[] = [];
+		for (let step = 0; step < 60 * (PACE.endpointWarn + PACE.endpointBite); step++) {
+			trap = act(trap, over, api).actor;
+			up.push(trap.y);
+		}
+		expect(Math.min(...up)).toBeLessThan(top - PACE.endpointReach / 2);
+		// Stateless: with him gone it is shut again, and it never left its root.
+		const away = { ...watch(near, 1, api), hero: heroAt(TILE, 2 * TILE) };
+		const after = first(watch(away, 3, api));
+		expect([after?.mode, after?.x]).toEqual(['wait', home]);
+		expect(first(stompOnce(startPlay(api), api))?.mode).toBe('gone');
+	});
+
+	describe('Postgres', () => {
+		const clearing = wide('e');
+
+		it('sleeps, rears when he comes close, charges the way he was, and sleeps it off', () => {
+			expect(first(watch(startPlay(clearing), 1, clearing))?.mode).toBe('wait');
+			const near = { ...startPlay(clearing), hero: heroAt(14 * TILE, 2 * TILE) };
+			const modes: string[] = [];
+			const xs: number[] = [];
+			watch(near, PACE.postgresWarn + PACE.postgresRun + 0.5, clearing, (play) => {
+				const actor = first(play);
+				if (!actor) return;
+				xs.push(actor.x);
+				if (modes[modes.length - 1] !== actor.mode) modes.push(actor.mode);
+			});
+			expect(modes).toEqual(['warm', 'charge', 'wait']);
+			expect(Math.min(...xs)).toBeLessThan((xs[0] ?? 0) - 2 * TILE);
+			// Three times its picture, and its feet are on the floor.
+			const actor = first(startPlay(clearing)) as Actor;
+			expect(actor.y + bodyOf(actor).dy + bodyOf(actor).height).toBe(3 * TILE);
+		});
+
+		it('cannot be got rid of, by a stomp or by sudo: its back is only somewhere to bounce', () => {
+			const stomped = stompOnce(startPlay(clearing), clearing);
+			expect(first(stomped)?.mode).not.toBe('gone');
+			expect(stomped.state).toBe('playing');
+			expect(stomped.hero.vy).toBe(-RULES.bounce);
+			const actor = first(startPlay(clearing));
+			const onIt = {
+				...startPlay(clearing),
+				sudo: 5,
+				hero: heroAt((actor?.x ?? 0) + TILE, (actor?.y ?? 0) + TILE),
+			};
+			expect(first(advance(onIt, none, clearing))?.mode).not.toBe('gone');
+		});
+	});
+
+	it('has a microservice hover, swoop down to him and up again, and never stray far', () => {
+		const sky = wide('s', 0);
+		const origin = first(startPlay(sky))?.x ?? 0;
+		expect(first(watch(startPlay(sky), 2, sky))?.mode).toBe('wait');
+		// Under it and to one side: down it comes, as far as he is, and up again further along.
+		const under = { ...startPlay(sky), hero: heroAt(15 * TILE, 2 * TILE) };
+		const ys: number[] = [];
+		const xs: number[] = [];
+		const modes = new Set<string>();
+		watch(under, 12, sky, (play) => {
+			const bird = first(play);
+			if (!bird) return;
+			ys.push(bird.y);
+			xs.push(bird.x);
+			modes.add(bird.mode);
+		});
+		expect([...modes].sort()).toEqual(['charge', 'wait']);
+		expect(Math.max(...ys)).toBeGreaterThan(TILE);
+		expect(Math.max(...ys)).toBeLessThan(2 * TILE + PACE.serviceBob);
+		expect(Math.min(...xs)).toBe(origin - PACE.serviceSpan);
+		for (const x of xs) expect(Math.abs(x - origin)).toBeLessThanOrEqual(PACE.serviceRange);
+		expect(first(stompOnce(startPlay(sky), sky))?.mode).toBe('gone');
+	});
+
+	it('has a queue lose what is at its head with each stomp, hurry up, and be gone at the third', () => {
+		const line = wide('q');
+		const whole = first(startPlay(line)) as Actor;
+		expect(whole.y + bodyOf(whole).dy + bodyOf(whole).height).toBe(3 * TILE);
+		const once = stompOnce(startPlay(line), line);
+		const twice = stompOnce(once, line);
+		expect([first(once)?.stomps, first(twice)?.stomps]).toEqual([1, 2]);
+		expect(bodyOf(first(once) as Actor).width).toBeLessThan(bodyOf(whole).width);
+		expect(bodyOf(first(twice) as Actor).width).toBeLessThan(bodyOf(first(once) as Actor).width);
+		expect(PACE.queue[1]).toBeGreaterThan(PACE.queue[0]);
+		expect(PACE.queue[2]).toBeGreaterThan(PACE.queue[1]);
+		expect(first(stompOnce(twice, line))?.mode).toBe('gone');
+	});
+
+	it('has batch jobs hang where they are written, and all leave at once, by the clock', () => {
+		const roost = arena([
+			`${'.'.repeat(16)}b.b.b${'.'.repeat(5)}`,
+			'.'.repeat(26),
+			`.@${'.'.repeat(22)}F.`,
+			'#'.repeat(26),
+		]);
+		const hangs = PACE.batchEvery - PACE.batchFlight;
+		const homes = startPlay(roost).actors.map((bat) => bat.x);
+		const hanging = watch(startPlay(roost), hangs - 0.2, roost);
+		expect(hanging.actors.map((bat) => bat.mode)).toEqual(['wait', 'wait', 'wait']);
+		expect(hanging.actors.map((bat) => bat.x)).toEqual(homes);
+		// Half-way round they are all at the bottom of the loop, under where they hang.
+		const out = watch(hanging, 0.2 + PACE.batchFlight / 2, roost);
+		expect(out.actors.map((bat) => bat.mode)).toEqual(['charge', 'charge', 'charge']);
+		for (const bat of out.actors) expect(bat.y).toBeGreaterThan(PACE.batchDrop * 2 - 2);
+		const back = watch(out, PACE.batchFlight / 2 + 0.2, roost);
+		expect(back.actors.map((bat) => bat.mode)).toEqual(['wait', 'wait', 'wait']);
+		expect(back.actors.map((bat) => bat.x)).toEqual(homes);
+	});
+
+	it('has a piranha jump out of its water and go back, with nothing of it to touch in between', () => {
+		const pond = arena([
+			'.'.repeat(12),
+			'.'.repeat(12),
+			'.@........F.',
+			'#####p######',
+			'#####~######',
+		]);
+		expect([...pond.lava]).toEqual([5]);
+		const ys: number[] = [];
+		const modes = new Set<string>();
+		watch(startPlay(pond), PACE.piranhaEvery * 2, pond, (play) => {
+			const fish = first(play);
+			if (!fish) return;
+			ys.push(fish.y);
+			modes.add(fish.mode);
+		});
+		// The water's surface is the top of the tile it is written in.
+		expect(Math.max(...ys)).toBe(3 * TILE);
+		expect(Math.min(...ys)).toBeLessThan(3 * TILE - PACE.piranhaUp + 1);
+		expect([...modes].sort()).toEqual(['charge', 'down', 'walk']);
+		expect(PACE.piranhaJump).toBeLessThan(PACE.piranhaEvery);
+	});
+
+	it('has lily pads on the water: what a broken block is in the jungle, and it sinks under him', () => {
+		const pond = levelOf({
+			id: 'pond',
+			zones: [{ until: 12, theme: 'backend' }],
+			rows: ['.'.repeat(12), '.'.repeat(12), '.@........F.', '####%%######', '####~~######'],
+		});
+		expect([...pond.lava]).toEqual([4, 5]);
+		expect('pad' in SCENERY.backend && 'pool' in SCENERY.backend).toBe(true);
+		let play: Play = { ...startPlay(pond), hero: heroAt(4.5 * TILE, 2 * TILE) };
+		for (let t = 0; t < BROKEN.hold - 0.1; t += DT) play = advance(play, none, pond);
+		expect([play.state, play.hero.grounded]).toEqual(['playing', true]);
+		// It sinks, and the water has him.
+		for (let step = 0; step < 90 && play.state === 'playing'; step++)
+			play = advance(play, none, pond);
+		expect(play.state).toBe('fell');
+	});
+
+	it('brings everyone back after a death: whoever he got rid of is there again', () => {
+		const line = wide('q');
+		const once = stompOnce(startPlay(line), line);
+		const cleared = {
+			...once,
+			actors: once.actors.map((actor) => ({ ...actor, mode: 'gone' as const })),
+		};
+		const back = resume({ ...cleared, state: 'fell', gone: 5 });
+		expect(back.actors).toEqual(startPlay(line).actors);
+	});
+
+	it('cuts a run of lily pads into pads two wide, and each sinks by itself', () => {
+		const pond = levelOf({
+			id: 'pond',
+			zones: [{ until: 12, theme: 'backend' }],
+			rows: ['.'.repeat(12), '.'.repeat(12), '.@........F.', '###%%%%%####', '###~~~~~####'],
+		});
+		expect([3, 4, 5, 6, 7].map((col) => pieceAt(pond, col, 3))).toEqual([
+			[3, 4],
+			[3, 4],
+			[5, 6],
+			[5, 6],
+			[7],
+		]);
+		// Standing on the first, only the first starts to go.
+		const landed = advance({ ...startPlay(pond), hero: heroAt(3.2 * TILE, 2 * TILE) }, none, pond);
+		expect([...landed.shaken.keys()].map((index) => index % pond.cols)).toEqual([3, 4]);
+	});
+
+	it('has a tortoise: a slider that takes its time', () => {
+		const pond = arena(['........', '.@....F.', '##uuuu##', '##~~~~##']);
+		expect(pond.lifts).toEqual([{ kind: 'tortoise', x: 2 * TILE, y: 2 * TILE, length: 4 * TILE }]);
+		const at = (time: number) => platformsAt(pond, time)[0]?.x;
+		expect(at(0)).toBe(2 * TILE);
+		expect(at(LIFT.tortoise / 2)).toBeCloseTo(4 * TILE);
+		expect(at(LIFT.tortoise)).toBeCloseTo(2 * TILE);
+		expect(LIFT.tortoise).toBeGreaterThan(LIFT.slider);
+	});
+
+	describe('a memory leak', () => {
+		// A block a tile over the water, in the middle of the stretch where it rises.
+		const leak = levelOf({
+			id: 'leak',
+			zones: [{ until: 12, theme: 'backend', flood: { from: 4, until: 9, rise: 20, top: 40 } }],
+			rows: ['.'.repeat(12), '.'.repeat(12), '.@.....=...F', '####~~~~~###', '####~~~~~###'],
+		});
+		const onBlock = (): Play => ({ ...startPlay(leak), hero: heroAt(7 * TILE, TILE) });
+		const steps = (play: Play, seconds: number) => {
+			let p = play;
+			for (let t = 0; t < seconds; t += DT) p = advance(p, none, leak);
+			return p;
+		};
+
+		it('does nothing while he is outside it', () => {
+			const waited = steps(startPlay(leak), 3);
+			expect([waited.state, waited.flood]).toEqual(['playing', 0]);
+		});
+
+		it('rises while he is in it, as far as it goes, and has him if he stays', () => {
+			const soon = steps(onBlock(), 0.5);
+			expect(soon.state).toBe('playing');
+			expect(soon.flood).toBeCloseTo(10, 0);
+			const late = steps(onBlock(), 2);
+			expect(late.state).toBe('fell');
+			expect(late.flood).toBeLessThanOrEqual(40);
+		});
+
+		it('goes down again once he is out of it, and is gone when he comes back from the dead', () => {
+			const out: Play = { ...startPlay(leak), flood: 30 };
+			expect(steps(out, 1).flood).toBe(0);
+			const dead = steps(onBlock(), 2);
+			expect(resume({ ...dead, gone: 5 }).flood).toBe(0);
+		});
 	});
 
 	it('has Kafka fly about, throw events at him, and take one stomp', () => {
@@ -1055,12 +1347,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 	});
 
 	it('keeps the stomps of the few that take more than one', () => {
-		expect([PACE.javaStomps, PACE.k8sStomps]).toEqual([3, 5]);
-		// Web: the banner first, then Web itself.
-		const site = wide('w');
-		const once = stompOnce(startPlay(site), site);
-		expect(first(once)?.mode).not.toBe('gone');
-		expect(first(stompOnce(once, site))?.mode).toBe('gone');
+		expect([PACE.javaStomps, PACE.k8sStomps, QUEUE.length]).toEqual([3, 5, 3]);
 	});
 
 	// Whatever flies never shoots upwards: coming down on it from above is always safe.
@@ -1147,18 +1434,21 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(first(advance(onIt, none, field))?.mode).not.toBe('gone');
 		});
 
-		it('is the only way over the lava in level 2: a field as wide as the screen, four of them on it', () => {
+		it('is the only way over the lava field in hell: as wide as the screen, four of them on it', () => {
 			const level2 = levels[1]?.level as Level;
 			const runners = level2.spawns.filter((one) => one.kind === 'third');
 			expect(runners).toHaveLength(4);
-			const cols = [...level2.lava].sort((a, b) => a - b);
-			// The first run of lava: twenty tiles, a screen's width, with all four over it.
-			let end = 0;
-			while (cols[end + 1] === (cols[end] ?? 0) + 1) end++;
-			expect(end + 1).toBe(20);
+			for (const one of runners) expect(zoneAt(level2, one.x).theme).toBe('hell');
+			// The run of lava they are over: twenty tiles, a screen's width, with all four on it.
+			const first = Math.min(...runners.map((one) => one.x / TILE));
+			let from = first;
+			let to = first;
+			while (level2.lava.has(from - 1)) from--;
+			while (level2.lava.has(to + 1)) to++;
+			expect(to - from + 1).toBe(20);
 			for (const one of runners) {
-				expect(one.x / TILE).toBeGreaterThanOrEqual(cols[0] ?? 0);
-				expect(one.x / TILE).toBeLessThanOrEqual(cols[end] ?? 0);
+				expect(one.x / TILE).toBeGreaterThanOrEqual(from);
+				expect(one.x / TILE).toBeLessThanOrEqual(to);
 			}
 		});
 	});
@@ -1245,7 +1535,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(advance(at(top + body.height - 2), none, cluster).state).toBe('fell');
 		});
 
-		it('goes back to sleep when he dies fighting it, keeping the stomps it took', () => {
+		it('starts over when he dies fighting it: asleep again, and none of the stomps it took', () => {
 			const fought = until(awake(), 'throw', 1);
 			const hit = fought.actors.map((actor) =>
 				actor.kind === 'k8s' ? { ...actor, stomps: 2 } : actor,
@@ -1254,7 +1544,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			const dead: Play = { ...fought, actors: hit, state: 'fell', gone: RULES.respawn };
 			const back = resume(dead);
 			expect(boss(back)?.mode).toBe('wait');
-			expect(boss(back)?.stomps).toBe(2);
+			expect(boss(back)?.stomps).toBe(0);
 			expect(boss(back)?.x).toBe(boss(startPlay(cluster))?.x);
 			expect(back.actors.some((actor) => actor.kind === 'whale')).toBe(false);
 			// And the camera is on him again, not on the arena.
@@ -1460,19 +1750,19 @@ describe('what moves', () => {
 		expect(still(held, full + drain, level).state).toBe('fell');
 	});
 
-	it("is in level 2 as one of each: three in the frontend, and Terraform's bridge in hell", () => {
+	it("is in level 2: the frontend's, a log and two tortoises in the jungle, and Terraform's bridge in hell", () => {
 		const level2 = levels[1]?.level;
 		if (!level2) throw new Error('level 2');
-		expect(level2.lifts.map((lift) => lift.kind).sort()).toEqual([
-			'progress',
-			'scroll',
-			'slider',
-			'spinner',
-		]);
-		for (const lift of level2.lifts)
-			expect(level2.zones.find((zone) => lift.x < zone.to)?.theme).toBe(
-				lift.kind === 'progress' ? 'hell' : 'frontend',
-			);
+		const where = (theme: string) =>
+			level2.lifts
+				.filter((lift) => level2.zones.find((zone) => lift.x < zone.to)?.theme === theme)
+				.map((lift) => lift.kind)
+				.sort();
+		// One spinner over a pit, and six more to climb: three up, and four in a line at the top.
+		expect(where('frontend')).toEqual(['scroll', 'slider', ...Array(7).fill('spinner')]);
+		// In the jungle a slider is a log: both float.
+		expect(where('backend')).toEqual(['slider', 'tortoise', 'tortoise']);
+		expect(where('hell')).toEqual(['progress']);
 		expect(level1.lifts).toHaveLength(0);
 	});
 });
@@ -1769,10 +2059,10 @@ describe('Management', () => {
 		expect(next?.x).toBeLessThan(100);
 	});
 
-	it('the button does nothing while a boss is unbeaten, and a death sends the boss back to sleep', () => {
+	it('the button does nothing while a boss is unbeaten, and a death starts the boss over', () => {
 		const end = levelOf({
 			id: 'end',
-			rows: ['@.........', '..........', '.......F..', '##########'],
+			rows: ['@.........', '..........', '..B....F..', '##########'],
 		});
 		const flag = end.button as { x: number; y: number };
 		const atFlag = { ...heroAt(flag.x, flag.y + TILE - BOX.height), grounded: true };
@@ -1786,7 +2076,7 @@ describe('Management', () => {
 		expect(advance({ ...base, actors: [angry] }, none, end).state).toBe('playing');
 		expect(advance({ ...base, actors: [{ ...angry, mode: 'down' }] }, none, end).state).toBe('won');
 		const back = resume({ ...base, actors: [angry], state: 'fell', gone: 5 });
-		expect([back.actors[0]?.mode, back.actors[0]?.stomps]).toEqual(['wait', 2]);
+		expect([back.actors[0]?.mode, back.actors[0]?.stomps]).toEqual(['wait', 0]);
 	});
 
 	it('the last stomp on a boss has a last word', () => {
@@ -2279,15 +2569,19 @@ describe('Recruiters, everywhere', () => {
 	it('come each level their own way: pipes, cards in the sky, lifts and ropes', () => {
 		expect(kindsIn(level1).has('recruiter')).toBe(true);
 		const level2 = levels[1]?.level as Level;
-		// One card for each of level 2's three stretches, and no other kind of recruiter there.
-		for (const zone of level2.zones)
-			expect(
-				level2.spawns.filter(
-					(one) => one.kind === 'pinger' && one.x >= zone.from && one.x < zone.to,
-				),
-				zone.theme,
-			).toHaveLength(1);
-		for (const kind of ['recruiter', 'hunter', 'roper'] as const)
+		// A card in the frontend and one in hell; in the jungle between them they come down vines,
+		// and over the frontend's climb down ropes.
+		const found = level2.zones.map((zone) => {
+			const here = level2.spawns.filter((one) => one.x >= zone.from && one.x < zone.to);
+			const count = (kind: string) => here.filter((one) => one.kind === kind).length;
+			return [zone.theme, count('pinger'), count('roper')];
+		});
+		expect(found).toEqual([
+			['frontend', 1, 3],
+			['backend', 0, 2],
+			['hell', 1, 0],
+		]);
+		for (const kind of ['recruiter', 'hunter'] as const)
 			expect(kindsIn(level2).has(kind), kind).toBe(false);
 		// Level 3: out of a lift and down a rope, on every floor with a board.
 		for (const zone of level3.zones.filter((one) => one.chase > 0)) {
@@ -2715,7 +3009,7 @@ describe('A broken block', () => {
 		expect(landed.shaken.size).toBe(2);
 	});
 
-	it('is on the two climbs only, and never a jump away from anything that moves', () => {
+	it('is on the two climbs only in level 3, and never a jump away from anything that moves', () => {
 		const spots = level3.tiles.flatMap((tile, at) =>
 			tile === 'broken' ? [{ col: at % level3.cols, row: Math.floor(at / level3.cols) }] : [],
 		);
@@ -2732,8 +3026,137 @@ describe('A broken block', () => {
 			),
 		);
 		expect(near).toEqual([]);
+		// Anywhere else they are lily pads, on the jungle's water, and nowhere else at all.
+		expect(level1.tiles.includes('broken')).toBe(false);
+		const level2 = levels[1]?.level as Level;
+		const pads = level2.tiles.flatMap((tile, at) => (tile === 'broken' ? [at % level2.cols] : []));
+		expect(pads.length).toBeGreaterThan(0);
+		for (const col of pads) {
+			expect(zoneAt(level2, col * TILE).theme).toBe('backend');
+			expect(level2.lava.has(col)).toBe(true);
+		}
+	});
+});
+
+describe('ice, and slopes of it', () => {
+	const rows = ['.'.repeat(40), `.@${'.'.repeat(37)}F`, '#'.repeat(40)];
+	const rink = levelOf({ id: 'rink', zones: [{ until: 40, theme: 'frontend' }], rows });
+	const plain = levelOf({ id: 'plain', rows });
+	const steps = (hero: Hero, input: Input, seconds: number, level: Level) => {
+		let h = hero;
+		for (let t = 0; t < seconds; t += DT) h = move(h, input, level).hero;
+		return h;
+	};
+	const begin = (level: Level) => heroAt(level.start.x, level.start.y);
+
+	it('is slow to get going on, and slower to stop', () => {
+		// Half a second of walking gets him less far on ice.
+		const onIce = steps(begin(rink), right, 0.3, rink);
+		const onGround = steps(begin(plain), right, 0.3, plain);
+		expect(onIce.vx).toBeLessThan(onGround.vx);
+		// At full pace, letting go: he skids several times as far.
+		const skid = (level: Level) => {
+			const going = steps(begin(level), right, 2, level);
+			expect(going.vx).toBe(MOVE.speed);
+			return steps(going, none, 2, level).x - going.x;
+		};
+		expect(skid(rink)).toBeGreaterThan(skid(plain) * 3);
+		expect(steps(steps(begin(rink), right, 2, rink), none, 2, rink).vx).toBe(0);
+	});
+
+	it('is the ground of an icy scenery, not its blocks, and not the air over it', () => {
+		const blocks = levelOf({
+			id: 'blocks',
+			zones: [{ until: 40, theme: 'frontend' }],
+			rows: ['.'.repeat(40), `.@${'.'.repeat(37)}F`, '='.repeat(40)],
+		});
+		expect(steps(begin(blocks), right, 0.3, blocks).vx).toBe(
+			steps(begin(plain), right, 0.3, plain).vx,
+		);
+		const falling = { ...begin(rink), y: -40, grounded: false, airTime: 1 };
+		expect(move(falling, right, rink).hero.vx).toBe(move(falling, right, plain).hero.vx);
+	});
+
+	// A slope two tiles high, up to the right, from the floor to a ledge.
+	const hill = levelOf({
+		id: 'hill',
+		rows: [
+			'.'.repeat(16),
+			`${'.'.repeat(15)}F`,
+			'......./########',
+			'.@..../#########',
+			'#'.repeat(16),
+		],
+	});
+	const feet = (hero: Hero) => hero.y + BOX.height;
+
+	it('carries him up a slope with a run at it, on its surface all the way', () => {
+		let hero = begin(hill);
+		const heights: number[] = [];
+		for (let step = 0; step < 60 * 3; step++) {
+			hero = move(hero, right, hill).hero;
+			heights.push(feet(hero));
+		}
+		// On the ledge at the top, and he never went up by more than a step at a time.
+		expect(feet(hero)).toBe(2 * TILE);
+		expect(hero.x).toBeGreaterThan(9 * TILE);
+		const jumps = heights.slice(1).map((height, index) => (heights[index] ?? 0) - height);
+		expect(Math.max(...jumps)).toBeLessThanOrEqual(ICE.step);
+	});
+
+	it('does not let him walk up from a standstill at its foot: it pulls harder than he pushes', () => {
+		expect(ICE.pull).toBeGreaterThan(MOVE.push * ICE.push);
+		// Standing right at the foot of it, and pushing for three seconds.
+		let hero: Hero = { ...begin(hill), x: 6 * TILE - BOX.width / 2 - 2 };
+		let highest = feet(hero);
+		for (let step = 0; step < 60 * 3; step++) {
+			hero = move(hero, right, hill).hero;
+			highest = Math.min(highest, feet(hero));
+		}
+		expect(highest).toBeGreaterThan(2 * TILE);
+	});
+
+	it('slides him down a slope he only stands on, and faster than he walks if he goes with it', () => {
+		// Dropped onto the middle of it: down he goes, to the floor at its foot.
+		const dropped: Hero = { ...begin(hill), x: 7 * TILE - BOX.width / 2, y: 0, grounded: false };
+		const landed = steps(dropped, none, 0.4, hill);
+		expect(landed.slope).toBe(-1);
+		const slid = steps(dropped, none, 3, hill);
+		expect(slid.x).toBeLessThan(6 * TILE);
+		expect([slid.slope, feet(slid)]).toEqual([0, 4 * TILE]);
+		// From the ledge, walking down it: over his walking pace, and never over the slope's own.
+		let hero: Hero = { ...begin(hill), x: 10 * TILE, y: 2 * TILE - BOX.height };
+		let fastest = 0;
+		for (let step = 0; step < 60 * 2; step++) {
+			hero = move(hero, { ...none, left: true }, hill).hero;
+			fastest = Math.max(fastest, -hero.vx);
+		}
+		expect(fastest).toBeGreaterThan(MOVE.speed);
+		expect(fastest).toBeLessThanOrEqual(ICE.top);
+		expect(feet(hero)).toBe(4 * TILE);
+	});
+
+	it('is a wall to everyone else: nobody but him walks on a slope', () => {
+		const street = levelOf({
+			id: 'street',
+			rows: [`${'.'.repeat(11)}F`, '.@..y../####', '#'.repeat(12)],
+		});
+		let snake = spawn(street.spawns[0] as { kind: 'python'; x: number; y: number });
+		snake = { ...snake, dir: 1 };
+		for (let step = 0; step < 60 * 6; step++) snake = act(snake, { x: 0, y: 0 }, street).actor;
+		expect(snake.x).toBeLessThan(7 * TILE);
+	});
+
+	it('is in level 2, in its frontend, and nowhere else', () => {
+		const level2 = levels[1]?.level as Level;
+		const slopes = level2.tiles.flatMap((tile, at) =>
+			tile === 'rise' || tile === 'fall' ? [at % level2.cols] : [],
+		);
+		expect(slopes.length).toBeGreaterThan(0);
+		for (const col of slopes) expect(zoneAt(level2, col * TILE).theme).toBe('frontend');
 		for (const { level } of levels)
-			if (level !== level3) expect(level.tiles.includes('broken')).toBe(false);
+			if (level !== level2)
+				expect(level.tiles.some((tile) => tile === 'rise' || tile === 'fall')).toBe(false);
 	});
 });
 

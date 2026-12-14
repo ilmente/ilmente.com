@@ -16,7 +16,15 @@ export type Tile =
 	| 'canopy'
 	| 'check'
 	/** A block that gives way a moment after he lands on it, and is back a little later. */
-	| 'broken';
+	| 'broken'
+	/** The monolith: one big stone, as wide and as tall as it is written. */
+	| 'monolith'
+	/**
+	 * A slope, corner to corner of its tile: `rise` goes up to the right, `fall` down to the
+	 * right. He stands on its surface, and slides down it (hero.ts). To everyone else it is a wall.
+	 */
+	| 'rise'
+	| 'fall';
 
 const TILES: Record<string, Tile> = {
 	'#': 'rack',
@@ -27,6 +35,9 @@ const TILES: Record<string, Tile> = {
 	T: 'canopy',
 	x: 'check',
 	'%': 'broken',
+	M: 'monolith',
+	'/': 'rise',
+	L: 'fall',
 };
 
 export interface Spot {
@@ -40,16 +51,22 @@ export interface LevelMap {
 	 * The ground and what stands on it: `#` ground (racks, cards or boxes, by scenery), `=` a block
 	 * (container, button or crate), `?` sticky note, `!` a sticky note with a 1kup hidden in it,
 	 * `D` database, `|` pipeline (two side by side), `T` a treetop to walk on, `x` a checkbox,
-	 * `%` a broken block: it drops a moment after he lands on it.
-	 * What moves (lifts.ts): a run of `-` is a slider's track, a run of `_` a progress bar, a
-	 * column of `:` a scroll bar's track, and `*` the middle of a spinner. `~` in the floor is lava: a gap with no bottom
-	 * to fall to, only that.
+	 * `%` a broken block: it drops a moment after he lands on it (in the jungle, a lily pad), `M`
+	 * the monolith. `/` a slope up to the right and `L` a slope down to the right, each over ground.
+	 * What moves (lifts.ts): a run of `-` is a slider's track (in the jungle, a log's stretch of
+	 * water), a run of `u` a tortoise's, a run of `_` a progress bar, a column of `:` a scroll
+	 * bar's track, and `*` the middle of a spinner. `~` in the floor is lava, or in the jungle
+	 * water: a gap with no bottom to fall to, only that.
 	 * Things: `o` story point, `+` 1kup, `m` moka pot, `@` where the hero starts, `F` the button.
 	 * Written just above the left half of a pipeline: `r` a recruiter, `v` a way down it, `^` where
 	 * a way down comes out. The first `v` leads to the first `^`, and so on, left to right.
 	 * Level 1's enemies: `y` Python (on the floor), `n` Node (in the air), `h` PHP, `j` Java.
-	 * Level 2's: `i` iOS, `a` Android, `w` Web, `z` REST, `k` Kafka (in the air), `t` the third
-	 * party, and `K` Kubernetes, the boss (written on the floor, in the middle of its arena).
+	 * Level 2's: `i` iOS, `a` Android, the four browsers (`w` Chrome, `I` Internet Explorer, `Z`
+	 * Safari, `G` Firefox), and `K` Kubernetes, the boss (written on the
+	 * floor, in the middle of its arena). In its jungle: `z` an endpoint (a flytrap, rooted where
+	 * it is written), `k` Kafka (in the air), `e` Postgres (on the floor), `s` a microservice (in
+	 * the air: several make a flock), `q` a queue (on the floor), `b` a batch job (hanging from
+	 * where it is written), and `p` a piranha, written in the floor's row over water.
 	 * `d` is a Docker whale, one of many in hell. `t`, written over lava, is a third party
 	 * running on it.
 	 * Level 3's: `B` Management, the boss, written on the floor in the middle of his arena.
@@ -78,6 +95,11 @@ export interface LevelMap {
 		sign?: Sign;
 		chase?: number;
 		ease?: { from: number; until: number; chase: number };
+		/**
+		 * A memory leak: the columns where the water rises while he is in them, how fast (px/s), and
+		 * how far up it comes (pixels).
+		 */
+		flood?: { from: number; until: number; rise: number; top: number };
 	}[];
 	/** What is said before the level starts. */
 	intro?: TalkKey;
@@ -90,6 +112,9 @@ export interface LevelMap {
  * level 3's Berlin, and the floors of the building.
  */
 export type Theme = 'server-room' | 'frontend' | 'backend' | 'hell' | 'berlin' | 'office';
+
+/** The sceneries whose ground is ice: he is slow to get going on it, and slower to stop. */
+export const ICY: ReadonlySet<Theme> = new Set(['frontend']);
 
 /** What is written over the lift he steps out of: a floor of the building, by its name in copy. */
 export type Sign = keyof typeof copy.superGame.floors;
@@ -110,6 +135,11 @@ export interface Zone {
 	 * he is in it: where the way on depends on waiting for something that moves.
 	 */
 	ease: { from: number; to: number; chase: number } | null;
+	/**
+	 * A part of the stretch, in pixels, where the water rises while he is in it: `rise` px/s, up to
+	 * `top` pixels.
+	 */
+	flood: { from: number; to: number; rise: number; top: number } | null;
 }
 
 /** How fast the board comes on in a stretch, with him at `x`. */
@@ -118,12 +148,12 @@ export const paceAt = (zone: Zone, x: number): number =>
 
 /**
  * Something that moves and can be stood on (lifts.ts). A slider and a progress bar: the left end
- * of the track, and how long it is. A scroll bar: the top of its track, and how tall. A spinner:
+ * of the track, and how long it is (a tortoise is a slider that takes its time). A scroll bar: the top of its track, and how tall. A spinner:
  * its middle. A swinging light: where its chain hangs from.
  */
 export type Lift = Spot &
 	(
-		| { kind: 'slider' | 'progress' | 'scroll'; length: number }
+		| { kind: 'slider' | 'progress' | 'scroll' | 'tortoise'; length: number }
 		| { kind: 'spinner' }
 		| { kind: 'swing' }
 	);
@@ -153,9 +183,17 @@ export type Kind =
 	| 'ios'
 	| 'android'
 	| 'extra'
-	| 'web'
-	| 'rest'
+	| 'chrome'
+	| 'explorer'
+	| 'safari'
+	| 'firefox'
+	| 'endpoint'
 	| 'kafka'
+	| 'postgres'
+	| 'service'
+	| 'queue'
+	| 'batch'
+	| 'piranha'
 	| 'third'
 	| 'k8s'
 	| 'whale'
@@ -175,9 +213,17 @@ const KINDS: Record<string, Kind> = {
 	r: 'recruiter',
 	i: 'ios',
 	a: 'android',
-	w: 'web',
-	z: 'rest',
+	w: 'chrome',
+	I: 'explorer',
+	Z: 'safari',
+	G: 'firefox',
+	z: 'endpoint',
 	k: 'kafka',
+	e: 'postgres',
+	s: 'service',
+	q: 'queue',
+	b: 'batch',
+	p: 'piranha',
 	t: 'third',
 	K: 'k8s',
 	B: 'mgmt',
@@ -288,10 +334,10 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'g') lifts.push({ kind: 'swing', x: spot.x + TILE / 2, y: spot.y });
 			if (char === 'c') clocks.push(spot);
 			// A track is written as a run: it starts where the same character is not before it.
-			if ((char === '-' || char === '_') && at(r, c - 1) !== char) {
+			if ((char === '-' || char === '_' || char === 'u') && at(r, c - 1) !== char) {
 				let end = c;
 				while (at(r, end + 1) === char) end++;
-				const kind = char === '-' ? 'slider' : 'progress';
+				const kind = char === '-' ? 'slider' : char === 'u' ? 'tortoise' : 'progress';
 				lifts.push({ kind, ...spot, length: (end - c + 1) * TILE });
 			}
 			if (char === ':' && at(r - 1, c) !== char) {
@@ -340,6 +386,15 @@ export function levelOf(map: LevelMap): Level {
 							from: zone.ease.from * TILE,
 							to: zone.ease.until * TILE,
 							chase: zone.ease.chase,
+						}
+					: null,
+			flood:
+				'flood' in zone && zone.flood
+					? {
+							from: zone.flood.from * TILE,
+							to: zone.flood.until * TILE,
+							rise: zone.flood.rise,
+							top: zone.flood.top,
 						}
 					: null,
 		};

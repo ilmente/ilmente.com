@@ -13,6 +13,8 @@ import {
 	isBoss,
 	isRecruiter,
 	PACE,
+	QUEUE,
+	queueLength,
 	SCALE,
 	shown,
 	stompsOf,
@@ -21,6 +23,8 @@ import {
 	AI,
 	AI_THINKING,
 	ANDROID_HOT,
+	BATCH,
+	BATCH_HANGING,
 	BE_LEAD,
 	BERLIN_PLATFORMS,
 	BERLIN_TRACKS,
@@ -29,29 +33,39 @@ import {
 	CARE,
 	CTO,
 	canopy,
+	centipede,
 	chain,
 	checkbox,
 	clockFace,
 	crack,
+	crashWindow,
 	curled,
 	DEVOPS,
 	DIAGRAM_WIDTH,
 	database,
 	demon,
 	deployButton,
+	ENDPOINT,
+	ENDPOINT_OPEN,
 	ENEMY,
 	EXTRAS,
 	event,
 	FE_LEAD,
+	FLOCK,
 	fireball,
 	fireTail,
 	flames,
 	flat,
+	flood,
+	flytrapRoot,
 	giraBoard,
 	glow,
 	HELL_PLATFORMS,
 	HELL_TRACKS,
 	HERO,
+	iceSlope,
+	JUNGLE_PLATFORMS,
+	JUNGLE_TRACKS,
 	LEGAL,
 	LINKEDIN,
 	label,
@@ -67,21 +81,24 @@ import {
 	MONEY,
 	madeUp,
 	meetingRoom,
+	monolith,
 	NIGHT_COLOUR,
 	NOTE,
 	NOTE_DONE,
 	offer,
 	offerCard,
+	PIRANHA,
 	PLATE,
 	PLATFORMS,
 	POINT,
+	POSTGRES,
+	POSTGRES_ASLEEP,
 	type Pose,
 	PRODUCT,
 	PROMPTER,
 	pipeline,
 	pips,
 	QA,
-	REST_AWAKE,
 	type Rect,
 	reorgBall,
 	rope,
@@ -89,6 +106,7 @@ import {
 	SCENERY,
 	SECURITY,
 	SENIOR,
+	SERVICE,
 	SUDO_COLOUR,
 	SUDO_FLASH,
 	SUDO_GLOW,
@@ -98,9 +116,7 @@ import {
 	sprite,
 	TRACKS,
 	textWall,
-	trunk,
 	WARMING_COLOUR,
-	WEB_BARE,
 	WHALE,
 	wayDown,
 	wordBall,
@@ -112,7 +128,7 @@ import { BOX, heightOf, MOVE } from './hero';
 import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
 import { LIFT, platformsAt, swingOf } from './lifts';
 import { type Fixed, isFixedAt, PLACES, type Trip, walking, whereOn } from './map';
-import { BROKEN, burning, CLOCK, guarded, handOf, type Play, pilotOf } from './play';
+import { BROKEN, burning, CLOCK, guarded, handOf, type Play, pieceAt, pilotOf } from './play';
 
 /** What moves, and what it runs along, as each scenery draws them. */
 const tracksOf = (theme: Theme) =>
@@ -120,13 +136,17 @@ const tracksOf = (theme: Theme) =>
 		? BERLIN_TRACKS
 		: theme === 'hell'
 			? HELL_TRACKS
-			: TRACKS;
+			: theme === 'backend'
+				? JUNGLE_TRACKS
+				: TRACKS;
 const platformsOf = (theme: Theme) =>
 	theme === 'berlin' || theme === 'office'
 		? BERLIN_PLATFORMS
 		: theme === 'hell'
 			? HELL_PLATFORMS
-			: PLATFORMS;
+			: theme === 'backend'
+				? JUNGLE_PLATFORMS
+				: PLATFORMS;
 
 export const VIEW = { width: 320, height: 200 } as const;
 
@@ -152,17 +172,18 @@ function canvasOf(width: number, height: number, paint: (rect: Rect) => void): H
  */
 export function paintLevel(level: Level): HTMLCanvasElement {
 	return canvasOf(level.width, level.height, (rect) => {
-		// Behind everything: the trunks under the treetops, and what the moving platforms run along.
+		// Behind everything: what a run of blocks hangs from, and what the moving platforms run along.
 		for (let row = 0; row < level.rows; row++)
 			for (let col = 0; col < level.cols; col++) {
-				if (tileAt(level, col, row) !== 'canopy' || tileAt(level, col - 1, row) === 'canopy')
-					continue;
+				const scenery = SCENERY[zoneAt(level, col * TILE).theme];
+				const hangs = (c: number) =>
+					(tileAt(level, c, row) === 'container' ||
+						(tileAt(level, c, row) === 'broken' && row < level.rows - 2)) &&
+					tileAt(level, c, row - 1) === 'air';
+				if (!('hang' in scenery) || !hangs(col) || hangs(col - 1)) continue;
 				let end = col;
-				while (tileAt(level, end + 1, row) === 'canopy') end++;
-				let foot = row + 1;
-				const middle = Math.floor((col + end) / 2);
-				while (foot < level.rows && tileAt(level, middle, foot) === 'air') foot++;
-				trunk(rect, ((col + end + 1) * TILE) / 2, row * TILE + 8, (foot - row) * TILE - 8);
+				while (hangs(end + 1)) end++;
+				scenery.hang(rect, col * TILE, row * TILE, (end - col + 1) * TILE);
 			}
 		for (const lift of level.lifts) {
 			const tracks = tracksOf(zoneAt(level, lift.x).theme);
@@ -183,7 +204,8 @@ export function paintLevel(level: Level): HTMLCanvasElement {
 			const scenery = SCENERY[zoneAt(level, col * TILE).theme];
 			// A column with no floor is a pit: its bottom is null.
 			// A gap in the floor is left open: the sky shows through it, all the way down.
-			if (level.lava.has(col)) lava(rect, col * TILE, level.height - TILE * 2, col);
+			const pool = 'pool' in scenery ? scenery.pool : lava;
+			if (level.lava.has(col)) pool(rect, col * TILE, level.height - TILE * 2, col);
 			for (let row = 0; row < level.rows; row++) {
 				const x = col * TILE;
 				const y = row * TILE;
@@ -193,6 +215,16 @@ export function paintLevel(level: Level): HTMLCanvasElement {
 				if (tile === 'container') scenery.block(rect, x, y);
 				if (tile === 'database') database(rect, x, y);
 				if (tile === 'check') checkbox(rect, x, y, (col + row) % 2 === 0);
+				if (tile === 'rise' || tile === 'fall') iceSlope(rect, x, y, tile === 'rise');
+				// The monolith is drawn once, from its top left tile, as wide and as tall as it is.
+				const stone = (c: number, r: number) => tileAt(level, c, r) === 'monolith';
+				if (stone(col, row) && !stone(col - 1, row) && !stone(col, row - 1)) {
+					let right = col;
+					let foot = row;
+					while (stone(right + 1, row)) right++;
+					while (stone(col, foot + 1)) foot++;
+					monolith(rect, x, y, (right - col + 1) * TILE, (foot - row + 1) * TILE);
+				}
 				// A treetop is drawn once, from its left end, as wide as it runs.
 				if (tile === 'canopy' && tileAt(level, col - 1, row) !== 'canopy') {
 					let end = col;
@@ -301,29 +333,42 @@ const MADE_UP = [
 /** How fast the AI's bill runs up, in tokens a second. */
 const TOKEN_RATE = 23_456_789;
 
+/** Who is drawn by `drawActor` itself, each its own way, and not from one picture. */
+const PAINTED: ReadonlySet<Actor['kind']> = new Set([
+	'queue',
+	'piranha',
+	'endpoint',
+	'batch',
+	'service',
+]);
+
 /** The picture an enemy shows right now. */
 function rowsOf(actor: Exclude<Actor, { kind: 'extra' }>): readonly string[] {
+	if (PAINTED.has(actor.kind)) return [];
 	if (actor.kind === 'whale') return WHALE;
 	if (actor.kind === 'ai') return actor.mode === 'pending' ? AI_THINKING : AI;
 	if (actor.kind === 'agent') return AI;
 	if (actor.kind === 'mgmt') return MANAGEMENT;
 	if (actor.kind === 'docker') return WHALE;
 	if (isRecruiter(actor)) return ENEMY.recruiter;
-	if (actor.kind === 'web' && actor.stomps > 0) return WEB_BARE;
-	if (actor.kind === 'rest' && actor.mode === 'charge') return REST_AWAKE;
+	if (actor.kind === 'postgres') return actor.mode === 'wait' ? POSTGRES_ASLEEP : POSTGRES;
 	if (actor.kind === 'android' && actor.mode === 'fire') return ANDROID_HOT;
 	const rows = ENEMY[actor.kind as keyof typeof ENEMY];
 	return actor.mode === 'down' ? flat(rows) : rows;
 }
 
-/** What its name plate says: REST's carries its status, Kubernetes's what it is doing. */
+/** What its name plate says: an endpoint's carries its status, Kubernetes's what it is doing. */
 function nameOf(actor: Actor): string {
-	if (actor.kind === 'rest') return `${names.rest} ${actor.mode === 'charge' ? 409 : 200}`;
+	if (actor.kind === 'endpoint') {
+		const open = actor.mode === 'warm' || actor.mode === 'charge';
+		return `${names.endpoint} ${open ? 409 : 200}`;
+	}
 	if (actor.kind === 'k8s' && actor.mode === 'pending') return copy.superGame.pending;
 	if (actor.kind === 'mgmt' && actor.mode === 'pending') return copy.superGame.onCall;
 	if (actor.kind === 'mgmt' && actor.mode === 'down') return copy.superGame.givenIn;
 	if (actor.kind === 'ai' && actor.mode === 'pending') return copy.superGame.thinking;
-	return names[actor.kind as keyof typeof names];
+	// In capitals: the alphabet's small x is a times sign, and Explorer has one in it.
+	return names[actor.kind as keyof typeof names].toUpperCase();
 }
 
 /**
@@ -345,6 +390,7 @@ function drawActor(
 	tick: number,
 	theme: Theme,
 	view: { left: number; right: number },
+	nth = 0,
 ) {
 	if (actor.mode === 'gone') return;
 	// What is sold separately is painted, not drawn from rows, and goes unnamed.
@@ -372,10 +418,13 @@ function drawActor(
 	// A recruiter on a rope: curled up, sliding down from the ceiling and back.
 	if (actor.kind === 'roper') {
 		if (shown(actor) <= 0) return;
-		rope(rect, actor.x + 2, 0, actor.y + 14);
+		rope(rect, actor.x + 2, 0, actor.y + 14, theme === 'backend');
 		// His arm is out for a moment after the throw.
 		const thrown = actor.mode === 'up' && actor.cool === 0 && actor.clock < PACE.recruiterAim + 0.5;
 		curled(rect, actor.x, actor.y, thrown);
+		// His name under him, where a bubble over his head leaves room for it (owner: "I need to see
+		// that they're a recruiter").
+		label(rect, names.roper, actor.x + TILE / 2, actor.y + TILE + 2, 'enemy');
 		const talks = actor.mode === 'up' || (actor.mode === 'sinking' && actor.size === 1);
 		if (talks && seen) speech(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.y - 4, view);
 		return;
@@ -408,6 +457,50 @@ function drawActor(
 			);
 		return;
 	}
+	// A queue is painted: a centipede, as long as what is left in it.
+	if (actor.kind === 'queue') {
+		centipede(rect, actor.x, actor.y, QUEUE[actor.stomps] ?? 2, actor.dir > 0, tick);
+		const middle = actor.x + queueLength(actor.stomps) / 2;
+		label(rect, names.queue, middle, actor.y - LABEL_GAP, 'enemy');
+		return;
+	}
+	// A piranha: only what is out of the water, head first whichever way it is going. It is an
+	// alert: out of nowhere, with its name over it, and what it is about this time.
+	if (actor.kind === 'piranha') {
+		if (actor.mode === 'down') return;
+		const fish = actor.mode === 'charge' ? [...PIRANHA].reverse() : PIRANHA;
+		const out = Math.min(Math.max(Math.ceil(actor.home.y + 2 - actor.y), 0), fish.length);
+		sprite(rect, fish.slice(0, out), actor.x, actor.y);
+		const { alerts } = copy.superGame;
+		const jumps = Math.floor((actor.clock + (actor.home.x / TILE) * 0.45) / PACE.piranhaEvery);
+		const about = alerts[(Math.floor(actor.home.x / TILE) + jumps) % alerts.length] ?? '';
+		label(rect, names.piranha, actor.x + 2, actor.y - LABEL_GAP - 9, 'enemy');
+		label(rect, about, actor.x + 2, actor.y - LABEL_GAP, 'neutral');
+		return;
+	}
+	// An endpoint: its root stays where it is written, and its head goes where it snaps.
+	if (actor.kind === 'endpoint') {
+		const open = actor.mode === 'warm' || actor.mode === 'charge';
+		flytrapRoot(rect, actor.home.x + TILE, actor.home.y + TILE * 2, actor.x + TILE, actor.y + 18);
+		sprite(rect, open ? ENDPOINT_OPEN : ENDPOINT, actor.x, actor.y, false, 2);
+		label(rect, nameOf(actor), actor.home.x + TILE, actor.y - LABEL_GAP, 'enemy');
+		return;
+	}
+	// A batch job hangs until it is time. Each of a batch has its number, and each of a flock its
+	// letter (owner: "if I kill the first one, I don't know what the other ones are").
+	if (actor.kind === 'batch') {
+		const rows = actor.mode === 'wait' ? BATCH_HANGING : BATCH;
+		sprite(rect, rows, actor.x, actor.y);
+		label(rect, `${names.batch} ${nth + 1}`, actor.x + TILE / 2, actor.y - LABEL_GAP, 'enemy');
+		return;
+	}
+	if (actor.kind === 'service') {
+		const colours = FLOCK[Math.floor((actor.step || actor.home.x) / TILE) % FLOCK.length];
+		sprite(rect, SERVICE, actor.x, actor.y, actor.dir > 0, 2, colours);
+		const letter = String.fromCharCode(65 + (nth % 26));
+		label(rect, `${names.service} ${letter}`, actor.x + 11, actor.y - LABEL_GAP, 'enemy');
+		return;
+	}
 	const scale = actor.kind === 'ai' ? aiScale(actor.stomps) : (SCALE[actor.kind] ?? 1);
 	const flies = actor.kind === 'node' || actor.kind === 'kafka';
 	// Walkers bob a pixel as they go. Everyone's picture faces left: turned round when going right,
@@ -415,8 +508,10 @@ function drawActor(
 	const moving = actor.mode === 'walk' || actor.mode === 'charge';
 	const hops = actor.kind === 'whale' || actor.kind === 'docker';
 	const bob = moving && !flies && !hops && Math.floor(tick / 10) % 2 === 0 ? 1 : 0;
-	const turns = actor.kind !== 'third' && actor.kind !== 'rest';
-	sprite(rect, rows, actor.x, actor.y - bob, turns && actor.dir > 0, scale);
+	const turns = actor.kind !== 'third';
+	// Postgres rears before it charges: that is the warning.
+	const rear = actor.kind === 'postgres' && actor.mode === 'warm' ? 3 : 0;
+	sprite(rect, rows, actor.x, actor.y - bob - rear, turns && actor.dir > 0, scale);
 	const body = bodyOf(actor);
 	const middle = actor.x + body.dx + body.width / 2;
 	// Java warming up: three dots over his head, one after the other.
@@ -504,6 +599,7 @@ export function drawFrame(
 			sprite(rect, play.done.has(index) ? NOTE_DONE : NOTE, x, y);
 			return;
 		}
+		const scenery = SCENERY[zoneAt(level, x).theme];
 		// A broken block: its scenery's block, cracked. Landed on, it shakes, then drops out of
 		// the picture; and then it is back.
 		const since = play.shaken.get(index);
@@ -512,7 +608,17 @@ export function drawFrame(
 		const drop = Math.round((MOVE.gravity / 2) * fall * fall);
 		if (drop > VIEW.height) return;
 		const shake = age > 0 && fall === 0 ? (Math.floor(tick / 3) % 2) * 2 - 1 : 0;
-		SCENERY[zoneAt(level, x).theme].block(rect, x + shake, y + drop);
+		// On the jungle's water a piece is a lily pad, drawn from its left end: it sinks where it is.
+		// Up in the air it is a clod like any other, and drops.
+		const col = index % level.cols;
+		const row = Math.floor(index / level.cols);
+		if ('pad' in scenery && row === level.rows - 2) {
+			const piece = pieceAt(level, col, row);
+			if (piece[0] !== col) return;
+			scenery.pad(rect, x + shake, y, piece.length * TILE, fall > 0);
+			return;
+		}
+		scenery.block(rect, x + shake, y + drop);
 		crack(rect, x + shake, y + drop);
 	});
 	level.points.forEach((point, index) => {
@@ -561,10 +667,13 @@ export function drawFrame(
 		handOf(clock, play.time).forEach((ball, index) => {
 			fireball(rect, ball.x, ball.y, index < 2 ? 2 : CLOCK.size / 2);
 		});
-	for (const platform of platformsAt(level, play.time)) {
+	// What moves, and whether each is on its way back: a tortoise looks where it is going.
+	const justNow = platformsAt(level, play.time - 0.1);
+	platformsAt(level, play.time).forEach((platform, index) => {
 		const platforms = platformsOf(zoneAt(level, platform.x).theme);
-		platforms[platform.kind](rect, platform.x, platform.y, platform.width);
-	}
+		const back = platform.x < (justNow[index]?.x ?? platform.x);
+		platforms[platform.kind](rect, platform.x, platform.y, platform.width, back);
+	});
 	for (const fire of level.fires) flames(rect, fire.x, fire.y, burning(fire, play.time), tick);
 	// Release Island ends at the red button. The other two end with their boss, and have none.
 	if (level.button) deployButton(rect, level.button.x, level.button.y + TILE, play.state === 'won');
@@ -589,7 +698,13 @@ export function drawFrame(
 			label(rect, copy.superGame.tokens(tokens), cam.x + VIEW.width / 2, cam.y + 22, 'neutral');
 			if (fooled) speech(rect, copy.superGame.right, middle, actor.y - LABEL_GAP - 10, view);
 		}
-		drawActor(rect, actor, tick, zoneAt(level, actor.home.x).theme, view);
+		// Which of its kind it is, left to right as they are written: a flock's letters, a batch's
+		// numbers.
+		const origin = actor.kind === 'service' ? actor.step || actor.home.x : actor.home.x;
+		const nth = level.spawns.filter(
+			(other) => other.kind === actor.kind && other.x < origin,
+		).length;
+		drawActor(rect, actor, tick, zoneAt(level, actor.home.x).theme, view, nth);
 	}
 	// The Gira board, over everything it has reached.
 	if (play.board !== null) giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick);
@@ -607,14 +722,26 @@ export function drawFrame(
 		else SHOTS[shot.kind](rect, shot.x, shot.y, tick);
 	}
 
+	// Internet Explorer's window, over everything but him: nothing moves while it is up.
+	if (play.crash) {
+		const { title, ok, says } = copy.superGame.crash;
+		const lines = says[play.crash.nth % says.length] ?? [];
+		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines });
+	}
+
+	// A memory leak: the water, as high as it has come, over the stretch it is rising in.
+	const leak = zoneAt(level, play.hero.x + BOX.width / 2).flood;
+	if (leak && play.flood > 0)
+		flood(rect, leak.from, level.height - TILE * 2 - play.flood, leak.to - leak.from, play.flood);
+
 	const { hero } = play;
 	const left = hero.x - BOX.dx;
 	const top = hero.y - BOX.dy;
 	const rows = (hero.tall ? SENIOR : HERO)[poseOf(play, tick)];
-	// Dead: he hops up and drops off the screen, upside down.
+	// Dead, whatever it was that got him: he hops up, upside down, and drops off the screen.
 	if (play.state === 'fell') {
 		const since = play.gone;
-		sprite(rect, [...rows].reverse(), left, top - 150 * since + 400 * since * since);
+		sprite(rect, [...rows].reverse(), left, top - TUMBLE.hop * since + TUMBLE.drop * since * since);
 		return;
 	}
 	// Just hit, he blinks.
@@ -640,6 +767,12 @@ export function drawFrame(
 		rect(cx + Math.cos(angle) * far - 1, cy + Math.sin(angle) * far - 1, 2, 2, SUDO_COLOUR);
 	}
 }
+
+/**
+ * How he goes when he dies: up at `hop` px/s, and down under `drop`. By the time he may carry
+ * on (`RULES.respawn`) he is off the bottom of the picture.
+ */
+const TUMBLE = { hop: 240, drop: 520 } as const;
 
 /** How tall the score's band is, across the top. */
 const BAND = 18;

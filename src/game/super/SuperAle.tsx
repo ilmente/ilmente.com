@@ -27,6 +27,7 @@ import {
 import {
 	advance,
 	CONNECTIONS,
+	canResume,
 	type Play,
 	readBack,
 	readOn,
@@ -357,8 +358,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 				talking = play.current.talk;
 				setTalk(talking);
 			}
-			// Dead: say why, once, for as long as he is gone.
-			if ((play.current.state === 'fell') !== dead) {
+			// Dead: say why, once, for as long as he is gone. Not before he has dropped out of the
+			// picture, though: the words dim it, and he is to be seen going.
+			if (canResume(play.current) !== dead) {
 				dead = !dead;
 				setCause(dead ? text.died.cause() : null);
 			}

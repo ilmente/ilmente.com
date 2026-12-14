@@ -850,10 +850,76 @@ The owner played all three and asked for these. He chose every new drawing from 
 - **Not seen:** any level played from start to finish. The three fights' timings, the doors' pace and the lengths of the floors are first guesses.
 - **Tests:** every level walked end to end and checked for reach, with a level that ends at its boss given somewhere to arrive; everyone he talks to standing clear; the AI's rounds, sizes, sub-agents and last word; each department's door; recruiters on every level; the board on one floor; level 2's three floors and level 3's eight stretches.
 
+## The backend is a jungle, at night (2026-12-14)
+
+The owner did not like the backend as a dark cave with lava: "it looks a lot like the famous cave level". He asked for a jungle at night, agreed its cast from two sheets of drawings and a reference picture for the look, and said to build it. This replaces what the sections above say about the backend's scenery, REST, the lava in the backend and where the third party runs.
+
+- **The look** (`SCENERY.backend`): a dark blue sky with stars and a moon, palms in two depths, a roof of leaves along the top of the picture with vines hanging out of it, and fireflies that blink in time, as regular as a heartbeat (they hold still for anyone who asks for less motion). The ground is stone blocks with moss over the top; the blocks are clods of earth that hang from vines. The falling code is gone. A chameleon and a frog are in the backdrop and are nobody's enemy.
+- **Water for lava.** `~` is still a gap with no bottom, and a scenery can say what is in it (`pool`): the jungle's is water. The rule is the same one.
+- **What lives there**, all of it about applications, not code (owner):
+  - **An endpoint** (`z`, kind `endpoint`) replaces REST: a flytrap, rooted where it is written. Shut until he is close; it opens, which is the warning, snaps towards where he was and back, and stays shut a moment. Its plate still reads 200, then 409. One stomp.
+  - **Kafka** is a beetle, after the story. It behaves as before.
+  - **Postgres** (`e`): an elephant, three times its picture. Asleep until he is close; it rears, charges the way he was, turns at walls and edges, and sleeps it off. Nothing gets rid of it, sudo included: its back is only somewhere to bounce. Our own drawing, not the project's logo ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+  - **Microservices** (`s`): small birds of prey, each its own colour. One hovers until he is under it and to one side, then swoops down to his height and up again. Several written together are a flock, each on its own time; only the first carries the name. The owner asked for them to look menacing: red eyes, hooked beaks.
+  - **A queue** (`q`): a centipede. Each stomp takes what is at its head, first in, first out, and what is left hurries up. Three stomps.
+  - **Batch jobs** (`b`): bats. They hang where they are written and all leave at once, by the clock, for one loop down to the floor and back.
+  - **Piranhas** (`p`, written in the floor's row over water): they jump out and go back, each on its own time. They stand for nothing (owner: "perfect, like that").
+  - **Recruiters come down vines** (`H`), two of them, and there is no card in the sky here. The frontend and hell keep theirs.
+- **What he stands on:**
+  - **The monolith** (`M`): one big stone, as wide and as tall as it is written, with a moka pot hanging over it.
+  - **Lily pads:** what a broken block is in the jungle (`pad` on a scenery). A run of them is one pad, with a white flower on it; it holds for a moment and sinks where it is.
+  - **A log:** what a slider is in the jungle. Nothing to run along: it floats.
+  - **A tortoise** (a run of `u`, lift kind `tortoise`): a legacy system. A slider that takes nine seconds there and back, and looks where it is going.
+- **A memory leak** (`flood` on a stretch): in the columns it names, the water rises while he is in them, over floor and all, up to a height; out of them it goes down again, and after a death it starts over. In level 2 it is under a stair of five clods up to the pipeline down, with QA just before it.
+- **The third party is in hell now**, where the lava is: the same field, twenty tiles wide with four of them on it, between the fire and Terraform's bridge.
+- **Not built, by the owner's choice:** deadlock, an API gateway, a load balancer, a traffic spike, a migration, a read replica.
+- **Seen** in a browser: frames painted from the game's own code along the whole jungle (the way in, the monolith, both waters, the flock, the bats, Postgres asleep and charging, the stair with the water risen, the pipeline down) and the lava field in hell. **Not seen:** the jungle played by hand. Every pace and distance in it is a first guess.
+- **Tests:** each new enemy's round; Postgres surviving a stomp and sudo; lily pads sinking; the tortoise's pace; the leak rising, draining and starting over; the jungle's lifts and recruiters; pads only on the jungle's water; the lava field in hell; and level 2 still walked end to end.
+
+### After the owner played it (2026-12-14)
+
+- **Every death looks the same:** he hops up, upside down, and drops off the picture, whatever got him. It always did, but the words about the death dimmed the picture the moment he died, so only a fall into water showed it. The words now wait until he may carry on (`RULES.respawn`), and the hop is bigger. A fall into a pit shows nothing: he is already below the picture.
+- **A death is a full reset** (owner: "you die, you go back, you have full enemies on display… the same thing with the boss"). Everyone is back where the level wrote them, and a boss is asleep again with none of the stomps it took (`cast` on a go at a level). What he picked up and who he has talked to, he keeps. This replaces "the boss keeps its stomps" in the fourth review.
+- **Each of a flock and of a batch carries its name:** Microservice A to D, Batch 1 to 3, left to right as written. A recruiter on a vine carries "Recruiter" under him.
+- **The batch leaves more often:** every 3.4 s, not every 6.
+- **An endpoint is more aggressive:** it notices him from further off, on the floor or in the air, and snaps straight at where he is by then, twice as far as before, up or down. Jumping over it is no way past.
+- **The water is much longer,** and the most acrobatic part of the level. The first: three lily pads in a row, islets of stone to wait on before anything that moves, a log, a tortoise, more pads, six piranhas between them, and over the middle a way along clods on vines, two of which drop. The second: pads, piranhas, islets and a longer tortoise.
+- **A run of broken blocks is cut into pieces two wide** (`pieceAt`), each going by itself, so he can walk off one that is sinking onto the next. Level 3 has no run longer than two, so nothing changes there. On the jungle's water a piece is a lily pad; in the air it is a clod with a crack, on vines, and drops.
+- **Open:** what a microservice looks like. The owner does not read the birds as microservices and asked for options that are "more computer-like".
+
+### Second round after playing (2026-12-15)
+
+- **A piranha is a very small fish** (owner: "you design them like they're massive"): five pixels by eight. It is a **Grafana alert** (the owner's name for it, and his call to name the product): while it is out of the water it carries that name, and under it what the alert is about this time, from a short list in `copy.ts`.
+- **QA is not in the frontend any more** (owner: it is short and quick). He stands in the jungle instead, on the far bank right after the long water, before a step to jump and the flock: "a stopping point… because it's kind of a hard level". His line there is about lily pads. The second QA is still before the memory leak.
+- **The frontend ends in a climb** (owner: "jumping up and up and up… and recruiters around"): after the spinner over the pit, three loading spinners each higher than the last, then four in a line at the top, to a ledge with the pipeline down, and three recruiters down ropes among them. The floor is under all of it, so a fall is only a fall.
+- **The walk-right test starts level 2 at its first pipeline's way out:** nobody walks a climb over things that turn. The map of what can be reached vouches for the climb, as it does for level 3.
+- **Still to come, from the owner:** his pick for what a microservice looks like. (The frontend's redesign is the next section.)
+
+## The frontend is ice (2026-12-15)
+
+The owner found the frontend "too plain" and asked for it white and icy under a bright pastel backdrop, with ground that is slippery and slopes that he slides on. He agreed it from two sheets of drawings. A screenshot of an old platform game was the reference for the feeling only: the mechanics are the general ones of any ice level, and every drawing is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)). This replaces what the sections above say about the frontend's cards, buttons, treetops and hills.
+
+- **The look** (`SCENERY.frontend`): the ground is ice, white and glossy on top and pale blue under it; the blocks are ice cubes; what were treetops are floating shelves of ice with icicles, and have no trunks. The sky runs from lavender through pink to peach, with a loading spinner for a sun and clouds made of chat bubbles, three dots in each.
+- **Mountains, not hills** (owner): two ranges with a lit face, a shaded face and snow on top. The far one is pale lilac; the near one mint, pink and lilac.
+- **What a frontend is made of is stuck in the far range,** at an angle, as if buried: two phones, a browser window, a dialog and a folder, with fog in front so they stay background. They are the only things in the game drawn at an angle: each is painted upright in its own box and turned a pixel at a time (`lodged`), so it stays pixels.
+- **Ice is slippery** (`ICE` in `hero.ts`): on it his push is 45% of what it is elsewhere and his brake 18%, so he is slow to get going and skids several times as far. It is the ground of an icy scenery (`ICY` in `level.ts`), its shelves, and any slope. Blocks, and anything that moves, grip as they always did: nobody skids off a spinner's dot.
+- **Slopes** (`/` up to the right, `L` down to the right; tiles `rise` and `fall`): corner to corner of a tile, over ground. He stands on the surface. A slope pulls him down it harder than he can push from a standstill, so going up needs a run at it, or jumping; going down he can pass his walking pace by three quarters, and carries it onto the flat. Where a slope meets the ground at its top he steps up onto it. To everyone else a slope is a wall.
+- **In level 2:** a slope up to the terrace and one down from it, and a hill of ice three tiles high that sends him down towards the spinner's pit.
+- **Seen** in a browser: frames painted from the game's own code at the start, on the terrace, on the hill and at the foot of the climb. **Not seen:** any of it played by hand. The numbers in `ICE` are first guesses.
+- **Tests:** getting going and stopping on ice against plain ground; blocks and the air not being ice; a slope climbed with a run and not from a standstill; sliding down one, and how fast; a slope as a wall to an enemy; slopes only in level 2's frontend.
+
+### Four browsers for Web (2026-12-15)
+
+- **Web is gone, and its cookie banner with it.** In its place, the four browsers (owner), by name: Chrome (`w`), Internet Explorer (`I`), Safari (`Z`) and Firefox (`G`). They only walk up and down, each at its own pace (Chrome in a hurry, Internet Explorer in none), and take one stomp.
+- **Drawn after their marks, at the owner's word.** A first set drew each as what its name says (a ball of chrome, someone on safari), and he could not tell what they were: "I would actually go with the logos because they are so iconic". So Chrome is its red, green and yellow disc with the blue middle; Safari its blue compass with the red and white needle; Internet Explorer the blue e with its yellow ring; and Firefox a fox well on fire. Each is our own 16×16 drawing after the mark, on two legs, not a copy of the artwork. It is the one place the game draws somebody else's mark, where [0007](0007-styling-vanilla-css-and-original-assets.md) says not to: the owner's decision, for these four.
+- **Where:** Chrome on the terrace; Internet Explorer at the foot of the slope down from it; Firefox before the hill; Safari at the foot of the hill, before the spinner's pit, where the second iOS was (owner: an apple makes no sense there, with no room to see what falls out of it). The first iOS stays.
+- **Stomped, Internet Explorer hangs everything** (owner: "a pop-up that comes and blocks everything… freezing completely everything, because otherwise I can get killed"): a grey window with a navy title bar and a button nobody can press, for three seconds (`RULES.crash`), with one of four lines. Nothing moves and the clock stops, as for a dialogue; then it goes by itself, and he has a moment before anything can hurt him.
+- **Tests:** each browser's pace and its one stomp; the four of them in level 2's frontend; the hang, what holds still during it, and the game going on after.
+
 ## Planned next
 
 1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.
-2. The backend's enemies, which he wants revised.
+2. The lava level, hell: the owner wants it reworked next, and the third party there renamed or replaced by something from the DevOps world.
 3. Still open: whether the third party can be killed.
 
 ## Build order

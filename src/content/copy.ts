@@ -279,9 +279,17 @@ export const copy = {
 			ai: 'AI',
 			ios: 'iOS',
 			android: 'Android',
-			web: 'Web',
-			rest: 'REST',
+			chrome: 'Chrome',
+			explorer: 'Internet Explorer',
+			safari: 'Safari',
+			firefox: 'Firefox',
+			endpoint: 'Endpoint',
 			kafka: 'Kafka',
+			postgres: 'Postgres',
+			service: 'Microservice',
+			queue: 'Queue',
+			batch: 'Batch',
+			piranha: 'Grafana alert',
 			third: '3rd party',
 			k8s: 'Kubernetes',
 			product: 'Product',
@@ -298,6 +306,22 @@ export const copy = {
 			prompter: 'Prompt engineer',
 			cto: 'CTO',
 		},
+		/**
+		 * Stomped, Internet Explorer takes everything down with it for a moment: a window that will
+		 * not go away. One of these each time, two lines at most, 44 characters a line.
+		 */
+		crash: {
+			title: 'Internet Explorer',
+			ok: 'OK',
+			says: [
+				['Internet Explorer has stopped responding.', 'It was not responding before, either.'],
+				['This program has performed an illegal', 'operation. So has everything else, now.'],
+				['Make Internet Explorer your default browser?', 'It will ask again.'],
+				['Internet Explorer is looking for a solution', 'to the problem. It is Internet Explorer.'],
+			],
+		},
+		/** What a piranha's alert is about, each time it jumps out of the water. */
+		alerts: ['CPU 99%', 'Disk 91%', 'p99: 4 s', '5xx rising', 'Queue lag', 'Memory 97%', 'No data'],
 		/** Over the lift he steps out of, on each floor of the building on Release Island. */
 		floors: {
 			lobby: 'Lobby',
@@ -399,10 +423,7 @@ export const copy = {
 			qa2a: {
 				who: 'QA',
 				face: 'qa',
-				lines: [
-					'It is three pixels off. I have said so in eleven tickets.',
-					'Steps to reproduce: saved.',
-				],
+				lines: ['I tested the lily pads. Each one passes. Once.', 'Steps to reproduce: saved.'],
 			},
 			belead2: {
 				who: 'Backend lead',

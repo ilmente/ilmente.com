@@ -2,6 +2,7 @@
 // Look A1: an architect's things under a blue sky. See docs/adr/0018-game-super-ale.md
 import { icons } from '../../ui/icons';
 import { type PixelRows, palette } from '../../ui/pixels';
+import type { Lift } from './level';
 import { TINY_HEIGHT, widthOf, write } from './tiny';
 
 /** Paints one rectangle of game pixels. */
@@ -93,10 +94,10 @@ export const SENIOR: Record<Pose, PixelRows> = (() => {
  * The four languages, facing left. Each is drawn towards its logo, so it reads at a glance: a
  * green hexagon, two snakes, a lavender oval with its name on (and a white beard and a brown cane:
  * he is PHP 4), a blue cup that steams red. And the recruiter: a headset, a suit and a wide smile.
- * Level 2's: iOS as a rainbow apple, Android as a green robot, Web and its banner, REST as a
- * pair of curly brackets, Kafka as linked dots, the third party as a big 3, and Kubernetes's
- * blue ship's wheel, which is the head of the demon (`demon`, below). REST, Kafka and the third
- * party are shown twice this size (`SCALE` in actors.ts).
+ * Level 2's: iOS as a rainbow apple, Android as a green robot, the four browsers, the third
+ * party as a big 3, and Kubernetes's blue ship's wheel, which is the head of the demon (`demon`,
+ * below), and Kafka as a beetle. Some are shown bigger than they are drawn (`SCALE` in
+ * actors.ts). The rest of what lives in level 2's jungle is not 16×16, and is drawn further down.
  */
 export const ENEMY = {
 	node: [
@@ -225,57 +226,100 @@ export const ENEMY = {
 		'....kkk..kkk....',
 		'................',
 	],
-	web: [
+	// Chrome, as its mark (owner: "it needs to be that one"): red over green and yellow, a blue
+	// middle in a white ring. On two legs.
+	chrome: [
 		'................',
 		'.....kkkkkk.....',
-		'...kkbbabbbkk...',
-		'..kbbbabbabbbk..',
-		'..kbaaaaaaabbk..',
-		'.kbbbabbabbbbbk.',
-		'.kaaaaaaaaaaaak.',
-		'.kbbbabbabbbbbk.',
-		'..kbaaaaaaabbk..',
-		'..kbbbabbabbbk..',
-		'kkkkkkkkkkkkkkkk',
-		'kwwwwwwwwwwwwwwk',
-		'kwkkkkkwwvvvvwwk',
-		'kwwwwwwwwwwwwwwk',
-		'kkkkkkkkkkkkkkkk',
+		'...kkrrrrrrkk...',
+		'..krrrrrrrrrrk..',
+		'.kvrrrrrrrrrrrk.',
+		'.kvvrrwwwwrrryk.',
+		'.kvvvwbbbbwyyyk.',
+		'.kvvvwbbbbwyyyk.',
+		'.kvvvwbbbbwyyyk.',
+		'.kvvvvwwwwyyyyk.',
+		'..kvvvvvyyyyyk..',
+		'...kkvvvyyykk...',
+		'.....kkkkkk.....',
+		'....kk....kk....',
+		'...kkk...kkk....',
 		'................',
 	],
-	rest: [
+	// Internet Explorer: the blue letter e, with the yellow ring that goes round it.
+	explorer: [
+		'...........yyy..',
+		'....kkkkkkkk.yy.',
+		'..kkbbbbbbbbkky.',
+		'.kbbbbkkkkbbbbky',
+		'.kbbbk....kbbbk.',
+		'kbbbkkkkkkkkbbbk',
+		'kbbwkbbbbbwkbbbk',
+		'kbbbbbbbbbbbbbbk',
+		'kbbbkkkkkkkkkkkk',
+		'kbbbk...........',
+		'ykbbbk....kkkk..',
+		'ykbbbbkkkkbbbk..',
+		'yykkbbbbbbbbkk..',
+		'.yyykkkkkkkk....',
+		'...kk......kk...',
 		'................',
-		'....kkk..kkk....',
-		'...kwwk..kwwk...',
-		'...kwk....kwk...',
-		'...kwk....kwk...',
-		'...kwk....kwk...',
-		'..kkwk....kwkk..',
-		'..kwkk.vv.kkwk..',
-		'..kkwk....kwkk..',
-		'...kwk....kwk...',
-		'...kwk....kwk...',
-		'...kwk....kwk...',
-		'...kwwk..kwwk...',
-		'....kkk..kkk....',
+	],
+	// Safari, as its mark: a compass, blue in a white ring, the needle red one way and white the
+	// other. On two legs.
+	safari: [
+		'................',
+		'.....kkkkkk.....',
+		'...kkwwwwwwkk...',
+		'..kwaaaaaaarwk..',
+		'.kwaaaaaaarrawk.',
+		'.kwaaaaaarraawk.',
+		'.kwaaaaarraaawk.',
+		'.kwaaaawwaaaawk.',
+		'.kwaaawwaaaaawk.',
+		'.kwaawwaaaaaawk.',
+		'..kwwaaaaaaawk..',
+		'...kkwwwwwwkk...',
+		'.....kkkkkk.....',
+		'....kk....kk....',
+		'...kkk...kkk....',
+		'................',
+	],
+	// Firefox: a fox, and really on fire (owner).
+	firefox: [
+		'.............y..',
+		'.k.....k....yry.',
+		'kfk...kfk..yyrry',
+		'kffkkkffk.yrrrry',
+		'kfffffffkyyrrrry',
+		'kfkffkffkyrrrrk.',
+		'kffffffffkrrffk.',
+		'kwwfffffffffffk.',
+		'.kwwkfffffffffk.',
+		'..kkkffffffffk..',
+		'...kffffffffk...',
+		'...kffkkkkffk...',
+		'...kfk....kfk...',
+		'...kkk....kkk...',
 		'................',
 		'................',
 	],
+	// Kafka: a beetle, after the story. An orange shell, and wings that are out.
 	kafka: [
 		'................',
-		'......kkkk......',
-		'.....kwwwwk.....',
-		'.....kwwwwk.....',
-		'..kkk.kffk.kkk..',
-		'.kwwwkkffkkwwwk.',
-		'.kwwwffffffwwwk.',
-		'.kwwwkkffkkwwwk.',
-		'..kkk.kffk.kkk..',
-		'.....kwwwwk.....',
-		'.....kwkkwk.....',
-		'.....kwwwwk.....',
-		'......kkkk......',
-		'................',
+		'..kk........kk..',
+		'.kqqk......kqqk.',
+		'.kqqqk.kk.kqqqk.',
+		'..kqqqkffkqqqk..',
+		'...kqqkffkqqk...',
+		'....kkwffwkk....',
+		'...kffffffffk...',
+		'..kffkffffkffk..',
+		'..kffkffffkffk..',
+		'..kffffkkffffk..',
+		'...kfffkkfffk...',
+		'..k.kffffffk.k..',
+		'.k...kkkkkk...k.',
 		'................',
 		'................',
 	],
@@ -324,10 +368,133 @@ export const ANDROID_HOT: PixelRows = ENEMY.android.map((row, y) =>
 	y === 4 ? row.replaceAll('w', 'r') : row,
 );
 
-/** REST awake: the light between its brackets goes from a green dash to a red block. */
-export const REST_AWAKE: PixelRows = ENEMY.rest.map((row, y) =>
-	y === 6 ? '..kkwk.rr.kwkk..' : y === 7 ? '..kwkk.rr.kkwk..' : row,
+/** An endpoint's head, shut: a flytrap's two jaws, teeth locked. Its stem is painted (`flytrapRoot`). */
+export const ENDPOINT: PixelRows = [
+	'....kkkkkkkk....',
+	'..kkrrrrrrrrkk..',
+	'.krrrrrrrrrrrrk.',
+	'krrerrrrrrrerrrk',
+	'kwkwkwkwkwkwkwkk',
+	'krrrrrrrrrrrrrrk',
+	'.krrrrrrrrrrrrk.',
+	'..kkrrrrrrrrkk..',
+	'....kkkvvkkk....',
+	'......kvvk......',
+];
+
+/** Postgres: an elephant, 28×14, shown three times this size. Our own drawing, nobody's logo. */
+export const POSTGRES: PixelRows = [
+	'..........kkkkkkkkkkk.......',
+	'...kkkk..kaaaaaaaaaaakk.....',
+	'..kaaaakkaaaaaaaaaaaaaak....',
+	'.kabbbaakaaaaaaaaaaaaaaakk..',
+	'.kawkbbakaaaaaaaaaaaaaaak.k.',
+	'.kaaabbakaaaaaaaaaaaaaaak.k.',
+	'.kaaaaakaaaaaaaaaaaaaaaak.k.',
+	'kwkaakkaaaaaaaaaaaaaaaaak.kk',
+	'kwwkak.kaaaaaaaaaaaaaaaak...',
+	'.kkkak.kaakbbkkkkkkaakbbk...',
+	'..kaak.kaakbbk....kaakbbk...',
+	'..kak..kaakbbk....kaakbbk...',
+	'.kaak..kaakbbk....kaakbbk...',
+	'.kkk...kkkkkkk....kkkkkkk...',
+];
+
+/** A microservice: a small bird of prey, 12×8, shown twice this size. `X` is its own colour. */
+export const SERVICE: PixelRows = [
+	'.kk.......kk',
+	'.kXk.....kXk',
+	'.kXXk...kXXk',
+	'.kkXXkkkXXk.',
+	'.kkkXXXXXk..',
+	'kyykXrXXXk..',
+	'.kykkXXXk...',
+	'..k.kk.kk...',
+];
+
+/** A batch job: a bat, in flight. */
+export const BATCH: PixelRows = [
+	'k.....kkkk.....k',
+	'kk...kuuuuk...kk',
+	'kuk.kuruuruk.kuk',
+	'kuukkuuuuuukkuuk',
+	'kuuuuuuuuuuuuuuk',
+	'.kukukuuuukukuk.',
+	'..k.k.kuuk.k.k..',
+	'.......kk.......',
+];
+
+/** A piranha, head up: a very small fish (owner: "you design them like they're massive"). */
+export const PIRANHA: PixelRows = [
+	'.kkk.',
+	'kwrwk',
+	'krrrk',
+	'krrrk',
+	'.krk.',
+	'.krk.',
+	'krkrk',
+	'kk.kk',
+];
+
+/** An endpoint, open: the jaws apart, and what is between them. */
+export const ENDPOINT_OPEN: PixelRows = [
+	'..kkrrrrrrrrkk..',
+	'.krrerrrrrrerrk.',
+	'krrrrrrrrrrrrrrk',
+	'kwkwkwkwkwkwkwkk',
+	'kxxxxxxxxxxxxxxk',
+	'kwkwkwkwkwkwkwkk',
+	'krrrrrrrrrrrrrrk',
+	'.kkrrrrrrrrrrkk.',
+	'....kkkvvkkk....',
+	'......kvvk......',
+];
+
+/** Postgres asleep: the same elephant, its eye shut. */
+export const POSTGRES_ASLEEP: PixelRows = POSTGRES.map((row, y) =>
+	y === 4 ? row.replace('w', 'b') : row,
 );
+
+/** A batch job waiting for its time: hanging by its feet, wings folded. */
+export const BATCH_HANGING: PixelRows = [
+	'......kk........',
+	'.....kuuk.......',
+	'....kuuuuk......',
+	'....kuuuuk......',
+	'....kuuuuk......',
+	'....kruurk......',
+	'.....kuuk.......',
+	'......kk........',
+];
+
+/** The colours of a flock: every team picked its own. */
+export const FLOCK = ['#ff6699', '#33ccff', '#ffcc00', '#66ff99', '#ff9933'].map(
+	(colour): Record<string, string> => ({ ...palette, X: colour }),
+);
+
+/** A chameleon and a frog: nobody's enemy, only what else lives in the jungle. */
+const CHAMELEON: PixelRows = [
+	'....kkkkkk......',
+	'..kkvvvvvvkk....',
+	'.kvvvvvvvvvvkkk.',
+	'kvvlvvlvvvvvwkvk',
+	'kvlvvlvvvvvvkkvk',
+	'kvvvvvvvvvvvvvk.',
+	'.kvkkkvvkkvvkk..',
+	'kvk..kvk.kvk....',
+	'kkk..kk..kk.....',
+];
+const FROG: PixelRows = [
+	'.kk....kk..',
+	'kwkk..kwkk.',
+	'kklvkklvvk.',
+	'klllllllllk',
+	'klrrrrrrllk',
+	'klllllllllk',
+	'.klklllklk.',
+	'kllk.kkkllk',
+	'kkk.....kkk',
+];
 
 /** A whale out of Kubernetes: containers on its back, its tail up. 24 wide, where most are 16. */
 export const WHALE: PixelRows = [
@@ -974,25 +1141,47 @@ const REORG: PixelRows = [
 	'kkkkk.kkkkk',
 ];
 
-/** Web without its cookie banner: just the globe, on two short legs. */
-export const WEB_BARE: PixelRows = [
-	BLANK,
-	'.....kkkkkk.....',
-	'...kkbbabbbkk...',
-	'..kbbbabbabbbk..',
-	'..kbaaaaaaabbk..',
-	'.kbbbabbabbbbbk.',
-	'.kaaaaaaaaaaaak.',
-	'.kbbbabbabbbbbk.',
-	'..kbaaaaaaabbk..',
-	'..kbbbabbabbbk..',
-	'...kkbbabbbkk...',
-	'.....kkkkkk.....',
-	'....kk....kk....',
-	'....kk....kk....',
-	'...kkk....kkk...',
-	BLANK,
-];
+/**
+ * A window that will not go away: grey, a navy title bar, a red mark, what it has to say and a
+ * button nobody can press. Drawn in the middle of a picture `width` by `height`.
+ */
+export function crashWindow(
+	rect: Rect,
+	width: number,
+	height: number,
+	words: { title: string; lines: readonly string[]; ok: string },
+) {
+	const wide = 204;
+	const tall = 40 + words.lines.length * 8;
+	const x = Math.round((width - wide) / 2);
+	const y = Math.round((height - tall) / 2);
+	rect(x + 3, y + 3, wide, tall, '#000033');
+	rect(x, y, wide, tall, BLACK);
+	rect(x + 1, y + 1, wide - 2, tall - 2, '#c0c0c0');
+	rect(x + 1, y + 1, wide - 2, 1, WHITE);
+	rect(x + 1, y + 1, 1, tall - 2, WHITE);
+	rect(x + 3, y + 3, wide - 6, 11, '#000080');
+	// In capitals: the alphabet's small x is a times sign, and this is no place for one.
+	write(rect, words.title.toUpperCase(), x + 6, y + 6, WHITE);
+	rect(x + wide - 14, y + 5, 9, 7, '#c0c0c0');
+	rect(x + wide - 11, y + 8, 3, 1, BLACK);
+	// The mark: a white cross on red.
+	rect(x + 9, y + 19, 12, 12, '#cc0000');
+	rect(x + 8, y + 20, 14, 10, '#cc0000');
+	for (let step = 0; step < 6; step++) {
+		rect(x + 12 + step, y + 22 + step, 1, 1, WHITE);
+		rect(x + 17 - step, y + 22 + step, 1, 1, WHITE);
+	}
+	words.lines.forEach((line, index) => {
+		write(rect, line.toUpperCase(), x + 28, y + 20 + index * 8, BLACK);
+	});
+	const button = { x: x + wide / 2 - 20, y: y + tall - 16 };
+	rect(button.x, button.y, 40, 11, BLACK);
+	rect(button.x, button.y, 39, 10, WHITE);
+	rect(button.x + 1, button.y + 1, 38, 9, '#808080');
+	rect(button.x + 1, button.y + 1, 37, 8, '#c0c0c0');
+	write(rect, words.ok, button.x + 20 - Math.round(widthOf(words.ok) / 2), button.y + 3, '#808080');
+}
 
 /** Knocked flat: every other row, on the floor. */
 export const flat = (rows: PixelRows): PixelRows => [
@@ -1180,56 +1369,6 @@ export function spinner(rect: Rect, cx: number, cy: number, tick: number) {
 /** Behind something going flat out: three lines. */
 export function speedLines(rect: Rect, x: number, y: number) {
 	for (const dy of [6, 14, 22]) rect(x, y + dy, 12, 2, '#ff9900');
-}
-
-/** The made-up characters of the backend's falling code: each a few strokes in a 3×4 box. */
-const GLYPHS = [
-	[
-		[0, 0, 3, 1],
-		[1, 1, 1, 3],
-	],
-	[
-		[0, 0, 1, 4],
-		[1, 2, 2, 1],
-	],
-	[
-		[0, 0, 3, 1],
-		[0, 2, 3, 1],
-		[2, 0, 1, 4],
-	],
-	[
-		[1, 0, 1, 4],
-		[0, 1, 3, 1],
-	],
-	[
-		[0, 0, 1, 2],
-		[2, 2, 1, 2],
-		[0, 3, 3, 1],
-	],
-	[
-		[0, 0, 3, 1],
-		[0, 3, 3, 1],
-		[0, 0, 1, 4],
-	],
-] as const;
-const CODE = ['#99ff99', '#00cc00', '#006600', '#003300'] as const;
-
-/**
- * The backend's back wall: columns of writing that is not writing, falling, each with a bright
- * head and a trail that fades. `seconds` moves it; a fixed number holds it still.
- */
-function fallingCode(rect: Rect, width: number, height: number, seconds: number) {
-	for (let col = 0; col * 7 < width; col++) {
-		const pace = 18 + ((col * 37) % 23);
-		const head = ((seconds * pace + col * 53) % (height + 90)) - 20;
-		for (let behind = 0; behind < 12; behind++) {
-			const y = Math.floor((head - behind * 6) / 6) * 6;
-			if (y < 0 || y > height - 5) continue;
-			const shade = CODE[behind === 0 ? 0 : behind < 3 ? 1 : behind < 7 ? 2 : 3];
-			const glyph = GLYPHS[(col * 7 + Math.floor(y / 6) * 13) % GLYPHS.length] ?? GLYPHS[0];
-			for (const [dx, dy, w, h] of glyph) rect(col * 7 + 2 + dx, y + dy, w, h, shade);
-		}
-	}
 }
 
 /** How many stomps a boss still needs: a row of pips over its head, the spent ones dark. */
@@ -1603,79 +1742,312 @@ export function lava(rect: Rect, x: number, y: number, seed: number) {
 	rect(x + ((seed * 11) % 13), y + 25, 2, 1, '#ff9900');
 }
 
-/** Frontend ground: white cards with a coloured header and two lines of text, each a little off. */
-const card: Ground = (rect, x, y, _top, seed) => {
-	const off = [0, 2, 1, 3, 0, 1][seed % 6] ?? 0;
-	rect(x, y, 16, 16, '#9999ff');
-	rect(x + 1, y + 1, 14, 14, WHITE);
-	rect(x + 1, y + 1, 14, 3, ['#ff99cc', '#99ccff', '#ccff99'][seed % 3] ?? WHITE);
-	rect(x + 3, y + 6 + off, 8, 1, '#ccccff');
-	rect(x + 3, y + 9 + off, 10, 1, '#ccccff');
+const JUNGLE = {
+	sky: '#001a33',
+	far: '#003344',
+	mid: '#004433',
+	near: '#00331a',
+	leaf: '#339933',
+	lit: '#66cc33',
+	water: '#003366',
+	ripple: '#3399cc',
+	stone: ['#665544', '#776655', '#5c4c3d'],
+	mortar: '#1a120d',
+	firefly: '#ffff66',
+} as const;
+
+/** Water, where the jungle's floor has a gap: two tiles of it, the moon on its surface. */
+export function water(rect: Rect, x: number, y: number, seed: number) {
+	rect(x, y, 16, 32, JUNGLE.water);
+	rect(x, y + 2, 16, 1, JUNGLE.ripple);
+	rect(x, y + 3, 16, 2, '#006699');
+	rect(x + ((seed * 5) % 10), y + 1, 5, 1, '#99ccff');
+	rect(x + ((seed * 7) % 11), y + 10, 4, 1, '#006699');
+	rect(x + ((seed * 3) % 12), y + 18, 3, 1, '#006699');
+	rect(x + ((seed * 11) % 13), y + 26, 2, 1, '#006699');
+}
+
+/**
+ * A memory leak, as it looks: the same water, as high as it has come, across the picture from
+ * `x` for `width`. Whatever is under it shows through.
+ */
+export function flood(rect: Rect, x: number, y: number, width: number, height: number) {
+	rect(x, y + 2, width, height, 'rgba(0, 51, 102, 0.8)');
+	rect(x, y, width, 1, '#99ccff');
+	rect(x, y + 1, width, 1, JUNGLE.ripple);
+}
+
+/**
+ * The jungle's ground: stone blocks, two courses to a tile, and moss over the top of it that
+ * hangs down the face.
+ */
+const mossy: Ground = (rect, x, y, top, seed) => {
+	rect(x, y, 16, 16, JUNGLE.mortar);
+	for (const course of [0, 8]) {
+		const joint = (seed + (course ? 1 : 0)) % 2 ? 5 : 11;
+		const stone = JUNGLE.stone[(seed + course) % JUNGLE.stone.length] ?? JUNGLE.stone[0];
+		rect(x, y + course, joint, 7, stone);
+		rect(x + joint + 1, y + course, 15 - joint, 7, stone);
+		rect(x, y + course, joint, 1, '#998877');
+		rect(x + joint + 1, y + course, 15 - joint, 1, '#998877');
+	}
+	if (!top) return;
+	rect(x, y, 16, 4, JUNGLE.leaf);
+	rect(x, y, 16, 1, JUNGLE.lit);
+	rect(x + ((seed * 5) % 12), y + 4, 2, 2 + (seed % 3), JUNGLE.leaf);
+	rect(x + ((seed * 3 + 7) % 13), y + 4, 1, 1 + (seed % 2), JUNGLE.leaf);
+	rect(x + ((seed * 7) % 13), y - 2, 1, 2, JUNGLE.lit);
 };
 
-/** Frontend block: a pink button. */
-const button: Block = (rect, x, y) => {
+/** The jungle's block: a clod of earth with moss on it. What hangs from the vines. */
+const clod: Block = (rect, x, y) => {
 	rect(x, y, 16, 16, BLACK);
-	rect(x + 1, y + 1, 14, 14, '#ff6699');
-	rect(x + 2, y + 2, 12, 2, '#ffccdd');
-	rect(x + 2, y + 12, 12, 2, '#cc3366');
-	rect(x + 4, y + 7, 8, 2, WHITE);
+	rect(x + 1, y + 1, 14, 14, '#664422');
+	rect(x + 1, y + 12, 14, 3, '#4d3319');
+	rect(x + 4, y + 8, 3, 1, '#80592d');
+	rect(x + 10, y + 10, 2, 1, '#80592d');
+	rect(x + 1, y + 1, 14, 4, JUNGLE.leaf);
+	rect(x + 1, y + 1, 14, 1, JUNGLE.lit);
+	rect(x + 3, y + 5, 2, 2, JUNGLE.leaf);
+	rect(x + 11, y + 5, 1, 2, JUNGLE.leaf);
 };
 
-/** Backend ground and block: plain grey boxes. Nobody has styled anything down here. */
-const plain: Ground = (rect, x, y) => {
-	rect(x, y, 16, 16, '#666666');
-	rect(x + 1, y + 1, 14, 14, '#cccccc');
-};
-const crate: Block = (rect, x, y) => {
-	rect(x, y, 16, 16, BLACK);
-	rect(x + 1, y + 1, 14, 14, '#999999');
-	rect(x + 1, y + 1, 14, 1, '#cccccc');
-};
+/** A vine, straight down from `y0` to `y1`, a leaf to one side or the other every so often. */
+export function vine(rect: Rect, x: number, y0: number, y1: number) {
+	rect(x, y0, 1, y1 - y0, '#1a6633');
+	for (let y = Math.round(y0) + 4; y < y1 - 2; y += 7)
+		rect(x + (y % 2 ? 1 : -2), y, 2, 1, JUNGLE.leaf);
+}
 
-/** A pastel hill with dots on it, far behind the frontend. */
-function softHill(
+/** What a run of the jungle's blocks hangs from: a vine at each end, from the top of the level. */
+function hung(rect: Rect, x: number, y: number, width: number) {
+	vine(rect, x + 2, 0, y);
+	vine(rect, x + width - 3, 0, y);
+}
+
+/**
+ * A lily pad: what a broken block is in the jungle, as wide as the run of them. Round, seen a
+ * little from above, a notch in it and a white flower on it. `sunk`: only the ring it left.
+ */
+function lilyPad(rect: Rect, x: number, y: number, width: number, sunk: boolean) {
+	if (sunk) {
+		rect(x + 4, y + 3, width - 8, 1, JUNGLE.ripple);
+		rect(x + 8, y + 6, width - 16, 1, JUNGLE.ripple);
+		return;
+	}
+	rect(x + 5, y, width - 10, 9, BLACK);
+	rect(x + 2, y + 1, width - 4, 7, BLACK);
+	rect(x, y + 3, width, 3, BLACK);
+	rect(x + 5, y + 1, width - 10, 7, JUNGLE.leaf);
+	rect(x + 2, y + 2, width - 4, 5, JUNGLE.leaf);
+	rect(x + 1, y + 3, width - 2, 3, JUNGLE.leaf);
+	rect(x + 5, y + 1, width - 10, 2, JUNGLE.lit);
+	rect(x + 2, y + 2, width - 8, 2, JUNGLE.lit);
+	// The notch, and the flower.
+	rect(x + width - 9, y + 3, 5, 1, BLACK);
+	rect(x + width - 6, y + 4, 4, 1, BLACK);
+	const flower = x + Math.round(width / 3);
+	rect(flower - 1, y - 2, 5, 4, BLACK);
+	rect(flower, y - 1, 3, 2, WHITE);
+	rect(flower + 1, y - 1, 1, 1, '#ffcc33');
+}
+
+/**
+ * The monolith: one stone, `width` by `height`, older than everything that leans on it. Lines
+ * cut into its face, a crack, moss on top of it and vines down its sides.
+ */
+export function monolith(rect: Rect, x: number, y: number, width: number, height: number) {
+	rect(x, y, width, height, BLACK);
+	rect(x + 1, y + 1, width - 2, height - 1, '#999999');
+	rect(x + 1, y + 1, 2, height - 1, '#cccccc');
+	rect(x + width - 7, y + 1, 6, height - 1, '#666666');
+	for (let line = y + 13; line < y + height - 6; line += 10) {
+		rect(x + 7, line, width - 20, 2, '#666666');
+		rect(x + 7, line + 4, Math.round((width - 20) * 0.6), 2, '#666666');
+	}
+	for (const [dx, dy, tall] of [
+		[0.6, 6, 7],
+		[0.6, 13, 6],
+		[0.3, height - 20, 9],
+	] as const) {
+		const cx = x + Math.round(width * dx);
+		rect(cx + (dy === 13 ? 1 : 0), y + dy, 1, tall, '#333333');
+	}
+	rect(x - 1, y - 2, width + 2, 6, JUNGLE.leaf);
+	rect(x - 1, y - 2, width + 2, 1, JUNGLE.lit);
+	for (let drip = 0; drip < width; drip += 3)
+		rect(x + drip, y + 4, 2, 1 + ((drip * 7) % 5), JUNGLE.leaf);
+	vine(rect, x + 4, y + 4, y + Math.round(height * 0.75));
+	vine(rect, x + width - 4, y + 4, y + Math.round(height * 0.55));
+}
+
+/**
+ * A palm, standing on (`x`, `base`) and carrying on below it: a trunk that leans by `lean` at its
+ * top, and seven fronds. `size` scales the fronds.
+ */
+function palm(
 	rect: Rect,
-	cx: number,
+	x: number,
 	base: number,
-	width: number,
 	height: number,
-	colour: string,
-	dot: string,
+	lean: number,
+	colours: { trunk: string; leaf: string; lit: string },
+	size = 1,
 ) {
-	mound(rect, cx, base, width, height, colour);
-	for (let y = base - height + 9; y < base + BELOW; y += 9) {
-		const part = Math.max(1 - (y - (base - height)) / height, 0);
-		const half = (width / 2) * Math.sqrt(1 - part * part);
-		for (let x = cx - width / 2 + 8 + (y % 2) * 6; x < cx + width / 2 - 8; x += 14)
-			if (Math.abs(x - cx) < half - 6) rect(x, y, 2, 2, dot);
+	rect(x, base, 3, BELOW, colours.trunk);
+	for (let up = 0; up < height; up++)
+		rect(x + Math.round(lean * (up / height) ** 2), base - up, 3, 1, colours.trunk);
+	const cx = x + lean + 1;
+	const cy = base - height;
+	for (let frond = 0; frond < 7; frond++) {
+		const angle = -Math.PI + (frond * Math.PI) / 6;
+		const length = (18 + (frond % 2) * 5) * size;
+		for (let out = 0; out < length; out++) {
+			const px = Math.round(cx + Math.cos(angle) * out);
+			const py = Math.round(cy + Math.sin(angle) * out * 0.6 + (out * out * 0.035) / size);
+			rect(px, py + 1, 1, 2 + (out % 3), colours.leaf);
+			rect(px, py, 2, 1, colours.lit);
+		}
 	}
 }
 
-/** A treetop to walk on: one rounded pastel crown, `width` wide, its top at `y`. */
-const CROWNS = [
-	['#99ffcc', '#ccffee', '#66cc99'],
-	['#ff99cc', '#ffccdd', '#cc6699'],
-	['#99ccff', '#ccffff', '#6699cc'],
-] as const;
-
-export function canopy(rect: Rect, x: number, y: number, width: number, seed: number) {
-	const [fill, light, dark] = CROWNS[seed % CROWNS.length] ?? CROWNS[0];
-	rect(x + 3, y, width - 6, 16, BLACK);
-	rect(x, y + 3, width, 10, BLACK);
-	rect(x + 3, y + 1, width - 6, 14, fill);
-	rect(x + 1, y + 4, width - 2, 8, fill);
-	rect(x + 5, y + 2, width - 12, 2, light);
-	rect(x + 3, y + 12, width - 6, 2, dark);
-	for (let leaf = 8; leaf < width - 8; leaf += 10)
-		rect(x + leaf, y + 6 + ((leaf / 10) % 2) * 3, 3, 2, light);
+/**
+ * Leaves along the top of the picture, from `top` down: the canopy, as wide as the picture, with
+ * a few vines hanging out of it.
+ */
+function leafRoof(rect: Rect, width: number, top: number) {
+	rect(0, 0, width, top, JUNGLE.near);
+	for (let x = 0; x <= width; x += 16) disc(rect, x, top + ((x * 5) % 7), 11, JUNGLE.near);
+	for (let leaf = 0; leaf < 44; leaf++)
+		rect((leaf * 53) % width, top - 2 + ((leaf * 7) % 13), 3, 1, '#1a6633');
+	for (const [x, length] of [
+		[36, 46],
+		[150, 30],
+		[268, 58],
+	] as const)
+		vine(rect, x, top + 6, top + 6 + length);
 }
 
-/** The trunk under a treetop, from `y` down for `height`. */
-export function trunk(rect: Rect, x: number, y: number, height: number) {
-	rect(x - 3, y, 6, height, BLACK);
-	rect(x - 2, y, 4, height, '#cc99ff');
-	rect(x - 2, y, 1, height, '#ffccff');
+/**
+ * Fireflies, behind everything in the jungle: two lots of them, blinking in turn, as regular as
+ * a heartbeat. `seconds` moves them; a fixed number holds them still, and lit.
+ */
+function fireflies(rect: Rect, width: number, height: number, seconds: number) {
+	for (let fly = 0; fly < 16; fly++) {
+		const beat = (seconds + (fly % 2) * 0.6) % 1.2;
+		if (beat > 0.3) continue;
+		const x = (fly * 53 + Math.round(Math.sin(seconds * 0.5 + fly) * 6) + width) % width;
+		const y = 34 + ((fly * 37) % (height - 60)) + Math.round(Math.cos(seconds * 0.7 + fly) * 4);
+		rect(x, y, 2, 2, JUNGLE.firefly);
+	}
+}
+
+/** An endpoint's root: two leaves on the floor at `base`, and a stem up to `top` under its head. */
+export function flytrapRoot(rect: Rect, x: number, base: number, headX: number, top: number) {
+	// The stem leans to wherever the head has got to.
+	for (let up = 0; up <= base - top; up += 2) {
+		const lean = Math.round(((headX - x) * up) / Math.max(base - top, 1));
+		rect(x + lean - 2, base - up - 2, 4, 2, BLACK);
+		rect(x + lean - 1, base - up - 2, 2, 2, JUNGLE.leaf);
+	}
+	for (const side of [-1, 1]) {
+		rect(x + (side < 0 ? -10 : 2), base - 5, 9, 5, BLACK);
+		rect(x + (side < 0 ? -9 : 3), base - 4, 7, 3, JUNGLE.leaf);
+		rect(x + (side < 0 ? -9 : 5), base - 4, 5, 1, JUNGLE.lit);
+	}
+}
+
+/**
+ * A queue: a centipede, `segments` long behind its head, walking left or (`right`) the other
+ * way. `x`, `y` is the top left of all of it. Its legs take turns.
+ */
+export function centipede(
+	rect: Rect,
+	x: number,
+	y: number,
+	segments: number,
+	right: boolean,
+	tick: number,
+) {
+	const length = 6 + segments * 5;
+	const step = Math.floor(tick / 6) % 2;
+	for (let part = 0; part < segments; part++) {
+		const sx = right ? x + length - 11 - part * 5 : x + 6 + part * 5;
+		rect(sx, y + 1, 5, 6, BLACK);
+		rect(sx, y + 2, 4, 4, part % 2 ? '#cc6600' : '#ff9900');
+		rect(sx + 1, y + 2, 2, 1, '#ffcc66');
+		rect(sx + 1 + ((part + step) % 2) * 2, y + 7, 1, 1, BLACK);
+	}
+	const hx = right ? x + length - 6 : x;
+	rect(hx, y, 6, 7, BLACK);
+	rect(hx + 1, y + 1, 4, 5, '#cc0000');
+	rect(hx + (right ? 3 : 1), y + 2, 2, 2, WHITE);
+	rect(hx + (right ? 4 : 1), y + 3, 1, 1, BLACK);
+	rect(hx + (right ? 5 : 0), y - 2, 1, 2, BLACK);
+	rect(hx + (right ? 3 : 2), y - 1, 1, 1, BLACK);
+}
+
+const FROST = {
+	edge: '#3a78c2',
+	pale: '#bfe6ff',
+	deep: '#7cc4f5',
+	gloss: '#e8f8ff',
+	ink: '#7a68b0',
+	fog: '#fff0f8',
+} as const;
+
+/**
+ * The frontend's ground: ice. White and glossy on top, pale blue underneath, a fleck or two in
+ * it. He is slow to get going on it, and slower to stop (hero.ts).
+ */
+const iceGround: Ground = (rect, x, y, top, seed) => {
+	rect(x, y, 16, 16, FROST.pale);
+	rect(x + ((seed * 5) % 11), y + 5 + (seed % 3) * 3, 4, 1, FROST.gloss);
+	rect(x + ((seed * 7) % 12), y + 12, 3, 1, FROST.deep);
+	if (!top) return;
+	rect(x, y, 16, 8, WHITE);
+	rect(x, y, 16, 1, FROST.edge);
+	rect(x + ((seed * 3) % 8) + 2, y + 4, 6, 1, FROST.gloss);
+};
+
+/** The frontend's block: an ice cube. */
+const iceCube: Block = (rect, x, y) => {
+	rect(x, y, 16, 16, FROST.edge);
+	rect(x + 1, y + 1, 14, 14, WHITE);
+	rect(x + 1, y + 10, 14, 5, FROST.pale);
+	rect(x + 1, y + 13, 14, 2, FROST.deep);
+	rect(x + 3, y + 3, 5, 1, FROST.pale);
+	rect(x + 3, y + 5, 2, 1, FROST.pale);
+};
+
+/**
+ * A slope of ice, corner to corner of its tile: up to the right (`rise`) or down to the right.
+ * White for a little way under its surface, pale below that.
+ */
+export function iceSlope(rect: Rect, x: number, y: number, rise: boolean) {
+	for (let along = 0; along < 16; along++) {
+		const top = y + (rise ? 15 - along : along);
+		const tall = y + 16 - top;
+		rect(x + along, top, 1, tall, FROST.pale);
+		rect(x + along, top, 1, Math.min(tall, 8), WHITE);
+		rect(x + along, top, 1, 1, FROST.edge);
+	}
+}
+
+/**
+ * A shelf of ice to walk on, `width` wide, its top at `y`: what a treetop is in the frontend
+ * now. It floats, and icicles hang from it.
+ */
+export function canopy(rect: Rect, x: number, y: number, width: number, seed: number) {
+	rect(x + 2, y, width - 4, 12, FROST.edge);
+	rect(x, y + 2, width, 8, FROST.edge);
+	rect(x + 2, y + 1, width - 4, 10, WHITE);
+	rect(x + 1, y + 2, width - 2, 8, WHITE);
+	rect(x + 2, y + 7, width - 4, 3, FROST.pale);
+	rect(x + 3, y + 9, width - 6, 2, FROST.deep);
+	rect(x + 5, y + 2, Math.min(10, width - 10), 1, FROST.gloss);
+	for (let icicle = 0; 5 + icicle * 9 < width - 4; icicle++)
+		rect(x + 5 + icicle * 9, y + 12, 2, 2 + ((icicle + seed) % 3), FROST.pale);
 }
 
 /** A checkbox, as a block: ticked or not. */
@@ -1692,8 +2064,13 @@ export function checkbox(rect: Rect, x: number, y: number, on: boolean) {
 
 const TRACK = '#9999ff';
 
+/** How a moving platform is painted: `back` when it is on its way back to where it started. */
+type Mover = (rect: Rect, x: number, y: number, width: number, back?: boolean) => void;
+
 /** What a moving platform runs along, painted once with the level. */
 export const TRACKS = {
+	// A tortoise runs along nothing: it swims.
+	tortoise: () => {},
 	// Where a light's chain hangs from: a bracket on the ceiling.
 	swing: (rect: Rect, x: number, y: number) => {
 		rect(x - 4, y - 3, 8, 4, BLACK);
@@ -1730,46 +2107,225 @@ export const TRACKS = {
 } as const;
 
 /** The moving platforms themselves: `x`, `y` is the top left of what he stands on. */
-export const PLATFORMS = {
+export const PLATFORMS: Record<Lift['kind'], Mover> = {
+	// A legacy system: a tortoise, its shell just out of the water, its head the way it is going.
+	tortoise: (rect, x, y, width, back) => {
+		const head = back ? x - 5 : x + width - 1;
+		rect(head, y + 1, 6, 6, BLACK);
+		rect(head + 1, y + 2, 4, 4, JUNGLE.lit);
+		rect(head + (back ? 1 : 3), y + 3, 1, 1, BLACK);
+		rect(x + 3, y, width - 6, 8, BLACK);
+		rect(x, y + 3, width, 6, BLACK);
+		rect(x + 3, y + 1, width - 6, 7, '#669933');
+		rect(x + 1, y + 4, width - 2, 4, '#669933');
+		rect(x + 4, y + 1, width - 8, 1, '#99cc33');
+		for (let plate = 5; plate < width - 6; plate += 7) {
+			rect(x + plate, y + 3, 5, 3, '#99cc33');
+			rect(x + plate + 1, y + 4, 3, 1, '#669933');
+		}
+	},
 	// A ceiling light on its chain: a long flat lamp, lit from underneath.
-	swing: (rect: Rect, x: number, y: number, width: number) => {
+	swing: (rect, x, y, width) => {
 		rect(x - 1, y - 1, width + 2, 8, BLACK);
 		rect(x, y, width, 6, '#cccccc');
 		rect(x, y, width, 1, WHITE);
 		rect(x + 1, y + 4, width - 2, 2, '#ffff99');
 	},
-	slider: (rect: Rect, x: number, y: number, width: number) => {
+	slider: (rect, x, y, width) => {
 		rect(x, y, width, 9, BLACK);
 		rect(x + 1, y + 1, width - 2, 7, '#ff6699');
 		rect(x + 2, y + 2, width - 4, 2, '#ffccdd');
 		rect(x + width / 2 - 3, y + 3, 6, 3, WHITE);
 	},
-	scroll: (rect: Rect, x: number, y: number, width: number) => {
+	scroll: (rect, x, y, width) => {
 		rect(x, y, width, 9, BLACK);
 		rect(x + 1, y + 1, width - 2, 7, '#99ccff');
 		rect(x + 2, y + 2, width - 4, 2, WHITE);
 		for (let grip = -3; grip <= 3; grip += 3) rect(x + width / 2 + grip, y + 5, 1, 2, '#6699cc');
 	},
-	progress: (rect: Rect, x: number, y: number, width: number) => {
+	progress: (rect, x, y, width) => {
 		if (width < 3) return;
 		rect(x + 1, y + 1, width - 2, 7, '#66cc99');
 		rect(x + 2, y + 2, width - 3, 2, '#99ffcc');
 	},
-	spinner: (rect: Rect, x: number, y: number, width: number) => {
+	spinner: (rect, x, y, width) => {
 		rect(x, y, width, 8, BLACK);
 		rect(x + 1, y + 1, width - 2, 6, TRACK);
 		rect(x + 2, y + 2, width - 4, 1, '#ccccff');
 	},
+};
+
+/** In the jungle nothing runs on rails: what a slider is there floats. */
+export const JUNGLE_TRACKS = { ...TRACKS, slider: () => {} } as const;
+
+export const JUNGLE_PLATFORMS: Record<Lift['kind'], Mover> = {
+	...PLATFORMS,
+	// A log: bark, moss, the pale rings where it was cut, and a twig still on it.
+	slider: (rect, x, y, width) => {
+		rect(x + 1, y, width - 2, 9, BLACK);
+		rect(x, y + 1, width, 7, BLACK);
+		rect(x + 1, y + 1, width - 2, 7, '#996633');
+		rect(x + 5, y + 6, width - 6, 2, '#663300');
+		rect(x + 1, y + 1, 3, 7, '#ffcc99');
+		rect(x + 2, y + 3, 1, 3, '#cc9966');
+		rect(x + 4, y + 1, 1, 7, BLACK);
+		rect(x + 8, y + 3, 4, 1, '#663300');
+		rect(x + 18, y + 4, 6, 1, '#663300');
+		rect(x + 6, y + 1, 6, 1, JUNGLE.leaf);
+		rect(x + width - 9, y + 1, 5, 1, JUNGLE.leaf);
+		rect(x + width - 12, y - 3, 2, 3, BLACK);
+		rect(x + width - 14, y - 4, 3, 2, JUNGLE.leaf);
+	},
+};
+
+/** A rectangle with its corners off: what a phone, a bubble and a button are. */
+function rounded(rect: Rect, x: number, y: number, width: number, height: number, colour: string) {
+	rect(x + 2, y, width - 4, height, colour);
+	rect(x + 1, y + 1, width - 2, height - 2, colour);
+	rect(x, y + 2, width, height - 4, colour);
+}
+
+const APPS = ['#ff8fb8', '#7fd8ff', '#ffd966', '#9ef0c0', '#c9a8ff', '#ffb38a'] as const;
+
+/** What is stuck in the frontend's mountains, each drawn upright in its own box. */
+const DEVICES = {
+	// A phone, 36×76: a home screen full of apps.
+	phone: (body: string) => (rect: Rect) => {
+		rounded(rect, 0, 0, 36, 76, FROST.ink);
+		rounded(rect, 1, 1, 34, 74, body);
+		rect(3, 6, 30, 62, WHITE);
+		rect(14, 2, 8, 2, FROST.ink);
+		rect(15, 71, 6, 2, WHITE);
+		let app = 0;
+		for (let y = 9; y < 60; y += 8)
+			for (let x = 6; x < 28; x += 8) rect(x, y, 5, 5, APPS[app++ % APPS.length] ?? WHITE);
+	},
+	// A browser window, 70×44.
+	browser: (bar: string) => (rect: Rect) => {
+		rect(0, 0, 70, 44, FROST.ink);
+		rect(1, 1, 68, 42, WHITE);
+		rect(1, 1, 68, 7, bar);
+		for (const [dot, colour] of ['#ff6b8a', '#ffd966', '#7fe0a0'].entries())
+			rect(3 + dot * 4, 3, 2, 3, colour);
+		rect(17, 2, 49, 5, WHITE);
+		rect(4, 11, 28, 28, '#bfe6ff');
+		rect(36, 11, 28, 3, '#d9c8ff');
+		rect(36, 17, 22, 3, '#d9c8ff');
+		rect(36, 23, 28, 3, '#d9c8ff');
+		rect(36, 32, 14, 6, '#ff8fb8');
+	},
+	// A dialog, 54×32: a question, and two buttons.
+	dialog: (rect: Rect) => {
+		rect(0, 0, 54, 32, FROST.ink);
+		rect(1, 1, 52, 30, WHITE);
+		rect(1, 1, 52, 6, '#9ee8ff');
+		rect(48, 2, 4, 4, '#ff6b8a');
+		rect(6, 11, 8, 8, '#ffd966');
+		rect(18, 11, 28, 2, '#d9c8ff');
+		rect(18, 15, 20, 2, '#d9c8ff');
+		rect(10, 23, 14, 5, '#c9a8ff');
+		rect(30, 23, 14, 5, '#e6e6f5');
+	},
+	// A folder, 44×34.
+	folder: (rect: Rect) => {
+		rect(0, 4, 44, 30, FROST.ink);
+		rect(0, 0, 18, 6, FROST.ink);
+		rect(1, 1, 16, 5, '#ffd966');
+		rect(1, 5, 42, 28, '#ffe08a');
+		rect(1, 11, 42, 22, '#ffd966');
+		rect(6, 17, 22, 2, WHITE);
+	},
 } as const;
 
-function browser(rect: Rect, x: number, y: number, width: number, height: number, bar: string) {
-	rect(x, y, width, height, '#cc99ff');
-	rect(x + 1, y + 1, width - 2, height - 2, WHITE);
-	rect(x + 1, y + 1, width - 2, 4, bar);
-	rect(x + 3, y + 8, width - 12, 2, '#ffccff');
-	rect(x + 3, y + 12, width - 6, 1, '#ccccff');
-	rect(x + 3, y + 15, width - 9, 1, '#ccccff');
-	rect(x + 3, y + 19, 10, 4, '#ff99cc');
+/**
+ * Something `width` by `height`, painted by `paint` in its own box, shown tilted by `degrees`
+ * about its middle at (`cx`, `cy`), and faded towards the fog it stands in. The only thing in
+ * the game drawn at an angle: it is turned a pixel at a time, so it stays pixels.
+ */
+function lodged(
+	rect: Rect,
+	cx: number,
+	cy: number,
+	degrees: number,
+	width: number,
+	height: number,
+	paint: (rect: Rect) => void,
+) {
+	const grid = new Map<number, string>();
+	paint((x, y, w, h, colour) => {
+		for (let row = Math.max(y, 0); row < Math.min(y + h, height); row++)
+			for (let col = Math.max(x, 0); col < Math.min(x + w, width); col++)
+				grid.set(row * width + col, colour);
+	});
+	const angle = (degrees * Math.PI) / 180;
+	const reach = Math.ceil(Math.hypot(width, height) / 2);
+	const faded = new Map<string, string>();
+	for (let dy = -reach; dy <= reach; dy++)
+		for (let dx = -reach; dx <= reach; dx++) {
+			const col = Math.round(dx * Math.cos(angle) + dy * Math.sin(angle) + width / 2);
+			const row = Math.round(-dx * Math.sin(angle) + dy * Math.cos(angle) + height / 2);
+			if (col < 0 || col >= width || row < 0 || row >= height) continue;
+			const colour = grid.get(row * width + col);
+			if (!colour) continue;
+			if (!faded.has(colour)) faded.set(colour, mixed(colour, FROST.fog, 0.3));
+			rect(cx + dx, cy + dy, 1, 1, faded.get(colour) ?? colour);
+		}
+}
+
+/** A number between 0 and 1 that is always the same for the same `n`: for jagged edges. */
+const rough = (n: number) => {
+	const value = Math.sin(n * 12.9898) * 43758.5453;
+	return value - Math.floor(value);
+};
+
+/**
+ * A mountain, its peak over `cx`, rising `height` from `base` and carrying on below it: a lit
+ * face and a shaded one either side of a ridge, ragged edges, and snow on top.
+ */
+function peak(
+	rect: Rect,
+	cx: number,
+	base: number,
+	width: number,
+	height: number,
+	lit: string,
+	shade: string,
+	seed: number,
+) {
+	for (let row = 0; row < height + BELOW; row++) {
+		const part = Math.min(row / height, 1.3);
+		const ragged = (rough(seed + Math.floor(row / 5)) - 0.5) * 7 * part;
+		const half = Math.max(1, Math.round((part * width) / 2 + ragged));
+		const ridge = Math.round(cx + (rough(seed * 3 + Math.floor(row / 7)) - 0.5) * 10 * part);
+		const y = base - height + row;
+		rect(cx - half, y, ridge - (cx - half), 1, lit);
+		rect(ridge, y, cx + half - ridge, 1, shade);
+		// Snow: all of the top, and ragged where it ends.
+		const snow = row < height * 0.2 || (row < height * 0.27 && (cx + row) % 4 < 2);
+		if (snow) rect(cx - half, y, half * 2, 1, WHITE);
+	}
+}
+
+/** A cloud of chat bubbles, each with its three dots: someone is typing. */
+function bubbleCloud(rect: Rect, x: number, y: number) {
+	for (const [dx, dy, width, height] of [
+		[8, 0, 26, 11],
+		[0, 7, 22, 10],
+		[18, 8, 30, 11],
+		[40, 4, 18, 10],
+	] as const) {
+		rounded(rect, x + dx, y + dy, width, height, WHITE);
+		for (let dot = 0; dot < 3; dot++)
+			rect(
+				x + dx + Math.round(width / 2) - 5 + dot * 4,
+				y + dy + Math.round(height / 2) - 1,
+				2,
+				2,
+				'#d6c4ff',
+			);
+	}
+	rect(x + 10, y + 18, 3, 2, WHITE);
+	rect(x + 9, y + 20, 1, 1, WHITE);
 }
 
 /**
@@ -1854,15 +2410,15 @@ export const BERLIN_TRACKS = {
 	},
 } as const;
 
-export const BERLIN_PLATFORMS = {
+export const BERLIN_PLATFORMS: Record<Lift['kind'], Mover> = {
 	...PLATFORMS,
 	// What was announced, for as long as it lasts.
-	progress: (rect: Rect, x: number, y: number, width: number) => {
+	progress: (rect, x, y, width) => {
 		if (width < 3) return;
 		rect(x + 1, y + 1, width - 2, 7, '#cc3399');
 		rect(x + 2, y + 2, width - 3, 2, '#ff99cc');
 	},
-} as const;
+};
 
 /** A piece of the Wall, painted: grey concrete under three patches of colour. */
 const WALL_PAINT = ['#ff3399', '#33cccc', '#ffcc33', '#66cc33', '#9966ff'] as const;
@@ -2177,15 +2733,15 @@ export function embers(rect: Rect, width: number, height: number, seconds: numbe
 }
 
 /** Hell's own bridge: ground that Terraform destroys and puts back, with its purple on top. */
-export const HELL_PLATFORMS = {
+export const HELL_PLATFORMS: Record<Lift['kind'], Mover> = {
 	...PLATFORMS,
-	progress: (rect: Rect, x: number, y: number, width: number) => {
+	progress: (rect, x, y, width) => {
 		if (width < 3) return;
 		rect(x, y, width, 9, BLACK);
 		rect(x + 1, y + 1, width - 2, 7, HELL.dirt[1]);
 		rect(x + 1, y + 1, width - 2, 2, '#9966ff');
 	},
-} as const;
+};
 export const HELL_TRACKS = {
 	...TRACKS,
 	// What is to be created: an outline in Terraform's purple.
@@ -2274,11 +2830,14 @@ export function chain(rect: Rect, x0: number, y0: number, x1: number, y1: number
 	}
 }
 
-/** A thin brown rope, two pixels wide, straight down from `y0` to `y1`: what a recruiter slides on. */
-export function rope(rect: Rect, x: number, y0: number, y1: number) {
+/**
+ * A thin brown rope, two pixels wide, straight down from `y0` to `y1`: what a recruiter slides
+ * on. In the jungle it is `green`: a vine.
+ */
+export function rope(rect: Rect, x: number, y0: number, y1: number, green = false) {
 	for (let y = Math.round(y0); y < y1; y++) {
-		rect(x, y, 2, 1, '#996633');
-		if (y % 3 === 0) rect(x, y, 1, 1, '#663300');
+		rect(x, y, 2, 1, green ? JUNGLE.leaf : '#996633');
+		if (y % 3 === 0) rect(x, y, 1, 1, green ? '#1a6633' : '#663300');
 	}
 }
 
@@ -2418,6 +2977,12 @@ export interface Scenery {
 	block: Block;
 	/** Something behind everything that moves by itself, painted every frame. */
 	live?: (rect: Rect, width: number, height: number, seconds: number) => void;
+	/** What is at the bottom of a gap in its floor, where that is not lava. */
+	pool?: (rect: Rect, x: number, y: number, seed: number) => void;
+	/** A run of broken blocks, where they are not its block with a crack in it. */
+	pad?: (rect: Rect, x: number, y: number, width: number, sunk: boolean) => void;
+	/** What a run of its blocks hangs from, if anything: painted behind them. */
+	hang?: (rect: Rect, x: number, y: number, width: number) => void;
 }
 
 export const SCENERY = {
@@ -2436,67 +3001,115 @@ export const SCENERY = {
 		ground: clay,
 		block: container,
 	},
+	// Level 2, the surface: the frontend is ice, white and glossy, under a pastel sky. Mountains,
+	// and stuck in them at an angle, in the fog, the things a frontend is made of.
 	frontend: {
 		sky: (rect, width, height) => {
-			rect(0, 0, width, height, '#ffccff');
-			rect(0, 0, width, 80, '#ccccff');
-			for (let y = 76; y < 84; y += 2)
-				for (let x = (y / 2) % 2 ? 0 : 2; x < width; x += 4) rect(x, y, 2, 2, '#ffccff');
+			const bands = ['#b9a6ff', '#d6b4ff', '#ffb8e0', '#ffcfd0', '#ffe3b0'];
+			bands.forEach((colour, index) => {
+				rect(0, index * 34, width, index === bands.length - 1 ? height : 34, colour);
+				if (index === 0) return;
+				for (let x = index % 2 ? 2 : 0; x < width; x += 4)
+					rect(x, index * 34 - 1, 2, 2, bands[index - 1] ?? colour);
+			});
+			// The sun is a loading spinner that never finishes.
+			for (let dot = 0; dot < 10; dot++) {
+				const angle = (dot * Math.PI) / 5;
+				rect(
+					Math.round(288 + Math.cos(angle) * 12),
+					Math.round(40 + Math.sin(angle) * 12),
+					3,
+					3,
+					dot < 7 ? WHITE : '#fff2a8',
+				);
+			}
 		},
-		// Soft hills, and a loading spinner that never finishes.
+		// Far off: clouds of chat bubbles, a pale range, and what is lodged in it, behind the fog.
 		far: (rect) => {
-			softHill(rect, 70, 168, 150, 58, '#ffccdd', '#ff99cc');
-			softHill(rect, 236, 168, 168, 80, '#ccffee', '#99ffcc');
-			for (const [cx, cy] of [
-				[108, 44],
-				[262, 30],
+			bubbleCloud(rect, 14, 26);
+			bubbleCloud(rect, 150, 22);
+			bubbleCloud(rect, 236, 52);
+			peak(rect, 40, 168, 150, 96, '#e6dcff', '#d2c4fa', 3);
+			peak(rect, 150, 168, 170, 118, '#e0d6ff', '#cbbcf7', 7);
+			peak(rect, 268, 168, 180, 104, '#e6dcff', '#d2c4fa', 11);
+			for (const [radius, colour] of [
+				[18, '#ff9ec8'],
+				[13, '#ffe08a'],
+				[8, '#9ee8ff'],
 			] as const)
-				for (let dot = 0; dot < 8; dot++) {
-					const angle = (dot * Math.PI) / 4;
-					const colour = dot < 5 ? '#9999ff' : '#ffffff';
+				for (let angle = Math.PI; angle < Math.PI * 2; angle += 0.03)
 					rect(
-						Math.round(cx + Math.cos(angle) * 7),
-						Math.round(cy + Math.sin(angle) * 7),
+						Math.round(208 + Math.cos(angle) * radius),
+						Math.round(112 + Math.sin(angle) * radius),
 						2,
 						2,
 						colour,
 					);
-				}
+			lodged(rect, 92, 104, -17, 36, 76, DEVICES.phone('#ff9ec8'));
+			lodged(rect, 188, 100, 11, 70, 44, DEVICES.browser('#c9a8ff'));
+			lodged(rect, 300, 112, 22, 36, 76, DEVICES.phone('#9ee8ff'));
+			lodged(rect, 34, 116, -9, 54, 32, DEVICES.dialog);
+			lodged(rect, 246, 122, 19, 44, 34, DEVICES.folder);
+			rect(0, 62, DIAGRAM_WIDTH, 138, 'rgba(255, 240, 248, 0.3)');
 		},
+		// Nearer: a range in mint, pink and lilac that covers the feet of all that, and fog at its own.
 		near: (rect, ground) => {
-			browser(rect, 14, ground - 96, 46, 30, '#ff99cc');
-			browser(rect, 150, ground - 72, 52, 32, '#99ccff');
-			browser(rect, 246, ground - 106, 40, 28, '#ccff99');
+			peak(rect, 10, ground, 120, 64, '#b8f0dc', '#98e2c8', 21);
+			peak(rect, 84, ground, 110, 52, '#ffd0e4', '#ffb4d2', 25);
+			peak(rect, 150, ground, 130, 70, '#cfc0ff', '#b6a4f2', 29);
+			peak(rect, 228, ground, 120, 56, '#b8f0dc', '#98e2c8', 33);
+			peak(rect, 306, ground, 130, 74, '#ffd0e4', '#ffb4d2', 37);
+			rect(0, ground - 28, DIAGRAM_WIDTH, 28 + BELOW, 'rgba(255, 240, 248, 0.35)');
+			rect(0, ground - 14, DIAGRAM_WIDTH, 14 + BELOW, 'rgba(255, 240, 248, 0.35)');
 		},
-		ground: card,
-		block: button,
+		ground: iceGround,
+		block: iceCube,
 	},
+	// Level 2, a pipeline down: the backend is a jungle, at night. A moon, palms, and fireflies.
 	backend: {
-		sky: (rect, width, height) => rect(0, 0, width, height, BLACK),
-		// Its back wall is the falling code (`live`): nothing else that far away.
-		far: () => {},
-		live: fallingCode,
-		// A pipe along the ceiling, and cables hanging off it.
-		near: (rect) => {
-			rect(0, 22, DIAGRAM_WIDTH, 8, BLACK);
-			rect(0, 23, DIAGRAM_WIDTH, 6, '#999999');
-			rect(0, 24, DIAGRAM_WIDTH, 1, '#cccccc');
-			rect(0, 27, DIAGRAM_WIDTH, 2, '#666666');
-			for (const x of [40, 136, 232]) {
-				rect(x, 21, 8, 10, BLACK);
-				rect(x + 1, 22, 6, 8, '#cccccc');
-			}
-			for (const [x, length] of [
-				[70, 24],
-				[190, 34],
-				[296, 18],
-			] as const) {
-				rect(x, 30, 2, length, '#333333');
-				rect(x - 1, 30 + length, 4, 3, '#ff9900');
-			}
+		sky: (rect, width, height) => {
+			rect(0, 0, width, height, JUNGLE.sky);
+			for (let star = 0; star < 30; star++)
+				rect((star * 61) % width, (star * 23) % 96, 1, 1, '#99ccff');
+			disc(rect, 228, 44, 15, '#ffffcc');
+			disc(rect, 222, 39, 3, '#cccc99');
+			disc(rect, 234, 50, 4, '#cccc99');
+			rect(230, 35, 2, 2, '#cccc99');
+			// The leaves overhead stay overhead, however high he climbs: they start under the score.
+			leafRoof(rect, width, 16);
 		},
-		ground: plain,
-		block: crate,
+		// Palms a long way off, over a wall of leaves.
+		far: (rect) => {
+			const shade = { trunk: JUNGLE.far, leaf: JUNGLE.far, lit: JUNGLE.far };
+			palm(rect, 52, 150, 92, 10, shade, 1.2);
+			palm(rect, 176, 150, 104, -12, shade, 1.3);
+			palm(rect, 262, 150, 84, 8, shade, 1.1);
+			for (let x = 0; x <= DIAGRAM_WIDTH; x += 40)
+				mound(rect, x, 168, 64, 52 + ((x * 7) % 22), JUNGLE.far);
+		},
+		// Nearer: two palms the moon catches, bushes, and who else lives here.
+		near: (rect, ground) => {
+			const shade = { trunk: '#003326', leaf: JUNGLE.mid, lit: '#006644' };
+			palm(rect, 118, ground, 86, -8, shade);
+			palm(rect, 292, ground, 104, -14, shade, 1.2);
+			for (const [x, width, height] of [
+				[0, 70, 30],
+				[84, 54, 22],
+				[190, 80, 34],
+				[262, 48, 20],
+				[320, 70, 30],
+			] as const)
+				mound(rect, x, ground, width, height, JUNGLE.mid);
+			rect(280, ground - 58, 26, 2, '#003326');
+			sprite(rect, CHAMELEON, 284, ground - 67);
+			sprite(rect, FROG, 196, ground - 43);
+		},
+		live: fireflies,
+		ground: mossy,
+		block: clod,
+		pool: water,
+		pad: lilyPad,
+		hang: hung,
 	},
 	// Level 3: Berlin at dusk, standing on production.
 	berlin: {
