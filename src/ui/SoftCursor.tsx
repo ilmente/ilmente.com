@@ -33,7 +33,11 @@ export function SoftCursor() {
 		root.classList.add('has-soft-cursor');
 
 		const move = (event: PointerEvent) => {
-			if (event.pointerType === 'touch') {
+			// A finger has no pointer to draw. And a window that is not the active one cannot hide the
+			// system's pointer (the system keeps drawing it over a background window), yet the page is
+			// still told where the mouse is: drawing ours then would make two. So ours stays away
+			// until the window is the active one again.
+			if (event.pointerType === 'touch' || !document.hasFocus()) {
 				el.hidden = true;
 				return;
 			}
