@@ -18,6 +18,13 @@ export const LIFT = {
 	spinner: 7,
 	/** A progress bar fills, stays full, empties and stays empty, for this long each. */
 	progress: { fill: 2, full: 2.5, drain: 1.5, empty: 0.5 },
+	/**
+	 * A light on a chain: this long a chain, swinging this far either way (in radians), there
+	 * and back in `swing` seconds. He stands on the light: two tiles wide.
+	 */
+	chain: 80,
+	sway: 0.6,
+	swing: 3.2,
 } as const;
 
 /** Something to stand on right now: its top edge. It can be landed on from above only. */
@@ -30,6 +37,13 @@ export interface Platform {
 
 /** There and back, easing at both ends: 0 at the start, 1 half-way through `period`. */
 const sway = (time: number, period: number) => 0.5 - 0.5 * Math.cos((time / period) * Math.PI * 2);
+
+/**
+ * How far a swinging light is from hanging straight down at `time`, in radians. Each one keeps
+ * its own time, by where it hangs, so a row of them does not move as one.
+ */
+export const swingOf = (lift: Lift, time: number) =>
+	LIFT.sway * Math.sin((time / LIFT.swing) * Math.PI * 2 + (lift.x / 16) * 0.9);
 
 /** How much of a progress bar is filled, 0 to 1. */
 export function filled(time: number): number {
@@ -62,6 +76,17 @@ export function platformsAt(level: Level, time: number): Platform[] {
 			];
 		}
 		if (kind === 'progress') return [{ kind, x, y, width: lift.length * filled(time) }];
+		if (kind === 'swing') {
+			const angle = swingOf(lift, time);
+			return [
+				{
+					kind,
+					x: x + Math.sin(angle) * LIFT.chain - LIFT.thumb / 2,
+					y: y + Math.cos(angle) * LIFT.chain,
+					width: LIFT.thumb,
+				},
+			];
+		}
 		return Array.from({ length: LIFT.dots }, (_, dot) => {
 			const angle = (time / LIFT.spinner + dot / LIFT.dots) * Math.PI * 2;
 			return {
@@ -121,6 +146,15 @@ export function stopsOf(lift: Lift): { col: number; row: number }[] {
 			{ col, row },
 			{ col, row: row + lift.length / TILE - 1 },
 		];
+	// A swinging light: every tile under its swing, at the height it hangs at.
+	if (lift.kind === 'swing') {
+		const reach = Math.ceil((Math.sin(LIFT.sway) * LIFT.chain + LIFT.thumb / 2) / TILE);
+		const at = Math.floor((lift.y + LIFT.chain) / TILE);
+		return Array.from({ length: reach * 2 + 1 }, (_, tile) => ({
+			col: col - reach + tile,
+			row: at,
+		}));
+	}
 	// Half-way up a spinner's sides he stands between two rows: count the lower one.
 	const side = Math.ceil(lift.y / TILE);
 	return [

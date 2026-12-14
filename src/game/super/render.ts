@@ -10,8 +10,8 @@ import {
 	bodyOf,
 	CHAMBER,
 	chamberOf,
-	contractOf,
 	isBoss,
+	isRecruiter,
 	PACE,
 	SCALE,
 	shown,
@@ -26,25 +26,24 @@ import {
 	BERLIN_TRACKS,
 	bug,
 	build,
-	buzzword,
 	CARE,
-	CONTRACT,
 	CTO,
 	canopy,
+	chain,
 	checkbox,
-	contractStrip,
+	clockFace,
 	crack,
+	curled,
 	DEVOPS,
 	DIAGRAM_WIDTH,
 	database,
 	demon,
 	deployButton,
-	door,
-	drawer,
 	ENEMY,
 	EXTRAS,
 	event,
 	FE_LEAD,
+	fireball,
 	fireTail,
 	flames,
 	flat,
@@ -53,7 +52,6 @@ import {
 	HELL_PLATFORMS,
 	HELL_TRACKS,
 	HERO,
-	ISSUE,
 	LEGAL,
 	LINKEDIN,
 	label,
@@ -73,6 +71,7 @@ import {
 	NOTE,
 	NOTE_DONE,
 	offer,
+	offerCard,
 	PLATE,
 	PLATFORMS,
 	POINT,
@@ -81,22 +80,22 @@ import {
 	PROMPTER,
 	pipeline,
 	pips,
-	popUp,
 	QA,
-	REORG,
 	REST_AWAKE,
 	type Rect,
+	reorgBall,
+	rope,
 	SALES,
 	SCENERY,
 	SECURITY,
 	SENIOR,
 	SUDO_COLOUR,
+	SUDO_FLASH,
+	SUDO_GLOW,
 	speech,
 	speedLines,
 	spinner,
 	sprite,
-	sso,
-	TICKET,
 	TRACKS,
 	textWall,
 	trunk,
@@ -104,14 +103,16 @@ import {
 	WEB_BARE,
 	WHALE,
 	wayDown,
+	wordBall,
+	wordPlate,
 	yaml,
 } from './art';
 import { MAP_SIZE, mapCloud, mapGround, NAME_SPOTS, SEA_COLOUR, smallCheck, stars } from './atlas';
-import { BOX, heightOf } from './hero';
-import { type Level, OFFICES, type Theme, TILE, tileAt, zoneAt } from './level';
-import { LIFT, platformsAt } from './lifts';
+import { BOX, heightOf, MOVE } from './hero';
+import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
+import { LIFT, platformsAt, swingOf } from './lifts';
 import { type Fixed, isFixedAt, PLACES, type Trip, walking, whereOn } from './map';
-import { burning, guarded, type Play } from './play';
+import { BROKEN, burning, CLOCK, guarded, handOf, type Play, pilotOf } from './play';
 
 /** What moves, and what it runs along, as each scenery draws them. */
 const tracksOf = (theme: Theme) =>
@@ -166,8 +167,10 @@ export function paintLevel(level: Level): HTMLCanvasElement {
 		for (const lift of level.lifts) {
 			const tracks = tracksOf(zoneAt(level, lift.x).theme);
 			if (lift.kind === 'spinner') tracks.spinner(rect, lift.x, lift.y, LIFT.radius);
+			else if (lift.kind === 'swing') tracks.swing(rect, lift.x, lift.y);
 			else tracks[lift.kind](rect, lift.x, lift.y, lift.length);
 		}
+		for (const clock of level.clocks) clockFace(rect, clock.x + TILE / 2, clock.y + TILE / 2);
 		// A lift at both its ends, and over the end he steps out at, the name of the floor.
 		for (const way of level.doors) {
 			if (!way.lift) continue;
@@ -204,7 +207,7 @@ export function paintLevel(level: Level): HTMLCanvasElement {
 				if (starts) {
 					let below = row;
 					while (tileAt(level, col, below + 1) === 'pipeline') below++;
-					pipeline(rect, x, y, (below - row + 1) * TILE);
+					pipeline(rect, x, y, (below - row + 1) * TILE, zoneAt(level, x).theme === 'berlin');
 				}
 			}
 		}
@@ -274,13 +277,18 @@ const SHOTS = {
 	event,
 	yaml,
 	build,
-	sso,
-	ticket: (rect: Rect, x: number, y: number) => sprite(rect, TICKET, x, y),
 	money: (rect: Rect, x: number, y: number) => sprite(rect, MONEY, x - 2, y),
-	reorg: (rect: Rect, x: number, y: number) => sprite(rect, REORG, x - 2, y - 1),
-	contract: (rect: Rect, x: number, y: number) => sprite(rect, CONTRACT, x, y),
+	reorg: reorgBall,
 	wall: textWall,
 } as const;
+/** The glow round a hero with sudo: his own shape, a pixel out each way. And when it is ending. */
+const SUDO_HALO = [
+	[-1, 0],
+	[1, 0],
+	[0, -1],
+	[0, 1],
+] as const;
+const SUDO_ENDING = 1.5;
 /** How far above a head its name plate starts. */
 const LABEL_GAP = 11;
 /** The platforms the AI makes up: how far from the middle of its arena, and how high up. */
@@ -296,11 +304,11 @@ const TOKEN_RATE = 23_456_789;
 /** The picture an enemy shows right now. */
 function rowsOf(actor: Exclude<Actor, { kind: 'extra' }>): readonly string[] {
 	if (actor.kind === 'whale') return WHALE;
-	if (actor.kind === 'hunter') return ENEMY.recruiter;
 	if (actor.kind === 'ai') return actor.mode === 'pending' ? AI_THINKING : AI;
 	if (actor.kind === 'agent') return AI;
 	if (actor.kind === 'mgmt') return MANAGEMENT;
-	if (actor.kind === 'issue') return ISSUE;
+	if (actor.kind === 'docker') return WHALE;
+	if (isRecruiter(actor)) return ENEMY.recruiter;
 	if (actor.kind === 'web' && actor.stomps > 0) return WEB_BARE;
 	if (actor.kind === 'rest' && actor.mode === 'charge') return REST_AWAKE;
 	if (actor.kind === 'android' && actor.mode === 'fire') return ANDROID_HOT;
@@ -318,15 +326,17 @@ function nameOf(actor: Actor): string {
 	return names[actor.kind as keyof typeof names];
 }
 
-/** What a recruiter is saying, if anything: his offer while he is up, and a word when stomped. */
-function offerOf(actor: Actor, theme: Theme): string | null {
+/**
+ * A recruiter's offer, this time up: a different one each time, and every third time, in hell
+ * and in the building, a line about where he is. Stomped, a word on his way out.
+ */
+function offerOf(actor: Actor, theme: Theme): string {
 	const { offers, hell, lift, stomped } = copy.superGame.recruiter;
-	if (actor.mode === 'sinking' && actor.size === 1) return stomped;
-	if (actor.mode !== 'up') return null;
-	// Every third time, where he is has a line of its own.
+	if (actor.size === 1) return stomped;
 	if (actor.step % 3 === 1 && theme === 'hell') return hell;
 	if (actor.step % 3 === 1 && theme === 'office') return lift;
-	return offers[(Math.floor(actor.home.x / TILE) + actor.step) % offers.length] ?? null;
+	// Three tiles to an offer, so that neighbours a few tiles apart never say the same thing.
+	return offers[(Math.floor(actor.home.x / (TILE * 3)) + actor.step) % offers.length] ?? stomped;
 }
 
 function drawActor(
@@ -337,14 +347,6 @@ function drawActor(
 	view: { left: number; right: number },
 ) {
 	if (actor.mode === 'gone') return;
-	// A department's door, with its name over it, and whatever Legal has rolled out of it.
-	if (actor.kind === 'office') {
-		door(rect, actor.x, actor.y);
-		label(rect, names[OFFICES[actor.size] ?? 'legal'], actor.x + TILE / 2, actor.y - 16, 'neutral');
-		const strip = contractOf(actor);
-		if (strip) contractStrip(rect, strip.x, strip.y, strip.width, actor.dir);
-		return;
-	}
 	// What is sold separately is painted, not drawn from rows, and goes unnamed.
 	if (actor.kind === 'extra') {
 		EXTRAS[actor.size]?.(rect, actor.x + 2, actor.y + 4);
@@ -356,25 +358,40 @@ function drawActor(
 		rows = MANAGEMENT_CALL[Math.floor(tick / 10) % 2] ?? MANAGEMENT;
 	if (actor.kind === 'mgmt' && actor.mode === 'throw' && Math.floor(tick / 8) % 2 === 0)
 		rows = MANAGEMENT_STEP;
+	const seen = actor.x + TILE > view.left && actor.x < view.right;
+	// A recruiter in a card in the sky: the card, with his face and his offer in it.
+	if (actor.kind === 'pinger') {
+		if (shown(actor) <= 0 || !seen) return;
+		const drop = Math.round((1 - shown(actor)) * -24);
+		offerCard(rect, actor.x, actor.y + drop, {
+			...copy.superGame.recruiter.card,
+			offer: offerOf(actor, theme),
+		});
+		return;
+	}
+	// A recruiter on a rope: curled up, sliding down from the ceiling and back.
+	if (actor.kind === 'roper') {
+		if (shown(actor) <= 0) return;
+		rope(rect, actor.x + 2, 0, actor.y + 14);
+		// His arm is out for a moment after the throw.
+		const thrown = actor.mode === 'up' && actor.cool === 0 && actor.clock < PACE.recruiterAim + 0.5;
+		curled(rect, actor.x, actor.y, thrown);
+		const talks = actor.mode === 'up' || (actor.mode === 'sinking' && actor.size === 1);
+		if (talks && seen) speech(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.y - 4, view);
+		return;
+	}
 	// The recruiter comes up out of his pipeline: only the part above its rim is drawn.
 	if (actor.kind === 'recruiter' || actor.kind === 'hunter') {
-		// Away from a pipeline he comes out of whatever the place has: a pop-up window, a rack's
-		// drawer, a crack in hell's floor, a lift, a door.
-		if (actor.kind === 'hunter') {
-			if (theme === 'frontend') popUp(rect, actor.x, actor.home.y);
-			else if (theme === 'backend') drawer(rect, actor.x, actor.home.y);
-			else if (theme === 'hell') crack(rect, actor.x, actor.home.y, tick);
-			else if (theme === 'office') liftDoor(rect, actor.x, actor.home.y + TILE, TILE, false);
-			else door(rect, actor.x, actor.home.y);
-		}
+		// Away from a pipeline he comes out of a lift: the building's way of having one.
+		if (actor.kind === 'hunter') liftDoor(rect, actor.x, actor.home.y + TILE, TILE, false);
 		const lines = Math.round(rows.length * shown(actor));
 		sprite(rect, rows.slice(0, lines), actor.x, actor.home.y + TILE - lines);
 		if (lines === rows.length)
 			label(rect, names[actor.kind], actor.x + TILE / 2, actor.home.y - LABEL_GAP, 'enemy');
 		// His offer, in a bubble that stops nothing.
-		const seen = actor.x + TILE > view.left && actor.x < view.right;
-		const offer = seen ? offerOf(actor, theme) : null;
-		if (offer) speech(rect, offer, actor.x + TILE / 2, actor.home.y - LABEL_GAP - 3, view);
+		const talks = actor.mode === 'up' || (actor.mode === 'sinking' && actor.size === 1);
+		if (talks && seen)
+			speech(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.home.y - LABEL_GAP - 3, view);
 		return;
 	}
 	// Kubernetes is painted, not drawn from rows: a demon with the wheel for a head.
@@ -396,7 +413,8 @@ function drawActor(
 	// Walkers bob a pixel as they go. Everyone's picture faces left: turned round when going right,
 	// except the big 3 and the boss, which read one way only.
 	const moving = actor.mode === 'walk' || actor.mode === 'charge';
-	const bob = moving && !flies && actor.kind !== 'whale' && Math.floor(tick / 10) % 2 === 0 ? 1 : 0;
+	const hops = actor.kind === 'whale' || actor.kind === 'docker';
+	const bob = moving && !flies && !hops && Math.floor(tick / 10) % 2 === 0 ? 1 : 0;
 	const turns = actor.kind !== 'third' && actor.kind !== 'rest';
 	sprite(rect, rows, actor.x, actor.y - bob, turns && actor.dir > 0, scale);
 	const body = bodyOf(actor);
@@ -413,8 +431,9 @@ function drawActor(
 		if (actor.mode === 'wait') spinner(rect, middle, actor.y - LABEL_GAP - 8, tick);
 		else speedLines(rect, actor.dir > 0 ? actor.x - 14 : actor.x + TILE * 2 + 2, actor.y);
 	}
-	// Whales, issues and sub-agents go unnamed. Flat on the floor, PHP's name comes down with him.
-	if (actor.kind === 'whale' || actor.kind === 'issue' || actor.kind === 'agent') return;
+	// Whales, Kubernetes's or the pen's, and sub-agents go unnamed. Flat on the floor, PHP's name comes
+	// down with him.
+	if (actor.kind === 'whale' || actor.kind === 'agent' || actor.kind === 'docker') return;
 	const drop = actor.mode === 'down' ? TILE / 2 : 0;
 	label(rect, nameOf(actor), middle, actor.y - LABEL_GAP + drop, 'enemy');
 	// Over the boss, once it is awake: how many stomps it still needs.
@@ -477,11 +496,24 @@ export function drawFrame(
 
 	const rect = painter(ctx, cam.x, cam.y);
 	level.tiles.forEach((tile, index) => {
-		if (tile !== 'note') return;
+		if (tile !== 'note' && tile !== 'broken') return;
 		const x = (index % level.cols) * TILE;
 		if (x + TILE < cam.x || x > cam.x + VIEW.width) return;
 		const y = Math.floor(index / level.cols) * TILE;
-		sprite(rect, play.done.has(index) ? NOTE_DONE : NOTE, x, y);
+		if (tile === 'note') {
+			sprite(rect, play.done.has(index) ? NOTE_DONE : NOTE, x, y);
+			return;
+		}
+		// A broken block: its scenery's block, cracked. Landed on, it shakes, then drops out of
+		// the picture; and then it is back.
+		const since = play.shaken.get(index);
+		const age = since === undefined ? 0 : play.time - since;
+		const fall = Math.max(age - BROKEN.hold, 0);
+		const drop = Math.round((MOVE.gravity / 2) * fall * fall);
+		if (drop > VIEW.height) return;
+		const shake = age > 0 && fall === 0 ? (Math.floor(tick / 3) % 2) * 2 - 1 : 0;
+		SCENERY[zoneAt(level, x).theme].block(rect, x + shake, y + drop);
+		crack(rect, x + shake, y + drop);
 	});
 	level.points.forEach((point, index) => {
 		if (play.taken.has(index)) return;
@@ -503,13 +535,32 @@ export function drawFrame(
 	level.mokas.forEach((moka, index) => {
 		if (!play.mokas.has(index)) sprite(rect, MOKA, moka.x, moka.y);
 	});
-	for (const person of level.people) {
+	level.people.forEach((person, index) => {
+		// Product, once he has had his word in the lobby, is up in his aeroplane with the board.
+		if (play.met.has(index) && pilotOf(level, zoneAt(level, person.x)) === index) return;
 		// Whatever their size, they stand on their tile's floor, in the middle of it.
 		const rows = PEOPLE[person.who];
 		const top = person.y + TILE - rows.length;
 		sprite(rect, rows, person.x + (TILE - (rows[0]?.length ?? TILE)) / 2, top);
 		label(rect, names[person.who], person.x + TILE / 2, top - LABEL_GAP, 'friend');
+	});
+	// A swinging light's chain, from the ceiling to wherever the light is now.
+	for (const lift of level.lifts) {
+		if (lift.kind !== 'swing') continue;
+		const angle = swingOf(lift, play.time);
+		chain(
+			rect,
+			lift.x,
+			lift.y + 1,
+			lift.x + Math.sin(angle) * LIFT.chain,
+			lift.y + Math.cos(angle) * LIFT.chain - 2,
+		);
 	}
+	// A deadline clock's hand of fire: bigger the further out.
+	for (const clock of level.clocks)
+		handOf(clock, play.time).forEach((ball, index) => {
+			fireball(rect, ball.x, ball.y, index < 2 ? 2 : CLOCK.size / 2);
+		});
 	for (const platform of platformsAt(level, play.time)) {
 		const platforms = platformsOf(zoneAt(level, platform.x).theme);
 		platforms[platform.kind](rect, platform.x, platform.y, platform.width);
@@ -543,20 +594,17 @@ export function drawFrame(
 	// The Gira board, over everything it has reached.
 	if (play.board !== null) giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick);
 	for (const shot of play.shots) {
-		// Whatever hurts has a flame behind it. The two things he can jump on have none.
-		if (shot.kind !== 'sso' && shot.kind !== 'reorg')
-			fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick);
+		// Whatever hurts has a flame behind it.
+		fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick);
 		// A laser is drawn along the way it is going; everything else looks the same from any side.
 		if (shot.kind === 'laser') {
 			const pace = Math.hypot(shot.vx, shot.vy) || 1;
 			laser(rect, shot.x, shot.y, shot.vx / pace, shot.vy / pace);
 		} else if (shot.kind === 'p0' || shot.kind === 'urgent' || shot.kind === 'sorry') {
 			const colour = shot.kind === 'sorry' ? PLATE.sorry : PLATE.priority;
-			buzzword(rect, copy.superGame.thrown[shot.kind], shot.x + 3, shot.y, colour);
-		} else if (shot.kind === 'buzz') {
-			const words = copy.superGame.buzzwords;
-			buzzword(rect, words[(shot.word ?? 0) % words.length] ?? '', shot.x + 3, shot.y);
-		} else SHOTS[shot.kind](rect, shot.x, shot.y, tick);
+			wordPlate(rect, copy.superGame.thrown[shot.kind], shot.x + 3, shot.y, colour);
+		} else if (shot.kind === 'oom') wordBall(rect, shot.x, shot.y, copy.superGame.thrown.oom);
+		else SHOTS[shot.kind](rect, shot.x, shot.y, tick);
 	}
 
 	const { hero } = play;
@@ -571,14 +619,26 @@ export function drawFrame(
 	}
 	// Just hit, he blinks.
 	if (play.shield > 0 && Math.floor(tick / 4) % 2 === 0) return;
-	sprite(rect, rows, left, top, hero.facing < 0);
-	// sudo: four sparks going round him.
-	if (play.sudo > 0)
-		for (let spark = 0; spark < 4; spark++) {
-			const angle = tick / 6 + (spark * Math.PI) / 2;
-			const cy = hero.y + heightOf(hero) / 2;
-			rect(hero.x + 4 + Math.cos(angle) * 11, cy + Math.sin(angle) * 11, 2, 2, SUDO_COLOUR);
-		}
+	if (play.sudo <= 0) {
+		sprite(rect, rows, left, top, hero.facing < 0);
+		return;
+	}
+	// sudo: he glows and flashes, one colour after another, and sparks fly round him. In its last
+	// moments the flashing slows, so that he sees it running out.
+	const pace = play.sudo < SUDO_ENDING ? 9 : 3;
+	const turn = Math.floor(tick / pace) % SUDO_FLASH.length;
+	const flip = hero.facing < 0;
+	for (const [dx, dy] of SUDO_HALO)
+		sprite(rect, rows, left + dx, top + dy, flip, 1, SUDO_GLOW[turn]);
+	const dim = play.sudo < SUDO_ENDING && Math.floor(tick / pace) % 2 === 1;
+	sprite(rect, rows, left, top, flip, 1, dim ? undefined : SUDO_FLASH[turn]);
+	const cx = hero.x + BOX.width / 2;
+	const cy = hero.y + heightOf(hero) / 2;
+	for (let spark = 0; spark < 6; spark++) {
+		const angle = tick / 5 + (spark * Math.PI) / 3;
+		const far = 12 + ((tick + spark * 7) % 12 < 6 ? 0 : 4);
+		rect(cx + Math.cos(angle) * far - 1, cy + Math.sin(angle) * far - 1, 2, 2, SUDO_COLOUR);
+	}
 }
 
 /** How tall the score's band is, across the top. */

@@ -124,10 +124,14 @@ export const copy = {
 		version: 'v0.1',
 		subtitle: 'Italian, again. Engineer, this time. Hipster, regrettably.',
 		/**
-		 * One line under it on the title screen: a nod to the genre's two famous Italians. First
-		 * names and a trade, nothing more (docs/adr/0018).
+		 * Two lines under it on the title screen: a nod to the genre's two famous Italians. First
+		 * names and a trade, nothing more (docs/adr/0018). The break after "pipes." is the pause
+		 * before the punchline.
 		 */
-		uncles: 'His uncles Mario and Luigi fix pipes.',
+		uncles: [
+			'His uncles Mario and Luigi fix pipes.',
+			'He fixes pipelines, and calls it architecture.',
+		],
 		goal: 'Three places, three things to fix. Every death costs 1,000 LinkedIn connections.',
 		keys: [
 			['Left/Right', 'walk'],
@@ -212,7 +216,8 @@ export const copy = {
 			},
 			/** Whether the thing to fix there is fixed: a tick on the map says the same. */
 			fixed: (fixed: boolean) => (fixed ? 'Fixed' : 'To fix'),
-			connections: (count: number) => `Connections: ${count.toLocaleString('en')}`,
+			connections: (count: number) => `LinkedIn connections: ${count.toLocaleString('en')}`,
+			premium: 'LinkedIn connections: Premium',
 			enter: 'Left/Right: walk   Enter: go in',
 			tapEnter: 'Start: go in',
 		},
@@ -236,11 +241,14 @@ export const copy = {
 			hell: 'Hot opportunity. Hybrid: three days a week down here.',
 			lift: 'Going up? So could your career.',
 			stomped: 'I will circle back.',
+			/** On his card in the sky, in level 2: the app's name, when it came, and its two buttons. */
+			card: { app: 'Recruiter', when: 'now', yes: 'Accept', no: 'Ignore' },
 		},
-		/** What comes out of Marketing's door, a different one each time, in this order. */
-		buzzwords: ['AI', '10X', 'SYNERGY', 'PIVOT', 'VIRAL', 'SEAMLESS', 'NEXT-GEN', 'DISRUPT'],
-		/** Words thrown as plates: Management's priorities, the AI's apologies. */
-		thrown: { p0: 'P0', urgent: 'URGENT', sorry: 'SORRY' },
+		/**
+		 * Words that are thrown: Management's priorities and the AI's apologies as plates, and what
+		 * is written in Kubernetes's fireball.
+		 */
+		thrown: { p0: 'P0', urgent: 'URGENT', sorry: 'SORRY', oom: 'OOM' },
 		/** Over Management while a point can be landed, and once he has given in. */
 		onCall: 'On a call',
 		givenIn: 'Fine',
@@ -256,6 +264,8 @@ export const copy = {
 		points: (got: number, all: number) => `Story points ${got}/${all}`,
 		/** Lives: every death costs a thousand LinkedIn connections, every 1kup brings a thousand. */
 		connections: (count: number) => `x${count.toLocaleString('en')}`,
+		/** In its place with LinkedIn Premium (`?premium`): lives that never run out. */
+		premium: 'Premium',
 		/** Name plates: over heads and doors in the level, and across the table in the meeting room. */
 		names: {
 			node: 'Node',
@@ -264,6 +274,8 @@ export const copy = {
 			java: 'Java',
 			recruiter: 'Recruiter',
 			hunter: 'Recruiter',
+			pinger: 'Recruiter',
+			roper: 'Recruiter',
 			ai: 'AI',
 			ios: 'iOS',
 			android: 'Android',
@@ -289,10 +301,9 @@ export const copy = {
 		/** Over the lift he steps out of, on each floor of the building on Release Island. */
 		floors: {
 			lobby: 'Lobby',
-			product: 'Floor 1: Product',
-			marketing: 'Floor 2: Marketing',
-			sales: 'Floor 3: Sales',
-			legal: 'Floor 4: Legal',
+			marketing: 'Floor 1: Marketing',
+			sales: 'Floor 2: Sales',
+			legal: 'Floor 3: Legal',
 			top: 'Top floor',
 			roof: 'Roof',
 		},
@@ -466,15 +477,6 @@ export const copy = {
 					'Tell them upstairs. They do not take my calls. I have a ticket open about that.',
 				],
 			},
-			product3: {
-				who: 'Product',
-				face: 'product',
-				lines: [
-					'I hear you. I have written "hear him" on a sticky note.',
-					'I agree one hundred percent. Not shipping is a must-have. I have put it on the board, next to shipping.',
-					'Not my call. I only own the vision, the roadmap, the backlog and the blame. Ask Marketing.',
-				],
-			},
 			marketing3: {
 				who: 'Marketing',
 				face: 'marketing',
@@ -526,12 +528,23 @@ export const copy = {
 					'But we need it today.',
 				],
 			},
-			security3: {
-				who: 'Security',
-				face: 'security',
+			product3a: {
+				who: 'Product',
+				face: 'product',
 				lines: [
-					'Have you done the threat model? …It is Friday. I will allow it.',
-					'I have logged that I allowed it.',
+					'Hi! Quick sync, two minutes. I turned the roadmap into a board. It flies now.',
+					'Everything on it is a must-have, and it is all due today. No pressure.',
+					'Go on up and talk to them. I will be right behind you. All the way.',
+				],
+			},
+			product3b: {
+				who: 'Product',
+				face: 'product',
+				lines: [
+					'There you are! I have been right behind you all day. You are very hard to sync with.',
+					'I heard what you told them. Not on a Friday. I agree. I put it on the board, as a must-have.',
+					'So, a compromise. We release today, and we call it a soft launch. Then it does not count.',
+					'You press the button, and the board stays on the ground until Monday. Deal? I have already moved the ticket to Done.',
 				],
 			},
 		},
@@ -560,6 +573,8 @@ export const copy = {
 			]),
 			lost: '-1,000',
 			of: 'LinkedIn connections',
+			/** With Premium, in their place: dying costs nothing. */
+			premium: { lost: 'None', of: 'LinkedIn connections lost. Premium: you can afford it.' },
 			on: 'Enter: carry on',
 			tapOn: 'Jump: carry on',
 		},
@@ -579,7 +594,7 @@ export const copy = {
 				'Caffeine: compiled.',
 			]),
 			sudo: deck(['sudo: you are root. Briefly.', 'This incident will be reported.']),
-			up: deck(['1kup: +1,000 connections.', '+1,000. You know none of them.']),
+			up: deck(['1kup: +1,000 LinkedIn connections.', '+1,000. You know none of them.']),
 			saved: deck(['Steps to reproduce: saved.']),
 			fee: deck([
 				'Thank you for buying the dongle.',
@@ -594,7 +609,7 @@ export const copy = {
 		},
 		over: {
 			title: 'Game over',
-			line: '0 connections. Your network has left the chat. You are now open to work.',
+			line: '0 LinkedIn connections. Your network has left the chat. You are now open to work.',
 		},
 		won: 'Fixed. More or less.',
 		wonLine: (got: number, all: number, time: string) =>

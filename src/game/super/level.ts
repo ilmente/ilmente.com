@@ -7,7 +7,16 @@ export const TILE = 16;
 
 /** What a tile is made of. Everything but air is solid. */
 export type Tile =
-	'air' | 'rack' | 'container' | 'note' | 'database' | 'pipeline' | 'canopy' | 'check';
+	| 'air'
+	| 'rack'
+	| 'container'
+	| 'note'
+	| 'database'
+	| 'pipeline'
+	| 'canopy'
+	| 'check'
+	/** A block that gives way a moment after he lands on it, and is back a little later. */
+	| 'broken';
 
 const TILES: Record<string, Tile> = {
 	'#': 'rack',
@@ -17,6 +26,7 @@ const TILES: Record<string, Tile> = {
 	'|': 'pipeline',
 	T: 'canopy',
 	x: 'check',
+	'%': 'broken',
 };
 
 export interface Spot {
@@ -29,7 +39,8 @@ export interface LevelMap {
 	/**
 	 * The ground and what stands on it: `#` ground (racks, cards or boxes, by scenery), `=` a block
 	 * (container, button or crate), `?` sticky note, `!` a sticky note with a 1kup hidden in it,
-	 * `D` database, `|` pipeline (two side by side), `T` a treetop to walk on, `x` a checkbox.
+	 * `D` database, `|` pipeline (two side by side), `T` a treetop to walk on, `x` a checkbox,
+	 * `%` a broken block: it drops a moment after he lands on it.
 	 * What moves (lifts.ts): a run of `-` is a slider's track, a run of `_` a progress bar, a
 	 * column of `:` a scroll bar's track, and `*` the middle of a spinner. `~` in the floor is lava: a gap with no bottom
 	 * to fall to, only that.
@@ -39,12 +50,16 @@ export interface LevelMap {
 	 * Level 1's enemies: `y` Python (on the floor), `n` Node (in the air), `h` PHP, `j` Java.
 	 * Level 2's: `i` iOS, `a` Android, `w` Web, `z` REST, `k` Kafka (in the air), `t` the third
 	 * party, and `K` Kubernetes, the boss (written on the floor, in the middle of its arena).
+	 * `d` is a Docker whale, one of many in hell. `t`, written over lava, is a third party
+	 * running on it.
 	 * Level 3's: `B` Management, the boss, written on the floor in the middle of his arena.
-	 * `f` is a fire, on and off by the clock.
+	 * `f` is a fire, on and off by the clock. `c` is a deadline clock: its middle, with a hand of
+	 * fire that turns. `g` is where a ceiling light hangs from on its chain: it swings, and he
+	 * stands on it.
 	 * `A` is the AI, level 1's boss, written on the floor in the middle of its arena.
-	 * `R` is a recruiter who pops up out of the floor he is written on, wherever that is.
-	 * `1` to `5` are a department's door, which things come out of: customer care, Product,
-	 * Marketing, Sales, Legal.
+	 * Recruiters, four ways: `r` out of the pipeline he is written above; `R` out of the floor he
+	 * is written on; `N` in a card that turns up in the sky of the stretch he is written in;
+	 * `H` down a rope, to where he is written.
 	 * People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the prompt engineer, `E` the
 	 * frontend lead, `J` the backend lead, and the heads of department: `C` customer care,
 	 * `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air.
@@ -54,16 +69,18 @@ export interface LevelMap {
 	rows: readonly string[];
 	/**
 	 * The sceneries, left to right: each runs up to (not including) its `until` column. The camera
-	 * never shows two at once. None given: one server room, end to end.
+	 * never shows two at once. None given: one server room, end to end. `ease`: the columns in
+	 * which the board comes on at another pace, while he is in them.
 	 */
-	zones?: readonly { until: number; theme: Theme; sign?: Sign }[];
+	zones?: readonly {
+		until: number;
+		theme: Theme;
+		sign?: Sign;
+		chase?: number;
+		ease?: { from: number; until: number; chase: number };
+	}[];
 	/** What is said before the level starts. */
 	intro?: TalkKey;
-	/**
-	 * The stretch (counted from 0) in which something comes after him from the left, so that he
-	 * cannot dawdle or go back: the Gira board, on Product's floor. It stops short of Product.
-	 */
-	chase?: number;
 	/** What each kind of person says, in the order they stand in the level, left to right. */
 	says?: Partial<Record<Person['who'], readonly TalkKey[]>>;
 }
@@ -83,15 +100,33 @@ export interface Zone {
 	to: number;
 	theme: Theme;
 	sign: Sign | null;
+	/**
+	 * How fast the Gira board comes after him in this stretch, in px/s, so that he cannot dawdle
+	 * or go back. 0: it is not there.
+	 */
+	chase: number;
+	/**
+	 * A part of the stretch, in pixels, where the board comes on at another pace for as long as
+	 * he is in it: where the way on depends on waiting for something that moves.
+	 */
+	ease: { from: number; to: number; chase: number } | null;
 }
+
+/** How fast the board comes on in a stretch, with him at `x`. */
+export const paceAt = (zone: Zone, x: number): number =>
+	zone.ease && x >= zone.ease.from && x < zone.ease.to ? zone.ease.chase : zone.chase;
 
 /**
  * Something that moves and can be stood on (lifts.ts). A slider and a progress bar: the left end
  * of the track, and how long it is. A scroll bar: the top of its track, and how tall. A spinner:
- * its middle.
+ * its middle. A swinging light: where its chain hangs from.
  */
 export type Lift = Spot &
-	({ kind: 'slider' | 'progress' | 'scroll'; length: number } | { kind: 'spinner' });
+	(
+		| { kind: 'slider' | 'progress' | 'scroll'; length: number }
+		| { kind: 'spinner' }
+		| { kind: 'swing' }
+	);
 
 /**
  * A pipeline to go down, standing on it and pressing down, and where that comes out. With no
@@ -106,8 +141,8 @@ export interface Door extends Spot {
 export type TalkKey = keyof typeof copy.superGame.talk;
 
 /**
- * `extra` falls out of iOS, `whale` out of Kubernetes, an `agent` walks off from the AI, and an
- * `issue` out of customer care's door: never written in a level.
+ * `extra` falls out of iOS, `whale` out of Kubernetes, and an `agent` walks off from the AI:
+ * never written in a level.
  */
 export type Kind =
 	| 'node'
@@ -124,12 +159,13 @@ export type Kind =
 	| 'third'
 	| 'k8s'
 	| 'whale'
-	| 'issue'
 	| 'mgmt'
 	| 'hunter'
 	| 'ai'
 	| 'agent'
-	| 'office';
+	| 'pinger'
+	| 'roper'
+	| 'docker';
 
 const KINDS: Record<string, Kind> = {
 	n: 'node',
@@ -146,11 +182,11 @@ const KINDS: Record<string, Kind> = {
 	K: 'k8s',
 	B: 'mgmt',
 	R: 'hunter',
+	N: 'pinger',
+	H: 'roper',
+	d: 'docker',
 	A: 'ai',
 };
-
-/** A department's door, by the digit it is written as: which department, counted from 0. */
-export const OFFICES = ['care', 'product', 'marketing', 'sales', 'legal'] as const;
 
 /** Someone to talk to, by the letter they are written as. */
 const PEOPLE = {
@@ -209,9 +245,9 @@ export interface Level {
 	lava: ReadonlySet<number>;
 	/** Fires on the street, by the tile each burns in: on and off, by the clock. */
 	fires: readonly Spot[];
+	/** Deadline clocks, by the tile each one's middle is in: a hand of fire that turns. */
+	clocks: readonly Spot[];
 	intro: TalkKey | null;
-	/** The stretch the Gira board comes after him in, if any. */
-	chase: Zone | null;
 }
 
 export function levelOf(map: LevelMap): Level {
@@ -225,6 +261,7 @@ export function levelOf(map: LevelMap): Level {
 	const people: Person[] = [];
 	const lava = new Set<number>();
 	const fires: Spot[] = [];
+	const clocks: Spot[] = [];
 	const lifts: Lift[] = [];
 	const at = (r: number, c: number) => map.rows[r]?.[c];
 	const ways: Spot[] = [];
@@ -241,7 +278,6 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'm') mokas.push(spot);
 			const kind = KINDS[char];
 			if (kind) spawns.push({ ...spot, kind });
-			if (char >= '1' && char <= '5') spawns.push({ ...spot, kind: 'office', size: +char - 1 });
 			const who = PEOPLE[char as keyof typeof PEOPLE];
 			if (who) people.push({ ...spot, who, talk: null });
 			if (char === 'f') fires.push(spot);
@@ -249,6 +285,8 @@ export function levelOf(map: LevelMap): Level {
 			if (char === '^') outs.push(spot);
 			if (char === '~') lava.add(c);
 			if (char === '*') lifts.push({ kind: 'spinner', x: spot.x + TILE / 2, y: spot.y + TILE / 2 });
+			if (char === 'g') lifts.push({ kind: 'swing', x: spot.x + TILE / 2, y: spot.y });
+			if (char === 'c') clocks.push(spot);
 			// A track is written as a run: it starts where the same character is not before it.
 			if ((char === '-' || char === '_') && at(r, c - 1) !== char) {
 				let end = c;
@@ -295,6 +333,15 @@ export function levelOf(map: LevelMap): Level {
 			to: zone.until * TILE,
 			theme: zone.theme,
 			sign: 'sign' in zone ? (zone.sign ?? null) : null,
+			chase: 'chase' in zone ? (zone.chase ?? 0) : 0,
+			ease:
+				'ease' in zone && zone.ease
+					? {
+							from: zone.ease.from * TILE,
+							to: zone.ease.until * TILE,
+							chase: zone.ease.chase,
+						}
+					: null,
 		};
 		from = stretch.to;
 		return stretch;
@@ -320,8 +367,8 @@ export function levelOf(map: LevelMap): Level {
 		lifts,
 		lava,
 		fires,
+		clocks,
 		intro: map.intro ?? null,
-		chase: map.chase === undefined ? null : (zones[map.chase] ?? null),
 	};
 }
 

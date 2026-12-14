@@ -69,7 +69,9 @@ export const heroAt = (x: number, y: number, tall = false): Hero => ({
 	tall,
 });
 
-const solid = (level: Level, col: number, row: number) => tileAt(level, col, row) !== 'air';
+/** `gone`: tiles that are not there just now, by index: broken blocks that have dropped. */
+const solid = (level: Level, col: number, row: number, gone?: ReadonlySet<number>) =>
+	tileAt(level, col, row) !== 'air' && !gone?.has(row * level.cols + col);
 
 /** The columns or rows a stretch of pixels covers. */
 const span = (from: number, size: number): [number, number] => [
@@ -86,7 +88,7 @@ export interface Moved {
 	bumped: { col: number; row: number } | null;
 }
 
-export function move(hero: Hero, input: Input, level: Level): Moved {
+export function move(hero: Hero, input: Input, level: Level, gone?: ReadonlySet<number>): Moved {
 	const want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 	const grip = hero.grounded ? 1 : MOVE.air;
 	let vx = want
@@ -110,7 +112,7 @@ export function move(hero: Hero, input: Input, level: Level): Moved {
 	if (vx !== 0) {
 		const col = Math.floor((vx > 0 ? x + BOX.width - 0.001 : x) / TILE);
 		for (let row = top; row <= bottom; row++) {
-			if (!solid(level, col, row)) continue;
+			if (!solid(level, col, row, gone)) continue;
 			x = vx > 0 ? col * TILE - BOX.width : (col + 1) * TILE;
 			vx = 0;
 			break;
@@ -126,7 +128,7 @@ export function move(hero: Hero, input: Input, level: Level): Moved {
 	const middle = Math.floor((x + BOX.width / 2) / TILE);
 	const cols = [middle, ...[left, right].filter((col) => col !== middle)];
 	for (const col of cols) {
-		if (!solid(level, col, row)) continue;
+		if (!solid(level, col, row, gone)) continue;
 		if (vy > 0) {
 			y = row * TILE - height;
 			grounded = true;

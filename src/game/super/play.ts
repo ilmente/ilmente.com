@@ -9,9 +9,10 @@ import {
 	CHAMBER,
 	calmed,
 	chamberOf,
-	contractOf,
 	fly,
+	headOf,
 	isBoss,
+	isRecruiter,
 	PACE,
 	type Shot,
 	solidNow,
@@ -25,16 +26,22 @@ import {
 	indexOf,
 	type Kind,
 	type Level,
+	paceAt,
 	type Spot,
 	type TalkKey,
 	TILE,
 	tileAt,
+	type Zone,
 	zoneAt,
 } from './level';
 import { platformsAt, ride } from './lifts';
 
 /** Lives are LinkedIn connections: he starts with 3,000, and each death or 1kup is worth 1,000. */
-export const CONNECTIONS = { start: 3000, step: 1000 } as const;
+/**
+ * `every`: this many story points picked up in a level is a 1kup, each time. What is taken off him
+ * afterwards does not take it back, and does not let him earn the same one twice.
+ */
+export const CONNECTIONS = { start: 3000, step: 1000, every: 15 } as const;
 
 /** Seconds. */
 export const RULES = {
@@ -48,7 +55,7 @@ export const RULES = {
 	 */
 	grace: 0.5,
 	/** How long sudo lasts: nothing hurts him, and whatever he touches is gone. */
-	sudo: 5,
+	sudo: 8,
 	/** How hard he bounces off a stomped enemy, in px/s. */
 	bounce: 230,
 	/** How long a 1kup that jumped out of a sticky note stays in the air. */
@@ -58,15 +65,7 @@ export const RULES = {
 } as const;
 
 /** What the enemies outside a boss's arena throw: none of it flies while the boss is awake. */
-const OUTSIDE: ReadonlySet<Shot['kind']> = new Set([
-	'bug',
-	'offer',
-	'event',
-	'laser',
-	'ticket',
-	'contract',
-	'buzz',
-]);
+const OUTSIDE: ReadonlySet<Shot['kind']> = new Set(['bug', 'offer', 'event', 'laser']);
 
 /** What a boss says as it wakes, which is the moment he steps into its chamber. */
 const FIRST_WORDS: Partial<Record<Kind, TalkKey>> = { ai: 'ai', k8s: 'k8s', mgmt: 'mgmt' };
@@ -100,23 +99,65 @@ export function burning(fire: Spot, time: number): number {
 }
 
 /**
- * The Gira board: carried along from the left by Product's aeroplane, at `pace`, so that nobody
- * goes back or stands about (owner). It is there only on Product's floor (`chase` in the level):
- * as he steps out of the lift it is in the picture, `near` behind him, and holds still for `hold`
- * so that he sees it before it moves. It is never more than `far` behind, and it stops `short` of
- * Product himself, for good: nobody is rushed through a conversation.
+ * A deadline clock's hand of fire: `balls` of them in a row from its middle, the first `from`
+ * out (clear of the clock's face) and `step` apart, once round in `round` seconds. Each clock
+ * keeps its own time, by where it stands. Touching a ball is a hit; touching the clock is not.
  */
-export const CHASE = { pace: 56, far: 380, short: 190, near: 56, hold: 2.5 } as const;
+export const CLOCK = { balls: 5, from: 14, step: 7, round: 4, size: 6 } as const;
 
-/** Where the board stops: short of Product, or at the end of its floor. */
-export const boardStop = (level: Level): number => {
-	const zone = level.chase;
-	if (!zone) return Number.POSITIVE_INFINITY;
-	const product = level.people.find(
-		(person) => person.who === 'product' && person.x >= zone.from && person.x < zone.to,
-	);
-	return product ? product.x - CHASE.short : zone.to;
+/** Where the balls of a clock's hand are at `time`: their middles, from the clock outwards. */
+export function handOf(clock: Spot, time: number): Spot[] {
+	const angle = (time / CLOCK.round) * Math.PI * 2 + (clock.x / TILE) * 0.7;
+	const cx = clock.x + TILE / 2;
+	const cy = clock.y + TILE / 2;
+	return Array.from({ length: CLOCK.balls }, (_, ball) => {
+		const out = CLOCK.from + ball * CLOCK.step;
+		return { x: cx + Math.cos(angle) * out, y: cy + Math.sin(angle) * out };
+	});
+}
+
+/**
+ * The Gira board: carried along from the left by Product's aeroplane, so that nobody goes back
+ * or stands about (owner). It is there on every floor that has a pace for it (`chase` on a
+ * stretch), faster the higher he goes: as he steps out of the lift it is in the picture, `near`
+ * behind him (owner: "I need the board to be right with me, at the beginning of every floor"),
+ * and after `hold` seconds, a head start, it comes. It is never more than `far` behind, and it stops `short` of whoever waits
+ * at the end of the floor, for good: nobody is rushed through a conversation.
+ */
+export const CHASE = { far: 380, short: 190, near: 56, hold: 1 } as const;
+
+/**
+ * A broken block: it shakes for `hold` seconds under him, then it is gone, and `back` seconds
+ * after that it is there again. So he lands on one and jumps, and waits somewhere else.
+ */
+export const BROKEN = { hold: 0.4, back: 3 } as const;
+
+/** The broken blocks that are not there at `time`, by tile index. */
+export const droppedAt = (shaken: Play['shaken'], time: number): ReadonlySet<number> => {
+	const gone = new Set<number>();
+	for (const [index, since] of shaken) if (time - since >= BROKEN.hold) gone.add(index);
+	return gone;
 };
+
+/** Where the board stops in a stretch: short of whoever he talks to there, or at its end. */
+export const boardStop = (level: Level, zone: Zone): number => {
+	const waiting = level.people
+		.filter((person) => person.x >= zone.from && person.x < zone.to)
+		.sort((a, b) => b.x - a.x)[0];
+	return waiting ? waiting.x - CHASE.short : zone.to;
+};
+
+/**
+ * Product, where he stands at the start of a racing floor (the lobby, where it all starts): the
+ * board is his, and it does not come until he has had his word. His place in the level's list,
+ * or -1 where the board simply comes.
+ */
+export const pilotOf = (level: Level, zone: Zone): number =>
+	zone.chase === 0
+		? -1
+		: level.people.findIndex(
+				(person) => person.who === 'product' && person.x >= zone.from && person.x < zone.to,
+			);
 
 /** Things worth a line of commentary on screen (the lines are dealt in copy.ts). */
 export type Remark = 'stomp' | 'hurt' | 'coffee' | 'sudo' | 'up' | 'saved' | 'fee' | 'boss';
@@ -133,6 +174,11 @@ export interface Play {
 	/** Seconds since he died, while `fell`. He stays down until `resume`. */
 	gone: number;
 	connections: number;
+	/**
+	 * LinkedIn Premium: connections only ever go up, so the game is never over. For playing a level
+	 * to its end however often he dies (`?premium` in the address).
+	 */
+	premium: boolean;
 	/** Story points taken off him: iOS's cut. */
 	lost: number;
 	/** Story points picked up, by their place in the level's list. */
@@ -143,6 +189,8 @@ export interface Play {
 	mokas: ReadonlySet<number>;
 	/** Sticky notes ticked, by tile index. */
 	done: ReadonlySet<number>;
+	/** Broken blocks he has landed on, by tile index: when (`time`). They come back (`BROKEN`). */
+	shaken: ReadonlyMap<number, number>;
 	actors: readonly Actor[];
 	shots: readonly Shot[];
 	/**
@@ -160,7 +208,7 @@ export interface Play {
 	talk: { key: TalkKey; line: number } | null;
 	/**
 	 * How far the Gira board has come, in level pixels: its right edge. Left of it, he is caught.
-	 * `null` wherever there is none. `boardAge`: seconds since it came into the picture.
+	 * `null` wherever there is none. `boardAge`: seconds since it turned up on this floor.
 	 */
 	board: number | null;
 	boardAge: number;
@@ -177,7 +225,7 @@ export interface Play {
 }
 
 /** Where the camera would settle with the hero standing where he is: his feet low in the picture. */
-export const lookFor = (level: Level, hero: Hero) =>
+const lookFor = (level: Level, hero: Hero) =>
 	Math.min(Math.max(hero.y + heightOf(hero) - LOOK.feet, 0), level.height - LOOK.view);
 
 /**
@@ -203,7 +251,12 @@ function looked(look: number, hero: Hero, level: Level): number {
 }
 
 /** A fresh go at a level. Connections carry over from the level before. */
-export const startPlay = (level: Level, connections: number = CONNECTIONS.start): Play => ({
+export const startPlay = (
+	level: Level,
+	connections: number = CONNECTIONS.start,
+	premium = false,
+): Play => ({
+	premium,
 	hero: heroAt(level.start.x, level.start.y),
 	state: 'playing',
 	time: 0,
@@ -214,6 +267,7 @@ export const startPlay = (level: Level, connections: number = CONNECTIONS.start)
 	ups: new Set(),
 	mokas: new Set(),
 	done: new Set(),
+	shaken: new Map(),
 	actors: level.spawns.map(spawn),
 	shots: [],
 	saved: level.start,
@@ -228,6 +282,33 @@ export const startPlay = (level: Level, connections: number = CONNECTIONS.start)
 	remark: null,
 	look: lookFor(level, heroAt(level.start.x, level.start.y)),
 });
+
+/**
+ * A go that starts on a floor of the building, where its lift lets him out: as if he had come up
+ * to it, with everyone below already talked to. For trying a floor out without playing up to it
+ * (`?floor=` in the address). `null` if the level has no such floor.
+ */
+export function startOn(
+	level: Level,
+	sign: string,
+	connections: number = CONNECTIONS.start,
+	premium = false,
+): Play | null {
+	const zone = level.zones.find((one) => one.sign === sign);
+	const out = zone && level.doors.find((door) => door.to.x >= zone.from && door.to.x < zone.to);
+	if (!zone || !out) return null;
+	const saved = { x: out.to.x + TILE / 2, y: out.to.y };
+	const hero = heroAt(saved.x, saved.y);
+	const below = level.people.flatMap((person, index) => (person.x < zone.from ? [index] : []));
+	return {
+		...startPlay(level, connections, premium),
+		hero,
+		saved,
+		talk: null,
+		met: new Set(below),
+		look: lookFor(level, hero),
+	};
+}
 
 /** Story points so far: one per coin, one per note ticked, less whatever was taken off him. */
 export const score = (play: Play) => Math.max(play.taken.size + play.done.size - play.lost, 0);
@@ -265,14 +346,17 @@ const resized = (hero: Hero, tall: boolean): Hero =>
 		? hero
 		: { ...hero, tall, y: hero.y + (tall ? BOX.height - TALL : TALL - BOX.height) };
 
-/** Dead: a thousand connections gone, and a moment before he comes back. */
+/**
+ * Dead: a thousand connections gone, and a moment before he comes back. With Premium he dies all
+ * the same, and it costs him nothing.
+ */
 const died = (play: Play): Play => ({
 	...play,
 	state: 'fell',
 	gone: 0,
 	shots: [],
 	sudo: 0,
-	connections: Math.max(play.connections - CONNECTIONS.step, 0),
+	connections: play.premium ? play.connections : Math.max(play.connections - CONNECTIONS.step, 0),
 });
 
 /** Hit by an enemy, a bug or a job offer: a Senior becomes a Junior, a Junior dies. */
@@ -329,6 +413,7 @@ export function resume(play: Play): Play {
 		state: 'playing',
 		hero,
 		actors,
+		shaken: new Map(),
 		board: null,
 		boardAge: 0,
 		shield: RULES.shield,
@@ -373,7 +458,33 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	if (play.state === 'fell') return { ...play, gone: play.gone + DT };
 	const time = play.time + DT;
 
-	const moved = move(play.hero, input, level);
+	const moved = move(play.hero, input, level, droppedAt(play.shaken, play.time));
+	// A broken block he has just landed on starts to go; one that has been gone long enough is
+	// back, unless he is where it would be.
+	let { shaken } = play;
+	if (moved.hero.grounded) {
+		const row = Math.round((moved.hero.y + heightOf(moved.hero)) / TILE);
+		for (const x of [moved.hero.x, moved.hero.x + BOX.width - 0.001]) {
+			const under = Math.floor(x / TILE);
+			if (tileAt(level, under, row) !== 'broken') continue;
+			// Side by side they are one piece: all of it goes together.
+			let from = under;
+			while (tileAt(level, from - 1, row) === 'broken') from--;
+			for (let col = from; tileAt(level, col, row) === 'broken'; col++) {
+				const index = indexOf(level, col, row);
+				if (!shaken.has(index)) shaken = new Map(shaken).set(index, time);
+			}
+		}
+	}
+	for (const [index, since] of shaken) {
+		if (time - since < BROKEN.hold + BROKEN.back) continue;
+		const x = (index % level.cols) * TILE;
+		const y = Math.floor(index / level.cols) * TILE;
+		if (overlaps(moved.hero, x, y, TILE, TILE)) continue;
+		const left = new Map(shaken);
+		left.delete(index);
+		shaken = left;
+	}
 	// What moves under him: he lands on it, and goes where it goes.
 	let hero =
 		level.lifts.length > 0
@@ -407,6 +518,9 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			saved: { x: door.to.x + TILE / 2, y: door.to.y },
 			shots: [],
 			talk: null,
+			// Whatever was behind him stays on the floor he left: the next floor has its own.
+			board: null,
+			boardAge: 0,
 		};
 	}
 	let { done, met, saved, remark, sudo } = play;
@@ -429,7 +543,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	const taken = pickUp(hero, level.points, play.taken);
 	const ups = pickUp(hero, level.ups, play.ups);
 	const mokas = pickUp(hero, level.mokas, play.mokas);
-	const gained = ups.size - play.ups.size + found;
+	// Every fifteenth story point is a 1kup of its own.
+	const fifteens = (points: number) => Math.floor(points / CONNECTIONS.every);
+	const earned = fifteens(taken.size + done.size) - fifteens(play.taken.size + play.done.size);
+	const gained = ups.size - play.ups.size + found + earned;
 	const connections = play.connections + gained * CONNECTIONS.step;
 	if (gained > 0) remark = remarked({ ...play, remark }, 'up');
 	if (mokas.size > play.mokas.size) {
@@ -467,7 +584,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	);
 	const shots: Shot[] = [];
 	for (const shot of play.shots) {
-		const next = fight && OUTSIDE.has(shot.kind) ? null : fly(shot, level, middle);
+		const next = fight && OUTSIDE.has(shot.kind) ? null : fly(shot, level);
 		if (next) shots.push(next);
 	}
 	const actors = play.actors.flatMap((actor) => {
@@ -491,6 +608,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		...play,
 		hero,
 		time,
+		shaken,
 		taken,
 		ups,
 		mokas,
@@ -524,18 +642,20 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			continue;
 		}
 		const from = next.hero.y + heightOf(next.hero) - next.hero.vy * DT;
-		// Management's head is forgiving: touching it anywhere is a bounce, from above or from the
+		// A boss's head is forgiving: touching it anywhere is a bounce, from above or from the
 		// side. Everyone else has to be landed on.
-		const onHead =
-			actor.kind === 'mgmt' &&
-			actor.mode !== 'down' &&
-			next.hero.y + heightOf(next.hero) <= top + PACE.mgmtHead;
+		const onHead = next.hero.y + heightOf(next.hero) <= top + headOf(actor);
 		if (onHead || (next.hero.vy > 0 && from <= top + 6)) {
 			next = {
 				...next,
 				// iOS breaks open, and even that is a purchase: a screen repair, if he can pay.
 				actors: becomes(actor.kind === 'ios' ? split(actor) : [stomp(actor)]),
-				hero: { ...next.hero, vy: -RULES.bounce, y: top - heightOf(next.hero) },
+				hero: {
+					...next.hero,
+					// Off a third party he bounces high: its back is the only way over the lava.
+					vy: -(actor.kind === 'third' ? PACE.thirdBounce : RULES.bounce),
+					y: top - heightOf(next.hero),
+				},
 				lost: next.lost + (actor.kind === 'ios' ? takes(actor, score(next)) : 0),
 				remark: remarked(next, actor.kind === 'ios' ? 'fee' : 'stomp'),
 			};
@@ -553,6 +673,9 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				};
 			continue;
 		}
+		// A recruiter is only in the way, whichever way he turns up: walking into him is nothing.
+		// What he throws is what hurts.
+		if (isRecruiter(actor)) continue;
 		// iOS, and anything sold separately, sells him something: story points, if he has any, and
 		// then it leaves him be for a moment. With none, it costs him what a hit does.
 		const fee = takes(actor, score(next));
@@ -569,19 +692,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 
 	const struck = next.shots.findIndex((shot) => overlaps(next.hero, shot.x, shot.y, 7, 8));
 	if (struck >= 0) {
-		const shot = next.shots[struck] as Shot;
 		const rest = next.shots.filter((_, index) => index !== struck);
-		const from = next.hero.y + heightOf(next.hero) - next.hero.vy * DT;
-		// The SSO padlock follows him, but it can be jumped on like anything else.
-		const follows = shot.kind === 'sso' || shot.kind === 'reorg';
-		if (follows && next.hero.vy > 0 && from <= shot.y + 6)
-			next = {
-				...next,
-				shots: rest,
-				hero: { ...next.hero, vy: -RULES.bounce },
-				remark: remarked(next, 'stomp'),
-			};
-		else next = hurt({ ...next, shots: rest });
+		next = hurt({ ...next, shots: rest });
 		if (next.state !== 'playing') return next;
 	}
 
@@ -594,31 +706,36 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			}
 	if (next.state !== 'playing') return next;
 
-	// Legal's contract, rolled out along the floor: it cannot be stomped, only jumped.
-	for (const actor of next.actors) {
-		const strip = contractOf(actor);
-		if (
-			strip &&
-			next.sudo === 0 &&
-			overlaps(next.hero, strip.x, strip.y, strip.width, strip.height)
-		)
-			next = hurt(next);
-		if (next.state !== 'playing') return next;
-	}
+	// A deadline clock's hand of fire, wherever it points.
+	if (next.sudo === 0)
+		for (const clock of level.clocks) {
+			const half = CLOCK.size / 2;
+			const burnt = handOf(clock, time).some((ball) =>
+				overlaps(next.hero, ball.x - half, ball.y - half, CLOCK.size, CLOCK.size),
+			);
+			if (burnt) next = hurt(next);
+			if (next.state !== 'playing') return next;
+		}
 
-	// The Gira board, on Product's floor: there when he steps out of the lift, never far behind,
-	// and it stops short of Product. Behind it, he is caught. Off that floor there is none.
-	if (level.chase) {
+	// The Gira board, on every floor that has a pace for it: there when he steps out of the
+	// lift, never far behind, and it stops short of whoever waits at the end. Behind it, he is
+	// caught. Anywhere else there is none.
+	{
 		const middle = next.hero.x + BOX.width / 2;
-		if (middle < level.chase.from || middle >= level.chase.to)
+		const zone = zoneAt(level, middle);
+		const pilot = pilotOf(level, zone);
+		// None where there is no race, and none yet where Product has still to say his piece.
+		if (zone.chase === 0 || (pilot >= 0 && !next.met.has(pilot)))
 			next = { ...next, board: null, boardAge: 0 };
-		else if (next.board === null)
-			next = { ...next, board: Math.max(level.chase.from, middle - CHASE.near), boardAge: 0 };
+		// Not there yet, or left behind on another floor: it is right behind him.
+		else if (next.board === null || next.board < zone.from)
+			next = { ...next, board: Math.max(zone.from, middle - CHASE.near), boardAge: 0 };
 		else {
-			const pace = next.boardAge < CHASE.hold ? 0 : CHASE.pace;
+			// A head start, and then it comes.
+			const pace = next.boardAge < CHASE.hold ? 0 : paceAt(zone, middle);
 			const board = Math.min(
 				Math.max(next.board + pace * DT, middle - CHASE.far),
-				Math.max(boardStop(level), next.board),
+				Math.max(boardStop(level, zone), next.board),
 			);
 			next = { ...next, board, boardAge: next.boardAge + DT };
 			if (middle < board && next.sudo === 0) return died(next);

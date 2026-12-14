@@ -534,13 +534,6 @@ export function meetingRoom(rect: Rect, width: number, height: number, tick: num
 	rect(167, MEETING_FLOOR - 29, 2, 1, LIGHTS.ok);
 }
 
-/** A door: a frame, and the dark behind it. A department's, or a recruiter's on the street. */
-export function door(rect: Rect, x: number, y: number) {
-	rect(x - 1, y - 4, 18, 20, BLACK);
-	rect(x, y - 3, 16, 19, '#996633');
-	rect(x + 2, y - 1, 12, 17, '#000033');
-}
-
 /**
  * The flame behind anything thrown that hurts (owner: "everything that kills me should have a
  * flame behind"): a short tail of fire, away from the way it is going. `x`, `y` is the thing's
@@ -945,69 +938,17 @@ export const MANAGEMENT_CALL: readonly PixelRows[] = [
 	],
 ];
 
-/** What Product throws: a ticket. */
-export const TICKET: PixelRows = [
-	'kkkkkkkk',
-	'kaaaaaak',
-	'kawwwwak',
-	'kaaaaaak',
-	'kawwaaak',
-	'kaaaaaak',
-	'kkkkkkkk',
-];
-
-/** A red ticket: the body of an issue (below). */
-const ESCALATION: PixelRows = [
-	'kkkkkkkk',
-	'keeeeeek',
-	'kewwwwek',
-	'keeeeeek',
-	'kewweeek',
-	'keeeeeek',
-	'kkkkkkkk',
-];
-
-/** An issue, escalated: customer care's ticket on two feet, in a picture the size of anyone's. */
-export const ISSUE: PixelRows = [
-	...Array.from({ length: 9 }, () => BLANK),
-	...ESCALATION.map((row) => `....${row}....`),
-];
-
-/**
- * A buzzword, as it comes out of Marketing's door: white words on a pink plate. `x` is its
- * middle. Management's priorities are the same in red, and the AI's apologies in violet.
- */
+/** The colours of a word thrown as a plate: Management's priorities, the AI's apologies. */
 export const PLATE = { priority: '#cc0000', sorry: '#9966cc' } as const;
 
-export function buzzword(rect: Rect, text: string, x: number, y: number, colour = '#cc3399') {
+/** A word thrown as a plate: white on a colour. `x` is its middle. */
+export function wordPlate(rect: Rect, text: string, x: number, y: number, colour: string) {
 	const width = widthOf(text) + 4;
 	const left = Math.round(x - width / 2);
 	rect(left, y - 1, width, TINY_HEIGHT + 4, BLACK);
 	rect(left + 1, y, width - 2, TINY_HEIGHT + 2, colour);
 	write(rect, text, left + 2, y + 1, WHITE);
 }
-
-/** Legal's contract, rolled out along the floor: cream paper, lines of small print, a roll at its end. */
-export function contractStrip(rect: Rect, x: number, y: number, width: number, towards: 1 | -1) {
-	rect(x, y, width, 4, BLACK);
-	rect(x, y + 1, width, 2, '#ffff99');
-	for (let line = 2; line < width - 2; line += 4) rect(x + line, y + 2, 2, 1, '#808080');
-	const roll = towards > 0 ? x + width - 3 : x;
-	rect(roll, y - 2, 3, 6, BLACK);
-	rect(roll + 1, y - 1, 1, 4, '#ffff99');
-}
-
-/** What Sales throws: a signed contract, with its seal. */
-export const CONTRACT: PixelRows = [
-	'kkkkkkk.',
-	'kwwwwwk.',
-	'kwddwwk.',
-	'kwwwwwk.',
-	'kwdddwk.',
-	'kwwwrrk.',
-	'kwwwrrk.',
-	'kkkkkkk.',
-];
 
 /** From Management: money. */
 export const MONEY: PixelRows = [
@@ -1021,7 +962,7 @@ export const MONEY: PixelRows = [
 ];
 
 /** From Management: a change of position, as a small org chart. */
-export const REORG: PixelRows = [
+const REORG: PixelRows = [
 	'...kkkkk...',
 	'...kaaak...',
 	'...kkkkk...',
@@ -1178,14 +1119,28 @@ export function build(rect: Rect, x: number, y: number) {
 	}
 }
 
-/** SSO, thrown by Kubernetes: a padlock that drifts after the hero. */
-export function sso(rect: Rect, x: number, y: number) {
-	rect(x + 2, y, 8, 7, BLACK);
-	rect(x + 3, y + 1, 6, 6, '#cccccc');
-	rect(x + 5, y + 3, 2, 4, BLACK);
-	rect(x, y + 6, 12, 9, BLACK);
-	rect(x + 1, y + 7, 10, 7, '#ffcc33');
-	rect(x + 5, y + 9, 2, 3, BLACK);
+const FLAME = { edge: '#ff6600', core: '#ffcc00' } as const;
+
+/** A ball of fire, `radius` across its middle at (`cx`, `cy`): orange, with a yellow heart. */
+export function fireball(rect: Rect, cx: number, cy: number, radius: number) {
+	disc(rect, Math.round(cx), Math.round(cy), radius + 1, BLACK);
+	disc(rect, Math.round(cx), Math.round(cy), radius, FLAME.edge);
+	disc(rect, Math.round(cx), Math.round(cy), Math.max(radius - 2, 1), FLAME.core);
+}
+
+/**
+ * What Kubernetes throws: a fireball with its word written in it, to be read as it comes (owner:
+ * "you need to read OOM"). `x`, `y` is where a shot is, like every other.
+ */
+export function wordBall(rect: Rect, x: number, y: number, word: string) {
+	fireball(rect, x + 3, y + 4, 10);
+	write(rect, word, Math.round(x + 3 - widthOf(word) / 2), Math.round(y + 2), BLACK);
+}
+
+/** What Management throws last: a change of position, on fire like the rest. */
+export function reorgBall(rect: Rect, x: number, y: number) {
+	fireball(rect, x + 3, y + 4, 9);
+	sprite(rect, REORG, Math.round(x - 2), Math.round(y - 1));
 }
 
 /**
@@ -1371,7 +1326,6 @@ export function sprite(
 
 const BLACK = '#000000';
 const WHITE = '#ffffff';
-const STEEL = ['#999999', '#cccccc', '#666666'] as const;
 const LIGHTS = { ok: '#66ff33', busy: '#ffcc00', down: '#ff3333' } as const;
 
 /** One tile of server rack. The top one sits under a raised floor. `seed` picks its lights. */
@@ -1414,9 +1368,18 @@ export function database(rect: Rect, x: number, y: number) {
 	for (const band of [5, 9, 13]) rect(x + 1, y + band, 14, 1, '#666666');
 }
 
-/** A steel pipeline, two tiles wide. Its rim, with the three stage lights, is `height`'s top. */
-export function pipeline(rect: Rect, x: number, y: number, height: number) {
-	const [body, light, dark] = STEEL;
+const PIPE = {
+	green: { body: '#339933', light: '#66cc33', dark: '#006600' },
+	pink: { body: '#ff66aa', light: '#ff99cc', dark: '#cc3388' },
+} as const;
+
+/**
+ * A pipeline, two tiles wide, and green (owner, 2026-12-14: "it's so iconic"). Still ours: its
+ * rim, `height`'s top, carries the three stage lights of a CI pipeline. On Berlin's street it is
+ * `pink`, as that city's pipes above the ground are.
+ */
+export function pipeline(rect: Rect, x: number, y: number, height: number, pink = false) {
+	const { body, light, dark } = pink ? PIPE.pink : PIPE.green;
 	rect(x, y, 32, 12, BLACK);
 	rect(x + 1, y + 1, 30, 10, body);
 	rect(x + 3, y + 1, 3, 10, light);
@@ -1425,7 +1388,7 @@ export function pipeline(rect: Rect, x: number, y: number, height: number) {
 	rect(x + 3, y + 12, 26, height - 12, body);
 	rect(x + 5, y + 12, 3, height - 12, light);
 	rect(x + 23, y + 12, 5, height - 12, dark);
-	[LIGHTS.ok, LIGHTS.ok, LIGHTS.busy].forEach((colour, stage) => {
+	[LIGHTS.ok, LIGHTS.busy, LIGHTS.down].forEach((colour, stage) => {
 		rect(x + 9 + stage * 5, y + 4, 4, 4, BLACK);
 		rect(x + 10 + stage * 5, y + 5, 2, 2, colour);
 	});
@@ -1512,6 +1475,35 @@ export function cloud(rect: Rect, x: number, y: number) {
 const SKY_COLOUR = '#3399ff';
 /** The sparks round a hero with sudo, and the dots over Java while he warms up. */
 export const SUDO_COLOUR = '#ffcc00';
+
+const mixed = (colour: string, tint: string, part: number): string => {
+	const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
+	const blend = (at: number) =>
+		Math.round(channel(colour, at) * (1 - part) + channel(tint, at) * part)
+			.toString(16)
+			.padStart(2, '0');
+	return `#${blend(1)}${blend(3)}${blend(5)}`;
+};
+
+const tinted = (tint: string, part: number): Record<string, string> =>
+	Object.fromEntries(
+		Object.entries(palette).map(([char, colour]) => [
+			char,
+			char === 'k' || !/^#[0-9a-f]{6}$/i.test(colour) ? colour : mixed(colour, tint, part),
+		]),
+	);
+
+/**
+ * Sudo, as it looks on him (owner: "I want this thing to really glow and blink because I'm
+ * sudo"): his own drawing through one colour after another, quickly, and the same colours flat,
+ * for the glow round him. Gold, white, cyan, pink.
+ */
+const SUDO_TINTS = [SUDO_COLOUR, WHITE, '#33ccff', '#ff66cc'] as const;
+export const SUDO_FLASH = SUDO_TINTS.map((tint) => tinted(tint, 0.6));
+export const SUDO_GLOW = SUDO_TINTS.map(
+	(tint): Record<string, string> =>
+		Object.fromEntries(Object.keys(palette).map((char) => [char, tint])),
+);
 export const WARMING_COLOUR = WHITE;
 /** Behind words: the score's band, and the dimming over the level. The game's night colour. */
 export const NIGHT_COLOUR = '#000033';
@@ -1702,6 +1694,11 @@ const TRACK = '#9999ff';
 
 /** What a moving platform runs along, painted once with the level. */
 export const TRACKS = {
+	// Where a light's chain hangs from: a bracket on the ceiling.
+	swing: (rect: Rect, x: number, y: number) => {
+		rect(x - 4, y - 3, 8, 4, BLACK);
+		rect(x - 3, y - 2, 6, 2, '#808080');
+	},
 	slider: (rect: Rect, x: number, y: number, length: number) => {
 		rect(x, y + 3, length, 3, BLACK);
 		rect(x + 1, y + 4, length - 2, 1, '#ccccff');
@@ -1734,6 +1731,13 @@ export const TRACKS = {
 
 /** The moving platforms themselves: `x`, `y` is the top left of what he stands on. */
 export const PLATFORMS = {
+	// A ceiling light on its chain: a long flat lamp, lit from underneath.
+	swing: (rect: Rect, x: number, y: number, width: number) => {
+		rect(x - 1, y - 1, width + 2, 8, BLACK);
+		rect(x, y, width, 6, '#cccccc');
+		rect(x, y, width, 1, WHITE);
+		rect(x + 1, y + 4, width - 2, 2, '#ffff99');
+	},
 	slider: (rect: Rect, x: number, y: number, width: number) => {
 		rect(x, y, width, 9, BLACK);
 		rect(x + 1, y + 1, width - 2, 7, '#ff6699');
@@ -2118,31 +2122,6 @@ export function liftDoor(rect: Rect, x: number, base: number, width: number, her
 	rect(x + width / 2 - 2, base - height - 3, 4, 1, here ? '#ffcc00' : '#990000');
 }
 
-/** A pop-up window, in the frontend: what a recruiter comes out of up there. */
-export function popUp(rect: Rect, x: number, y: number) {
-	rect(x - 3, y - 6, 22, 22, '#9999ff');
-	rect(x - 2, y - 5, 20, 20, WHITE);
-	rect(x - 2, y - 5, 20, 4, '#ff6699');
-	rect(x + 14, y - 4, 2, 2, WHITE);
-}
-
-/** A rack's drawer left open, in the backend: what he comes out of down there. */
-export function drawer(rect: Rect, x: number, y: number) {
-	rect(x - 3, y - 2, 22, 18, BLACK);
-	rect(x - 2, y - 1, 20, 16, '#666666');
-	rect(x - 2, y - 1, 20, 2, '#999999');
-	rect(x, y + 12, 16, 2, '#333333');
-	rect(x + 6, y + 13, 4, 1, '#66ff33');
-}
-
-/** A crack in hell's floor with fire in it: what he comes out of all the way down. */
-export function crack(rect: Rect, x: number, y: number, tick: number) {
-	const flick = Math.floor(tick / 7) % 2;
-	rect(x - 2, y + 13, 20, 3, BLACK);
-	rect(x - 1, y + 14, 18, 2, '#ff6600');
-	rect(x + 2 + flick * 6, y + 12, 3, 2, '#ffcc00');
-}
-
 const HELL = {
 	sky: ['#1a0000', '#330000', '#4d0000', '#660000', '#990000', '#cc3300'],
 	rock: '#1a0000',
@@ -2238,6 +2217,24 @@ const cabinet: Block = (rect, x, y) => {
 	rect(x + 6, y + 11, 4, 1, BLACK);
 };
 
+/**
+ * What is drawn over a scenery's block when it is a broken one: a crack from top to bottom, and
+ * a piece gone from two corners.
+ */
+export function crack(rect: Rect, x: number, y: number) {
+	rect(x + 8, y + 1, 1, 3, BLACK);
+	rect(x + 6, y + 4, 3, 1, BLACK);
+	rect(x + 6, y + 5, 1, 3, BLACK);
+	rect(x + 6, y + 8, 4, 1, BLACK);
+	rect(x + 9, y + 9, 1, 3, BLACK);
+	rect(x + 7, y + 12, 3, 1, BLACK);
+	rect(x + 7, y + 13, 1, 2, BLACK);
+	rect(x + 12, y + 1, 3, 1, BLACK);
+	rect(x + 14, y + 2, 1, 2, BLACK);
+	rect(x + 1, y + 13, 1, 2, BLACK);
+	rect(x + 2, y + 14, 2, 1, BLACK);
+}
+
 /** A window in the office wall: the dusk outside, and roofs along the bottom of it. */
 function officeWindow(rect: Rect, x: number, y: number, width: number, height: number) {
 	rect(x - 2, y - 2, width + 4, height + 4, OFFICE.frame);
@@ -2259,6 +2256,156 @@ function officeWindow(rect: Rect, x: number, y: number, width: number, height: n
 			DUSK.mid,
 		);
 	rect(x + width / 2 - 1, y, 2, height, OFFICE.frame);
+}
+
+/**
+ * A steel chain from (`x0`, `y0`) to (`x1`, `y1`): a link, a bar, a link, a bar. What a swinging
+ * light hangs on (owner: "a chain", not a rope).
+ */
+export function chain(rect: Rect, x0: number, y0: number, x1: number, y1: number) {
+	const links = Math.max(Math.floor(Math.hypot(x1 - x0, y1 - y0) / 4), 1);
+	for (let link = 0; link <= links; link++) {
+		const x = Math.round(x0 + ((x1 - x0) * link) / links);
+		const y = Math.round(y0 + ((y1 - y0) * link) / links);
+		if (link % 2 === 0) {
+			rect(x - 1, y - 1, 3, 4, BLACK);
+			rect(x, y, 1, 2, '#cccccc');
+		} else rect(x, y - 1, 1, 4, '#808080');
+	}
+}
+
+/** A thin brown rope, two pixels wide, straight down from `y0` to `y1`: what a recruiter slides on. */
+export function rope(rect: Rect, x: number, y0: number, y1: number) {
+	for (let y = Math.round(y0); y < y1; y++) {
+		rect(x, y, 2, 1, '#996633');
+		if (y % 3 === 0) rect(x, y, 1, 1, '#663300');
+	}
+}
+
+/**
+ * The recruiter on his rope: as small as he is anywhere, 16 pixels each way, curled up with his
+ * knees and his arms bent close (owner), his face to the viewer and a little shirt and tie
+ * showing. The rope runs down his left side, at `x` + 2. `throwing`: one arm out past the rope.
+ */
+export function curled(rect: Rect, x: number, y: number, throwing: boolean) {
+	const at = (dx: number, dy: number, width: number, height: number, colour: string) =>
+		rect(Math.round(x) + dx, Math.round(y) + dy, width, height, colour);
+	// The body, and the shirt and tie at its opening.
+	at(5, 7, 8, 7, BLACK);
+	at(6, 7, 6, 6, '#0066cc');
+	at(11, 8, 1, 4, '#004c99');
+	at(6, 7, 3, 3, WHITE);
+	at(7, 7, 1, 3, '#cc0000');
+	// A thigh forward, a shin down the rope, a shoe on it.
+	at(1, 10, 10, 4, BLACK);
+	at(2, 11, 8, 2, '#000080');
+	at(1, 12, 4, 4, BLACK);
+	at(2, 13, 2, 1, '#000080');
+	at(1, 14, 5, 2, BLACK);
+	at(2, 14, 3, 1, '#333333');
+	// The head: hair, two eyes, the smile, the headset.
+	at(4, 0, 8, 7, BLACK);
+	at(5, 1, 6, 5, '#ffcc99');
+	at(5, 1, 6, 1, '#663300');
+	at(6, 3, 1, 1, BLACK);
+	at(9, 3, 1, 1, BLACK);
+	at(6, 5, 4, 1, WHITE);
+	at(4, 3, 1, 2, '#808080');
+	at(11, 3, 1, 2, '#808080');
+	// The arm: bent and holding on, or out to throw.
+	if (throwing) {
+		at(-4, 6, 10, 3, BLACK);
+		at(-1, 7, 6, 1, '#0066cc');
+		at(-3, 7, 2, 1, '#ffcc99');
+	} else {
+		at(1, 8, 5, 3, BLACK);
+		at(4, 9, 1, 1, '#0066cc');
+		at(1, 9, 3, 1, '#ffcc99');
+	}
+}
+
+/** How big a recruiter's card in the sky is, and where it starts from his own 16×16 place. */
+const CARD = { dx: -44, dy: -14, width: 104, height: 46 } as const;
+
+/**
+ * A recruiter's card: a notification that slides in up in the sky (level 2 only). A header with
+ * the app's mark, his face, his offer written in it, and two buttons nobody can press. `x`, `y`
+ * is the recruiter's own place: the card is drawn round it. `words` are all from copy.ts.
+ */
+export function offerCard(
+	rect: Rect,
+	x: number,
+	y: number,
+	words: { app: string; when: string; offer: string; yes: string; no: string },
+) {
+	const left = Math.round(x) + CARD.dx;
+	const top = Math.round(y) + CARD.dy;
+	const { width, height } = CARD;
+	// A shadow, a rounded outline, the card.
+	rect(left + 2, top + height, width - 2, 2, '#9999cc');
+	rect(left + width, top + 2, 2, height, '#9999cc');
+	rect(left + 2, top, width - 4, height, BLACK);
+	rect(left, top + 2, width, height - 4, BLACK);
+	rect(left + 1, top + 1, width - 2, height - 2, BLACK);
+	rect(left + 2, top + 1, width - 4, height - 2, WHITE);
+	rect(left + 1, top + 2, width - 2, height - 4, WHITE);
+	// The header.
+	rect(left + 2, top + 1, width - 4, 9, '#e6e6f5');
+	rect(left + 1, top + 2, width - 2, 8, '#e6e6f5');
+	rect(left + 4, top + 3, 6, 6, '#0066cc');
+	rect(left + 5, top + 4, 4, 4, WHITE);
+	rect(left + 6, top + 5, 2, 2, '#0066cc');
+	write(rect, words.app, left + 13, top + 4, '#333366');
+	write(rect, words.when, left + width - 5 - widthOf(words.when), top + 4, '#9999cc');
+	// All of him that there is, face and suit, and the offer beside it, over as many rows as it
+	// needs: three at most.
+	sprite(rect, ENEMY.recruiter, left + 3, top + 13);
+	const rows: string[] = [];
+	let row = '';
+	for (const word of words.offer.split(' ')) {
+		if (row.length + word.length + 1 > 20) {
+			rows.push(row);
+			row = word;
+		} else row = row ? `${row} ${word}` : word;
+	}
+	rows.push(row);
+	rows.slice(0, 3).forEach((one, index) => {
+		write(rect, one, left + 21, top + 13 + index * 7, BLACK);
+	});
+	// Two buttons.
+	const half = 36;
+	rect(left + 21, top + 35, half, 9, '#0066cc');
+	write(rect, words.yes, left + 21 + Math.round((half - widthOf(words.yes)) / 2), top + 37, WHITE);
+	rect(left + 61, top + 35, half, 9, '#9999cc');
+	rect(left + 62, top + 36, half - 2, 7, WHITE);
+	write(
+		rect,
+		words.no,
+		left + 61 + Math.round((half - widthOf(words.no)) / 2),
+		top + 37,
+		'#666699',
+	);
+}
+
+/**
+ * A deadline clock: a small white face on the wall, its own hand stopped, and (drawn by whoever
+ * knows the time, with `fireball`) a long hand of fire turning round it. `cx`, `cy` is its middle.
+ */
+export function clockFace(rect: Rect, cx: number, cy: number) {
+	disc(rect, cx, cy, 8, BLACK);
+	disc(rect, cx, cy, 7, WHITE);
+	for (let hour = 0; hour < 12; hour++) {
+		const angle = (hour * Math.PI) / 6;
+		rect(
+			Math.round(cx + Math.cos(angle) * 6),
+			Math.round(cy + Math.sin(angle) * 6),
+			1,
+			1,
+			hour % 3 ? '#808080' : BLACK,
+		);
+	}
+	rect(cx, cy - 5, 1, 5, BLACK);
+	disc(rect, cx, cy, 1, '#cc0000');
 }
 
 /** A scenery: how the sky, the two far layers, the ground and the blocks are painted. */

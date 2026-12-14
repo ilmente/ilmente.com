@@ -32,6 +32,7 @@ import {
 	readOn,
 	resume,
 	score,
+	startOn,
 	startPlay,
 	total,
 } from './play';
@@ -117,7 +118,20 @@ const mapOf = () => {
 const levelAt = (place: number) =>
 	levels.findIndex((entry) => entry.level.id === PLACES[place]?.level);
 
-export default function SuperAle({ node }: ContentProps) {
+/**
+ * `?premium` in the address is LinkedIn Premium: dying costs no connections, so a level can be
+ * played to its end however often he dies. For trying the game out.
+ */
+const premiumAsked = (search: string) => new URLSearchParams(search).has('premium');
+
+/**
+ * `?floor=legal` in the address starts the game on that floor of the building, straight from the
+ * title. For trying a floor out while it is being built: not something the game offers.
+ */
+const floorAsked = (search: string) => new URLSearchParams(search).get('floor');
+
+export default function SuperAle({ node, search }: ContentProps) {
+	const premium = premiumAsked(search);
 	const id = node.id;
 	const os = useOs();
 	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
@@ -189,7 +203,11 @@ export default function SuperAle({ node }: ContentProps) {
 	const start = (next: number) => {
 		const chosen = levels[next]?.level ?? FIRST;
 		levelRef.current = chosen;
-		play.current = startPlay(chosen, bank.current);
+		play.current = startPlay(chosen, bank.current, premium);
+		// Asked for a floor that this level has: he starts there.
+		const floor = floorAsked(search);
+		const there = floor ? startOn(chosen, floor, bank.current, premium) : null;
+		if (there) play.current = there;
 		input.current = idle();
 		setIndex(next);
 		setResult(null);
@@ -208,6 +226,10 @@ export default function SuperAle({ node }: ContentProps) {
 	};
 
 	const toStory = () => {
+		// Asked for a floor: straight onto it, past the story and the map.
+		const floor = floorAsked(search);
+		const has = levels.findIndex((entry) => entry.level.zones.some((zone) => zone.sign === floor));
+		if (floor && has >= 0) return start(has);
 		cardRef.current = 0;
 		setCard(0);
 		go('story');
@@ -356,7 +378,10 @@ export default function SuperAle({ node }: ContentProps) {
 			}
 			// Every screen with words on it dims the level behind them.
 			if (showing !== 'playing' || !awake || dead || pausedRef.current) dim(ctx);
-			const line = `${text.connections(play.current.connections)} · ${text.points(score(play.current), total(level))} · ${formatTime(play.current.time)}`;
+			const lives = play.current.premium
+				? text.premium
+				: text.connections(play.current.connections);
+			const line = `${lives} · ${text.points(score(play.current), total(level))} · ${formatTime(play.current.time)}`;
 			// The score bar comes and goes with the screens: write into each new one too.
 			if (status.current && (line !== shown || status.current !== shownIn)) {
 				shown = line;
@@ -540,7 +565,11 @@ export default function SuperAle({ node }: ContentProps) {
 				<div className="game__menu">
 					<h3 className="game__title">{text.title}</h3>
 					<p className="game__subtitle">{text.subtitle}</p>
-					<p>{text.uncles}</p>
+					<p>
+						{text.uncles[0]}
+						<br />
+						{text.uncles[1]}
+					</p>
 					<p className="game__hint">{touch ? text.tapStart : text.start}</p>
 					{!touch && (
 						<p className="game__keys">
@@ -565,7 +594,7 @@ export default function SuperAle({ node }: ContentProps) {
 						<span>
 							{text.map.fixed(isFixedAt(fixed, here))}
 							{'   '}
-							{text.map.connections(connections)}
+							{premium ? text.map.premium : text.map.connections(connections)}
 						</span>
 						{hereLevel && <span>{touch ? text.map.tapEnter : text.map.enter}</span>}
 					</small>
@@ -633,8 +662,8 @@ export default function SuperAle({ node }: ContentProps) {
 			{phase === 'playing' && cause && seen && !paused && (
 				<div className="game__menu">
 					<p>{cause}</p>
-					<h3 className="game__title">{text.died.lost}</h3>
-					<p className="game__subtitle">{text.died.of}</p>
+					<h3 className="game__title">{premium ? text.died.premium.lost : text.died.lost}</h3>
+					<p className="game__subtitle">{premium ? text.died.premium.of : text.died.of}</p>
 					<p className="game__hint">{touch ? text.died.tapOn : text.died.on}</p>
 				</div>
 			)}

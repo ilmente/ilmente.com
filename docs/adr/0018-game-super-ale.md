@@ -168,7 +168,7 @@ The owner asked for both in the story: QA as a defeated hero, Security as a cons
 - The owner wanted his nationality in it, and a wink at the genre's two famous Italians as relatives.
 - The wink is two first names and a trade, in one line of text. Nothing else of that game is used, and nothing else will be: no drawing, no surname, no other character, creature, object, level, tune or line.
 - This, the hero's looks and Berlin (Release Island, where the owner lives) are the only things from the owner's life in the game, at his request ([0012](0012-humour.md)). None of them is joked about.
-- 2026-12-14: only the first sentence is left, on one line. See "A name, a version, and no leftovers" below.
+- 2026-12-14: the second sentence was dropped in the morning and put back in the evening, on its own line.
 
 ## Humour
 
@@ -781,7 +781,7 @@ The owner, before the first push of the whole game: "consider this the final ver
 
 - **The game is called Super Ale** (owner: "a short version of my name. It's better"). It was Super Alessandro until today, and this record has been rewritten to say Super Ale throughout. The URL is `/programs/super-ale`, the window's file is `SuperAle.tsx`, and what the machine remembers is under `finestre.super-ale.v1`. Nothing was released under the old name, so nothing redirects.
 - **"(v0.1)" after the name wherever the program is listed,** as Thrust Issues has ([0009](0009-game-gravity-flyer.md)): Programs in the Start menu and in My Computer, and so on its window's title bar and its taskbar button, which show the same name. Not inside the game, and not in the page's title.
-- **One line under the subtitle,** not two: "His uncles Mario and Luigi fix pipes." The owner dropped "He fixes pipelines, and calls it architecture." as not necessary.
+- **One line under the subtitle,** not two: the owner dropped "He fixes pipelines, and calls it architecture." as not necessary. (He asked for it back the same day: see "Harder, and a race up the building".)
 - **Taken out of the code, with their tests and their text:**
   - The enemies Product, Sales, Marketing, Legal, the data gang and customer care (they are people to talk to now, and doors); the Negative Architect and his reversed palette; the bouncer; the two leads as followers.
   - Bubbles for anyone but a recruiter and the AI (`say` in the rules); the pilot's lines; the close-up's old sky, plates and pads.
@@ -791,6 +791,58 @@ The owner, before the first push of the whole game: "consider this the final ver
 - **The feature flag is gone,** drawing and all: a level ends with its boss, or at the Deploy button (`F`, `button` on a level), which only Release Island has.
 - **Berlin's train, lift and big wheel are gone** with the level they were drawn for. Of Berlin's moving things only "coming soon" is left.
 - **Reduced motion** is asked through `isStill()` in `src/ui/media.ts`, like every other media query ([0013](0013-one-design-system.md)).
+
+### Harder, and a race up the building (2026-12-14)
+
+The owner played all three and asked for these. He chose every new drawing from a sheet, and sent the recruiter on the rope back four times. Where this differs from anything above, this wins.
+
+- **Nothing follows him any more** (owner: "stuff that follows me, it's not really nice. Just throw the fireballs at me"). Kubernetes's padlock is a fireball with OOM written in it; Management's change of position is a fireball too. Both fly straight, and neither can be jumped on. Every shot has a flame.
+- **A boss's head forgives,** all three of them: touching the top of one, from above or from the side, is a bounce and never a hit (`headOf`). Whether it counts as a stomp is still up to the boss.
+- **No corner of an arena is safe:** Kubernetes's rain sweeps the whole width.
+- **Level 1:**
+  - The pipelines are green (owner: "it's so iconic"). They are still ours: the rim carries the three stage lights. This replaces "pipelines stay steel" in the fifth review.
+  - The AI's arena has no containers in it: nothing to climb, nothing to hide behind.
+- **Level 2:**
+  - **Recruiters turn up in a card in the sky,** and only here: a phone's notification with him in it, face and suit, his offer written beside him, and two buttons. It sits low enough over the hero's head to be read (owner: the first was "too far high") (`N`, kind `pinger`; `offerCard`). It appears over the hero's head, somewhere else each time, by a fixed list. Walking into it is nothing; landing on it closes it. The pop-up window, the rack's drawer and the crack in hell's floor are gone.
+  - **The lava is as wide as the screen,** twenty tiles, with a ledge at each side. Four third parties run on it, to and fro, and their backs are the only way across: a bounce off one is higher than off anyone else. They still cannot be killed.
+  - **Security is in hell,** not before the backend's pipeline, and after him is a pen of ten Docker whales (`d`): sudo lasts long enough to plough through them all.
+- **Level 3 is a race.** The owner: "the whole third level is just about being fast… if you fall, you die".
+  - **The Gira board is on every floor that is a race,** faster on each: 68, 77, 86 and 95 px/s (`chase` on a stretch; he walks at 110). It is right behind him as he steps out of a lift, gives him one second (`hold`), and then comes. It still stops short of whoever waits at the end.
+    - The head start went back and forth: 2.5 s; then until his first move; then none; then 2 s; then 1 s (owner, each time after playing it).
+    - First 56 to 80. The owner: too slow, "I need the board to be right with me, at the beginning of every floor"
+    - **A bug the owner found:** on the second floor and after, the board was not there. A lift took him up and left the board where it was, a floor behind, so it trailed far off the picture. Taking a lift now leaves it behind for good, and the next floor starts with its own. A test takes every lift and looks.
+    - **In the lobby, Product stands by the lift first** (owner: "first thing, I find product in the lobby, we talk, and then after that, the board starts"). The board comes once he has had his word, and he is gone from the floor: he is in the aeroplane now. So Product speaks twice: here, and on the roof.
+  - **On Sales the board eases off among the things that move:** 48 px/s where the floor's pace is 86, from the step before the ledge that slides to the ledge at the top, for as long as he is in there (`ease` on a stretch; `paceAt`). The owner (2026-12-14): "I like the thing to be fast, but in there I need to slow down a little bit, because it really depends on the position. It's really impossible otherwise."
+  - **Broken blocks** (`%`; owner's idea, the same day: "when you jump on them, they just fall. So you need to jump right away"). One shakes for 0.4 s under him, drops, and is back 3 s later (`BROKEN`, `shaken` on a play); two side by side go as one; a death puts them all back. It is drawn as its scenery's block with a crack over it (`crack`). (The look is mine: the owner asked for "broken somehow… corrupted".)
+    - **The rule for where** (owner, after the first try put them between the things that move: "if you land on the wrong one, the wrong time, there's no chance you can jump"): a broken block has something that stays before it and after it. The block he gets onto a thing that moves from, and the one he gets off at, always stay. "If there are 4, the middle 2 are falling." A test holds the level to the second part: no broken block within a jump of where a thing that moves can pick him up or put him down.
+    - On Sales: the two middle steps of the four up from where the floor ends, and the double block before the ledge at the top.
+    - On Legal: the first two steps up from the floor. Every other block there is one he gets onto or off a thing that moves at, so it stays.
+  - **The strategy, for both climbs** (owner, 2026-12-14): "If you need to move among slides, stuff that moves left and right or up and down, you need to slow. If in front of you have just jumps with static things, whether they fall or not doesn't matter, then you can go full speed." So Legal eases too: 95 px/s over its first blocks, 48 from the block he waits for the first light on to the ledge at the top. (48 on both floors is mine: one pace among things that move.)
+  - **Legal's clock by the ledge that slides hangs over the middle of its track, three tiles up.** It was over the jump onto the ledge, and the owner could hardly get on (2026-12-14: "either you put it above… or you put it in the middle of the slide"). Both, then: whoever stands on the ledge rides under it untouched, every time, because the hand and the ledge keep the same time (4 s); a jump under it is what gets burnt. (The owner's other idea, a clock low enough that he has to jump it, I tried by playing every timing through the rules: it left about 0.15 s to press the button in. Mine to have dropped.)
+  - **`?floor=legal` in the address starts on that floor,** straight from the title (`startOn`; any floor's name: `lobby`, `marketing`, `sales`, `legal`, `top`, `roof`). For trying a floor while it is being built; the owner: "this is not a fix". `?premium` is the one that stays.
+  - **On the map it says "LinkedIn connections",** not just "connections" (owner: "otherwise it's not understandable"), and so do the 1kup's remark and game over. The score bar in a level keeps "x3,000" and "Premium": LinkedIn's mark is right beside it (owner: "I don't need in and LinkedIn connection at the same time"). With Premium a death costs "None", not "-0".
+  - **Every 15 story points picked up in a level is a 1kup** (owner, 2026-12-14; `CONNECTIONS.every`). It counts what he has picked up, coins and notes: what iOS takes off him afterwards does not take a 1kup back, nor let him earn the same one twice. It starts from nothing in each level.
+  - **Each floor is a course, harder than the last:** holes, lights that swing on a chain to stand on (`g`), deadline clocks with a hand of fire that turns (`c`), ledges that move, bridges that are "coming soon".
+  - **Product has no floor** (owner: "the product is following me… it's not needed"). He is the one in the aeroplane. The floors are the lobby, then Marketing, Sales and Legal, then the top.
+  - **Product is the last one he talks to, on the roof, before the button** (owner: "at the end, we find an agreement with product and we go live"). He has landed, he agrees, and his compromise is to release today and call it a soft launch. Security no longer stands there: his sudo was a gift with nothing left to use it on. (My pick, where the owner left it open: "if it works for the plot".)
+  - **The street has three pink pipes,** apart from each other and each taller than the last (two, three and five tiles), with steps of Wall up to the taller two, and a recruiter in each: something to climb and dodge before the building. Berlin's pipes above the ground are pink.
+  - **No enemies, and no department doors.** Only recruiters: out of those pipes, out of a lift, and down a rope (`H`, kind `roper`), curled up small, his face to the viewer.
+  - **A recruiter's offer goes through pipelines,** his own included (owner: the pipe "should not be blocking its own recruiter's fire"). Nothing else that is thrown does.
+  - **Touching a recruiter is nothing,** in any level and whichever way he turns up (owner). What he throws is what hurts. He can still be stomped.
+  - **Touching a clock is nothing either:** only its hand of fire burns, and the hand starts clear of the face.
+  - **Only stepping out of a lift saves his place.** QA stands on the top floor alone.
+  - Out of the code with this: the department doors, issues, lobbed tickets, buzzwords, contracts.
+- **The title has its second line back:** "He fixes pipelines, and calls it architecture."
+- **Sudo glows and flashes** (owner: "I want this thing to really glow and blink because I'm sudo"), and lasts 8 s, not 5. He is drawn through gold, white, cyan and pink in turn, with a rim of the same colour round him and sparks flying; in the last second and a half the flashing slows, so that he sees it running out. It was four sparks going round him.
+- **Two floors climb** (owner: "you only develop the level horizontally… everything feels the same, just faster"; he asked for the last floors to be "really just flying around", and saw both drawn whole before they were built).
+  - Level 3 is 32 rows tall, where it was 13: the camera already followed up and down.
+  - **Marketing** stays on the ground, with the most on it: two swinging lights, three clocks, a bridge that comes and goes, a stair, a ledge that slides over a hole.
+  - **Sales** is on the ground for its first half. Then the floor ends, and the rest is a climb up and to the right: single blocks, a ledge that slides, a lift, a swinging light, to a ledge thirteen tiles up.
+  - **Legal** has no ground between its two lifts: twenty tiles up and ninety across on blocks one to three wide, two swinging lights, a ledge that slides, a lift, a wheel, a bridge that comes and goes, and four clocks. Every kind of thing that moves is on it.
+  - **They climb to the right, not straight up:** the board comes from the left, so the way has to keep going right for it to stay a race.
+  - **What vouches for them:** the map of what can be reached (every foothold within three tiles up and four across of another, every lift and person on one). The walk-through test cannot climb, and is skipped for this level. Neither says a floor is fair at speed: whether a lift or a swing is where he needs it with the board behind him is for playing.
+- **LinkedIn Premium, for trying the game out** (owner: "so at least I can test the game till the very end"). `/programs/super-ale?premium`: he dies as usual and comes back as usual, but a death costs no connections, so the game is never over. Connections can still go up. The counter says "Premium" where the number was, beside LinkedIn's mark, on the map too; the death screen says "-0" and "LinkedIn Premium. You can afford it." Like `?open` in Thrust Issues ([0009](0009-game-gravity-flyer.md)): nothing in the game leads to it.
+- **Not played.** The walk-through test crosses every floor with the gaps under the lights filled in; it says nothing about whether a floor can be crossed at speed with the board behind. The speeds, the swings and the clocks are first guesses for the owner to tune.
 
 ### Seen, and not
 
