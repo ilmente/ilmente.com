@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
- * `npm start` serves dist/ the way the real host does: unknown pages get 404.html with a 404
+ * `npm run preview` serves dist/ the way the real host does: unknown pages get 404.html with a 404
  * status, instead of Vite's single-page fallback to index.html.
  */
 function staticNotFound(): Plugin {

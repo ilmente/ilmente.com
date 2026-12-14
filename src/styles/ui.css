@@ -551,19 +551,23 @@
 /*
  * Self-drawn mouse pointer (SoftCursor.tsx). The system cursor is hidden, except where it means
  * something: text you can select, and window resize corners.
+ * These are `!important` on purpose: a `cursor` set anywhere else, in a later layer or inline,
+ * would bring the system cursor back beside the drawn one. Two pointers at once is the bug.
  */
 .has-soft-cursor,
-.has-soft-cursor * {
-	cursor: none;
+.has-soft-cursor *,
+.has-soft-cursor *::before,
+.has-soft-cursor *::after {
+	cursor: none !important;
 }
 
 .has-soft-cursor .notepad,
 .has-soft-cursor .notepad * {
-	cursor: text;
+	cursor: text !important;
 }
 
 .has-soft-cursor .window__resize {
-	cursor: nwse-resize;
+	cursor: nwse-resize !important;
 }
 
 .soft-cursor {
