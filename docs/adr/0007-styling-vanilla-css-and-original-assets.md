@@ -87,3 +87,12 @@ Recorded in [0018](0018-game-super-ale.md) as each was drawn, and gathered here.
   - The AI's body is a chrome skeleton with a red light in its chest: a type of machine everyone knows from films. No film is named, and no film's design is used.
   - "Gira" is our own word for the board, and our own drawing of one.
 - **Berlin's landmarks** on Release Island are a real city's buildings, drawn from scratch. They are not marks.
+
+## Addendum: two pointers, and why the drawn one stays (2026-12-14)
+
+The owner saw the system pointer beside the drawn one. Three causes were found.
+
+- **A stylesheet rule** on the games' lists set a cursor of its own, in a later layer than the rule that hides the system pointer. It is gone, and the hiding rules are `!important`, so no other rule can bring the system pointer back.
+- **A window that is not the active one** cannot hide the system pointer, but the page is still told where the mouse is. The drawn pointer now shows only in the active window (`document.hasFocus()`).
+- **The owner's own machine** (Brave on macOS 14) does not hide the pointer at all at the moment: a bare page that only says `cursor: none` shows it too. That is outside the site.
+- **Decision (owner): keep the drawn pointer.** A real browser cursor could never be doubled, but it is limited to 32 pixels near the window's edge and would not grow with the desktop's zoom. A visitor whose browser will not hide the pointer sees two; everyone else sees one, at its full size.
