@@ -23,18 +23,11 @@ const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 		{
 			label: copy.menu.programs,
 			icon: 'folder',
-			items: [
-				...(programs ? folderItems(programs) : []).map((program) => ({
-					label: program.name,
-					icon: program.icon,
-					onSelect: () => open(program),
-				})),
-				{
-					label: copy.menu.accessories,
-					icon: 'folder',
-					items: [{ label: copy.menu.tapeDeck, icon: 'tape', disabled: true }],
-				},
-			],
+			items: (programs ? folderItems(programs) : []).map((program) => ({
+				label: program.name,
+				icon: program.icon,
+				onSelect: () => open(program),
+			})),
 		},
 		'separator',
 		{ label: copy.menu.restart, icon: 'restart', onSelect: () => power.restart() },

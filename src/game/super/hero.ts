@@ -1,5 +1,5 @@
 // The hero and how he moves: walk, jump, fall, bump. Pure functions, one fixed step at a time.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 import { type Level, TILE, tileAt } from './level';
 
 /** One step of the game, in seconds. */

@@ -1,23 +1,21 @@
 // The map: three places joined by roads, and the hero walking between them. Pure rules.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 import { DT } from './hero';
 import type { Spot } from './level';
 
 /**
  * A place on the map: where the hero stands when he is there (his feet, in map pixels) and
- * the level behind it, by id, or none while it is not built. (Release Island's is a draft.)
+ * the level behind it, by id.
  */
 export interface Place extends Spot {
 	id: 'code-town' | 'stack-valley' | 'release-island';
-	level: string | null;
-	/** The flag it is switched on for, whether or not its level can be played yet. */
-	flag: string;
+	level: string;
 }
 
 export const PLACES: readonly Place[] = [
-	{ id: 'code-town', level: 'works-on-my-machine', flag: 'works-on-my-machine', x: 80, y: 190 },
-	{ id: 'stack-valley', level: 'right-aligned', flag: 'right-aligned', x: 250, y: 146 },
-	{ id: 'release-island', level: 'deploy-on-friday', flag: 'deploy-on-friday', x: 452, y: 200 },
+	{ id: 'code-town', level: 'works-on-my-machine', x: 80, y: 190 },
+	{ id: 'stack-valley', level: 'right-aligned', x: 250, y: 146 },
+	{ id: 'release-island', level: 'deploy-on-friday', x: 452, y: 200 },
 ];
 
 /** The road from each place to the next: its corners, both ends included. */
@@ -99,22 +97,23 @@ export function whereOn(trip: Trip): Spot & { facing: 1 | -1 } {
 	return { x: here.x, y: here.y, facing: 1 };
 }
 
-/** Which flags are on: the ids of the levels finished. What the machine remembers. */
-export type Flags = readonly string[];
+/** What is fixed: the ids of the levels finished. What the machine remembers. */
+export type Fixed = readonly string[];
 
-export const isFlags = (value: unknown): value is Flags =>
-	Array.isArray(value) && value.every((flag) => typeof flag === 'string');
+export const isFixed = (value: unknown): value is Fixed =>
+	Array.isArray(value) && value.every((level) => typeof level === 'string');
 
-export const flagOn = (flags: Flags, place: Place) => flags.includes(place.flag);
+export const isFixedAt = (fixed: Fixed, place: Place) => fixed.includes(place.level);
 
-/** The flags with one more switched on. */
-export const raised = (flags: Flags, flag: string): Flags =>
-	flags.includes(flag) ? flags : [...flags, flag];
+/** The same list with one more level in it. */
+export const withFixed = (fixed: Fixed, level: string): Fixed =>
+	fixed.includes(level) ? fixed : [...fixed, level];
 
-export const flagsOn = (flags: Flags) => PLACES.filter((place) => flagOn(flags, place)).length;
+export const fixedCount = (fixed: Fixed) =>
+	PLACES.filter((place) => isFixedAt(fixed, place)).length;
 
-/** The mission: all three. */
-export const allOn = (flags: Flags) => flagsOn(flags) === PLACES.length;
+/** All three. */
+export const allFixed = (fixed: Fixed) => fixedCount(fixed) === PLACES.length;
 
 /** The place a level is behind, by where it comes in the list. */
 export const placeOf = (levelId: string) =>

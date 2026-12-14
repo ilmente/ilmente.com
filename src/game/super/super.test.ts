@@ -12,15 +12,14 @@ import {
 	contractOf,
 	fly,
 	isBoss,
-	onFloor,
 	PACE,
 	spawn,
 	stomp,
 	takes,
 } from './actors';
 import {
+	AI,
 	CARE,
-	DATA_TEAM,
 	ENEMY,
 	HERO,
 	LEGAL,
@@ -32,6 +31,7 @@ import {
 	NOTE_DONE,
 	POINT,
 	PRODUCT,
+	PROMPTER,
 	QA,
 	SALES,
 	SCENERY,
@@ -42,20 +42,20 @@ import { BOX, DT, type Hero, heroAt, type Input, MOVE, move, TALL } from './hero
 import { type Level, levelOf, TILE, tileAt } from './level';
 import { filled, LIFT, platformsAt, stopsOf } from './lifts';
 import {
-	allOn,
-	flagOn,
-	flagsOn,
+	allFixed,
+	fixedCount,
 	head,
-	isFlags,
+	isFixed,
+	isFixedAt,
 	MAP_PACE,
 	PLACES,
 	placeOf,
 	ROADS,
-	raised,
 	standingAt,
 	travel,
 	walking,
 	whereOn,
+	withFixed,
 } from './map';
 import {
 	advance,
@@ -71,7 +71,6 @@ import {
 	readBack,
 	readOn,
 	resume,
-	SAY,
 	score,
 	startPlay,
 	total,
@@ -130,9 +129,9 @@ describe('art', () => {
 });
 
 describe('level', () => {
-	it('reads the start, the flag and the story points from the text', () => {
+	it('reads the start, the button and the story points from the text', () => {
 		expect(room.start).toEqual({ x: TILE, y: 4 * TILE });
-		expect(room.flag).toEqual({ x: 12 * TILE, y: 4 * TILE });
+		expect(room.button).toEqual({ x: 12 * TILE, y: 4 * TILE });
 		expect(room.points).toEqual([{ x: 5 * TILE, y: 4 * TILE }]);
 	});
 
@@ -218,8 +217,8 @@ describe('play', () => {
 	const go = (play: Play, input: Input, seconds: number, level: Level = room) => {
 		let p = play;
 		for (let t = 0; t < seconds; t += DT) {
-			// Anything said on the way is read through: a press, and a release.
-			while (p.talk) p = advance(advance(p, { ...none, jump: true }, level), none, level);
+			// Anything said on the way is read through.
+			while (p.talk) p = readOn(p);
 			// Dead, he is carried on as soon as that is allowed.
 			if (canResume(p)) p = resume(p);
 			p = advance(p, input, level);
@@ -296,7 +295,7 @@ describe('play', () => {
 		expect(go(play, { ...none, left: true }, 0.4, withUp).connections).toBe(play.connections);
 	});
 
-	it('is won at the feature flag, and then stands still', () => {
+	it('is won at the button, and then stands still', () => {
 		const near = { ...startPlay(room), hero: heroAt(10 * TILE, 4 * TILE) };
 		const play = go(near, right, 1);
 		expect(play.state).toBe('won');
@@ -308,7 +307,7 @@ describe('enemies', () => {
 	const go = (play: Play, input: Input, seconds: number, level: Level) => {
 		let p = play;
 		for (let t = 0; t < seconds; t += DT) {
-			while (p.talk) p = advance(advance(p, { ...none, jump: true }, level), none, level);
+			while (p.talk) p = readOn(p);
 			// Dead, he is carried on as soon as that is allowed.
 			if (canResume(p)) p = resume(p);
 			p = advance(p, input, level);
@@ -321,8 +320,8 @@ describe('enemies', () => {
 		const enemy = play.actors[0];
 		return { ...play, hero: { ...heroAt((enemy?.x ?? 0) - 1, 0), grounded: false, airTime: 1 } };
 	};
-	// Python stands far enough off that the hero has stopped being safe from her introduction
-	// by the time they meet.
+	// Python stands far enough off that the hero is no longer safe from the level's opening
+	// conversation by the time they meet.
 	const python = arena(['.............', '.............', '.@.......y.F.', '#############']);
 
 	it('stomps Python from above, and bounces', () => {
@@ -443,7 +442,7 @@ describe('friends and items', () => {
 	const go = (play: Play, input: Input, seconds: number, level: Level) => {
 		let p = play;
 		for (let t = 0; t < seconds; t += DT) {
-			while (p.talk) p = advance(advance(p, { ...none, jump: true }, level), none, level);
+			while (p.talk) p = readOn(p);
 			// Dead, he is carried on as soon as that is allowed.
 			if (canResume(p)) p = resume(p);
 			p = advance(p, input, level);
@@ -482,7 +481,7 @@ describe('friends and items', () => {
 	/** A room with QA one step from the start: he is talking as soon as the game moves. */
 	const withQa = levelOf({
 		id: 'withQa',
-		says: { qa: ['qa1'] },
+		says: { qa: ['qa1a'] },
 		rows: ['..........', '.@Q......F', '##########'],
 	});
 	const talking = () => {
@@ -497,22 +496,18 @@ describe('friends and items', () => {
 		expect(start.talk).toEqual({ key: 'intro1', line: 0 });
 		expect(copy.superGame.talk.intro1.face).toBe('cto');
 		expect(advance(start, none, level1).time).toBe(0);
-		expect(start.say).toBeNull();
 	});
 
-	it('waits while QA is talking, and reads on with a new press only', () => {
+	it('waits while QA is talking: nothing moves until it is read to the end', () => {
 		const start = talking();
-		expect(start.talk).toEqual({ key: 'qa1', line: 0 });
-		const held = advance(
-			advance(start, { ...none, jump: true }, withQa),
-			{ ...none, jump: true },
-			withQa,
-		);
-		expect(held.talk?.line).toBe(1);
+		expect(start.talk).toEqual({ key: 'qa1a', line: 0 });
+		const held = advance(advance(start, { ...none, jump: true }, withQa), right, withQa);
+		expect(held.talk).toEqual(start.talk);
 		expect(held.time).toBe(start.time);
-		const closed = advance(advance(held, none, withQa), { ...none, jump: true }, withQa);
-		expect(closed.talk).toBeNull();
-		// The press that closed it is not a jump.
+		expect(held.hero.x).toBe(start.hero.x);
+		let closed = start;
+		while (closed.talk) closed = readOn(closed);
+		// A press held as it closed is not a jump.
 		expect(advance(closed, { ...none, jump: true }, withQa).hero.vy).toBe(0);
 	});
 
@@ -525,22 +520,42 @@ describe('friends and items', () => {
 		expect(readOn(second).talk).toBeNull();
 	});
 
-	it('an enemy is met without a word: nothing stops, and nobody has a bubble', () => {
-		const pair = levelOf({ id: 'pair', rows: ['.@...y.y.F', '##########'] });
-		const first = advance(startPlay(pair), none, pair);
-		expect(first.talk).toBeNull();
-		expect(first.say).toBeNull();
-		expect(first.time).toBeGreaterThan(0);
+	it('an enemy is met without a word: walking right up to one stops nothing', () => {
+		const pair = levelOf({ id: 'pair', rows: ['.@.....y..F', '###########'] });
+		let play: Play = { ...startPlay(pair), shield: 99 };
+		const times: number[] = [];
+		for (let step = 0; step < 55; step++) {
+			play = advance({ ...play, shield: 99 }, right, pair);
+			expect(play.talk).toBeNull();
+			times.push(play.time);
+		}
+		// He got to her, and the clock never stopped on the way.
+		expect(play.hero.x).toBeGreaterThan(4 * TILE);
+		expect(new Set(times).size).toBe(times.length);
 	});
 });
 
+/** Everyone and everything that could be in the walker's way, as written in a level. */
+const SOMEBODY = /[nyhjriawzktKBRA1-5OQSYEJCPWVXmf]/g;
+
+/**
+ * A level's rows with nobody in them. One that ends with its boss gets a button where the boss
+ * stood, so that the walker has somewhere to arrive.
+ */
+const cleared = (map: (typeof levels)[number]['map']): string[] => {
+	const goal = levelOf(map).button ? null : levelOf(map).goal;
+	return map.rows.map((row, r) =>
+		[...row]
+			.map((char, c) =>
+				goal && goal.x === c * TILE && goal.y === r * TILE ? 'F' : char.replace(SOMEBODY, '.'),
+			)
+			.join(''),
+	);
+};
+
 /** The ground alone: nobody in the way and nothing said. Pipelines still lead where they lead. */
 const emptied = (map: (typeof levels)[number]['map']): Level =>
-	levelOf({
-		id: map.id,
-		...(map.zones ? { zones: map.zones } : {}),
-		rows: map.rows.map((row) => row.replace(/[nyhjriawzktKpsMLdcBNebOQSmGf]/g, '.')),
-	});
+	levelOf({ id: map.id, ...(map.zones ? { zones: map.zones } : {}), rows: cleared(map) });
 
 /**
  * The same, with every moving platform where it is when he needs it: a slider's track and a
@@ -549,7 +564,7 @@ const emptied = (map: (typeof levels)[number]['map']): Level =>
  */
 const bridged = (map: (typeof levels)[number]['map']): Level => {
 	const empty = emptied(map);
-	const rows = map.rows.map((row) => [...row.replace(/[nyhjriawzktKpsMLdcBNebOQSmGf]/g, '.')]);
+	const rows = cleared(map).map((row) => [...row]);
 	const floor = (col: number, row: number) => {
 		const line = rows[row];
 		if (line && col >= 0 && col < line.length) line[col] = '#';
@@ -683,19 +698,56 @@ for (const { level, map } of levels)
 			expect(lost).toEqual([]);
 		});
 
-		it('can be stood beside: QA, Security and the flag', () => {
+		it('can be stood beside: everyone there is to talk to, and where it ends', () => {
 			const stood = (spot: { x: number; y: number }) =>
 				floors.some((floor) => floor.col === spot.x / TILE && floor.row === spot.y / TILE + 1);
-			const lost = [...level.people, level.flag].filter((spot) => !stood(spot));
+			const lost = [...level.people, level.goal].filter((spot) => !stood(spot));
 			expect(lost.map(where)).toEqual([]);
 		});
 
 		it('has lines for everyone in it', () => {
 			for (const person of level.people) expect(person.talk).not.toBeNull();
-			for (const door of level.doors) expect(door.talk).not.toBeNull();
 			expect(level.intro).not.toBeNull();
 		});
+
+		it('has everyone he talks to stand clear of anything that could hurt him: seven tiles', () => {
+			const close = level.people.flatMap((person) =>
+				level.spawns
+					.filter((one) => Math.abs(one.x - person.x) < 7 * TILE)
+					.filter(
+						(one) =>
+							level.zones.find((zone) => one.x < zone.to) ===
+							level.zones.find((zone) => person.x < zone.to),
+					)
+					.map((one) => `${person.who} at ${person.x / TILE}: ${one.kind} at ${one.x / TILE}`),
+			);
+			expect(close).toEqual([]);
+		});
 	});
+
+describe('what is sold separately', () => {
+	it('costs a story point to touch, and nothing to stomp', () => {
+		const shop = levelOf({
+			id: 'shop',
+			rows: ['@..oo.....F', '...........', '...........', '###########'],
+		});
+		const extra: Actor = { ...spawn({ kind: 'extra', x: 5 * TILE, y: 2 * TILE }), dir: 1 };
+		const body = bodyOf(extra);
+		const rich = { ...startPlay(shop), taken: new Set([0, 1]), actors: [extra] };
+		const above = {
+			...heroAt(extra.x + body.dx, extra.y + body.dy - BOX.height - 1),
+			vy: 120,
+			grounded: false,
+		};
+		let stomped: Play = { ...rich, hero: above };
+		for (let step = 0; step < 10 && stomped.actors[0]?.mode !== 'gone'; step++)
+			stomped = advance(stomped, none, shop);
+		expect(stomped.actors[0]?.mode).toBe('gone');
+		expect(score(stomped)).toBe(2);
+		const beside = { ...heroAt(extra.x, extra.y + TILE - BOX.height), grounded: true };
+		expect(score(advance({ ...rich, hero: beside }, none, shop))).toBe(1);
+	});
+});
 
 describe('1kups', () => {
 	it('level 1 has one in plain sight and one hidden in a sticky note', () => {
@@ -704,7 +756,7 @@ describe('1kups', () => {
 	});
 });
 
-describe('level 2 only', () => {
+describe("level 2's enemies, pipelines, lava and conversations", () => {
 	const go = (play: Play, input: Input, seconds: number, level: Level) => {
 		let p = play;
 		for (let t = 0; t < seconds; t += DT) {
@@ -863,21 +915,13 @@ describe('level 2 only', () => {
 				...play,
 				shield: 0,
 				shots: [bolt],
-				talk: { key: 'android', line: 0 },
+				talk: { key: 'security2', line: 0 },
 			};
 			const after = readOn(talking);
 			expect(after.talk).toBeNull();
 			expect(after.shots).toEqual([]);
 			expect(first(after)?.mode).toBe('walk');
 			expect(after.shield).toBe(RULES.grace);
-		});
-
-		it('a boss says its piece in a close-up, once he has landed; nobody else says anything', () => {
-			const hall = arena(['.........', '.........', '.@...y.F.', '#########']);
-			let play: Play = startPlay(hall);
-			for (let step = 0; step < 60; step++) play = advance(play, none, hall);
-			expect(play.talk).toBeNull();
-			expect(play.say).toBeNull();
 		});
 	});
 
@@ -966,12 +1010,12 @@ describe('level 2 only', () => {
 		expect(play.hero.y).toBeLessThan(3 * TILE + TILE / 2);
 	});
 
-	it('has lava in level 2, and only in its backend', () => {
+	it('has lava in level 2, and only below its frontend', () => {
 		const level2 = levels[1]?.level;
 		if (!level2) throw new Error('level 2');
 		expect(level2.lava.size).toBeGreaterThan(0);
 		for (const col of level2.lava)
-			expect(level2.zones.find((zone) => col * TILE < zone.to)?.theme).toBe('backend');
+			expect(level2.zones.find((zone) => col * TILE < zone.to)?.theme).not.toBe('frontend');
 		expect(level1.lava.size).toBe(0);
 	});
 
@@ -1306,7 +1350,7 @@ describe('what moves', () => {
 		expect(still(held, full + drain, level).state).toBe('fell');
 	});
 
-	it('is all in the frontend of level 2: one of each', () => {
+	it("is in level 2 as one of each: three in the frontend, and Terraform's bridge in hell", () => {
 		const level2 = levels[1]?.level;
 		if (!level2) throw new Error('level 2');
 		expect(level2.lifts.map((lift) => lift.kind).sort()).toEqual([
@@ -1316,7 +1360,9 @@ describe('what moves', () => {
 			'spinner',
 		]);
 		for (const lift of level2.lifts)
-			expect(level2.zones.find((zone) => lift.x < zone.to)?.theme).toBe('frontend');
+			expect(level2.zones.find((zone) => lift.x < zone.to)?.theme).toBe(
+				lift.kind === 'progress' ? 'hell' : 'frontend',
+			);
 		expect(level1.lifts).toHaveLength(0);
 	});
 });
@@ -1394,30 +1440,30 @@ describe('the map', () => {
 		expect(Math.abs(arrive(back).steps - 20)).toBeLessThanOrEqual(1);
 	});
 
-	it('remembers which flags are on, and knows when all three are', () => {
+	it('remembers which places are fixed, and knows when all three are', () => {
 		const [code, stack, island] = PLACES;
 		if (!code || !stack || !island) throw new Error('three places');
-		expect(flagsOn([])).toBe(0);
-		const one = raised([], code.flag);
-		expect(flagOn(one, code)).toBe(true);
-		expect(flagOn(one, stack)).toBe(false);
-		// Switching the same one on twice is still one flag.
-		expect(raised(one, code.flag)).toBe(one);
-		const two = raised(one, stack.flag);
-		expect(flagsOn(two)).toBe(2);
-		expect(allOn(two)).toBe(false);
-		expect(allOn(raised(two, island.flag))).toBe(true);
+		expect(fixedCount([])).toBe(0);
+		const one = withFixed([], code.level);
+		expect(isFixedAt(one, code)).toBe(true);
+		expect(isFixedAt(one, stack)).toBe(false);
+		// Fixing the same one twice is still one.
+		expect(withFixed(one, code.level)).toBe(one);
+		const two = withFixed(one, stack.level);
+		expect(fixedCount(two)).toBe(2);
+		expect(allFixed(two)).toBe(false);
+		expect(allFixed(withFixed(two, island.level))).toBe(true);
 	});
 
 	it('takes only a list of names from storage', () => {
-		expect(isFlags(['works-on-my-machine'])).toBe(true);
-		expect(isFlags([])).toBe(true);
-		// What an earlier draft stored: how many levels were open.
-		expect(isFlags(2)).toBe(false);
-		expect(isFlags([1])).toBe(false);
+		expect(isFixed(['works-on-my-machine'])).toBe(true);
+		expect(isFixed([])).toBe(true);
+		// Anything else that might be found there is not a list of levels.
+		expect(isFixed(2)).toBe(false);
+		expect(isFixed([1])).toBe(false);
 	});
 
-	it('has a name and a line for every place', () => {
+	it('has a name for every place', () => {
 		for (const place of PLACES) expect(copy.superGame.map.places[place.id].name).toBeTruthy();
 	});
 });
@@ -1434,9 +1480,9 @@ describe('the tiny alphabet', () => {
 	});
 });
 
-describe("Level 3's drawings, before anything uses them", () => {
+describe('the drawings of people, and the sceneries', () => {
 	it('every row of a drawing is as wide as its first, in colours the palette has', () => {
-		const drawings = { PRODUCT, MARKETING, SALES, LEGAL, DATA_TEAM, CARE, MANAGEMENT };
+		const drawings = { PRODUCT, MARKETING, SALES, LEGAL, CARE, MANAGEMENT, PROMPTER, AI };
 		for (const [name, rows] of Object.entries(drawings))
 			for (const row of rows) {
 				expect(row.length, name).toBe(rows[0]?.length);
@@ -1471,231 +1517,7 @@ describe("Level 3's drawings, before anything uses them", () => {
 	});
 });
 
-describe("Level 3's first two people: Product and Sales", () => {
-	// A floor with a two-tile pit, a wall, and beyond it a pit too wide for anyone.
-	const street = levelOf({
-		id: 'street',
-		rows: [
-			'@..................F......',
-			'..........................',
-			'..........................',
-			'..............#...........',
-			'######..#######.....######',
-		],
-	});
-	const floor = 3 * TILE;
-	const on = (kind: 'product' | 'sales', col: number): Actor =>
-		spawn({ kind, x: col * TILE, y: floor });
-	/** Runs one of them for some seconds with the hero standing still at a column. */
-	const run = (start: Actor, heroCol: number, seconds: number, rising = false) => {
-		let actor = start;
-		const shots: string[] = [];
-		const hero = { x: heroCol * TILE + 8, y: floor + 8, rising };
-		for (let step = 0; step < seconds * 60; step++) {
-			const acted = act(actor, hero, street);
-			actor = acted.actor;
-			if (acted.shot) shots.push(acted.shot.kind);
-		}
-		return { actor, shots };
-	};
-
-	it('both stand on the floor, and are written as p and s', () => {
-		const written = levelOf({ id: 'two', rows: ['@.p.s.F', '#######'] });
-		expect(written.spawns.map((born) => born.kind)).toEqual(['product', 'sales']);
-		expect(onFloor(on('product', 2), street)).toBe(true);
-	});
-
-	it('Product waits behind his door, pops up, lobs one ticket over, and goes back in', () => {
-		const door = on('product', 3);
-		expect(door.mode).toBe('hidden');
-		const { actor, shots } = run(
-			door,
-			9,
-			PACE.recruiterDown + PACE.recruiterMove + PACE.recruiterUp - 0.2,
-		);
-		expect(shots).toEqual(['ticket']);
-		expect(actor.x).toBe(door.x);
-		expect(run(door, 9, 9).shots.length).toBeGreaterThan(1);
-	});
-
-	it('a ticket is lobbed: it goes up, comes down, and lands about where he stood', () => {
-		let lobbed: NonNullable<ReturnType<typeof act>['shot']> | null = null;
-		let actor = on('product', 3);
-		const hero = { x: 9 * TILE + 8, y: floor + 8 };
-		for (let step = 0; step < 600 && !lobbed; step++) {
-			const acted = act(actor, hero, street);
-			actor = acted.actor;
-			lobbed = acted.shot;
-		}
-		expect(lobbed?.vy).toBeLessThan(0);
-		let shot = lobbed;
-		let highest = Number.POSITIVE_INFINITY;
-		let last = shot;
-		while (shot) {
-			highest = Math.min(highest, shot.y);
-			last = shot;
-			shot = fly(shot, street, hero);
-		}
-		expect(highest).toBeLessThan((lobbed?.y ?? 0) - 20);
-		expect(Math.abs((last?.x ?? 0) - hero.x)).toBeLessThan(TILE);
-	});
-
-	it('one stomp is the end of the Product at that door', () => {
-		expect(stomp({ ...on('product', 3), mode: 'up' }).mode).toBe('gone');
-	});
-
-	it('Sales jumps the pit he can clear', () => {
-		const { actor } = run({ ...on('sales', 9), dir: -1 }, 30, 1.2);
-		expect(actor.mode).not.toBe('gone');
-		expect(actor.x).toBeLessThan(6 * TILE);
-	});
-
-	it('Sales turns round at a wall, and at a pit too wide for him', () => {
-		const atWall = run({ ...on('sales', 12), dir: 1 }, 30, 0.6);
-		expect(atWall.actor.dir).toBe(-1);
-		const atPit = run({ ...on('sales', 22), dir: -1 }, 30, 2);
-		expect(atPit.actor.mode).not.toBe('gone');
-		expect(atPit.actor.x).toBeGreaterThan(19 * TILE);
-	});
-
-	it('Sales throws contracts at a hero who is near, and one stomp is the end of him', () => {
-		const { shots } = run({ ...on('sales', 9), cool: 0 }, 10, 0.2);
-		expect(shots).toContain('contract');
-		expect(stomp(on('sales', 9)).mode).toBe('gone');
-	});
-
-	it('both have a name and something to say', () => {
-		for (const kind of ['product', 'sales'] as const) {
-			expect(copy.superGame.names[kind]).toBeTruthy();
-			expect(copy.superGame.talk[kind].lines.length).toBeGreaterThan(0);
-		}
-	});
-});
-
-describe("Level 3's other four: Marketing, Legal, the data team, customer care", () => {
-	const square = levelOf({
-		id: 'square',
-		rows: [
-			'@..................F',
-			'....................',
-			'....................',
-			'####################',
-		],
-	});
-	const floor = 2 * TILE;
-	type Four = 'marketing' | 'legal' | 'data' | 'care';
-	const on = (kind: Four, col: number): Actor => ({
-		...spawn({ kind, x: col * TILE, y: floor }),
-		cool: 0,
-	});
-	const heroAtCol = (col: number) => ({ x: col * TILE + 8, y: floor + 8 });
-	/** Everything one of them does in some seconds, with the hero standing still. */
-	const watch = (start: Actor, heroCol: number, seconds: number) => {
-		let actor = start;
-		const shots: NonNullable<ReturnType<typeof act>['shot']>[] = [];
-		const born: Actor[] = [];
-		for (let step = 0; step < seconds * 60; step++) {
-			const acted = act(actor, heroAtCol(heroCol), square);
-			actor = acted.actor;
-			if (acted.shot) shots.push(acted.shot);
-			if (acted.born) born.push(acted.born);
-		}
-		return { actor, shots, born };
-	};
-
-	it('they are written as M, L, d and c', () => {
-		const written = levelOf({ id: 'four', rows: ['@.M.L.d.c.F', '###########'] });
-		expect(written.spawns.map((one) => one.kind)).toEqual(['marketing', 'legal', 'data', 'care']);
-	});
-
-	it('Marketing flies in a loop and sends a different buzzword each time, never upwards', () => {
-		const up = { ...on('marketing', 10), y: 0, home: { x: 10 * TILE, y: 0 } };
-		const { actor, shots } = watch(up, 4, 6);
-		expect(Math.abs(actor.x - 10 * TILE)).toBeLessThanOrEqual(PACE.marketingDrift);
-		expect(shots.length).toBeGreaterThanOrEqual(2);
-		expect(shots.every((shot) => shot.kind === 'buzz' && shot.vy >= 0 && shot.vx < 0)).toBe(true);
-		// With the hero above her, she holds her fire.
-		expect(watch(on('marketing', 10), 4, 6).shots.every((shot) => shot.vy >= 0)).toBe(true);
-		expect(new Set(shots.map((shot) => shot.word)).size).toBe(shots.length);
-		expect(copy.superGame.buzzwords.length).toBeGreaterThan(3);
-	});
-
-	it('Marketing says nothing to a hero who is far away', () => {
-		expect(watch(on('marketing', 18), 1, 3).shots).toEqual([]);
-	});
-
-	it("Legal's contract rolls out towards him along the floor, lies there, and rolls back", () => {
-		const legal = on('legal', 10);
-		const at = (seconds: number) => contractOf(watch(legal, 4, seconds).actor);
-		expect(at(0.1)?.width ?? 0).toBeLessThan(PACE.legalReach / 2);
-		const out = at(PACE.legalRoll + 0.2);
-		expect(out?.width).toBe(PACE.legalReach);
-		expect(out?.x).toBe(10 * TILE - PACE.legalReach);
-		expect((out?.y ?? 0) + (out?.height ?? 0)).toBe(floor + TILE);
-		expect(at(PACE.legalRoll * 2 + PACE.legalLie + 0.3)).toBeNull();
-		expect(contractOf({ ...legal, mode: 'gone' })).toBeNull();
-	});
-
-	it('the contract hurts whoever stands in it, and not whoever jumps it', () => {
-		const room = levelOf({
-			id: 'room',
-			rows: ['@.........F', '...........', '....L......', '###########'],
-		});
-		const legal = {
-			...spawn({ kind: 'legal', x: 4 * TILE, y: 2 * TILE }),
-			clock: PACE.legalRoll,
-			dir: -1 as const,
-		};
-		const standing = heroAt(2 * TILE, 2 * TILE + TILE - BOX.height);
-		const base = {
-			...startPlay(room),
-			actors: [legal],
-			talk: null,
-			met: new Set<never>(['legal' as never]),
-		};
-		const caught = advance({ ...base, hero: { ...standing, grounded: true } }, none, room);
-		expect(caught.state).toBe('fell');
-		const above = advance({ ...base, hero: { ...standing, y: standing.y - 24 } }, none, room);
-		expect(above.state).toBe('playing');
-	});
-
-	it('the data team walks as one, three wide, and throws dashboards', () => {
-		const { actor, shots } = watch(on('data', 10), 8, 1);
-		expect(actor.x).not.toBe(10 * TILE);
-		expect(bodyOf(actor).width).toBeGreaterThan(TILE);
-		expect(shots[0]?.kind).toBe('dashboard');
-		expect(stomp(actor).mode).toBe('gone');
-	});
-
-	it('customer care escalates issues, which walk at him and close themselves', () => {
-		const { actor, born } = watch(on('care', 10), 4, 7);
-		expect(actor.x).toBe(10 * TILE);
-		expect(born.length).toBeGreaterThanOrEqual(2);
-		const issue = born[0] as Actor;
-		expect(issue.kind).toBe('issue');
-		expect(issue.dir).toBe(-1);
-		let walking = issue;
-		for (let step = 0; step < 60; step++) walking = act(walking, heroAtCol(4), square).actor;
-		expect(walking.x).toBeLessThan(issue.x);
-		for (let step = 0; step < PACE.issueLife * 60; step++)
-			walking = act(walking, heroAtCol(4), square).actor;
-		expect(walking.mode).toBe('gone');
-		expect(stomp(issue).mode).toBe('gone');
-	});
-
-	it('stomped, customer care escalates nothing more', () => {
-		expect(watch(stomp(on('care', 10)), 4, 7).born).toEqual([]);
-	});
-
-	it('all four have a name and something to say', () => {
-		for (const kind of ['marketing', 'legal', 'data', 'care'] as const) {
-			expect(copy.superGame.names[kind]).toBeTruthy();
-			expect(copy.superGame.talk[kind].lines.length).toBeGreaterThan(0);
-		}
-	});
-});
-
-describe("Level 3's two bosses: Management and the Negative Architect", () => {
+describe('Management', () => {
 	const hall = levelOf({
 		id: 'hall',
 		rows: [
@@ -1706,31 +1528,29 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 		],
 	});
 	const floor = 2 * TILE;
-	const boss = (kind: 'mgmt' | 'nega', col = 12): Actor => spawn({ kind, x: col * TILE, y: floor });
-	const heroAtX = (x: number, air = false) => ({ x, y: floor + 8, air, rising: false });
+	const boss = (col = 12): Actor => spawn({ kind: 'mgmt', x: col * TILE, y: floor });
+	const heroAtX = (x: number) => ({ x, y: floor + 8 });
 	/** Everything a boss does in some seconds, with the hero standing still at `x`. */
-	const watch = (start: Actor, x: number, seconds: number, air = false) => {
+	const watch = (start: Actor, x: number, seconds: number) => {
 		let actor = start;
 		const shots: string[] = [];
 		for (let step = 0; step < seconds * 60; step++) {
-			const acted = act(actor, heroAtX(x, air), hall);
+			const acted = act(actor, heroAtX(x), hall);
 			actor = acted.actor;
 			if (acted.shot) shots.push(acted.shot.kind);
 		}
 		return { actor, shots };
 	};
 
-	it('both are bosses, written as B and N, asleep until he comes', () => {
-		const written = levelOf({ id: 'two', rows: ['@.....F', '..B.N..', '#######'] });
-		expect(written.spawns.map((one) => one.kind)).toEqual(['mgmt', 'nega']);
-		for (const kind of ['mgmt', 'nega'] as const) {
-			expect(isBoss(boss(kind))).toBe(true);
-			expect(watch(boss(kind), 0, 2).actor.mode).toBe('wait');
-		}
+	it('is a boss, written as B, asleep until he comes', () => {
+		const written = levelOf({ id: 'one', rows: ['@.....F', '..B....', '#######'] });
+		expect(written.spawns.map((one) => one.kind)).toEqual(['mgmt']);
+		expect(isBoss(boss())).toBe(true);
+		expect(watch(boss(), 0, 2).actor.mode).toBe('wait');
 	});
 
 	it('Management does the same round every time: a run to one end, hops all the way back, a call', () => {
-		const stood = boss('mgmt');
+		const stood = boss();
 		expect(stood.y + bodyOf(stood).dy + bodyOf(stood).height).toBe(floor + TILE);
 		const middle = 12 * TILE + TILE / 2;
 		/** What he does, part by part, until the phone has rung twice. */
@@ -1765,12 +1585,11 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 	});
 
 	it('on the phone he stands still, and that is when a stomp counts', () => {
-		const calling: Actor = { ...boss('mgmt'), mode: 'pending', clock: 0 };
+		const calling: Actor = { ...boss(), mode: 'pending', clock: 0 };
 		const after = watch(calling, 8 * TILE, 1).actor;
 		expect(after.x).toBe(calling.x);
 		expect(after.mode).toBe('pending');
 		expect(stomp(after).stomps).toBe(1);
-		expect(copy.superGame.outOfOffice).toBe('On a call');
 	});
 
 	it('his head is forgiving: touching it from the side is a bounce, his body is a hit', () => {
@@ -1806,8 +1625,20 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 		expect(advance({ ...start, hero: low }, none, room).state).toBe('fell');
 	});
 
-	it('a stomp counts only while he is out of office, and the fifth makes him give in', () => {
-		const awake = { ...boss('mgmt'), mode: 'throw' as const };
+	it('after a stomp he does the whole round again: the run first, then the hops', () => {
+		// On a call at the right-hand end, where his hops ended.
+		const there = boss().x + PACE.mgmtReach;
+		const calling: Actor = { ...boss(), x: there, mode: 'pending', dir: 1, size: 1 };
+		const hit = stomp(calling);
+		expect([hit.mode, hit.size, hit.dir]).toEqual(['throw', 0, -1]);
+		// A second later he is still running back, on the ground: not hopping yet.
+		const later = watch(hit, 0, 1).actor;
+		expect(later.size).toBe(0);
+		expect(later.x).toBeLessThan(there - 40);
+	});
+
+	it('a stomp counts only while he is on a call, and the third makes him give in', () => {
+		const awake = { ...boss(), mode: 'throw' as const };
 		expect(stomp(awake).stomps).toBe(0);
 		let out: Actor = { ...awake, mode: 'pending' };
 		for (let count = 1; count < PACE.mgmtStomps; count++) {
@@ -1821,70 +1652,50 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 		expect(watch(done, 8 * TILE, 5).shots).toEqual([]);
 	});
 
-	it('the Negative Architect stands where he would be on the other side of the middle', () => {
-		const middle = 12 * TILE + TILE / 2;
-		const left = watch(boss('nega'), middle - 60, 3).actor;
-		expect(left.x + TILE / 2).toBeCloseTo(middle + 60, 0);
-		const right = watch(left, middle + 30, 3).actor;
-		expect(right.x + TILE / 2).toBeCloseTo(middle - 30, 0);
-	});
-
-	it('he ducks while the hero is in the air, stays where he is, and asks nothing', () => {
-		const awake = watch(boss('nega'), 9 * TILE, 2).actor;
-		const ducked = watch(awake, 14 * TILE, 3, true);
-		expect(ducked.actor.mode).toBe('fire');
-		expect(ducked.actor.x).toBe(awake.x);
-		expect(ducked.shots).toEqual([]);
-	});
-
-	it('he asks questions, and three stomps are the end of him', () => {
-		expect(watch(boss('nega'), 9 * TILE, 5).shots).toContain('question');
-		let hit = stomp({ ...boss('nega'), mode: 'walk' });
-		expect([hit.stomps, hit.mode]).toEqual([1, 'walk']);
-		hit = stomp(stomp(hit));
-		expect(hit.mode).toBe('gone');
-	});
-
 	it('a change of position follows him, and can be jumped on', () => {
 		const shot = { kind: 'reorg' as const, x: 100, y: 20, vx: 0, vy: 0, age: 0 };
 		const next = fly(shot, hall, { x: 20, y: 40 });
 		expect(next && next.x < 100 && next.y > 20).toBe(true);
 	});
 
-	it('the flag stays off while a boss is unbeaten, and a death sends the boss back to sleep', () => {
+	it('the button does nothing while a boss is unbeaten, and a death sends the boss back to sleep', () => {
 		const end = levelOf({
 			id: 'end',
 			rows: ['@.........', '..........', '.......F..', '##########'],
 		});
-		const atFlag = { ...heroAt(end.flag.x, end.flag.y + TILE - BOX.height), grounded: true };
+		const flag = end.button as { x: number; y: number };
+		const atFlag = { ...heroAt(flag.x, flag.y + TILE - BOX.height), grounded: true };
 		const angry: Actor = {
-			...spawn({ kind: 'nega', x: 2 * TILE, y: 2 * TILE }),
-			mode: 'walk',
+			...spawn({ kind: 'mgmt', x: 2 * TILE, y: 2 * TILE }),
+			mode: 'throw',
 			stomps: 2,
 			cool: 9,
 		};
-		const base: Play = { ...startPlay(end), hero: atFlag, met: new Set(['nega' as const]) };
+		const base: Play = { ...startPlay(end), hero: atFlag, met: new Set(['mgmt' as const]) };
 		expect(advance({ ...base, actors: [angry] }, none, end).state).toBe('playing');
-		expect(advance({ ...base, actors: [{ ...angry, mode: 'gone' }] }, none, end).state).toBe('won');
+		expect(advance({ ...base, actors: [{ ...angry, mode: 'down' }] }, none, end).state).toBe('won');
 		const back = resume({ ...base, actors: [angry], state: 'fell', gone: 5 });
 		expect([back.actors[0]?.mode, back.actors[0]?.stomps]).toEqual(['wait', 2]);
 	});
 
-	it('the last stomp on each has a last word', () => {
+	it('the last stomp on a boss has a last word', () => {
 		for (const [kind, last] of [
 			['mgmt', 'mgmtDone'],
-			['nega', 'negaDone'],
+			['ai', 'aiDone'],
+			['k8s', 'k8sDone'],
 		] as const) {
 			const room = levelOf({
 				id: 'room',
 				rows: ['@.........F', '...........', '...........', '...........', '###########'],
 			});
-			const almost: Actor = {
+			const waiting: Actor = {
 				...spawn({ kind, x: 5 * TILE, y: 3 * TILE }),
-				mode: kind === 'mgmt' ? 'pending' : 'walk',
-				stomps: (kind === 'mgmt' ? PACE.mgmtStomps : PACE.negaStomps) - 1,
+				mode: 'pending',
+				stomps: PACE[`${kind}Stomps`] - 1,
 				cool: 9,
 			};
+			// The AI stands where its size puts it: let it take its place first.
+			const almost = kind === 'ai' ? act(waiting, { x: 0, y: 0 }, room).actor : waiting;
 			const body = bodyOf(almost);
 			const above = {
 				...heroAt(almost.x + body.dx + 2, almost.y + body.dy - BOX.height - 1),
@@ -1893,28 +1704,70 @@ describe("Level 3's two bosses: Management and the Negative Architect", () => {
 			};
 			let play: Play = { ...startPlay(room), hero: above, actors: [almost], met: new Set([kind]) };
 			for (let step = 0; step < 10 && !play.talk; step++) play = advance(play, none, room);
-			expect(play.talk?.key).toBe(last);
+			expect(play.talk?.key, kind).toBe(last);
 			expect(copy.superGame.talk[last].lines.length).toBeGreaterThan(0);
 		}
 	});
 });
 
-describe('Level 3, whole: Deploy on Friday', () => {
-	it('is the tallest level, and has everyone and everything the plan asked for', () => {
-		expect(level3.rows).toBeGreaterThan(level1.rows + 10);
+describe('Level 3, whole: not on a Friday; fire; and the frame of the story', () => {
+	const zoneOf = (x: number) => level3.zones.findIndex((zone) => x < zone.to);
+
+	it('is a street, six floors and a roof, each floor a lift above the last', () => {
+		expect(level3.zones.map((zone) => zone.theme)).toEqual([
+			'berlin',
+			'office',
+			'office',
+			'office',
+			'office',
+			'office',
+			'office',
+			'berlin',
+		]);
+		expect(level3.zones.map((zone) => zone.sign)).toEqual([
+			null,
+			'lobby',
+			'product',
+			'marketing',
+			'sales',
+			'legal',
+			'top',
+			'roof',
+		]);
+		// One lift out of every stretch but the last, to the stretch after it.
+		expect(level3.doors).toHaveLength(level3.zones.length - 1);
+		level3.doors.forEach((door, index) => {
+			expect(door.lift).toBe(true);
+			expect([zoneOf(door.x), zoneOf(door.to.x)]).toEqual([index, index + 1]);
+		});
+	});
+
+	it('has a department on every floor: its door, then its head, then the lift', () => {
+		const floors = ['care', 'product', 'marketing', 'sales', 'legal'] as const;
+		floors.forEach((who, index) => {
+			const floor = index + 1;
+			const doors = level3.spawns.filter((one) => one.kind === 'office' && zoneOf(one.x) === floor);
+			expect(doors.length, who).toBeGreaterThan(0);
+			expect(doors.every((door) => door.size === index)).toBe(true);
+			const head = level3.people.find((person) => zoneOf(person.x) === floor);
+			expect(head?.who).toBe(who);
+			const lift = level3.doors[floor];
+			expect(Math.max(...doors.map((door) => door.x))).toBeLessThan(head?.x ?? 0);
+			expect(head?.x ?? 0).toBeLessThan(lift?.x ?? 0);
+		});
+	});
+
+	it('nobody is fought but Management, at the top; then Security and the button, on the roof', () => {
+		const fought = level3.spawns.filter((one) => isBoss(one));
+		expect(fought.map((one) => one.kind)).toEqual(['mgmt']);
+		expect(zoneOf(fought[0]?.x ?? 0)).toBe(6);
 		const kinds = new Set(level3.spawns.map((one) => one.kind));
-		for (const kind of ['sales', 'marketing', 'legal', 'data', 'care', 'mgmt', 'nega'] as const)
-			expect(kinds.has(kind), kind).toBe(true);
-		const lifts = new Set(level3.lifts.map((lift) => lift.kind));
-		expect(lifts.has('slider')).toBe(true);
-		expect(lifts.has('progress')).toBe(true);
-		expect(level3.fires.length).toBeGreaterThan(3);
-		expect(level3.people.filter((person) => person.who === 'bouncer').length).toBe(1);
-		// Management, then the Negative Architect, then the button: in that order, at the top.
-		const at = (kind: string) => level3.spawns.find((one) => one.kind === kind)?.x ?? 0;
-		expect(at('mgmt')).toBeLessThan(at('nega'));
-		expect(at('nega')).toBeLessThan(level3.flag.x);
-		expect(level3.flag.y).toBeLessThan(level3.start.y - 10 * TILE);
+		expect([...kinds].sort()).toEqual(['hunter', 'mgmt', 'office']);
+		const flag = level3.button as { x: number; y: number };
+		expect(zoneOf(flag.x)).toBe(7);
+		const roof = level3.people.filter((person) => zoneOf(person.x) === 7);
+		expect(roof.map((person) => person.who)).toEqual(['security']);
+		expect(level3.people.filter((person) => person.who === 'qa')).toHaveLength(1);
 	});
 
 	it('everyone who speaks in it has a line', () => {
@@ -1948,77 +1801,349 @@ describe('Level 3, whole: Deploy on Friday', () => {
 		);
 	});
 
-	it('the bouncer says nothing and saves nothing: he is just there', () => {
-		const room = levelOf({
-			id: 'room',
-			says: { bouncer: ['bouncer'] },
-			rows: ['@.........F', '...........', '....G......', '###########'],
-		});
-		const bouncer = room.people[0] as { x: number; y: number };
-		const beside = { ...heroAt(bouncer.x, bouncer.y + TILE - BOX.height), grounded: true };
-		const met = advance({ ...startPlay(room), hero: beside }, none, room);
-		expect(met.say).toBeNull();
-		expect(met.talk).toBeNull();
-		expect(met.saved).toEqual(room.start);
-		expect(met.sudo).toBe(0);
-	});
-
-	it('the CTO hands out every assignment, and has the last two cards of the story', () => {
+	it('the CTO hands out every assignment, and has the last card of the story and the last word', () => {
 		for (const key of ['intro1', 'intro2', 'intro3'] as const)
 			expect(copy.superGame.talk[key].face).toBe('cto');
-		expect(copy.superGame.story.boss).toBe(copy.superGame.names.cto);
+		for (const key of ['intro1', 'intro2', 'intro3'] as const)
+			expect(copy.superGame.talk[key].who).toBe(copy.superGame.names.cto);
+	});
+
+	it('names no day before he is in a place: each level has its own, and the story has none', () => {
+		const days = Object.values(copy.superGame.levels).map((one) => one.day);
+		expect(days.map((day) => day.split(',')[0])).toEqual(['Monday', 'Wednesday', 'Friday']);
+		const before = [
+			...copy.superGame.story.cards,
+			copy.superGame.goal,
+			...Object.values(copy.superGame.map.places).map((place) => place.name),
+		].join(' ');
+		expect(before).not.toMatch(/Monday|Tuesday|Wednesday|Thursday|Friday/);
 	});
 });
 
-describe('The frontend lead and the backend lead', () => {
-	const road = levelOf({
-		id: 'road',
+describe('Level 2: one checkbox, three floors down', () => {
+	const level2 = levels[1]?.level as Level;
+	const zoneOf = (x: number) => level2.zones.find((zone) => x < zone.to)?.theme;
+
+	it('goes down twice: the frontend, the backend, and hell, each a pipeline below the last', () => {
+		expect(level2.zones.map((zone) => zone.theme)).toEqual(['frontend', 'backend', 'hell']);
+		expect(level2.doors.map((door) => [zoneOf(door.x), zoneOf(door.to.x)])).toEqual([
+			['frontend', 'backend'],
+			['backend', 'hell'],
+		]);
+		expect(level2.doors.every((door) => !door.lift)).toBe(true);
+	});
+
+	it('has each lead where his floor starts, before anyone else on it', () => {
+		for (const [who, theme] of [
+			['felead', 'frontend'],
+			['belead', 'backend'],
+		] as const) {
+			const lead = level2.people.find((person) => person.who === who);
+			expect(zoneOf(lead?.x ?? -1)).toBe(theme);
+			const others = [...level2.people, ...level2.spawns].filter(
+				(one) => one !== lead && zoneOf(one.x) === theme,
+			);
+			expect(Math.min(...others.map((one) => one.x))).toBeGreaterThan(lead?.x ?? 0);
+		}
+	});
+
+	it('ends in hell: the DevOps guy, then Kubernetes, and no button', () => {
+		expect(level2.button).toBeNull();
+		const devops = level2.people.find((person) => person.who === 'devops');
+		const boss = level2.spawns.find((one) => one.kind === 'k8s');
+		expect([zoneOf(devops?.x ?? 0), zoneOf(boss?.x ?? 0)]).toEqual(['hell', 'hell']);
+		expect(devops?.x ?? 0).toBeLessThan(boss?.x ?? 0);
+		expect(level2.goal).toMatchObject({ x: boss?.x, y: boss?.y });
+		expect(level2.fires.every((fire) => zoneOf(fire.x) === 'hell')).toBe(true);
+	});
+});
+
+describe('A level that ends with its boss', () => {
+	const pit = levelOf({
+		id: 'pit',
+		rows: ['@..........', '...........', '...........', '.....K.....', '###########'],
+	});
+
+	it('has no button, and is not over while the boss stands', () => {
+		expect(pit.button).toBeNull();
+		const play: Play = { ...startPlay(pit), met: new Set(['k8s' as const]) };
+		expect(advance(play, none, pit).state).toBe('playing');
+	});
+
+	it('is over once the boss is beaten and has had its last word, and Legal a word after it', () => {
+		const start = startPlay(pit);
+		const gone = start.actors.map((actor) => ({ ...actor, mode: 'gone' as const }));
+		// Still talking: not yet.
+		const talking: Play = { ...start, actors: gone, talk: { key: 'k8sDone', line: 0 } };
+		expect(advance(talking, none, pit).state).toBe('playing');
+		const next = readOn(talking);
+		expect(next.talk).toEqual({ key: 'legal2', line: 0 });
+		let after = next;
+		while (after.talk) after = readOn(after);
+		expect(advance(after, none, pit).state).toBe('won');
+	});
+
+	it('levels 1 and 2 end that way; level 3 ends at the Deploy button', () => {
+		expect(levels.map(({ level }) => level.button === null)).toEqual([true, true, false]);
+		expect(level1.spawns.find((one) => one.kind === 'ai')).toMatchObject(level1.goal);
+	});
+});
+
+describe('The AI', () => {
+	const lab = levelOf({
+		id: 'lab',
 		rows: [
-			'@........................F',
-			'..........................',
-			'..........................',
-			'######..##################',
+			'.........................',
+			'.........................',
+			'.........................',
+			'.@..........A............',
+			'#########################',
 		],
 	});
-	const floor = 2 * TILE;
-	const lead = (kind: 'felead' | 'belead'): Actor => spawn({ kind, x: 2 * TILE, y: floor });
-	const follow = (start: Actor, heroCol: number, seconds: number) => {
+	const floor = 4 * TILE;
+	const ai = (): Actor => spawn({ kind: 'ai', x: 12 * TILE, y: 3 * TILE });
+	const near = { x: 9 * TILE, y: floor - 8 };
+	/** What it does over `seconds`, with the hero standing near: the modes it goes through, what it throws, who it makes. */
+	const watch = (start: Actor, seconds: number) => {
 		let actor = start;
-		for (let step = 0; step < seconds * 60; step++)
-			actor = act(actor, { x: heroCol * TILE + 8, y: floor + 8 }, road).actor;
-		return actor;
+		const modes: Actor['mode'][] = [];
+		const shots: string[] = [];
+		const born: Actor[] = [];
+		for (let step = 0; step < seconds * 60; step++) {
+			const acted = act(actor, near, lab);
+			actor = acted.actor;
+			if (modes[modes.length - 1] !== actor.mode) modes.push(actor.mode);
+			if (acted.shot) shots.push(acted.shot.kind);
+			if (acted.born) born.push(acted.born);
+		}
+		return { actor, modes, shots, born };
 	};
 
-	it('are written as e and b, and follow him across a pit, one behind the other', () => {
-		const written = levelOf({ id: 'two', rows: ['@.e.b.F', '#######'] });
-		expect(written.spawns.map((one) => one.kind)).toEqual(['felead', 'belead']);
-		const fe = follow(lead('felead'), 14, 5);
-		const be = follow(lead('belead'), 14, 5);
-		expect(Math.abs(fe.x - 14 * TILE)).toBeLessThan(TILE * 2);
-		expect(Math.abs(be.x - 14 * TILE)).toBeGreaterThan(Math.abs(fe.x - 14 * TILE));
+	it('is a boss, asleep until he comes, and stands on the floor in the middle of its arena', () => {
+		expect(isBoss(ai())).toBe(true);
+		expect(ai().mode).toBe('wait');
+		const body = bodyOf(ai());
+		expect(ai().y + body.dy + body.height).toBe(floor);
+		expect(ai().x + body.dx + body.width / 2).toBe(12 * TILE + TILE / 2);
+		expect(act(ai(), { x: 0, y: 0 }, lab).actor.mode).toBe('wait');
 	});
 
-	it('left far behind, they turn up beside him again, and are never gone', () => {
-		const back = follow(lead('felead'), 24, 0.2);
-		expect(Math.abs(back.x - 24 * TILE)).toBeLessThan(TILE * 3);
-		expect(follow(lead('belead'), 24, 8).mode).not.toBe('gone');
+	it('talks, throwing walls of text and apologies in turn, then thinks, round after round', () => {
+		const seen = watch(ai(), PACE.aiTalk[0] + PACE.aiThink[0] + 1);
+		expect(seen.modes).toEqual(['throw', 'pending', 'throw']);
+		expect(new Set(seen.shots)).toEqual(new Set(['wall', 'sorry']));
+		expect(seen.shots[0]).toBe('wall');
+		expect(seen.shots[1]).toBe('sorry');
 	});
 
-	it('nothing he does lands on them, and they have things to say', () => {
-		for (const kind of ['felead', 'belead'] as const) {
-			expect(stomp(lead(kind))).toEqual(lead(kind));
-			expect(copy.superGame.names[kind]).toBeTruthy();
-			expect(copy.superGame.leads[kind].length).toBeGreaterThan(3);
-			// A bubble is as wide as its words: none wider than half the screen.
-			for (const line of copy.superGame.leads[kind]) expect(widthOf(line)).toBeLessThan(150);
+	it('delegates: a sub-agent walks off as each round starts, and delegates once more itself', () => {
+		const seen = watch(ai(), PACE.aiTalk[0] + PACE.aiThink[0] + 0.5);
+		expect(seen.born.map((one) => one.kind)).toEqual(['agent']);
+		let agent = seen.born[0] as Actor;
+		const more: Actor[] = [];
+		for (let step = 0; step < PACE.agentLife * 60 + 2; step++) {
+			const acted = act(agent, near, lab);
+			agent = acted.actor;
+			if (acted.born) more.push(acted.born);
 		}
-		expect(
-			level3.spawns.filter((one) => one.kind === 'felead' || one.kind === 'belead').length,
-		).toBe(2);
+		expect(agent.mode).toBe('gone');
+		expect(more.map((one) => [one.kind, one.size])).toEqual([['agent', 1]]);
+		// And what it delegated to does not delegate again.
+		let second = more[0] as Actor;
+		let third = 0;
+		for (let step = 0; step < PACE.agentLife * 60 + 2; step++) {
+			const acted = act(second, near, lab);
+			second = acted.actor;
+			if (acted.born) third++;
+		}
+		expect(third).toBe(0);
+	});
+
+	it('feels a stomp only while it is thinking, and each one cuts it down a size', () => {
+		const talking: Actor = { ...ai(), mode: 'throw' };
+		expect(stomp(talking)).toEqual(talking);
+		const thinking: Actor = { ...ai(), mode: 'pending' };
+		const once = stomp(thinking);
+		expect([once.stomps, once.mode]).toEqual([1, 'throw']);
+		expect(bodyOf(once).height).toBeLessThan(bodyOf(thinking).height);
+		// Still on the floor, still in the middle.
+		expect(once.y + bodyOf(once).dy + bodyOf(once).height).toBe(floor);
+		const twice = stomp({ ...once, mode: 'pending' });
+		expect(bodyOf(twice).height).toBeLessThan(bodyOf(once).height);
+		const done = stomp({ ...twice, mode: 'pending' });
+		expect([done.stomps, done.mode]).toEqual([PACE.aiStomps, 'down']);
+		expect(beaten(done)).toBe(true);
+		expect(watch(done, 3).shots).toEqual([]);
+	});
+
+	it('says one word when it is done, and that ends the level', () => {
+		const last: Actor = { ...act({ ...ai(), mode: 'pending', stomps: 2 }, near, lab).actor };
+		const body = bodyOf(last);
+		const above = {
+			...heroAt(last.x + body.dx + 1, last.y + body.dy - BOX.height - 1),
+			vy: 120,
+			grounded: false,
+		};
+		let play: Play = {
+			...startPlay(lab),
+			hero: above,
+			actors: [last],
+			met: new Set(['ai' as const]),
+		};
+		for (let step = 0; step < 10 && !play.talk; step++) play = advance(play, none, lab);
+		expect(play.talk).toEqual({ key: 'aiDone', line: 0 });
+		expect(copy.superGame.talk.aiDone.lines).toEqual(['Done.']);
+		play = readOn(play);
+		expect(advance(play, none, lab).state).toBe('won');
+	});
+
+	it('has the prompt engineer before it in level 1, who saves his place', () => {
+		const sender = level1.people.find((person) => person.who === 'prompter');
+		const boss = level1.spawns.find((one) => one.kind === 'ai');
+		expect(sender?.talk).toBe('prompter1');
+		expect(sender?.x ?? 0).toBeLessThan((boss?.x ?? 0) - CHAMBER);
+		const room = levelOf({
+			id: 'room',
+			says: { prompter: ['prompter1'] },
+			rows: ['@.........F', '...........', '....Y......', '###########'],
+		});
+		const there = room.people[0] as { x: number; y: number };
+		const beside = { ...heroAt(there.x, there.y + TILE - BOX.height), grounded: true };
+		const met = advance({ ...startPlay(room), hero: beside }, none, room);
+		expect(met.talk).toEqual({ key: 'prompter1', line: 0 });
+		expect(met.saved).toEqual(there);
 	});
 });
 
-describe('The Gira board, and who gets a close-up', () => {
+describe("A department's door", () => {
+	const hall = levelOf({
+		id: 'hall',
+		rows: [
+			'@...................F',
+			'.....................',
+			'..........3..........',
+			'#####################',
+		],
+	});
+	const door = (size: number): Actor => spawn({ kind: 'office', x: 10 * TILE, y: 2 * TILE, size });
+	const hero = { x: 5 * TILE, y: 2 * TILE + 8 };
+	const sends = (size: number, at = hero) => {
+		let actor = door(size);
+		const shots: string[] = [];
+		const born: string[] = [];
+		for (let step = 0; step < 8 * 60; step++) {
+			const acted = act(actor, at, hall);
+			actor = acted.actor;
+			if (acted.shot) shots.push(acted.shot.kind);
+			if (acted.born) born.push(acted.born.kind);
+		}
+		return { shots, born, actor };
+	};
+
+	it('is written as a digit, one for each department', () => {
+		expect(hall.spawns).toEqual([{ x: 10 * TILE, y: 2 * TILE, kind: 'office', size: 2 }]);
+	});
+
+	it('sends out its own thing: issues, tickets, buzzwords, contracts', () => {
+		expect(new Set(sends(0).born)).toEqual(new Set(['issue']));
+		expect(new Set(sends(1).shots)).toEqual(new Set(['ticket']));
+		expect(new Set(sends(2).shots)).toEqual(new Set(['buzz']));
+		expect(new Set(sends(3).shots)).toEqual(new Set(['contract']));
+		expect(sends(2).shots.length).toBeGreaterThan(1);
+	});
+
+	it("Legal's rolls a contract out along the floor and back, and throws nothing", () => {
+		const legal = sends(4);
+		expect([legal.shots, legal.born]).toEqual([[], []]);
+		let actor = door(4);
+		let widest = 0;
+		for (let step = 0; step < 6 * 60; step++) {
+			actor = act(actor, hero, hall).actor;
+			widest = Math.max(widest, contractOf(actor)?.width ?? 0);
+		}
+		expect(widest).toBe(PACE.legalReach);
+	});
+
+	it('sends nothing at someone far away, or right in front of it', () => {
+		expect(sends(2, { x: 30 * TILE, y: hero.y }).shots).toEqual([]);
+		expect(sends(2, { x: 10 * TILE + 8, y: hero.y }).shots).toEqual([]);
+	});
+
+	it('is only a door: walking through it is nothing, and a stomp does nothing to it', () => {
+		expect(stomp(door(2))).toEqual(door(2));
+		const inIt = { ...heroAt(10 * TILE, 2 * TILE + TILE - BOX.height), grounded: true };
+		const play: Play = { ...startPlay(hall), hero: inIt };
+		expect(advance(play, none, hall).state).toBe('playing');
+	});
+});
+
+describe('Recruiters, everywhere', () => {
+	it("are on every level, and in every stretch of levels 2 and 3 but Product's floor, the top one and the roof", () => {
+		for (const { level } of levels) {
+			const theirs = level.spawns.filter(
+				(one) => one.kind === 'recruiter' || one.kind === 'hunter',
+			);
+			expect(theirs.length, level.id).toBeGreaterThan(1);
+		}
+		const level2 = levels[1]?.level as Level;
+		for (const zone of level2.zones)
+			expect(
+				level2.spawns.some((one) => one.kind === 'hunter' && one.x >= zone.from && one.x < zone.to),
+				zone.theme,
+			).toBe(true);
+		const floors = level3.zones.slice(0, 6);
+		for (const zone of floors) {
+			// Not on Product's floor: the board is enough to run from.
+			const wanted = zone.sign !== 'product';
+			expect(
+				level3.spawns.some((one) => one.kind === 'hunter' && one.x >= zone.from && one.x < zone.to),
+				String(zone.sign),
+			).toBe(wanted);
+		}
+	});
+
+	it('one written as R pops up out of the floor he is written on, throws an offer, and goes down', () => {
+		const street = levelOf({ id: 'street', rows: ['@.....R...F', '###########'] });
+		let actor = spawn(street.spawns[0] as { kind: 'hunter'; x: number; y: number });
+		expect([actor.kind, actor.mode]).toEqual(['hunter', 'hidden']);
+		const modes: Actor['mode'][] = [];
+		const shots: string[] = [];
+		for (let step = 0; step < 7 * 60; step++) {
+			const acted = act(actor, { x: 1 * TILE, y: 8 }, street);
+			actor = acted.actor;
+			if (modes[modes.length - 1] !== actor.mode) modes.push(actor.mode);
+			if (acted.shot) shots.push(acted.shot.kind);
+		}
+		expect(modes.slice(0, 4)).toEqual(['hidden', 'rising', 'up', 'sinking']);
+		expect(shots[0]).toBe('offer');
+		// A new offer each time he comes up.
+		expect(actor.step).toBeGreaterThan(0);
+	});
+
+	it('stomped, he goes back down and will circle back', () => {
+		const up: Actor = { ...spawn({ kind: 'hunter', x: 0, y: 0 }), mode: 'up' };
+		expect(stomp(up)).toMatchObject({ mode: 'sinking', size: 1 });
+		expect(copy.superGame.recruiter.stomped).toBeTruthy();
+	});
+
+	it('every offer can be written in the small alphabet, in a bubble that fits the screen', () => {
+		const { offers, hell, lift, stomped } = copy.superGame.recruiter;
+		for (const line of [...offers, hell, lift, stomped]) {
+			// Broken over rows of 26 letters: no word is longer than a row.
+			for (const word of line.split(' ')) expect(word.length, line).toBeLessThanOrEqual(26);
+			expect(line.length, line).toBeLessThan(26 * 4);
+		}
+		expect(widthOf('x'.repeat(26))).toBeLessThan(160);
+	});
+});
+
+describe("The Gira board, on Product's floor", () => {
+	const zone = level3.chase as NonNullable<typeof level3.chase>;
+	const out = level3.doors.find((door) => door.to.x >= zone.from && door.to.x < zone.to);
+	const arrived = (): Play => {
+		const hero = heroAt((out?.to.x ?? 0) + TILE / 2, out?.to.y ?? 0);
+		return { ...startPlay(level3), talk: null, actors: [], hero };
+	};
 	const run = (play: Play, input: Input, seconds: number) => {
 		let next = play;
 		for (let step = 0; step < seconds * 60 && next.state === 'playing'; step++)
@@ -2026,77 +2151,78 @@ describe('The Gira board, and who gets a close-up', () => {
 		return next;
 	};
 
-	it('comes on behind him in level 3 only, and catches whoever stands still', () => {
+	it('is nowhere but there', () => {
 		expect(startPlay(level1).board).toBeNull();
-		const start = { ...startPlay(level3), talk: null };
-		// It is in the picture from the first moment, and holds still while he takes it in.
-		expect(start.board).toBe(level3.start.x - CHASE.near);
-		expect(run({ ...start, actors: [] }, none, CHASE.hold - 0.2).board).toBe(start.board);
-		const waited = run({ ...start, actors: [] }, none, CHASE.hold + CHASE.near / CHASE.pace + 1);
+		expect(level1.chase).toBeNull();
+		expect(zone.sign).toBe('product');
+		// On the street, at the start: none.
+		expect(run({ ...startPlay(level3), talk: null }, none, 1).board).toBeNull();
+	});
+
+	it('is in the picture as he steps out of the lift, holds still, then catches whoever stands', () => {
+		const first = advance(arrived(), none, level3);
+		const middle = first.hero.x + BOX.width / 2;
+		expect(first.board).not.toBeNull();
+		expect(middle - (first.board ?? 0)).toBeLessThanOrEqual(CHASE.near);
+		expect(run(first, none, CHASE.hold - 0.2).board).toBe(first.board);
+		const waited = run(first, none, CHASE.hold + CHASE.near / CHASE.pace + 1);
 		expect(waited.state).toBe('fell');
 	});
 
-	it('is never far behind, comes back behind him after a death, and stops for the first boss', () => {
-		const start = { ...startPlay(level3), actors: [], talk: null };
-		const far = { ...start, hero: { ...start.hero, x: 60 * TILE, y: start.hero.y } };
-		expect(advance(far, none, level3).board).toBeGreaterThanOrEqual(60 * TILE - CHASE.far);
+	it('starts again behind him after a death, and is gone once he has left the floor', () => {
+		const caught = run(advance(arrived(), none, level3), none, 9);
+		expect(caught.state).toBe('fell');
 		const back = resume({
-			...start,
-			state: 'fell',
+			...caught,
 			gone: 5,
-			board: 900,
-			saved: { x: 500, y: start.hero.y },
+			saved: { x: arrived().hero.x, y: arrived().hero.y },
 		});
-		expect(Math.abs((back.board ?? 0) - (500 - CHASE.lead))).toBeLessThan(TILE);
+		expect(back.board).toBeNull();
+		expect(advance(back, none, level3).board).not.toBeNull();
+		const upstairs = { ...arrived(), board: 5, hero: heroAt(zone.to + 5 * TILE, 10 * TILE) };
+		expect(advance(upstairs, none, level3).board).toBeNull();
+	});
+
+	it('stops short of Product, for good: nobody is rushed through a conversation', () => {
 		const stop = boardStop(level3);
-		const boss = level3.spawns.find((one) => one.kind === 'mgmt');
-		expect(stop).toBeLessThan(boss?.x ?? 0);
-		const atTop = {
-			...start,
+		const product = level3.people.find((person) => person.who === 'product');
+		expect(stop).toBe((product?.x ?? 0) - CHASE.short);
+		const beside = {
+			...arrived(),
 			board: stop - 1,
-			hero: { ...start.hero, x: stop + 100, y: level3.flag.y },
+			boardAge: 99,
+			hero: heroAt(product?.x ?? 0, 10 * TILE),
 		};
-		expect(run({ ...atTop, time: 99 }, none, 2).board).toBe(stop);
-	});
-
-	it('in every level, nobody stands within seven tiles of QA or Security', () => {
-		for (const { level, map } of levels)
-			for (const person of level.people) {
-				if (person.who !== 'qa' && person.who !== 'security') continue;
-				const near = level.spawns.filter(
-					(one) =>
-						one.kind !== 'felead' &&
-						one.kind !== 'belead' &&
-						Math.abs(one.x - person.x) < 7 * TILE &&
-						Math.abs(one.y - person.y) < 2 * TILE,
-				);
-				expect(
-					near.map((one) => one.kind),
-					`${map.id}, ${person.who} at column ${person.x / TILE}`,
-				).toEqual([]);
-			}
-	});
-
-	it('only the CTO, QA, Security and the bosses stop the game to talk', () => {
-		const start = startPlay(level3);
-		expect(start.talk?.key).toBe('intro3');
-		expect(start.say).toBeNull();
-		expect(SAY).toBeGreaterThan(2);
+		expect(run({ ...beside, met: new Set([0, 1, 2, 3, 4, 5, 6, 7]) }, none, 2).board).toBe(stop);
+		// Nothing of Product's floor is written past where it stops.
+		const late = level3.spawns.filter((one) => one.x > stop && one.x < zone.to);
+		expect(late).toEqual([]);
 	});
 });
 
 describe('Who he talks to, and how it is shown', () => {
-	it('in level 3 the CTO is followed by Product, with the tickets', () => {
-		let play = startPlay(level3);
-		expect(play.talk?.key).toBe('intro3');
-		for (let line = 0; line < copy.superGame.talk.intro3.lines.length; line++) play = readOn(play);
-		expect(play.talk).toEqual({ key: 'pilot3', line: 0 });
-		for (let line = 0; line < copy.superGame.talk.pilot3.lines.length; line++) play = readOn(play);
-		expect(play.talk).toBeNull();
+	it('everyone he walks up to speaks in the meeting room, and the game waits', () => {
+		const room = levelOf({
+			id: 'room',
+			says: { felead: ['felead2'] },
+			rows: ['@.........F', '...........', '....E......', '###########'],
+		});
+		const there = room.people[0] as { x: number; y: number };
+		const beside = { ...heroAt(there.x, there.y + TILE - BOX.height), grounded: true };
+		const met = advance({ ...startPlay(room), hero: beside }, none, room);
+		expect(met.talk).toEqual({ key: 'felead2', line: 0 });
+		// A lead only talks: he saves nothing and gives nothing.
+		expect(met.saved).toEqual(room.start);
+		expect(met.sudo).toBe(0);
+		expect(advance(met, none, room).time).toBe(met.time);
 	});
 
-	it('level 3 has four QAs: none half-way up the tower', () => {
-		expect(level3.people.filter((person) => person.who === 'qa').length).toBe(4);
+	it('every conversation has a face, and every line fits the box', () => {
+		for (const [key, said] of Object.entries(copy.superGame.talk)) {
+			expect(said.face, key).toBeTruthy();
+			for (const line of said.lines)
+				expect(line.length, `${key}: ${line}`).toBeLessThanOrEqual(124);
+		}
 	});
 });
 
@@ -2106,7 +2232,7 @@ describe("A boss's chamber", () => {
 		rows: [
 			'@...............................................F',
 			'.................................................',
-			'........................N........................',
+			'........................B........................',
 			'#################################################',
 		],
 	});
@@ -2125,7 +2251,7 @@ describe("A boss's chamber", () => {
 		let play: Play = { ...startPlay(hall), hero: heroAt(13 * TILE, floor - 20) };
 		for (let step = 0; step < 240 && !play.talk; step++)
 			play = advance(play, { ...none, right: true }, hall);
-		expect(play.talk).toEqual({ key: 'nega', line: 0 });
+		expect(play.talk).toEqual({ key: 'mgmt', line: 0 });
 		const boss = play.actors[0] as Actor;
 		expect(Math.abs(play.hero.x - chamberOf(boss))).toBeGreaterThan(CHAMBER - 2 * TILE);
 	});

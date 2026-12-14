@@ -1,5 +1,5 @@
-// Super Alessandro: the platformer, in a window. Loaded only when the window opens.
-// See docs/adr/0018-game-super-alessandro.md
+// Super Ale: the platformer, in a window. Loaded only when the window opens.
+// See docs/adr/0018-game-super-ale.md
 import '@fontsource/press-start-2p/latin-400.css';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { copy } from '../../content/copy';
@@ -11,18 +11,18 @@ import { type Action, Gamepad, TurnSideways } from '../Touch';
 import { DT, type Input } from './hero';
 import type { Level } from './level';
 import {
-	allOn,
-	type Flags,
-	flagOn,
+	allFixed,
+	type Fixed,
 	head,
-	isFlags,
+	isFixed,
+	isFixedAt,
 	PLACES,
 	placeOf,
-	raised,
 	standingAt,
 	type Trip,
 	travel,
 	walking,
+	withFixed,
 } from './map';
 import {
 	advance,
@@ -53,7 +53,7 @@ import { levels } from './rooms';
 
 /**
  * `title`: the cover. `story`: the cards before the map. `map`: choosing where to go. `playing`,
- * `won`, `over`: a level. `ending`: all three flags are on.
+ * `won`, `over`: a level. `ending`: all three are fixed.
  */
 type Phase = 'title' | 'story' | 'map' | 'playing' | 'won' | 'over' | 'ending';
 
@@ -113,17 +113,11 @@ const mapOf = () => {
 	return mapPicture;
 };
 
-/**
- * `?ending` in the address shows what happens when all three flags are on: until Release Island
- * is built, there is no other way to see it.
- */
-const endingAsked = (search: string) => new URLSearchParams(search).has('ending');
-
-/** The level behind a place on the map, by where it comes in `levels`; -1 when not built. */
+/** The level behind a place on the map, by where it comes in `levels`. */
 const levelAt = (place: number) =>
 	levels.findIndex((entry) => entry.level.id === PLACES[place]?.level);
 
-export default function SuperAlessandro({ node, search }: ContentProps) {
+export default function SuperAle({ node }: ContentProps) {
 	const id = node.id;
 	const os = useOs();
 	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
@@ -156,12 +150,12 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 	const walk = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
 	/** The place the words under the map are about: where he is, or where he is headed. */
 	const [place, setPlace] = useState(0);
-	/** Which feature flags are on. The machine remembers. */
-	const [flags, setFlags] = useState<Flags>([]);
-	const flagsRef = useRef<Flags>([]);
-	const flag = (on: Flags) => {
-		flagsRef.current = on;
-		setFlags(on);
+	/** Which of the three are fixed. The machine remembers. */
+	const [fixed, setFixed] = useState<Fixed>([]);
+	const fixedRef = useRef<Fixed>([]);
+	const remember = (now: Fixed) => {
+		fixedRef.current = now;
+		setFixed(now);
 	};
 	/** Paused, and which line of the pause menu is chosen. */
 	const [paused, setPaused] = useState(false);
@@ -240,12 +234,17 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 		if (next >= 0) start(next);
 	};
 
-	/** Leaving a level's last screen: the ending if that was the last flag, otherwise the map. */
+	/** Whether the level just won was the last of the three to be fixed: the ending is due, once. */
+	const lastOne = useRef(false);
+
+	/** Leaving a level's last screen: the ending if that was the last of the three, otherwise the map. */
 	const leave = () => {
 		// Game over is the one thing that gives him his 3,000 back.
 		keep(phase === 'over' ? CONNECTIONS.start : play.current.connections);
-		if (phase === 'won' && allOn(flags)) go('ending');
-		else toMap(placeOf(levelRef.current.id));
+		if (phase === 'won' && lastOne.current) {
+			lastOne.current = false;
+			go('ending');
+		} else toMap(placeOf(levelRef.current.id));
 	};
 
 	/** After game over: the same level, with a fresh 3,000. */
@@ -262,12 +261,10 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 		else toMap(placeOf(levelRef.current.id));
 	};
 
-	const ending = endingAsked(search);
-	// `go` only touches a ref and a state setter: this runs once per address.
+	// What the machine remembers, read once the window is up.
 	useEffect(() => {
-		flag(load(KEYS.superAlessandro, isFlags) ?? []);
-		if (ending) go('ending');
-	}, [ending]);
+		remember(load(KEYS.superAle, isFixed) ?? []);
+	}, []);
 
 	// The game loop: fixed steps of physics, one drawing per screen refresh.
 	useEffect(() => {
@@ -309,11 +306,13 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 				play.current = advance(play.current, input.current, level);
 				const { state } = play.current;
 				if ((state === 'won' || state === 'over') && phaseRef.current === 'playing') {
-					// A level finished switches its flag on, for good.
+					// A level finished is fixed, for good.
 					if (state === 'won') {
-						const on = raised(load(KEYS.superAlessandro, isFlags) ?? [], level.id);
-						save(KEYS.superAlessandro, on);
-						flag(on);
+						const before = load(KEYS.superAle, isFixed) ?? [];
+						const now = withFixed(before, level.id);
+						lastOne.current = allFixed(now) && !allFixed(before);
+						save(KEYS.superAle, now);
+						remember(now);
 					}
 					setResult({ points: score(play.current), time: play.current.time });
 					wonAt.current = performance.now();
@@ -326,7 +325,7 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 				headed = trip.current.to;
 				if (showing === 'story') drawStory(ctx, cardRef.current, mapOf());
 				else if (showing === 'ending') drawEnding(ctx);
-				else drawMap(ctx, mapOf(), trip.current, flagsRef.current, tick);
+				else drawMap(ctx, mapOf(), trip.current, fixedRef.current, tick);
 				if (showing === 'title' || showing === 'ending') dim(ctx);
 				return;
 			}
@@ -478,6 +477,12 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 	/** The phone's buttons: held while playing and on the map, tapped everywhere else. */
 	const press = (action: Action, down: boolean) => {
 		if (phase === 'playing' && !paused) {
+			// A finger lifted always lets go, whatever is on screen: or he would run on by himself.
+			if (!down) {
+				if (action === 'left' || action === 'right') input.current[action] = false;
+				if (action === 'push') input.current.jump = false;
+				if (action === 'fire') input.current.down = false;
+			}
 			// On a phone, Jump carries on after a death, and reads on in a dialogue.
 			if (play.current.state === 'fell') {
 				if (down && action === 'push') play.current = resume(play.current);
@@ -535,11 +540,7 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 				<div className="game__menu">
 					<h3 className="game__title">{text.title}</h3>
 					<p className="game__subtitle">{text.subtitle}</p>
-					<p>
-						{text.cousins[0]}
-						<br />
-						{text.cousins[1]}
-					</p>
+					<p>{text.uncles}</p>
 					<p className="game__hint">{touch ? text.tapStart : text.start}</p>
 					{!touch && (
 						<p className="game__keys">
@@ -551,7 +552,7 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 			)}
 			{phase === 'story' && (
 				<p className="game__talk">
-					<strong>{card > 1 ? text.story.boss : text.story.who}</strong>
+					<strong>{card > 1 ? text.names.cto : text.story.heading}</strong>
 					{text.story.cards[card]}
 					<small>{touch ? text.story.tapNext : text.story.next}</small>
 				</p>
@@ -559,10 +560,10 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 			{phase === 'map' && here && (
 				<p className="game__place">
 					<strong>{text.map.places[here.id].name}</strong>
-					<span className="truncate">{hereLevel ? nameOf(hereLevel).name : text.map.soon}</span>
+					<span className="truncate">{hereLevel && nameOf(hereLevel).name}</span>
 					<small>
 						<span>
-							{text.map.flag(flagOn(flags, here))}
+							{text.map.fixed(isFixedAt(fixed, here))}
 							{'   '}
 							{text.map.connections(connections)}
 						</span>
@@ -573,10 +574,9 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 			{phase === 'ending' && (
 				<div className="game__menu">
 					<h3 className="game__title">{text.ending.title}</h3>
-					<p className="game__subtitle">{text.ending.line}</p>
-					{text.ending.after.map((line) => (
-						<p key={line}>{line}</p>
-					))}
+					<p className="game__subtitle">
+						{text.names.cto}: {text.ending.line}
+					</p>
 					<p>{text.ending.credits}</p>
 					<p>{text.ending.last}</p>
 					<p className="game__hint">{touch ? text.tapToMap : text.toMap}</p>
@@ -610,14 +610,22 @@ export default function SuperAlessandro({ node, search }: ContentProps) {
 			{phase === 'won' && result && (
 				<div className="game__menu">
 					<h3 className="game__title">{text.won}</h3>
-					<p className="game__subtitle">{nameOf(level).won}</p>
+					{nameOf(level).won.map((line) => (
+						<p key={line} className="game__subtitle">
+							{line}
+						</p>
+					))}
 					<p>{text.wonLine(result.points, total(level), formatTime(result.time))}</p>
 					<p className="game__hint">{touch ? text.tapToMap : text.toMap}</p>
 				</div>
 			)}
 			{phase === 'playing' && talk && seen && !paused && (
 				<p className="game__talk">
-					<strong>{text.talk[talk.key].who}</strong>
+					<strong>
+						{/* The day is named only here: over the CTO's first words, once he is in. */}
+						{talk.key === level.intro ? `${nameOf(level).day} · ` : ''}
+						{text.talk[talk.key].who}
+					</strong>
 					{text.talk[talk.key].lines[talk.line]}
 					<small>{touch ? text.tapNext : text.next}</small>
 				</p>

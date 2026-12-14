@@ -68,11 +68,22 @@ Thrust Issues uses Press Start 2P, a free pixel arcade font under the SIL Open F
   - The font list asks for Comic Sans MS first, which only uses a copy already on the visitor's machine. The site ships Comic Relief, a free font, and nothing of Microsoft's.
 - **The ADRs and code comments may still say "Windows 95"** where they explain what the look is based on. They are notes for whoever works on the site, not part of the desktop.
 
-## Addendum: marks inside Super Alessandro (2026-12-13)
+## Addendum: marks inside Super Ale (2026-12-13)
 
-The owner asked for two more uses of other people's marks, both inside the game's window only ([0018](0018-game-super-alessandro.md)).
+The owner asked for two more uses of other people's marks, both inside the game's window only ([0018](0018-game-super-ale.md)).
 
 - **LinkedIn's mark** is the connections counter and the 1kup. It is the same 16×16 drawing as the desktop shortcut (`linkedin` in `src/ui/icons.ts`), not a second one.
 - **The four languages are drawn towards their logos,** so a visitor knows them at a glance: Node as a green hexagon, Python as a blue and a yellow snake, PHP as a lavender oval with its name on, Java as a blue cup that steams red. They are our own pixel drawings with faces and legs, as characters in a parody, each under a label with its name. They are not the logo files, and they are used nowhere else on the site.
 - **One smooth blend:** the game dims the level behind its words with a see-through wash of its night colour, so they can be read. Everywhere else, gradients stay dithered.
 - "No other third-party mark" still holds for the desktop.
+
+## Addendum: more of the same, as Super Ale was built (2026-12-14)
+
+Recorded in [0018](0018-game-super-ale.md) as each was drawn, and gathered here. All inside the game's window only, all our own pixel drawings, each under a label with its name.
+
+- **Drawn towards their marks, like the four languages:** iOS as a rainbow apple with a bite out of it, Android as a green robot, Kafka as linked dots, and Kubernetes's blue ship's wheel, which is the head of a demon. Terraform is only its purple, on a bridge in hell.
+- **Winks, in words or in a type, with nothing copied:**
+  - "His uncles Mario and Luigi fix pipes.": two first names and a trade on the title screen. No drawing, surname, character, level, tune or line of that game.
+  - The AI's body is a chrome skeleton with a red light in its chest: a type of machine everyone knows from films. No film is named, and no film's design is used.
+  - "Gira" is our own word for the board, and our own drawing of one.
+- **Berlin's landmarks** on Release Island are a real city's buildings, drawn from scratch. They are not marks.

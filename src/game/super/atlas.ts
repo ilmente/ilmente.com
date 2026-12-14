@@ -1,6 +1,6 @@
 // The map's pictures: the sea, the land, and the three places, each a small scene seen from
 // the front, above and a little to the left, standing on a base.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 import { cloud, database, ENEMY, paving, type Rect, rack, sprite } from './art';
 import type { Spot } from './level';
 import { PLACES, type Place, ROADS } from './map';
@@ -414,14 +414,6 @@ const CLEARINGS = [
 	[LAKE[0] - 6, LAKE[1] - 4, LAKE[2] + 12, LAKE[3] + 10],
 ] as const;
 
-/** Not built yet: a striped barrier across the road in. */
-function barrier(r: Rect, x: number, y: number) {
-	r(x, y - 9, 16, 6, K);
-	for (let stripe = 0; stripe < 4; stripe++) r(x + 1 + stripe * 4, y - 8, 2, 4, LIGHTS.busy);
-	r(x + 2, y - 3, 2, 3, K);
-	r(x + 12, y - 3, 2, 3, K);
-}
-
 /**
  * Everything on the map that never changes: the sea, the green mainland, Release Island under
  * its forest with a lake in front of the city, dotted roads, a pipeline as the bridge, and the
@@ -473,22 +465,26 @@ export function mapGround(r: Rect) {
 		scene.paint({ r, x0: scene.x, y0: scene.y });
 		r(place.x - 8, place.y - 2, 16, 5, K);
 		r(place.x - 7, place.y - 1, 14, 3, ROAD);
-		if (!place.level) barrier(r, place.x - 34, place.y);
 	}
 }
 
-const FLAG = { off: '#999999', on: '#339933' } as const;
-
 /**
- * A small feature flag for the map: grey and low when off, green and at the top of its pole when
- * on, like the big one at the end of a level.
+ * A small checkbox on a post, for the map: empty while the thing there is still to fix, ticked
+ * green once it is.
  */
-export function smallFlag(r: Rect, x: number, foot: number, on: boolean) {
-	r(x, foot - 18, 3, 18, K);
-	r(x + 1, foot - 17, 1, 17, '#cccccc');
-	const y = on ? foot - 18 : foot - 9;
-	r(x + 3, y, 10, 7, K);
-	r(x + 3, y + 1, 9, 5, on ? FLAG.on : FLAG.off);
+export function smallCheck(r: Rect, x: number, foot: number, on: boolean) {
+	r(x + 4, foot - 8, 3, 8, K);
+	r(x + 5, foot - 7, 1, 7, '#cccccc');
+	r(x, foot - 19, 11, 11, K);
+	r(x + 1, foot - 18, 9, 9, W);
+	if (!on) return;
+	const green = '#339933';
+	r(x + 2, foot - 14, 2, 2, green);
+	r(x + 3, foot - 13, 2, 2, green);
+	r(x + 4, foot - 12, 2, 2, green);
+	r(x + 5, foot - 13, 2, 2, green);
+	r(x + 6, foot - 15, 2, 3, green);
+	r(x + 7, foot - 17, 2, 3, green);
 }
 
 /** "The cloud", crossing the map. */

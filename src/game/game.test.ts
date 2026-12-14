@@ -195,6 +195,8 @@ it('unlocks each cave once the one before it is finished', () => {
 	expect(isUnlocked(1, { [first.id]: 40 })).toBe(true);
 	expect(isUnlocked(2, { [first.id]: 40 })).toBe(false);
 	expect(isUnlocked(2, { [second.id]: 50 })).toBe(true);
+	// `?open` opens them all.
+	expect(isUnlocked(tracks.length - 1, {}, true)).toBe(true);
 });
 
 describe('doors and turrets', () => {

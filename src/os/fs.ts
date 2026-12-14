@@ -125,7 +125,7 @@ export const nodes: readonly FsNode[] = [
 	{
 		id: 'thrust-issues',
 		path: '/programs/thrust-issues',
-		name: copy.game.title,
+		name: `${copy.game.title} (${copy.game.version})`,
 		icon: 'ship',
 		kind: 'app',
 		app: 'game',
@@ -137,18 +137,18 @@ export const nodes: readonly FsNode[] = [
 		content: () => import('../game/ThrustIssues'),
 	},
 	{
-		id: 'super-alessandro',
-		path: '/programs/super-alessandro',
-		name: copy.superGame.title,
+		id: 'super-ale',
+		path: '/programs/super-ale',
+		name: `${copy.superGame.title} (${copy.superGame.version})`,
 		icon: 'hero',
 		kind: 'app',
 		app: 'game',
 		parent: 'programs',
 		title: `${copy.superGame.title} · ${SITE.title}`,
 		description:
-			'Italian, again. Engineer, this time. Hipster, regrettably. A little platformer about software: run, jump, tick off the sticky notes and switch on the feature flag.',
+			'Italian, again. Engineer, this time. Hipster, regrettably. A little platformer about software: three places, three things to fix, and a recruiter wherever you go.',
 		size: { width: 664, height: 500 },
-		content: () => import('../game/super/SuperAlessandro'),
+		content: () => import('../game/super/SuperAle'),
 	},
 	{
 		id: 'c',

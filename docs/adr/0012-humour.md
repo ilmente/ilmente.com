@@ -63,7 +63,7 @@ Some jokes rotate, so a second look gets a new one (owner, 2026-12-13: "funnier 
 
 ## Addendum: the game about software (2026-12-13)
 
-Super Alessandro ([0018](0018-game-super-alessandro.md)) jokes about the world of software: languages, platforms, web services, departments. That is a wider target than "the machine or the 90s", so it has its own rules (owner, 2026-12-13).
+Super Ale ([0018](0018-game-super-ale.md)) jokes about the world of software: languages, platforms, web services, departments. That is a wider target than "the machine or the 90s", so it has its own rules (owner, 2026-12-13).
 
 - **The characters are technologies and departments, never people.** Node, Python, PHP, Java, iOS, Android, Marketing: each is a type everyone in the trade knows. No real person, company employee or community is named or drawn.
 - **Affectionate, and everyone gets a turn.** Every side is laughed at, the hero's own trade included. No language "wins".
@@ -76,5 +76,15 @@ The owner wants coffee jokes, in general. What he cut on 2026-12-12 was the firs
 
 - **Coffee is fair game** anywhere on the site: espresso, the moka pot, caffeine as fuel for code.
 - **The bar is the same as for every joke:** short, deadpan, and funny without knowing the owner. If a coffee line needs his biography to land, or winks at how Italian it is, it is trying too hard: cut it.
-- **In Super Alessandro** the moka pot is what turns a Junior into a Senior ([0018](0018-game-super-alessandro.md)).
+- **In Super Ale** the moka pot is what turns a Junior into a Senior ([0018](0018-game-super-ale.md)).
 - The hero now also looks like the owner (bald, bearded, in glasses), at his request. Still no jokes about that.
+
+## Addendum: Super Ale as built (2026-12-14)
+
+What the game about software became, where it moved past the addendum above ([0018](0018-game-super-ale.md)).
+
+- **There are people in it now, as types:** the CTO, QA, Security, the DevOps guy, the prompt engineer, the recruiter, the two leads, the heads of department, Management. Each is a role everyone in the trade knows, drawn as nobody in particular. Still no real person.
+- **More technologies as characters:** Web, REST, Kafka, the third party, Kubernetes, and the AI.
+- **From the owner's life, at his request:** the hero's name (short: Ale) and nationality, his looks (bald, with a full beard; the glasses went, they did not read at that size; rounder as a Senior), and Berlin as Release Island. None of it is joked about.
+- **Not checked against the rule that no company is named:** one death line says "ex-Google". It is a LinkedIn headline, and the joke is on the headline. For the owner to keep or cut.
+- **Outside the game's window:** the page's description for search engines carries the game's subtitle. For the owner to keep or cut.

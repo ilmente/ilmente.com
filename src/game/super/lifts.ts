@@ -1,6 +1,6 @@
 // Things that move and can be stood on: the frontend's sliders, scroll bars, spinners and
 // progress bars. Where each one is depends only on the clock, so the rules stay pure.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 import { BOX, type Hero, heightOf } from './hero';
 import { type Level, type Lift, TILE } from './level';
 

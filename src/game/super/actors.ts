@@ -1,7 +1,7 @@
 // The enemies and how each one behaves. Pure functions, one fixed step at a time.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 import { DT } from './hero';
-import { type Kind, type Level, type Spot, TILE, tileAt } from './level';
+import { type Kind, type Level, OFFICES, type Spot, TILE, tileAt } from './level';
 
 /** An enemy's solid part, inside its 16×16 picture. */
 export const BODY = { dx: 2, dy: 4, width: 12, height: 12 } as const;
@@ -18,14 +18,25 @@ const BODIES: Partial<
 	third: { dx: 2, dy: 2, width: 26, height: 26 },
 	k8s: { dx: 3, dy: 3, width: 42, height: 42 },
 	whale: { dx: 1, dy: 5, width: 21, height: 7 },
-	data: { dx: 1, dy: 4, width: 22, height: 12 },
 	issue: { dx: 4, dy: 9, width: 8, height: 7 },
 	// Management is 30×40: his solid part is the man, from the top of his head to his shoes.
 	mgmt: { dx: 7, dy: 1, width: 16, height: 38 },
 	extra: { dx: 3, dy: 5, width: 10, height: 10 },
 };
 
-export const bodyOf = (actor: Pick<Actor, 'kind'>) => BODIES[actor.kind] ?? BODY;
+/**
+ * How many times bigger than its 16×16 picture the AI is drawn: it shrinks with every stomp, as
+ * its prompt is cut. Large, medium, small.
+ */
+export const aiScale = (stomps: number) => Math.max(3 - stomps, 1);
+
+export const bodyOf = (actor: Pick<Actor, 'kind'> & { stomps?: number }) => {
+	if (actor.kind === 'ai') {
+		const scale = aiScale(actor.stomps ?? 0);
+		return { dx: 2 * scale, dy: scale, width: 12 * scale, height: 15 * scale };
+	}
+	return BODIES[actor.kind] ?? BODY;
+};
 
 /** Pixels and seconds. */
 export const PACE = {
@@ -118,75 +129,69 @@ export const PACE = {
 	whaleHop: 9,
 	whaleLife: 12,
 	/**
-	 * Level 3's people have weight: they fall at `gravity`, no faster than `fall`, and jump at
-	 * `leap`, the hero's own numbers. Product follows him at `product` until it is `productClose`,
-	 * jumps when he jumps, and throws a ticket this often. Touching him is harmless: he is a
-	 * nuisance, and only his tickets hurt.
+	 * Management has weight: he falls at `gravity`, no faster than `fall`, and jumps at `leap`,
+	 * the hero's own numbers.
 	 */
 	gravity: 900,
 	fall: 360,
 	leap: 312,
 	/**
-	 * Product pops up out of a door, like the recruiter out of his pipeline, and lobs a ticket: up
-	 * and over, down `lob` seconds later where the hero was standing.
+	 * A ticket out of Product's door is lobbed: up and over, down `lob` seconds later where the
+	 * hero was standing.
 	 */
 	lob: 1.1,
 	/**
-	 * The frontend lead and the backend lead follow the hero at `lead`, one `leadClose` behind
-	 * him and one twice that. Further off than `leadFar`, or down a hole, they come back beside
-	 * him, dropped in from `leadDrop` above. Each says something every `leadEvery`, for `leadSays`.
+	 * The AI, level 1's boss. It wakes when the hero is `aiNear`, and stands where it is. It talks
+	 * for `aiTalk` (by how many stomps it has taken), throwing something every `aiEvery`: a wall
+	 * of text along the floor at `wall`, then an apology straight at him, in turn. Then it thinks
+	 * for `aiThink`, which is the only time a stomp counts. Each stomp cuts its prompt: it shrinks.
+	 * `aiStomps` of them and it answers in one word.
 	 */
-	lead: 100,
-	leadClose: 30,
-	leadFar: 200,
-	leadDrop: 40,
-	leadEvery: 7,
-	leadSays: 3,
-	/** Sales sprints, jumps any pit up to `salesGap` tiles wide, and throws a contract this often. */
-	sales: 100,
-	salesGap: 3,
-	salesNear: 130,
-	salesEvery: 2.8,
+	aiNear: 150,
+	aiStomps: 3,
+	aiFirst: 1.6,
+	aiTalk: [5, 4.4, 3.8],
+	aiThink: [3.4, 3.2, 3],
+	aiEvery: [1.6, 1.3, 1.1],
+	wall: 90,
 	/**
-	 * Marketing stands where she is and, at a hero within `marketingNear`, sends a buzzword level
-	 * across the screen at `buzz`, this often. A different word each time.
+	 * It delegates: each time it has done thinking, a sub-agent walks off from it, at `agent`.
+	 * Half-way through its `agentLife` a sub-agent delegates once more, and then it is done.
 	 */
-	marketingNear: 170,
-	marketingEvery: 2.6,
-	marketingDrift: 36,
-	marketingBob: 8,
+	agent: 34,
+	agentLife: 9,
+	/**
+	 * A department's door: what comes out of it, and how often, at a hero within `officeNear`.
+	 * Never while he is closer than `officeShy`: nothing is thrown point blank.
+	 */
+	officeNear: 150,
+	officeShy: 30,
+	officeEvery: [3.4, 3.2, 2.8, 3, 0],
+	/** A buzzword flies at this pace. */
 	buzz: 70,
 	/**
-	 * Legal stands still and rolls a contract along the floor towards the hero and back: this long
-	 * to unroll to `legalReach`, to lie there, to roll up, and to wait.
+	 * Legal's door rolls a contract along the floor towards the hero and back: this long to unroll
+	 * to `legalReach`, to lie there, to roll up, and to wait.
 	 */
 	legalReach: 64,
 	legalRoll: 1.2,
 	legalLie: 0.8,
 	legalWait: 1,
-	/** The data team walks as one, and throws a dashboard this often at a hero within `dataNear`. */
-	data: 20,
-	dataNear: 120,
-	dataEvery: 2.6,
-	/**
-	 * Customer care escalates an issue this often to a hero within `careNear`. An issue walks at
-	 * `issue`, and closes itself after `issueLife`.
-	 */
-	careNear: 180,
-	careEvery: 3,
+	/** An issue out of customer care's door walks at `issue`, and closes itself after `issueLife`. */
 	issue: 40,
 	issueLife: 8,
 	/**
-	 * Management wakes when the hero is this close. He throws something every `mgmtEvery` (calm, then angry: from `mgmtAngry` stomps on), in
-	 * turn: a P0 straight at him, an URGENT down on his head from `urgentDrop` above, money along
-	 * the floor, and a change of position that drifts after him. Then he is out of office for
-	 * `mgmtOut`: the only time a stomp counts. `mgmtStomps` of them and he gives in.
+	 * Management wakes when the hero is this close. All the while he is moving he throws
+	 * something every `mgmtEvery` (calm, then angry: from `mgmtAngry` stomps on), in turn: a P0
+	 * straight at him, an URGENT down on his head from `urgentDrop` above, money along the floor,
+	 * and a change of position that drifts after him. At the end of each round he is on a call
+	 * for `mgmtCall`: the only time a stomp counts. `mgmtStomps` of them and he gives in.
 	 */
 	mgmtNear: 150,
 	mgmtStomps: 3,
 	mgmtAngry: 2,
 	mgmtEvery: [1.6, 1.2],
-	mgmtOut: [4, 3.2],
+	mgmtCall: [4, 3.2],
 	/** How long after waking before the first thing is thrown. */
 	mgmtFirst: 2,
 	/**
@@ -201,17 +206,6 @@ export const PACE = {
 	urgent: 150,
 	urgentDrop: 120,
 	money: 110,
-	/**
-	 * The Negative Architect does the opposite. He stands where the hero would be on the other
-	 * side of the arena's middle, no further out than `negaReach`, moving at `nega`; while the
-	 * hero is in the air he ducks, and stays where he is. He asks a question this often (sooner
-	 * after each stomp), and takes `negaStomps`.
-	 */
-	negaNear: 150,
-	negaStomps: 3,
-	negaReach: 120,
-	nega: 220,
-	negaEvery: [2.4, 1.8, 1.3],
 	/** Anything thrown: how fast it flies, and for how long. */
 	shot: 80,
 	shotLife: 3,
@@ -229,8 +223,10 @@ export interface Actor {
 	 * again: he always does, and only sudo gets rid of him. `wait`, `warm`, `charge`: Java.
 	 * `hidden`, `rising`, `up`, `sinking`: the recruiter in his pipeline. `gone`: defeated.
 	 * In level 2, `wait` is also anyone asleep, `charge` anyone coming for the hero, `warm` Android
-	 * building up to a shot or a whale still falling, and `fire` Android just after one. `high`, `throw` and
-	 * `pending` are Kubernetes's three places.
+	 * building up to a shot or a whale still falling, and `fire` Android just after one. `high`,
+	 * `throw` and `pending` are Kubernetes's three places. For the other two bosses `throw` is the
+	 * AI talking and Management on the move, `pending` the AI thinking and Management on a call
+	 * (the only time a stomp counts), and `down` either of them beaten: they stay where they are.
 	 */
 	mode:
 		| 'walk'
@@ -256,17 +252,18 @@ export interface Actor {
 	size: number;
 	/** How far through its routine it is: the third party's moods, the things Kubernetes has thrown. */
 	step: number;
-	/** How fast it is falling, or rising: only level 3's people have weight. */
+	/** How fast it is falling, or rising: only Management has weight. */
 	vy: number;
 }
 
-/** Something in the air that hurts and cannot be stomped. */
+/** Something in the air that hurts. Two of them can be jumped on: `sso` and `reorg`. */
 export interface Shot {
 	/**
 	 * Node throws bugs, the recruiter job offers, Kafka events: straight at where the hero was.
 	 * Android's `laser` too, faster. From Kubernetes: `yaml` falls, `build` (a failed one) rolls along the floor, and `sso` (a
-	 * padlock) drifts after him through anything. In level 3 Product throws tickets and Sales
-	 * contracts, as Node throws bugs.
+	 * padlock) drifts after him through anything. Out of level 3's doors: a `ticket` (lobbed), a
+	 * `buzz`word, a `contract`. From Management: `p0`, `urgent`, `money`, and a `reorg` that
+	 * follows him. From the AI: a `wall` of text along the floor, and a `sorry`.
 	 */
 	kind:
 		| 'bug'
@@ -279,12 +276,12 @@ export interface Shot {
 		| 'ticket'
 		| 'contract'
 		| 'buzz'
-		| 'dashboard'
 		| 'p0'
 		| 'urgent'
 		| 'money'
 		| 'reorg'
-		| 'question';
+		| 'wall'
+		| 'sorry';
 	x: number;
 	y: number;
 	vx: number;
@@ -297,12 +294,12 @@ export interface Shot {
 const FIRST_MODE: Partial<Record<Kind, Actor['mode']>> = {
 	java: 'wait',
 	recruiter: 'hidden',
-	product: 'hidden',
+	hunter: 'hidden',
+	ai: 'wait',
 	rest: 'wait',
 	third: 'wait',
 	k8s: 'wait',
 	mgmt: 'wait',
-	nega: 'wait',
 };
 
 /** Where its picture starts, for where it is written in the level. */
@@ -315,10 +312,18 @@ function placed(kind: Kind, x: number, y: number): Spot {
 	if (kind === 'rest' || kind === 'third') return { x, y: y - TILE };
 	// Management is written on the floor in the middle of his arena, and stands there.
 	if (kind === 'mgmt') return { x: x + TILE / 2 - 15, y: y + TILE - 39 };
+	// So is the AI, at its largest.
+	if (kind === 'ai') return aiPlace({ x, y }, 0);
 	return { x, y };
 }
 
-export const spawn = ({ kind, x, y }: Spot & { kind: Kind }): Actor => ({
+/** Where the AI's picture starts, at the size it is: its feet on the floor, in the middle of its tile. */
+function aiPlace(home: Spot, stomps: number): Spot {
+	const size = aiScale(stomps) * TILE;
+	return { x: home.x + TILE / 2 - size / 2, y: home.y + TILE - size };
+}
+
+export const spawn = ({ kind, x, y, size }: Spot & { kind: Kind; size?: number }): Actor => ({
 	kind,
 	...placed(kind, x, y),
 	home: kind === 'rest' || kind === 'third' ? { x, y: y - TILE } : { x, y },
@@ -327,18 +332,22 @@ export const spawn = ({ kind, x, y }: Spot & { kind: Kind }): Actor => ({
 	clock: 0,
 	cool: PACE.nodeEvery,
 	stomps: 0,
-	size: 0,
+	size: size ?? 0,
 	step: 0,
 	vy: 0,
 });
 
 /** The ones a level is fought over: while one is awake, the fight is between it and the hero. */
 export const isBoss = (actor: Pick<Actor, 'kind'>) =>
-	actor.kind === 'k8s' || actor.kind === 'mgmt' || actor.kind === 'nega';
+	actor.kind === 'k8s' || actor.kind === 'mgmt' || actor.kind === 'ai';
 
-/** Kubernetes and the Negative Architect are gone when beaten. Management gives in, and stays. */
+/**
+ * Kubernetes is gone when beaten. Management gives in, and stays; so does the AI, small and
+ * quiet.
+ */
 export const beaten = (actor: Actor) =>
-	actor.mode === 'gone' || (actor.kind === 'mgmt' && actor.mode === 'down');
+	actor.mode === 'gone' ||
+	((actor.kind === 'mgmt' || actor.kind === 'ai') && actor.mode === 'down');
 
 /**
  * A boss's chamber: the middle of it, and how far either side he can go once he is in. It is as
@@ -350,28 +359,23 @@ export const chamberOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
 
 /** How many stomps a boss takes. */
 export const stompsOf = (actor: Pick<Actor, 'kind'>) =>
-	actor.kind === 'mgmt'
-		? PACE.mgmtStomps
-		: actor.kind === 'nega'
-			? PACE.negaStomps
-			: PACE.k8sStomps;
+	actor.kind === 'mgmt' ? PACE.mgmtStomps : actor.kind === 'ai' ? PACE.aiStomps : PACE.k8sStomps;
 
 /** How far out of his pipeline the recruiter is: 0 hidden, 1 all the way up. Everyone else: 1. */
 export function shown(actor: Actor): number {
-	if (actor.kind !== 'recruiter' && actor.kind !== 'product') return 1;
+	if (actor.kind !== 'recruiter' && actor.kind !== 'hunter') return 1;
 	const part = Math.min(actor.clock / PACE.recruiterMove, 1);
 	if (actor.mode === 'rising') return part;
 	if (actor.mode === 'sinking') return 1 - part;
 	return actor.mode === 'up' ? 1 : 0;
 }
 
-/** Whether touching it means anything: not when defeated, flat on the floor, or down a pipeline. */
-/** A friend: someone who follows the hero and is never in his way. */
-export const isFriend = (actor: Pick<Actor, 'kind'>) =>
-	actor.kind === 'felead' || actor.kind === 'belead';
-
+/**
+ * Whether touching it means anything: not when defeated, flat on the floor, or down a pipeline.
+ * And never a department's door: only what comes out of it.
+ */
 export const solidNow = (actor: Actor) =>
-	!isFriend(actor) && actor.mode !== 'gone' && actor.mode !== 'down' && shown(actor) > 0.5;
+	actor.kind !== 'office' && actor.mode !== 'gone' && actor.mode !== 'down' && shown(actor) > 0.5;
 
 const solid = (level: Level, col: number, row: number) => tileAt(level, col, row) !== 'air';
 
@@ -397,19 +401,10 @@ function footing(actor: Actor) {
 }
 
 /** Whether it is standing on something. */
-export function onFloor(actor: Actor, level: Level): boolean {
+function onFloor(actor: Actor, level: Level): boolean {
 	const { feet, left, right } = footing(actor);
 	if (actor.vy < 0 || feet % TILE !== 0) return false;
 	return solid(level, left, feet / TILE) || solid(level, right, feet / TILE);
-}
-
-/** What is just in front of its feet: a wall, a drop, or neither. */
-function ahead(actor: Actor, dir: 1 | -1, level: Level) {
-	const { body, feet } = footing(actor);
-	const front = actor.x + body.dx + (dir > 0 ? body.width + 1 : -2);
-	const col = Math.floor(front / TILE);
-	const row = Math.floor((feet - 1) / TILE);
-	return { col, row, wall: solid(level, col, row), drop: !solid(level, col, row + 1) };
 }
 
 /**
@@ -445,13 +440,13 @@ function weighed(actor: Actor, vx: number, level: Level, jump: boolean): Actor {
 }
 
 /**
- * Legal's contract, if it is out: a strip along the floor from his feet towards the side he
- * faces. Touching it hurts; it cannot be stomped, only jumped.
+ * The contract out of Legal's door, if it is out: a strip along the floor from the door towards
+ * the hero's side. Touching it hurts; it cannot be stomped, only jumped.
  */
 export function contractOf(
 	actor: Actor,
 ): { x: number; y: number; width: number; height: number } | null {
-	if (actor.kind !== 'legal' || actor.mode === 'gone') return null;
+	if (actor.kind !== 'office' || OFFICES[actor.size] !== 'legal') return null;
 	const out =
 		actor.clock < PACE.legalRoll
 			? actor.clock / PACE.legalRoll
@@ -487,7 +482,7 @@ const below = (hero: Spot, y: number) => hero.y >= y;
 export interface Acted {
 	actor: Actor;
 	shot: Shot | null;
-	/** Someone new: a pod, out of Kubernetes. */
+	/** Someone new: a whale out of Kubernetes, a sub-agent out of the AI, an issue out of a door. */
 	born?: Actor;
 }
 
@@ -503,8 +498,8 @@ function lobbed(x: number, y: number, hero: Spot): Shot {
 }
 
 /**
- * The recruiter's round: down the pipeline, up, one offer, down again. Product's too, out of a
- * door: up, a ticket lobbed over, down again.
+ * The recruiter's round: down the pipeline (or whatever he comes out of), up, one offer, down
+ * again.
  */
 function recruit(actor: Actor, dx: number, hero: Spot): Acted {
 	const to = (mode: Actor['mode']): Acted => still({ ...actor, mode, clock: 0, cool: 1 });
@@ -513,7 +508,10 @@ function recruit(actor: Actor, dx: number, hero: Spot): Acted {
 	switch (actor.mode) {
 		case 'hidden': {
 			const ready = actor.clock >= PACE.recruiterDown && Math.abs(dx) > PACE.recruiterShy;
-			return ready ? to('rising') : still(here);
+			// Each time he comes up he has a new offer (`step`), and has forgotten the last stomp (`size`).
+			return ready
+				? still({ ...actor, mode: 'rising', clock: 0, cool: 1, step: actor.step + 1, size: 0 })
+				: still(here);
 		}
 		case 'rising':
 			return actor.clock >= PACE.recruiterMove ? to('up') : still(here);
@@ -526,10 +524,7 @@ function recruit(actor: Actor, dx: number, hero: Spot): Acted {
 			if (!throws) return still(here);
 			return {
 				actor: { ...here, cool: 0 },
-				shot:
-					actor.kind === 'product'
-						? lobbed(actor.x + TILE / 2, y + 2, hero)
-						: aimed('offer', actor.x + TILE / 2, y + 6, hero),
+				shot: aimed('offer', actor.x + TILE / 2, y + 6, hero),
 			};
 		}
 		default:
@@ -537,15 +532,8 @@ function recruit(actor: Actor, dx: number, hero: Spot): Acted {
 	}
 }
 
-/**
- * One step of one enemy. `hero` is where the hero's middle is, and whether he is on his way up:
- * Product jumps when he does.
- */
-export function act(
-	before: Actor,
-	hero: Spot & { rising?: boolean; air?: boolean },
-	level: Level,
-): Acted {
+/** One step of one enemy. `hero` is where the hero's middle is. */
+export function act(before: Actor, hero: Spot, level: Level): Acted {
 	if (before.mode === 'gone') return still(before);
 	const actor = { ...before, clock: before.clock + DT };
 	// How far the hero is from its middle, whatever its size.
@@ -580,7 +568,24 @@ export function act(
 			};
 		}
 		case 'recruiter':
+		case 'hunter':
 			return recruit(actor, dx, hero);
+		case 'ai':
+			return generate(actor, dx, hero);
+		case 'agent': {
+			if (actor.clock >= PACE.agentLife) return still({ ...actor, mode: 'gone' });
+			const walked = walk(actor, PACE.agent, level);
+			// Half-way through, it delegates: once, and what it delegates to does not.
+			const half = PACE.agentLife / 2;
+			if (actor.size > 0 || before.clock >= half || actor.clock < half) return still(walked);
+			return {
+				actor: walked,
+				shot: null,
+				born: { ...spawn({ kind: 'agent', x: actor.x, y: actor.y, size: 1 }), dir: walked.dir },
+			};
+		}
+		case 'office':
+			return office(actor, dx, hero);
 		case 'ios':
 			// It follows him about, like a salesman.
 			return still(walk({ ...actor, dir: towards }, PACE.ios, level));
@@ -648,97 +653,9 @@ export function act(
 			return orchestrate(actor, dx, hero);
 		case 'mgmt':
 			return manage(actor, dx, hero, level);
-		case 'nega':
-			return oppose(actor, hero);
-		case 'product':
-			return recruit(actor, dx, hero);
-		case 'felead':
-		case 'belead': {
-			// The two leads: wherever he goes, they go. Left behind, or down a hole, they catch up.
-			const keep = actor.kind === 'felead' ? PACE.leadClose : PACE.leadClose * 2;
-			const lost = Math.abs(dx) > PACE.leadFar || actor.y > level.height - TILE;
-			if (lost)
-				return still({
-					...actor,
-					x: hero.x - towards * keep - TILE / 2,
-					y: hero.y - PACE.leadDrop,
-					vy: 0,
-					dir: towards,
-				});
-			const far = Math.abs(dx) > keep;
-			const way = ahead(actor, towards, level);
-			const jump = hero.rising === true || (far && (way.wall || way.drop));
-			const moved = weighed({ ...actor, dir: towards }, far ? towards * PACE.lead : 0, level, jump);
-			// Never gone: off the bottom, they come back beside him on the next step.
-			return still(moved.mode === 'gone' ? { ...actor, y: level.height } : moved);
-		}
-		case 'marketing': {
-			// On her flying stage, in a slow loop. Like everyone who flies, she never throws upwards.
-			const flown = {
-				...actor,
-				x: actor.home.x + Math.sin(actor.clock * 0.7) * PACE.marketingDrift,
-				y: actor.home.y + Math.sin(actor.clock * 1.9) * PACE.marketingBob,
-				dir: towards,
-				cool: actor.cool - DT,
-			} satisfies Actor;
-			const far = Math.abs(dx) > PACE.marketingNear;
-			if (flown.cool > 0 || far || !below(hero, flown.y + 4)) return still(flown);
-			return {
-				actor: { ...flown, cool: PACE.marketingEvery, step: actor.step + 1 },
-				shot: {
-					...aimed('buzz', flown.x + TILE / 2, flown.y + 6, hero, PACE.buzz),
-					word: actor.step,
-				},
-			};
-		}
-		case 'legal': {
-			// He picks his side as each round starts, and keeps it while the contract is out.
-			const round = PACE.legalRoll * 2 + PACE.legalLie + PACE.legalWait;
-			if (actor.clock >= round) return still({ ...actor, clock: 0, dir: towards });
-			return still(actor.clock <= DT ? { ...actor, dir: towards } : actor);
-		}
-		case 'data': {
-			const walked = { ...walk(actor, PACE.data, level), cool: actor.cool - DT } satisfies Actor;
-			if (walked.cool > 0 || Math.abs(dx) > PACE.dataNear) return still(walked);
-			return {
-				actor: { ...walked, cool: PACE.dataEvery },
-				shot: aimed('dashboard', walked.x + 12, walked.y + 6, hero),
-			};
-		}
-		case 'care': {
-			const sat = { ...actor, dir: towards, cool: actor.cool - DT } satisfies Actor;
-			if (sat.cool > 0 || Math.abs(dx) > PACE.careNear) return still(sat);
-			return {
-				actor: { ...sat, cool: PACE.careEvery },
-				shot: null,
-				born: { ...spawn({ kind: 'issue', x: actor.x, y: actor.y }), dir: towards },
-			};
-		}
 		case 'issue':
 			if (actor.clock >= PACE.issueLife) return still({ ...actor, mode: 'gone' });
 			return still(walk(actor, PACE.issue, level));
-		case 'sales': {
-			// He sprints. A wall turns him round; a pit he can clear, he jumps; a wider one turns him too.
-			let { dir } = actor;
-			let jump = false;
-			if (onFloor(actor, level)) {
-				const way = ahead(actor, dir, level);
-				const lands = Array.from(
-					{ length: PACE.salesGap },
-					(_, gap) => way.col + dir * (gap + 1),
-				).some((col) => solid(level, col, way.row + 1) && !solid(level, col, way.row));
-				if (way.wall || (way.drop && !lands)) dir = dir > 0 ? -1 : 1;
-				else jump = way.drop;
-			}
-			const moved = weighed({ ...actor, dir }, dir * PACE.sales, level, jump);
-			const cooled = { ...moved, cool: actor.cool - DT } satisfies Actor;
-			if (cooled.mode === 'gone' || cooled.cool > 0 || Math.abs(dx) > PACE.salesNear)
-				return still(cooled);
-			return {
-				actor: { ...cooled, cool: PACE.salesEvery },
-				shot: aimed('contract', cooled.x + TILE / 2, cooled.y + 6, hero),
-			};
-		}
 	}
 }
 
@@ -764,6 +681,89 @@ function unreliable(actor: Actor, towards: 1 | -1, level: Level): Actor {
 		return { ...actor, step, mode: next.mode, clock: 0, dir: towards };
 	}
 	return mood.mode === 'wait' ? actor : walk(actor, mood.pace, level);
+}
+
+/**
+ * The AI: asleep until the hero comes. Then, round after round: it talks, and throws a wall of
+ * text along the floor and an apology at him, in turn; then it thinks, which is the only time a
+ * stomp counts. Each time it has done thinking, a sub-agent walks off from it. It never moves:
+ * it only gets smaller.
+ */
+function generate(actor: Actor, dx: number, hero: Spot): Acted {
+	const stood = { ...actor, ...aiPlace(actor.home, actor.stomps) } satisfies Actor;
+	if (stood.mode === 'down') return still(stood);
+	const towards = dx < 0 ? -1 : 1;
+	if (stood.mode === 'wait')
+		return still(
+			Math.abs(dx) < PACE.aiNear
+				? { ...stood, mode: 'throw', clock: 0, cool: PACE.aiFirst, dir: towards }
+				: stood,
+		);
+	const round = Math.min(stood.stomps, PACE.aiTalk.length - 1);
+	const floor = stood.home.y + TILE;
+	const middle = stood.x + (aiScale(stood.stomps) * TILE) / 2;
+	if (stood.mode === 'pending') {
+		if (stood.clock < (PACE.aiThink[round] ?? 3)) return still({ ...stood, dir: towards });
+		// Back to talking, and somebody is delegated to.
+		return {
+			actor: { ...stood, mode: 'throw', clock: 0, cool: 1, dir: towards },
+			shot: null,
+			born: { ...spawn({ kind: 'agent', x: middle - TILE / 2, y: floor - TILE }), dir: towards },
+		};
+	}
+	if (stood.clock >= (PACE.aiTalk[round] ?? 4))
+		return still({ ...stood, mode: 'pending', clock: 0 });
+	const cooled = { ...stood, dir: towards, cool: stood.cool - DT } satisfies Actor;
+	if (cooled.cool > 0) return still(cooled);
+	const thrown = {
+		...cooled,
+		cool: PACE.aiEvery[round] ?? 1.2,
+		step: stood.step + 1,
+	} satisfies Actor;
+	if (stood.step % 2 === 0)
+		return {
+			actor: thrown,
+			shot: { kind: 'wall', x: middle - 3, y: floor - 9, vx: towards * PACE.wall, vy: 0, age: 0 },
+		};
+	return { actor: thrown, shot: aimed('sorry', middle - 3, stood.y + 6, hero) };
+}
+
+/**
+ * A department's door (`size` says which): things come out of it at a hero who is near, but not
+ * right in front of it. Customer care escalates an issue, which walks at him. Product lobs a
+ * ticket. Marketing sends a buzzword, a different one each time. Sales throws a contract. Legal
+ * rolls one out along the floor and back.
+ */
+function office(actor: Actor, dx: number, hero: Spot): Acted {
+	const towards = dx < 0 ? -1 : 1;
+	const which = OFFICES[actor.size];
+	if (which === 'legal') {
+		const round = PACE.legalRoll * 2 + PACE.legalLie + PACE.legalWait;
+		if (actor.clock >= round) return still({ ...actor, clock: 0, dir: towards });
+		return still(actor.clock <= DT ? { ...actor, dir: towards } : actor);
+	}
+	const waited = { ...actor, dir: towards, cool: actor.cool - DT } satisfies Actor;
+	const far = Math.abs(dx);
+	if (waited.cool > 0 || far > PACE.officeNear || far < PACE.officeShy) return still(waited);
+	const sent = {
+		...waited,
+		cool: PACE.officeEvery[actor.size] ?? 3,
+		step: actor.step + 1,
+	} satisfies Actor;
+	const from = { x: actor.x + TILE / 2, y: actor.y + 6 };
+	if (which === 'care')
+		return {
+			actor: sent,
+			shot: null,
+			born: { ...spawn({ kind: 'issue', x: actor.x, y: actor.y }), dir: towards },
+		};
+	if (which === 'product') return { actor: sent, shot: lobbed(from.x, from.y - 4, hero) };
+	if (which === 'marketing')
+		return {
+			actor: sent,
+			shot: { ...aimed('buzz', from.x, from.y, hero, PACE.buzz), word: actor.step },
+		};
+	return { actor: sent, shot: aimed('contract', from.x, from.y, hero) };
 }
 
 /** The middle of Kubernetes's arena: it is written in the tile just left of it, on the floor. */
@@ -842,7 +842,7 @@ function orchestrate(actor: Actor, dx: number, hero: Spot): Acted {
 				age: 0,
 			},
 		};
-	return { actor: thrown, shot: { ...aimed('sso', middle.x - 6, middle.y - 8, hero), age: 0 } };
+	return { actor: thrown, shot: aimed('sso', middle.x - 6, middle.y - 8, hero) };
 }
 
 /**
@@ -871,7 +871,7 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 	if (actor.mode === 'pending') {
 		const stood = weighed(actor, 0, level, false);
 		return still(
-			actor.clock >= (PACE.mgmtOut[angry] ?? 3)
+			actor.clock >= (PACE.mgmtCall[angry] ?? 3)
 				? {
 						...stood,
 						mode: 'throw',
@@ -932,57 +932,43 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 }
 
 /**
- * The Negative Architect: the opposite of whatever the hero does. The hero goes left, he goes
- * right; the hero jumps, he ducks, and stays where he is, which is when he can be landed on.
- */
-function oppose(actor: Actor, hero: Spot & { air?: boolean }): Acted {
-	const middle = actor.home.x + TILE / 2;
-	if (actor.mode === 'wait')
-		return still(
-			Math.abs(hero.x - middle) < PACE.negaNear
-				? { ...actor, mode: 'walk', clock: 0, cool: 1.5 }
-				: actor,
-		);
-	const faces = hero.x < actor.x + TILE / 2 ? -1 : 1;
-	// `fire` is him ducking: the hero is in the air.
-	if (hero.air) return still({ ...actor, mode: 'fire', dir: faces });
-	const mirrored = Math.min(
-		Math.max(middle * 2 - hero.x, middle - PACE.negaReach),
-		middle + PACE.negaReach,
-	);
-	const x = glide(actor.x, mirrored - TILE / 2, PACE.nega);
-	const stood = { ...actor, mode: 'walk', x, dir: faces, cool: actor.cool - DT } satisfies Actor;
-	if (stood.cool > 0) return still(stood);
-	return {
-		actor: { ...stood, cool: PACE.negaEvery[actor.stomps] ?? 1.3 },
-		shot: aimed('question', x + TILE / 2, actor.y + 4, hero),
-	};
-}
-
-/**
  * What a stomp does: Python and Node are gone, Java needs three, PHP only goes down, and the
  * recruiter ducks back into his pipeline: he will be in touch. In level 2: Web loses its banner
  * first; Android, Kafka, REST, a whale and anything sold separately are gone, and the third party
  * does not feel it. Kubernetes feels it only while pending, and then goes
- * straight back up. (iOS breaks open: `split`.) In level 3, Product and Sales go with one.
+ * straight back up. (iOS breaks open: `split`.) An issue out of customer care's door goes with one.
  */
 export function stomp(actor: Actor): Actor {
 	// Nobody can kill a third party.
 	if (actor.kind === 'third') return actor;
-	// Management feels it only while he is out of office. The last one, and he gives in: he stays.
+	// Management feels it only while he is on a call. The last one, and he gives in: he stays.
 	if (actor.kind === 'mgmt') {
 		if (actor.mode !== 'pending') return actor;
 		const stomps = actor.stomps + 1;
 		return stomps >= PACE.mgmtStomps
 			? { ...actor, stomps, mode: 'down', clock: 0 }
-			: { ...actor, stomps, mode: 'throw', clock: 0, cool: 1, size: 0 };
+			: {
+					...actor,
+					stomps,
+					mode: 'throw',
+					clock: 0,
+					cool: 1,
+					size: 0,
+					// Off he runs again, towards the far end: the same round as after any call.
+					dir: actor.x + 15 > actor.home.x + TILE / 2 ? -1 : 1,
+				};
 	}
-	if (actor.kind === 'nega') {
+	// The AI feels it only while it is thinking. Each one cuts its prompt; the last, and it is done.
+	if (actor.kind === 'ai') {
+		if (actor.mode !== 'pending') return actor;
 		const stomps = actor.stomps + 1;
-		return stomps >= PACE.negaStomps
-			? { ...actor, stomps, mode: 'gone' }
-			: { ...actor, stomps, mode: 'walk', clock: 0, cool: 1 };
+		const cut = { ...actor, stomps, ...aiPlace(actor.home, stomps) };
+		return stomps >= PACE.aiStomps
+			? { ...cut, mode: 'down', clock: 0 }
+			: { ...cut, mode: 'throw', clock: 0, cool: 1 };
 	}
+	// A department's door is a door.
+	if (actor.kind === 'office') return actor;
 	if (actor.kind === 'k8s') {
 		if (actor.mode !== 'pending') return actor;
 		const stomps = actor.stomps + 1;
@@ -1000,9 +986,9 @@ export function stomp(actor: Actor): Actor {
 	// The first one only takes Web's cookie banner off.
 	if (actor.kind === 'web' && actor.stomps === 0) return { ...actor, stomps: 1 };
 	if (actor.kind === 'php') return { ...actor, mode: 'down', clock: 0 };
-	if (actor.kind === 'recruiter') return { ...actor, mode: 'sinking', clock: 0 };
-	// The leads are on his side: nothing he does lands on them.
-	if (isFriend(actor)) return actor;
+	// He will circle back (`size` 1: he says so on his way down).
+	if (actor.kind === 'recruiter' || actor.kind === 'hunter')
+		return { ...actor, mode: 'sinking', clock: 0, size: 1 };
 	if (actor.kind === 'java') {
 		const stomps = actor.stomps + 1;
 		return stomps >= PACE.javaStomps

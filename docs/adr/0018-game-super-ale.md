@@ -1,23 +1,23 @@
-# 0018. Game: Super Alessandro, a platformer about software
+# 0018. Game: Super Ale, a platformer about software
 
-- **Status:** Proposed (planned with the owner; the look is still being chosen)
-- **Date:** 2026-12-13
+- **Status:** Proposed (built with the owner, review by review; not yet played through)
+- **Date:** 2026-12-13, updated 2026-12-14
 
 ## Context
 
-The owner wants a second game on the desktop: _Super Alessandro, the adventures of a software architect_. It is a side-scrolling platformer in the style of the 8-bit classics, with only three levels, and it is full of puns about software engineering: languages that fight, frontend against backend, the platform wars, web services, production against engineering, and marketing as an enemy to face. It can have dialogue and short scenes, not only running and jumping.
+The owner wants a second game on the desktop: _Super Ale, the adventures of a software architect_. It is a side-scrolling platformer in the style of the 8-bit classics, with only three levels, and it is full of puns about software engineering: languages that fight, frontend against backend, the platform wars, web services, production against engineering, and marketing as an enemy to face. It can have dialogue and short scenes, not only running and jumping.
 
 ## Decision (draft)
 
 - **An original game in the platformer genre:**
   - The genre's mechanics (run, jump, stomp, hit blocks from below, collect, reach the end), with our own name, art, levels, characters and text.
-  - It is not a copy of any existing game. No character, sprite, level, tune or line from one ([0007](0007-styling-vanilla-css-and-original-assets.md)). The one wink is the uncles' first names in the subtitle (below).
+  - It is not a copy of any existing game. No character, sprite, level, tune or line from one ([0007](0007-styling-vanilla-css-and-original-assets.md)). The one wink is the uncles' first names on the title screen (below).
 - **Built like Thrust Issues** ([0009](0009-game-gravity-flyer.md)):
   - Plain TypeScript and `<canvas>`, 320×200, fixed steps of 1/60 s, no game engine.
   - Press Start 2P and the game's tokens. The sideways-phone gamepad.
   - Every line of text in `copy.ts`; the lines that rotate are dealt by `deck()` ([0012](0012-humour.md)).
   - Loaded only when its window opens.
-- **URL:** `/programs/super-alessandro`. Opened from Programs in the Start menu and from My Computer ▸ Programs. No desktop icon, like Thrust Issues.
+- **URL:** `/programs/super-ale`. Opened from Programs in the Start menu and from My Computer ▸ Programs. No desktop icon, like Thrust Issues.
 - **No sound,** like the rest of the site.
 
 ## The genre, translated
@@ -167,7 +167,8 @@ The owner asked for both in the story: QA as a defeated hero, Security as a cons
 - The second one is set on two lines, broken after "pipes." (owner, 2026-12-13).
 - The owner wanted his nationality in it, and a wink at the genre's two famous Italians as relatives.
 - The wink is two first names and a trade, in one line of text. Nothing else of that game is used, and nothing else will be: no drawing, no surname, no other character, creature, object, level, tune or line.
-- This and the hero's looks are the only things from the owner's life in the game, at his request ([0012](0012-humour.md)).
+- This, the hero's looks and Berlin (Release Island, where the owner lives) are the only things from the owner's life in the game, at his request ([0012](0012-humour.md)). None of them is joked about.
+- 2026-12-14: only the first sentence is left, on one line. See "A name, a version, and no leftovers" below.
 
 ## Humour
 
@@ -179,7 +180,7 @@ The game jokes about technologies, platforms and departments, as characters. The
 - The new game goes in `src/game/super/`.
 - What both games use (the touch buttons, the stage) stays in `src/game/`.
 - Levels are written as text, one character per 16-pixel tile, like the caves.
-- A test proves every level can be finished: every jump on the way to the feature flag is within the hero's reach.
+- A test proves every level can be finished: every jump on the way to its end is within the hero's reach.
 
 ## The engine and a test room (2026-12-13)
 
@@ -190,7 +191,7 @@ Step 3 of the build order: running and jumping, in one room called `localhost`. 
   - `level.ts`: a level from text. `rooms.ts`: the test room.
   - Later: `actors.ts` the enemies, `map.ts` the map's rules, `atlas.ts` the map's pictures.
   - `hero.ts`: walking, jumping and bumping. `play.ts`: story points, notes, pits, the flag.
-  - `render.ts`: a frame on a 320×200 canvas. `SuperAlessandro.tsx`: the window.
+  - `render.ts`: a frame on a 320×200 canvas. `SuperAle.tsx`: the window.
 - **Shared with Thrust Issues:** `src/game/stage.ts` now holds what both windows do (keeping the keyboard, fitting the picture, the phone's full screen, `formatTime`). The phone's gamepad takes each game's own button names.
 - **Not moved yet:** Thrust Issues' own files are still in `src/game/`, not `src/game/thrust/`.
 - **Physics:** fixed steps of 1/60 s.
@@ -293,7 +294,7 @@ Six stretches, left to right:
 Step 6 of the build order, first half. `level2` in `rooms.ts`: The Client Is Always Right-Aligned, 186 tiles in three stretches, 41 story points.
 
 - **More than one level:**
-  - The title lists the levels: Up and Down choose, Enter starts. A level opens once the one before it is finished, and stays open (`finestre.super-alessandro.v1` in `localStorage`).
+  - The title lists the levels: Up and Down choose, Enter starts. A level opens once the one before it is finished, and stays open (`finestre.super-ale.v1` in `localStorage`).
   - After a win, Enter goes on to the next level, and **connections carry over**. Going back to the title and starting a level from there starts at 3,000.
   - Each level has its own line when the flag goes up. Level 2's: "Centred. Nobody touch anything."
 - **Sceneries.** A level is cut into stretches, each with a scenery (`zones` in the map; `SCENERY` in `art.ts`): the sky, two far layers, and how the ground and the blocks are drawn. The camera stops at the ends of the stretch the hero is in, so two sceneries are never on screen together.
@@ -330,7 +331,7 @@ The owner, after seeing level 2: iOS, Android and Web are right for the frontend
   - It takes **ten stomps**, from above. A row of ten pips over its head shows how many are left. Past five it is angry: YAML every 1.4 s, a pod every 2.4 s.
   - Its top is just within a jump from the floor; two blocks beside it make that easier.
   - While it lives, the pipeline behind it stays shut and has no arrow. With the tenth stomp it goes, and its pods and the YAML in the air go with it.
-- **Straight to a level, for testing:** `/programs/super-alessandro?level=2` opened with every level unlocked for that visit and level 2 chosen. (Removed once the map made every level open: see below.)
+- **Straight to a level, for testing:** `/programs/super-ale?level=2` opened with every level unlocked for that visit and level 2 chosen. (Removed once the map made every level open: see below.)
 
 ## Level 2's cast, second pass (2026-12-13)
 
@@ -394,7 +395,7 @@ Built. The owner's reasoning: the game gets hard, the backend most of all, and t
   - **Release Island:** Berlin, standing on production: a row of server racks is the foundation. On it the TV tower, the Brandenburg Gate, the yellow train on its viaduct, a club, painted pieces of the Wall, a queue, and the big red Deploy button. Not picked as a foundation: a launch pad, a ship.
   - **The island is a forest,** in honour of Germany: firs in rows behind the city and on both sides of the road in, and a lake in front of the city so that nothing stands in front of it. The sea is the same blue everywhere. (A first version, at the owner's request, was post-apocalyptic: ash, dead trees, glowing puddles and a murky sea. He took it back the same day: it made Berlin look bad.)
   - **Coming soon:** Release Island's level is not built. A striped barrier stands across its road, a red plate says so, and the band says "Coming soon. Marketing has already announced it."
-- **Flags are what the machine remembers.** `finestre.super-alessandro.v1` in `localStorage` holds the ids of the levels whose flag has been switched on. (An earlier draft kept how many levels were open; that was never released.)
+- **Flags are what the machine remembers.** `finestre.super-ale.v1` in `localStorage` holds the ids of the levels whose flag has been switched on. (An earlier draft kept how many levels were open; that was never released.)
 - **Connections are one count for the whole game** (owner: "you start with something and then you go up and down… it's your problem"). He starts with 3,000 and takes what he has into every level, and brings back what is left, or more: after a win, and after leaving through the pause menu. Starting a level again from the pause menu keeps the count too. Game over is the one thing that gives him 3,000 again. The map's band shows the count. It lasts for the visit: it is not stored. (I had recommended 3,000 on every way in; he chose this.)
   - Known gap: a 1kup comes back each time a level is entered, so one can be collected again and again.
 - **Pause.** Esc while playing: carry on, start the level again, or back to the map. Up and Down choose, Enter selects, Esc carries on. Nothing moves meanwhile.
@@ -691,12 +692,117 @@ The owner still could not beat him: the jumps came "randomly", and touching his 
 1. The owner plays it and says what to change: in the level, the bosses, the story and the lines.
 2. From the plan, still not built: lifts and the big wheel on the tower, platforms that vanish underfoot, a longer fall, the hatch, HR.
 
+## Three separate stories (2026-12-14)
+
+The owner found the story flimsy: three sketches inside a frame none of them followed. He turned down one plot joining the levels ("they don't have to connect to each other, and I don't want that") and asked for a loose frame and three stories of their own. He chose each plot from a list of options, and approved the lines before anything was built. Where this differs from anything above, this wins.
+
+### The frame
+
+- **A week in the life of a software architect.** Three places, three things to fix, in any order. No mission, and nothing carries from one level to the next.
+- **The story is three cards:** the architect under the stars; the map ("Code Town. Stack Valley. Release Island."); and the CTO in the meeting room: "You have three things to fix. They are small. I was told they are small by someone who will not be doing them."
+- **No day is named before he is in a place** (owner). The day is written over the CTO's first words in each level: "Monday, 09:00", "Wednesday", "Friday, 16:55" (`day` in `superGame.levels`). A test keeps the days out of the story, the title and the map.
+- **The map has no flags.** Each place has a small checkbox on a post, ticked once its level is finished (`smallCheck` in `atlas.ts`); the band says "To fix" or "Fixed". What the machine remembers is unchanged: the ids of the levels finished.
+- **Each level ends its own way,** and says so on its last screen, under "Fixed. More or less.": the AI cut down to one word, Kubernetes beaten and Legal heard, the Deploy button pressed.
+- **The epilogue,** once all three are done: "That was the week.", then the CTO: "All three are fixed. Well done. They were the wrong three.", the credits, and "Reopened."
+- **Level names:** Make It Better, One Checkbox, Not on a Friday. (Mine: the old names belonged to the old plots. The ids are unchanged, since the stored flags use them.)
+- **Not picked as plots.** Code Town: a ticket that says "make it work"; four unfinished migrations; an enormous bill; the first morning's setup; a typo; four approvals. Stack Valley: three pixels; "it is slow"; one user's click followed down; a bug only production has; dark mode; a service nobody owns. Release Island: an estimate bargained down floor by floor; six signatures at five; a reorg; a day for cleanup; a roll back.
+
+### Who talks, and how
+
+- **Every conversation is in the meeting room and stops the game** (owner: "I like to have a conversation always in the meeting room"), and whoever speaks stands where nothing can hurt him: seven tiles from any enemy, recruiter or department door in the same stretch. A test keeps it so, for everyone, in every level.
+- **Who speaks:** the CTO at the start of a level; QA; Security; the prompt engineer; the frontend lead and the backend lead; the DevOps guy (he explains the fight again); the five heads of department; and a boss as it wakes and when it is beaten. Legal walks in after Kubernetes's last word (`next` on `k8sDone`).
+- **Enemies are still met without a word.**
+- **QA, the DevOps guy and the prompt engineer save his place.** Security hands over sudo. Everyone else only talks.
+- **The CTO is absurd on purpose** (owner: the first version was "just boring"): each brief sets a small request against what it turns into.
+
+### Recruiters, everywhere
+
+The owner's idea: a recruiter wherever he goes, throwing job offers.
+
+- **Level 1:** out of the pipelines, as before.
+- **Anywhere else** (`R` in a level; kind `hunter`): he comes up out of the floor he is written on, out of whatever the place has. A pop-up window in the frontend, a rack's open drawer in the backend, a crack in hell's floor, a lift on a floor of the building, a doorway on the street.
+- **He says his offer in a bubble that stops nothing** (`superGame.recruiter`): a different one each time he comes up; every third time, in hell and in the building, a line about where he is. Stomped, on his way down: "I will circle back."
+- **Not on Product's floor:** the board is enough to run from. Not on the top floor or the roof.
+
+### Code Town: it rewrote everything overnight
+
+Somebody typed "make it better" into the AI on Friday and went home. The four languages are its output; at the end is the AI itself, burning tokens. The owner's idea for the boss and for what the fight means: make it do what was asked without burning tokens.
+
+- **The level is as it was** up to the second Java. The stair and the flag are gone.
+- **The prompt engineer** (`Y`) stands before the arena: a red cap on backwards, sunglasses indoors, a spark on his shirt. "Ten years of experience. The job has existed for three." He says the AI is fine and the prompt was wrong, sends him in, and saves the place.
+  - A rubber duck stood here first, my idea. The owner did not get it and asked for a person; he picked the prompt engineer from six drawn for him. Not picked: the intern who typed it, Finance with a long receipt, the last senior, an engineering manager with a chart, an office manager with the company card.
+- **The AI** (`A`, kind `ai`): a wide smile on a lavender screen, on the body of a chrome skeleton with a red light in its chest (owner: it should look like the machine that ends us, "but with a nice face, with a smile"). Our own drawing of a skeleton robot: nobody's logo and no film's design ([0007](0007-styling-vanilla-css-and-original-assets.md)). He picked it from two; the other had a chrome head with a grin and one red eye. The first version was the screen alone, on two feet.
+  - It never moves. It talks for about five seconds, throwing in turn a **wall of text** along the floor (jump it) and an **apology** straight at him. Then it says "Thinking…" for about three, which is the only time a stomp counts.
+  - **Each stomp cuts its prompt:** it is drawn three times its size, then twice, then as it is. The third, and it says "Done." and the level is over.
+  - **It delegates:** a sub-agent, the same drawing small, walks off from it as each round starts. Half-way through its nine seconds a sub-agent delegates once more.
+  - **It makes platforms up:** four outlines in the air of its arena with nothing to stand on. Jump at one and it says "You are absolutely right!"
+  - **Its bill runs up** at the top of the picture for as long as it is awake: "Tokens: …".
+  - A container either side of it is a step up, and somewhere a wall of text does not reach.
+- Every boss now has one moment when it can be hit, written over its head: "Thinking…", "Pending", "On a call".
+
+### Stack Valley: one checkbox
+
+A checkbox that says "Subscribe to the newsletter", followed down the whole stack. The owner asked for three floors, each below the last, and for the last to be hell.
+
+- **The frontend:** as it was, with the frontend lead at the start (`E`). Security no longer stands up here; the lead says how the pipeline works.
+- **The backend:** as it was up to the second REST, with the backend lead by the pipeline (`J`). Then lava, Security, and a second pipeline down.
+- **Hell** (a new scenery, `hell`): dark red, rock hanging from the roof, spires, dirt underfoot, sparks rising. Fire, lava, a gap that **Terraform** bridges and takes away again (the progress bar, in purple), a stair with a moka pot, the DevOps guy, and the arena.
+- **Kubernetes is a demon** (owner: horns, "the head of Kubernetes, but the body of a demon, super big muscular"): a red monster with horns, fists, legs, clawed feet, a tail and a pair of bat's wings, and the blue wheel, small, for a head (`demon` in `art.ts`). In the air its wings beat up and down; on its feet they hang. It is painted, not drawn from rows. It fights as before.
+  - The first version had no legs and fire under it. The owner: "legs, not the thing that flies… wings that just flop… not like a rocket". He picked this from two; the other had a monster's head and the wheel on its chest.
+- **The level ends with it.** The third stretch, the frontend again, and its flag are gone.
+
+### Release Island: not on a Friday
+
+They want to release on a Friday at five to five. He climbs the building to talk them out of it. The owner's point: "the whole job is not to fight them, it's to convince them", from the bottom up; and at the top, "I think you're making a good point, but we need it today."
+
+- **Eight stretches, side by side, each a lift above the last:** the street, the lobby, four floors, the top floor, the roof. The camera never shows two at once.
+- **A lift** is a way down with no pipeline under it (`v` and `^`, `lift` on a door): he stands in it and presses Down. Stepping out of one saves his place. Over the lift he steps out of is the floor's name (`sign` on a zone).
+- **An office floor** (a new scenery, `office`): a wall with windows onto the dusk, carpet, filing cabinets as blocks, a plant, a water cooler, a desk.
+- **On every floor, one department:**
+  - Its **door** (`1` to `5`, kind `office`), with its name over it, which its things come out of. Customer care: issues that walk at him. Product: tickets, lobbed. Marketing: buzzwords. Sales: contracts. Legal: a contract rolled out along the floor and back. A door cannot be hurt and hurts nobody: only what comes out of it does. Nothing comes out while he stands right in front of it.
+  - Its **head** at the far end, who agrees with him and sends him upstairs.
+- **Floor 2** has a gap bridged by what is "coming soon".
+- **The Gira board is on Product's floor only** (`chase` names the stretch). It is in the picture as he steps out of the lift, holds still for 2.5 s, comes on, and stops short of Product. After a death it starts again as at first.
+- **Nobody is fought but Management,** on the top floor, with QA before him. The fight is as it was; what it means is new: he only listens while he is on a call, and each landing is a point made. Beaten: "You are making a good point… But we need it today." The lift to the roof opens.
+- **The roof:** Security, and the Deploy button.
+- **Out of the level:** the two leads (they are in level 2 now, as people), the Negative Architect, the data gang, the bouncer, the train, the rooftops and the tower. Sales, Marketing, Legal, Product and customer care are no longer enemies.
+
+### Simpler than it could be
+
+- **Floors are side by side,** as level 2's are, not stacked: the lift and the floor's name are what say "up".
+- **The demon is the size Kubernetes was** (48 pixels), not bigger: its arena and its three places were built for that size.
+- **The AI's made-up platforms are only drawn.** Falling through one costs nothing.
+- **Pressing Down** works the lifts, as it does the pipelines.
+- **Drawn without asking first:** hell and the office, which the owner then liked. The AI, the demon and who stands before the AI were redrawn from options he chose.
+
+### A name, a version, and no leftovers (2026-12-14)
+
+The owner, before the first push of the whole game: "consider this the final version of everything", after a full consistency check.
+
+- **The game is called Super Ale** (owner: "a short version of my name. It's better"). It was Super Alessandro until today, and this record has been rewritten to say Super Ale throughout. The URL is `/programs/super-ale`, the window's file is `SuperAle.tsx`, and what the machine remembers is under `finestre.super-ale.v1`. Nothing was released under the old name, so nothing redirects.
+- **"(v0.1)" after the name wherever the program is listed,** as Thrust Issues has ([0009](0009-game-gravity-flyer.md)): Programs in the Start menu and in My Computer, and so on its window's title bar and its taskbar button, which show the same name. Not inside the game, and not in the page's title.
+- **One line under the subtitle,** not two: "His uncles Mario and Luigi fix pipes." The owner dropped "He fixes pipelines, and calls it architecture." as not necessary.
+- **Taken out of the code, with their tests and their text:**
+  - The enemies Product, Sales, Marketing, Legal, the data gang and customer care (they are people to talk to now, and doors); the Negative Architect and his reversed palette; the bouncer; the two leads as followers.
+  - Bubbles for anyone but a recruiter and the AI (`say` in the rules); the pilot's lines; the close-up's old sky, plates and pads.
+  - "Coming soon" on the map, and its barrier: all three places have a level.
+  - `?ending` in the address: the ending can be reached by playing.
+- **Called what it is:** what the machine remembers is which of the three are "fixed" (`Fixed`, `isFixedAt`, `allFixed` in `map.ts`), not which flags are on.
+- **The feature flag is gone,** drawing and all: a level ends with its boss, or at the Deploy button (`F`, `button` on a level), which only Release Island has.
+- **Berlin's train, lift and big wheel are gone** with the level they were drawn for. Of Berlin's moving things only "coming soon" is left.
+- **Reduced motion** is asked through `isStill()` in `src/ui/media.ts`, like every other media query ([0013](0013-one-design-system.md)).
+
+### Seen, and not
+
+- **Seen** in a browser: frames painted from the game's own code for the AI talking and thinking, hell and the demon, the street, the lobby, three floors, Management's floor and the roof; the close-ups of the prompt engineer, the AI and Kubernetes, and Kubernetes with its wings up and down; the map with its checkbox; and in the real window the story's cards, the map and Code Town's opening with its day.
+- **Not seen:** any level played from start to finish. The three fights' timings, the doors' pace and the lengths of the floors are first guesses.
+- **Tests:** every level walked end to end and checked for reach, with a level that ends at its boss given somewhere to arrive; everyone he talks to standing clear; the AI's rounds, sizes, sub-agents and last word; each department's door; recruiters on every level; the board on one floor; level 2's three floors and level 3's eight stretches.
+
 ## Planned next
 
-Each needs the owner's review of drawings first.
-
-1. **Level 3:** see its own section above.
-2. **Still open:** enemy introductions as captions that do not stop the game; whether the third party can be killed.
+1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.
+2. The backend's enemies, which he wants revised.
+3. Still open: whether the third party can be killed.
 
 ## Build order
 

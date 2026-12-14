@@ -7,15 +7,7 @@ import type { PixelRows } from './pixels';
  * the taskbar, and large on the desktop: the same drawing at both sizes.
  */
 const drawn: Record<
-	| IconId
-	| 'bin-open'
-	| 'power'
-	| 'restart'
-	| 'tape'
-	| 'properties'
-	| 'pencil'
-	| 'arrange'
-	| 'shortcut',
+	IconId | 'bin-open' | 'power' | 'restart' | 'properties' | 'pencil' | 'arrange' | 'shortcut',
 	PixelRows
 > = {
 	computer: [
@@ -187,7 +179,7 @@ const drawn: Record<
 		'.......yy.......',
 		'.......ff.......',
 	],
-	/** Super Alessandro's hero, pixel for pixel as the game draws him (src/game/super/art.ts). */
+	/** Super Ale's hero, pixel for pixel as the game draws him (src/game/super/art.ts). */
 	hero: [
 		'................',
 		'....kkkkkkkk....',
@@ -302,25 +294,6 @@ const drawn: Record<
 		'.kdddddddddddkk.',
 		'.kkkkkkkkkkkkkk.',
 		'................',
-		'................',
-		'................',
-		'................',
-		'................',
-	],
-	/** The Tape Deck's cassette. */
-	tape: [
-		'................',
-		'................',
-		'.kkkkkkkkkkkkkk.',
-		'.kggggggggggggk.',
-		'.kgrrrrrrrrrrgk.',
-		'.kgwkkwwwwkkwgk.',
-		'.kgwkkwwwwkkwgk.',
-		'.kgwwwwwwwwwwgk.',
-		'.kggggggggggggk.',
-		'.kggkkkkkkkkggk.',
-		'.kgkddddddddkgk.',
-		'.kkkkkkkkkkkkkk.',
 		'................',
 		'................',
 		'................',

@@ -1,7 +1,7 @@
 # 0009. Game: Thrust Issues, a gravity-flyer
 
 - **Status:** Proposed (name and ship decided; the rest still being designed)
-- **Date:** 2026-12-12, updated 2026-12-13
+- **Date:** 2026-12-12, updated 2026-12-14
 
 ## Context
 
@@ -21,7 +21,7 @@ The owner wants a game on the desktop, inspired by _Gravitation_ (James Shaughne
 
 **Thrust Issues** (chosen by the owner, 2026-12-13): it sounds like "trust issues". It replaces the placeholder _Freefall_ and the first name, _Sgravitazione_ (an Italian pun), which went when the site became English only.
 
-**Subtitle:** "I need space. Gravity disagrees." (chosen by the owner, 2026-12-13). It goes under the title on the game's title screen. The Start menu shows the name only.
+**Subtitle:** "I need space. Gravity disagrees." (chosen by the owner, 2026-12-13). It goes under the title on the game's title screen. The Start menu shows the name only, with "(v0.1)" after it: a first beta (2026-12-14). So do My Computer, the window's title bar and the taskbar button. The game itself and the page's title do not.
 
 ## Ship
 
@@ -106,12 +106,12 @@ Hand-made tracks (`src/game/tracks.ts`), at least one per theme, ordered from wa
 | #   | Track             | Theme       | Kind    | Shape                                                                         |
 | --- | ----------------- | ----------- | ------- | ----------------------------------------------------------------------------- |
 | 1   | First Date        | Bedrock     | warm-up | The first cave: a loop round a block of rock                                  |
-| 2   | Taking It Slow    | The Deep    | warm-up | The same kind of loop round a reef, floaty                                    |
+| 2   | Taking It Slow    | The Deep    | warm-up | The same kind of loop round a reef, floaty, each gate in a squeeze            |
 | 3   | Long Distance     | Deep Space  | fast    | A big loop round asteroids, low gravity                                       |
-| 4   | Cold Feet         | Permafrost  | twisty  | Four icy corridors stacked, joined at alternate ends                          |
-| 5   | Open Relationship | Doors 95    | fast    | An open arena with platforms: a figure of eight                               |
+| 4   | Cold Feet         | Permafrost  | twisty  | Four long icy corridors stacked, joined at alternate ends                     |
+| 5   | Open Relationship | Doors 95    | fast    | A desktop of nine tiled windows: round them through the gaps                  |
 | 6   | Mixed Signals     | Night Shift | twisty  | A zigzag of steep tunnels                                                     |
-| 7   | Heated Argument   | Hot Mess    | fast    | A long tunnel out and back, weaving between pillars                           |
+| 7   | Heated Argument   | Hot Mess    | fast    | A long tunnel out and back, weaving between pillars, a gate at each           |
 | 8   | Rock Bottom       | Geode       | twisty  | Down a shaft of ledges, back up the other side                                |
 | 9   | Baggage           | Overgrown   | pro     | A maze (seeded, so always the same one)                                       |
 | 10  | Closure           | Dry Spell   | pro     | A low tunnel, a canyon, a zigzag climb, a spiky ceiling, a shaft              |
@@ -119,11 +119,32 @@ Hand-made tracks (`src/game/tracks.ts`), at least one per theme, ordered from wa
 
 - **How maps are written:** as shapes, in `src/game/sketch.ts`: rooms, rock, boulders, winding tunnels, and a maze from a seed. These are the same parts a generator will use, for example for "a new random arena" in dogfights.
 - **The flyability test:** every track has to pass it. Every gate and every pad must be reachable from the start, with at least 8 pixels of air around the ship's middle the whole way.
+- **The fuel test:** every track has to be finishable on its fuel: from a pad with a full tank, through the next gates the shortest way, to another pad or to the finish. It is a rough model, not a flight: a careful pilot at 80 px/s who burns half as much again as it takes to stay up. In normal gravity that makes a tank last about 2,400 pixels (about 1,600 in water, 6,500 in space).
 - **The cave list:**
   - It shows every track with its kind and your best time. The first is open, and each other one opens once the one before it is finished.
+  - `/programs/thrust-issues?open` opens every cave, finished or not, for trying them out (owner, 2026-12-14). It saves nothing extra: best times are kept as usual.
   - ↑ ↓ choose, and Enter flies. Esc goes back to the list from a race.
-  - After a finish, Space goes on to the next cave and Enter races again.
+  - After a finish, a short menu: on to the next cave, race again, or back to the caves. Up and Down choose, Enter or Space confirms (2026-12-14; before, Space went on and Enter raced again).
   - The best times are kept per track in `localStorage` (`finestre.thrust-issues.v2`).
+
+### Pads and difficulty (2026-12-14)
+
+The owner played the caves and set these rules:
+
+- **Pads:**
+  - A pad only goes where missing the landing would really hurt: after a long stretch, or before or after a hard gate. Apart from that, the start and one more are enough.
+  - Two pads close together are pointless. A cave is rather made longer, so that the tank runs out on the way and landing is needed.
+- **Gates:** from the second cave on, a gate goes in a spot that is hard to reach (a squeeze, just after a turn, past an obstacle), not at the end of a wide approach. Distance alone does not make a cave harder.
+- **Turrets:** a few in the early and middle caves, in plain sight and easy to shoot from the way in. The hard ones come in the later caves.
+- **Left as they were:** First Date (perfect as the first cave), Long Distance (drifting in low gravity is hard enough; it only got two more turrets) and Mixed Signals (very hard already).
+
+What changed with these rules:
+
+- **Taking It Slow:** the gates moved into squeezes (over the stub, past two new ledges, under the boulder). The second pad moved from the floor next to the start to the top of the reef, half way round. It got the first turret, on the floor at the end of the first straight.
+- **Cold Feet:** a third longer (64 tiles wide, was 48), so one tank does not last to the end. The second pad is half way, at the end of the second corridor. A second turret in the top corridor.
+- **Open Relationship:** rebuilt and bigger (90×51 tiles, was 72×44). Nine windows with dialog boxes in the gaps, so no gate can be flown straight at. Eight gates, each at a dialog box or just after a turn. Two pads instead of three: the second on the top right window, half way. Six turrets instead of three.
+- **Heated Argument:** the gates moved to the pillars: under the hanging ones, over the standing ones. A fifth turret.
+- **Baggage:** each gate sits in the doorway into its cell, from wall to wall. Before, some reached across several cells.
 
 The game's icon is its own ship, pixel for pixel, with a wide flame from the notch (owner's pick, 2026-12-13). A test keeps the ship part the same as the game's sprite.
 
@@ -179,7 +200,7 @@ The owner picked layout A, "gamepad", from three mockups (the others were the ow
   - Exit, top right, sends the window to the taskbar. Tapping the taskbar brings the game back.
 - **The buttons change job:**
   - In the cave list: up and down choose, Fly flies, Back exits.
-  - On the results: Fly goes on to the next cave, Back returns to the list.
+  - On the results: Up and Down choose from the menu, Fly does what is chosen, Back returns to the list.
   - Flying: the buttons are held, like keys, and several can be held at once.
   - A cave in the list can also be tapped: once to pick it, again to fly.
 - **Never paused on a phone:** with no keyboard, there is no focus to lose. The keyboard hints become tap hints.
@@ -206,7 +227,7 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
   - Bullets are checked twice per step, so they can't skip over a switch.
 - **Which tracks have them:**
   - First Date has none.
-  - Taking It Slow has one easy door, with its switch straight above the start.
+  - Taking It Slow has one easy door, with its switch straight above the start, and one easy turret.
   - The harder tracks mix doors and turrets.
 - **Test:** the track test flies each track with every door closed. It only opens a door once its switch can be shot (within 150 pixels, in clear sight) from somewhere the ship can reach. In the end every door must open and every turret must be shootable.
 

@@ -1,5 +1,5 @@
 // One go at a level: the hero, the enemies, what he has collected, and how it ends.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 import { copy } from '../../content/copy';
 import {
 	type Actor,
@@ -20,7 +20,6 @@ import {
 	stomp,
 	takes,
 } from './actors';
-import { FLAG_HEIGHT } from './art';
 import { BOX, DT, type Hero, heightOf, heroAt, type Input, move, TALL } from './hero';
 import {
 	indexOf,
@@ -54,8 +53,6 @@ export const RULES = {
 	bounce: 230,
 	/** How long a 1kup that jumped out of a sticky note stays in the air. */
 	pop: 0.8,
-	/** An enemy introduces itself once the hero is this close, in pixels. */
-	meet: 104,
 	/** How far into lava his feet can dip before it has him, in pixels. */
 	lavaDip: 5,
 } as const;
@@ -69,11 +66,23 @@ const OUTSIDE: ReadonlySet<Shot['kind']> = new Set([
 	'ticket',
 	'contract',
 	'buzz',
-	'dashboard',
 ]);
 
+/** What a boss says as it wakes, which is the moment he steps into its chamber. */
+const FIRST_WORDS: Partial<Record<Kind, TalkKey>> = { ai: 'ai', k8s: 'k8s', mgmt: 'mgmt' };
+
 /** What a boss says when the last stomp lands, if anything. */
-const LAST_WORDS: Partial<Record<Kind, TalkKey>> = { mgmt: 'mgmtDone', nega: 'negaDone' };
+const LAST_WORDS: Partial<Record<Kind, TalkKey>> = {
+	ai: 'aiDone',
+	k8s: 'k8sDone',
+	mgmt: 'mgmtDone',
+};
+
+/** The Deploy button's solid part, from its tile's left edge and floor. */
+const BUTTON = { dx: -4, width: 24, height: 20 } as const;
+
+/** Who saves his place when talked to: he comes back beside them after a death. */
+const SAVES: ReadonlySet<string> = new Set(['qa', 'devops', 'prompter']);
 
 /**
  * How high a fire burns at a time, 0 to 1: it grows for `rise`, burns for `high`, dies down for
@@ -90,22 +99,23 @@ export function burning(fire: Spot, time: number): number {
 	return 0;
 }
 
-/** A bubble stays this long for each of its lines. */
-export const SAY = 3.4;
-
 /**
- * The Gira board: pushed along from the left by Product in an aeroplane, at `pace`, so that
- * nobody goes back or stands about (owner). It starts `lead` behind him and is never more than
- * `far` behind; a death puts it `lead` behind where he comes back. At the very start it is in
- * the picture, `near` behind him, and holds still for `hold` so that he sees it before it moves. It stops `short` of the first
- * boss, for good.
+ * The Gira board: carried along from the left by Product's aeroplane, at `pace`, so that nobody
+ * goes back or stands about (owner). It is there only on Product's floor (`chase` in the level):
+ * as he steps out of the lift it is in the picture, `near` behind him, and holds still for `hold`
+ * so that he sees it before it moves. It is never more than `far` behind, and it stops `short` of
+ * Product himself, for good: nobody is rushed through a conversation.
  */
-export const CHASE = { pace: 56, lead: 170, far: 380, short: 190, near: 56, hold: 2.5 } as const;
+export const CHASE = { pace: 56, far: 380, short: 190, near: 56, hold: 2.5 } as const;
 
-/** Where the board stops: short of the first boss, or never. */
+/** Where the board stops: short of Product, or at the end of its floor. */
 export const boardStop = (level: Level): number => {
-	const first = level.spawns.filter((one) => isBoss(one)).sort((a, b) => a.x - b.x)[0];
-	return first ? first.x - CHASE.short : Number.POSITIVE_INFINITY;
+	const zone = level.chase;
+	if (!zone) return Number.POSITIVE_INFINITY;
+	const product = level.people.find(
+		(person) => person.who === 'product' && person.x >= zone.from && person.x < zone.to,
+	);
+	return product ? product.x - CHASE.short : zone.to;
 };
 
 /** Things worth a line of commentary on screen (the lines are dealt in copy.ts). */
@@ -114,7 +124,7 @@ export type Remark = 'stomp' | 'hurt' | 'coffee' | 'sudo' | 'up' | 'saved' | 'fe
 export interface Play {
 	hero: Hero;
 	/**
-	 * `fell`: dead, until the player says go on (`resume`). `won`: the feature flag is on.
+	 * `fell`: dead, until the player says go on (`resume`). `won`: the level is over.
 	 * `over`: no connections left.
 	 */
 	state: 'playing' | 'fell' | 'won' | 'over';
@@ -135,9 +145,12 @@ export interface Play {
 	done: ReadonlySet<number>;
 	actors: readonly Actor[];
 	shots: readonly Shot[];
-	/** Where he comes back after dying: the start, then wherever QA last saved it. */
+	/**
+	 * Where he comes back after dying: the start, then wherever it was last saved. QA, the DevOps
+	 * guy and the prompt engineer save it, and so does coming out of a pipeline or a lift.
+	 */
 	saved: Spot;
-	/** People already talked to (by their place in the level's list) and enemies already met. */
+	/** People already talked to (by their place in the level's list) and bosses that have spoken. */
 	met: ReadonlySet<number | Kind>;
 	/**
 	 * The dialogue on screen, and which of its lines. The game waits while there is one. Only the
@@ -146,18 +159,11 @@ export interface Play {
 	 */
 	talk: { key: TalkKey; line: number } | null;
 	/**
-	 * What somebody is saying without stopping anything: a bubble over their head, a line at a
-	 * time. `by` is an enemy's kind, `at` a person's place in the level's list; with neither it is
-	 * said from the top of the picture (the CTO's assignment, a pipeline's far end).
-	 */
-	say: { key: TalkKey; by?: Kind; at?: number; age: number } | null;
-	/**
 	 * How far the Gira board has come, in level pixels: its right edge. Left of it, he is caught.
-	 * `null` in a level with none.
+	 * `null` wherever there is none. `boardAge`: seconds since it came into the picture.
 	 */
 	board: number | null;
-	/** Whether jump was down on the last step: a dialogue moves on with a new press. */
-	pressed: boolean;
+	boardAge: number;
 	/** Seconds of protection left after a hit. */
 	shield: number;
 	/** Seconds of sudo left. */
@@ -214,9 +220,8 @@ export const startPlay = (level: Level, connections: number = CONNECTIONS.start)
 	met: new Set(),
 	// The CTO hands over the assignment: a moment that is allowed to stop the game.
 	talk: level.intro ? { key: level.intro, line: 0 } : null,
-	say: null,
-	board: level.chase ? level.start.x - CHASE.near : null,
-	pressed: false,
+	board: null,
+	boardAge: 0,
 	shield: 0,
 	sudo: 0,
 	popped: null,
@@ -313,13 +318,21 @@ export function resume(play: Play): Play {
 	// A boss he died fighting goes back to sleep where it started, with the stomps it has taken:
 	// he comes back outside its arena, and the fight starts again when he walks in.
 	const actors = play.actors.flatMap((actor): Actor[] => {
-		if (actor.kind === 'whale') return [];
+		if (actor.kind === 'whale' || actor.kind === 'agent') return [];
 		if (!isBoss(actor) || beaten(actor)) return [actor];
 		const size = actor.kind === 'k8s' ? actor.size : 0;
 		return [{ ...spawn({ kind: actor.kind, ...actor.home }), stomps: actor.stomps, size }];
 	});
-	const board = play.board === null ? null : Math.min(play.board, hero.x - CHASE.lead);
-	return { ...play, state: 'playing', hero, actors, board, shield: RULES.shield };
+	// The board starts again too: if he comes back on its floor, it is behind him as at first.
+	return {
+		...play,
+		state: 'playing',
+		hero,
+		actors,
+		board: null,
+		boardAge: 0,
+		shield: RULES.shield,
+	};
 }
 
 /** The dialogue's next line, or the game again after its last one. */
@@ -328,15 +341,14 @@ export function readOn(play: Play): Play {
 	const line = play.talk.line + 1;
 	const more = line < copy.superGame.talk[play.talk.key].lines.length;
 	if (more) return { ...play, talk: { ...play.talk, line } };
-	// Some are followed by another: the CTO, and then Product with the tickets.
+	// Some are followed by another: Kubernetes's last word, and then Legal's.
 	const said = copy.superGame.talk[play.talk.key];
-	if ('next' in said) return { ...play, talk: { key: said.next, line: 0 }, pressed: true };
+	if ('next' in said) return { ...play, talk: { key: said.next, line: 0 } };
 	// Closing it. The press must not also make him jump; and since the conversation took his eyes
 	// off the level, he gets a moment: nothing in the air, nobody mid-attack, nothing can hurt him.
 	return {
 		...play,
 		talk: null,
-		pressed: true,
 		hero: { ...play.hero, jumpHeld: true },
 		shots: [],
 		actors: play.actors.map(calmed),
@@ -352,13 +364,10 @@ export function readBack(play: Play): Play {
 
 export function advance(before: Play, input: Input, level: Level): Play {
 	if (before.state === 'won' || before.state === 'over') return before;
-	const play = { ...before, pressed: input.jump };
+	const play = before;
 
-	// A dialogue holds everything still. A new press of jump reads on, then closes it.
-	if (play.talk) {
-		if (!input.jump || before.pressed) return play;
-		return readOn(play);
-	}
+	// A dialogue holds everything still, until it is read to its end (`readOn`).
+	if (play.talk) return play;
 
 	// Dead: nothing moves and the clock stops, until the player carries on (`resume`).
 	if (play.state === 'fell') return { ...play, gone: play.gone + DT };
@@ -385,7 +394,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			hero = { ...hero, x: Math.min(Math.max(hero.x, from), to), vx: 0 };
 	}
 	// Down a pipeline: standing on one that leads somewhere, and pressing down.
-	// Not past Kubernetes, though: while it lives, the pipelines in its stretch stay shut.
+	// Not past a boss, though: while it stands, the pipelines and lifts in its stretch stay shut.
 	const door =
 		input.down && hero.grounded && !guarded(play, level) ? doorUnder(hero, level) : undefined;
 	if (door) {
@@ -398,16 +407,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			saved: { x: door.to.x + TILE / 2, y: door.to.y },
 			shots: [],
 			talk: null,
-			say: null,
 		};
 	}
 	let { done, met, saved, remark, sudo } = play;
 	let talk: Play['talk'] = null;
-	// A bubble lasts a few seconds for each of its lines, then it is gone.
-	const say: Play['say'] =
-		play.say && play.say.age + DT < copy.superGame.talk[play.say.key].lines.length * SAY
-			? { ...play.say, age: play.say.age + DT }
-			: null;
 	// The 1kup out of a note hangs in the air for a moment, then it is gone.
 	let popped =
 		play.popped && play.popped.age < RULES.pop
@@ -434,33 +437,28 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		remark = remarked({ ...play, remark }, 'coffee');
 	}
 
-	// QA saves his place, Security hands over sudo: once each, with whatever they have to say.
+	// Whoever he walks up to, once each.
 	level.people.forEach((person, index) => {
 		if (met.has(index) || !touches(hero, person)) return;
 		met = new Set(met).add(index);
-		// QA and Security are worth stopping for. Nobody else says anything.
-		if (person.talk) {
-			if (person.who === 'qa' || person.who === 'security') talk = { key: person.talk, line: 0 };
-		}
-		// QA saves his place, and so does the DevOps guy, right before what he has to fight.
-		if (person.who === 'bouncer') return;
-		if (person.who !== 'security') {
+		// Everyone he walks up to has something to say, in the meeting room: they all stand where
+		// no enemy is near.
+		if (person.talk) talk = { key: person.talk, line: 0 };
+		// QA saves his place, and so do the DevOps guy and the prompt engineer, right before what he
+		// has to fight. Security hands over sudo. The rest only talk.
+		if (SAVES.has(person.who)) {
 			saved = person;
 			remark = remarked({ ...play, remark }, 'saved');
-		} else {
+		} else if (person.who === 'security') {
 			sudo = RULES.sudo;
 			remark = remarked({ ...play, remark }, 'sudo');
 		}
 	});
 
-	// The enemies: each takes its step, and introduces itself the first time he comes near.
+	// The enemies: each takes its step.
 	const middle = {
 		x: hero.x + BOX.width / 2,
 		y: hero.y + heightOf(hero) / 2,
-		// Product jumps when he does.
-		rising: !hero.grounded && hero.vy < 0,
-		// And the Negative Architect ducks while he is in the air.
-		air: !hero.grounded,
 	};
 	// While a boss is awake the fight is between the two of them: nobody else shoots into it, and
 	// what the others had in the air is gone.
@@ -482,10 +480,11 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		// moment it wakes, which is the moment he steps into its chamber. Everyone else is met
 		// without a word.
 		const { kind } = actor;
-		if (kind !== 'k8s' && kind !== 'mgmt' && kind !== 'nega') continue;
+		const words = FIRST_WORDS[kind];
+		if (!words) continue;
 		if (talk || actor.mode === 'wait' || beaten(actor) || met.has(kind)) continue;
 		met = new Set(met).add(kind);
-		talk = { key: kind, line: 0 };
+		talk = { key: words, line: 0 };
 	}
 
 	let next: Play = {
@@ -502,7 +501,6 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		saved,
 		met,
 		talk,
-		say,
 		popped,
 		remark,
 		sudo: Math.max(sudo - DT, 0),
@@ -538,7 +536,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				// iOS breaks open, and even that is a purchase: a screen repair, if he can pay.
 				actors: becomes(actor.kind === 'ios' ? split(actor) : [stomp(actor)]),
 				hero: { ...next.hero, vy: -RULES.bounce, y: top - heightOf(next.hero) },
-				lost: next.lost + takes(actor, score(next)),
+				lost: next.lost + (actor.kind === 'ios' ? takes(actor, score(next)) : 0),
 				remark: remarked(next, actor.kind === 'ios' ? 'fee' : 'stomp'),
 			};
 			// The last stomp on a boss: everything it threw is gone, and it has a last word.
@@ -547,7 +545,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				next = {
 					...next,
 					actors: next.actors.map((other) =>
-						other.kind === 'whale' ? { ...other, mode: 'gone' } : other,
+						other.kind === 'whale' || other.kind === 'agent' ? { ...other, mode: 'gone' } : other,
 					),
 					shots: [],
 					remark: remarked(next, 'boss'),
@@ -608,14 +606,23 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		if (next.state !== 'playing') return next;
 	}
 
-	// The Gira board comes on, never far behind, and stops for the first boss. Behind it, he is
-	// caught.
-	if (next.board !== null) {
+	// The Gira board, on Product's floor: there when he steps out of the lift, never far behind,
+	// and it stops short of Product. Behind it, he is caught. Off that floor there is none.
+	if (level.chase) {
 		const middle = next.hero.x + BOX.width / 2;
-		const pace = time < CHASE.hold ? 0 : CHASE.pace;
-		const board = Math.min(Math.max(next.board + pace * DT, middle - CHASE.far), boardStop(level));
-		next = { ...next, board };
-		if (middle < board && next.sudo === 0) return died(next);
+		if (middle < level.chase.from || middle >= level.chase.to)
+			next = { ...next, board: null, boardAge: 0 };
+		else if (next.board === null)
+			next = { ...next, board: Math.max(level.chase.from, middle - CHASE.near), boardAge: 0 };
+		else {
+			const pace = next.boardAge < CHASE.hold ? 0 : CHASE.pace;
+			const board = Math.min(
+				Math.max(next.board + pace * DT, middle - CHASE.far),
+				Math.max(boardStop(level), next.board),
+			);
+			next = { ...next, board, boardAge: next.boardAge + DT };
+			if (middle < board && next.sudo === 0) return died(next);
+		}
 	}
 
 	if (next.hero.y > level.height) return died(next);
@@ -623,15 +630,19 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	const under = Math.floor((next.hero.x + BOX.width / 2) / TILE);
 	const surface = level.height - TILE * 2 + RULES.lavaDip;
 	if (level.lava.has(under) && next.hero.y + heightOf(next.hero) > surface) return died(next);
-	// The flag's pole, and the switch on top of it.
+	// Not while a boss is still in the way.
+	const bosses = next.actors.filter((actor) => isBoss(actor));
+	const blocked = bosses.some((actor) => !beaten(actor));
+	// A level with no button ends with its boss: once it is beaten and has had its last word.
+	if (!level.button)
+		return bosses.length > 0 && !blocked && !next.talk ? { ...next, state: 'won' } : next;
+	// Pressing the button: touching it, on its stand.
 	const won = overlaps(
 		next.hero,
-		level.flag.x + 5,
-		level.flag.y + TILE - FLAG_HEIGHT,
-		4,
-		FLAG_HEIGHT,
+		level.button.x + BUTTON.dx,
+		level.button.y + TILE - BUTTON.height,
+		BUTTON.width,
+		BUTTON.height,
 	);
-	// Not while a boss is still in the way: the flag stays off until every one of them is beaten.
-	const blocked = next.actors.some((actor) => isBoss(actor) && !beaten(actor));
 	return won && !blocked ? { ...next, state: 'won', talk: null } : next;
 }

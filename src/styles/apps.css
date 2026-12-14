@@ -209,7 +209,7 @@
 	}
 }
 
-/* A short menu with nothing but names in it: Super Alessandro's pause */
+/* A short menu with nothing but names in it: Super Ale's pause */
 .game__tracks--short {
 	width: auto;
 
@@ -234,7 +234,7 @@
 	text-shadow: var(--game-px) var(--game-px) 0 var(--c-dark);
 }
 
-/* Super Alessandro keeps its score in the sky: its ground is too busy to read on */
+/* Super Ale keeps its score in the sky: its ground is too busy to read on */
 .game__hud--top {
 	top: 0;
 	bottom: auto;
@@ -253,7 +253,7 @@
 	text-transform: uppercase;
 }
 
-/* Super Alessandro's map: the place he is at, in the dark band the picture draws under the map */
+/* Super Ale's map: the place he is at, in the dark band the picture draws under the map */
 .game__place {
 	position: absolute;
 	right: 0;
@@ -277,7 +277,7 @@
 	}
 }
 
-/* Super Alessandro's dialogue box: across the bottom of the close-up, under the two of them */
+/* Super Ale's dialogue box: across the bottom of the close-up, under the two of them */
 .game__talk {
 	position: absolute;
 	right: calc(var(--game-px) * 6);

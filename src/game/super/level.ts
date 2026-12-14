@@ -1,5 +1,5 @@
 // A level, written as text: one character per 16-pixel tile.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 
 import type { copy } from '../../content/copy';
 
@@ -33,52 +33,56 @@ export interface LevelMap {
 	 * What moves (lifts.ts): a run of `-` is a slider's track, a run of `_` a progress bar, a
 	 * column of `:` a scroll bar's track, and `*` the middle of a spinner. `~` in the floor is lava: a gap with no bottom
 	 * to fall to, only that.
-	 * Things: `o` story point, `+` 1kup, `m` moka pot, `@` where the hero starts, `F` the flag.
+	 * Things: `o` story point, `+` 1kup, `m` moka pot, `@` where the hero starts, `F` the button.
 	 * Written just above the left half of a pipeline: `r` a recruiter, `v` a way down it, `^` where
 	 * a way down comes out. The first `v` leads to the first `^`, and so on, left to right.
 	 * Level 1's enemies: `y` Python (on the floor), `n` Node (in the air), `h` PHP, `j` Java.
 	 * Level 2's: `i` iOS, `a` Android, `w` Web, `z` REST, `k` Kafka (in the air), `t` the third
 	 * party, and `K` Kubernetes, the boss (written on the floor, in the middle of its arena).
-	 * Level 3's: `p` Product, who follows, `s` Sales, who sprints, `M` Marketing, `L` Legal, `d` the
-	 * data team and `c` customer care; and its two bosses, each written on the floor in the middle
-	 * of its arena: `B` Management and `N` the Negative Architect.
-	 * `p` is a door Product pops out of. `e` and `b` are the frontend and the backend lead, who
-	 * follow the hero. `M` is written where Marketing's flying stage floats.
-	 * `f` is a fire on the street, on and off by the clock, and `G` the bouncer.
-	 * Friends: `Q` QA, `S` Security, `O` the DevOps guy. And `.` is air.
+	 * Level 3's: `B` Management, the boss, written on the floor in the middle of his arena.
+	 * `f` is a fire, on and off by the clock.
+	 * `A` is the AI, level 1's boss, written on the floor in the middle of its arena.
+	 * `R` is a recruiter who pops up out of the floor he is written on, wherever that is.
+	 * `1` to `5` are a department's door, which things come out of: customer care, Product,
+	 * Marketing, Sales, Legal.
+	 * People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the prompt engineer, `E` the
+	 * frontend lead, `J` the backend lead, and the heads of department: `C` customer care,
+	 * `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air.
+	 * A `v` with no pipeline under it is a lift: he stands in it and presses down, and steps out
+	 * at the next `^`.
 	 */
 	rows: readonly string[];
 	/**
 	 * The sceneries, left to right: each runs up to (not including) its `until` column. The camera
 	 * never shows two at once. None given: one server room, end to end.
 	 */
-	zones?: readonly { until: number; theme: Theme }[];
+	zones?: readonly { until: number; theme: Theme; sign?: Sign }[];
 	/** What is said before the level starts. */
 	intro?: TalkKey;
 	/**
-	 * Whether something comes after him from the left, so that he cannot dawdle or go back: the
-	 * Gira board, in level 3. It stops for the first boss.
+	 * The stretch (counted from 0) in which something comes after him from the left, so that he
+	 * cannot dawdle or go back: the Gira board, on Product's floor. It stops short of Product.
 	 */
-	chase?: boolean;
-	/** What QA and Security say, in the order they stand in the level, left to right. */
-	says?: {
-		qa?: readonly TalkKey[];
-		security?: readonly TalkKey[];
-		devops?: readonly TalkKey[];
-		bouncer?: readonly TalkKey[];
-		/** What is said on coming out of each pipeline. */
-		warp?: readonly TalkKey[];
-	};
+	chase?: number;
+	/** What each kind of person says, in the order they stand in the level, left to right. */
+	says?: Partial<Record<Person['who'], readonly TalkKey[]>>;
 }
 
-/** How a stretch of level looks: level 1's server room, level 2's two halves, level 3's Berlin. */
-export type Theme = 'server-room' | 'frontend' | 'backend' | 'berlin';
+/**
+ * How a stretch of level looks: level 1's server room; level 2's frontend, backend and hell;
+ * level 3's Berlin, and the floors of the building.
+ */
+export type Theme = 'server-room' | 'frontend' | 'backend' | 'hell' | 'berlin' | 'office';
+
+/** What is written over the lift he steps out of: a floor of the building, by its name in copy. */
+export type Sign = keyof typeof copy.superGame.floors;
 
 /** A stretch of level with one scenery, in pixels. */
 export interface Zone {
 	from: number;
 	to: number;
 	theme: Theme;
+	sign: Sign | null;
 }
 
 /**
@@ -89,18 +93,21 @@ export interface Zone {
 export type Lift = Spot &
 	({ kind: 'slider' | 'progress' | 'scroll'; length: number } | { kind: 'spinner' });
 
-/** A pipeline to go down, standing on it and pressing down, and where that comes out. */
+/**
+ * A pipeline to go down, standing on it and pressing down, and where that comes out. With no
+ * pipeline under it, it is a `lift`: the same, standing in it.
+ */
 export interface Door extends Spot {
 	to: Spot;
-	talk: TalkKey | null;
+	lift: boolean;
 }
 
 /** A dialogue, by its name in `copy.superGame.talk`. */
 export type TalkKey = keyof typeof copy.superGame.talk;
 
 /**
- * `extra` falls out of iOS, `whale` out of Kubernetes, and an `issue` is what customer care
- * escalates: never written in a level.
+ * `extra` falls out of iOS, `whale` out of Kubernetes, an `agent` walks off from the AI, and an
+ * `issue` out of customer care's door: never written in a level.
  */
 export type Kind =
 	| 'node'
@@ -117,17 +124,12 @@ export type Kind =
 	| 'third'
 	| 'k8s'
 	| 'whale'
-	| 'product'
-	| 'sales'
-	| 'marketing'
-	| 'legal'
-	| 'data'
-	| 'care'
 	| 'issue'
 	| 'mgmt'
-	| 'nega'
-	| 'felead'
-	| 'belead';
+	| 'hunter'
+	| 'ai'
+	| 'agent'
+	| 'office';
 
 const KINDS: Record<string, Kind> = {
 	n: 'node',
@@ -142,24 +144,35 @@ const KINDS: Record<string, Kind> = {
 	k: 'kafka',
 	t: 'third',
 	K: 'k8s',
-	p: 'product',
-	s: 'sales',
-	M: 'marketing',
-	L: 'legal',
-	d: 'data',
-	c: 'care',
 	B: 'mgmt',
-	N: 'nega',
-	e: 'felead',
-	b: 'belead',
+	R: 'hunter',
+	A: 'ai',
 };
 
+/** A department's door, by the digit it is written as: which department, counted from 0. */
+export const OFFICES = ['care', 'product', 'marketing', 'sales', 'legal'] as const;
+
+/** Someone to talk to, by the letter they are written as. */
+const PEOPLE = {
+	Q: 'qa',
+	S: 'security',
+	O: 'devops',
+	Y: 'prompter',
+	E: 'felead',
+	J: 'belead',
+	C: 'care',
+	P: 'product',
+	W: 'marketing',
+	V: 'sales',
+	X: 'legal',
+} as const;
+
 /**
- * Someone to talk to: QA and the DevOps guy save your place, Security hands over sudo, and the
- * bouncer only has something to say.
+ * Someone to talk to, in the meeting room. QA, the DevOps guy and the prompt engineer also save his
+ * place, and Security hands over sudo. The rest only have something to say.
  */
 export interface Person extends Spot {
-	who: 'qa' | 'security' | 'devops' | 'bouncer';
+	who: (typeof PEOPLE)[keyof typeof PEOPLE];
 	talk: TalkKey | null;
 }
 
@@ -172,8 +185,13 @@ export interface Level {
 	tiles: readonly Tile[];
 	/** The hero's tile at the start, top left corner, in pixels. */
 	start: Spot;
-	/** The feature flag's tile, top left corner. */
-	flag: Spot;
+	/**
+	 * Where the level ends when it ends at something he touches: the Deploy button's tile, top
+	 * left corner. `null` when it ends with its boss.
+	 */
+	button: Spot | null;
+	/** Where it ends, one way or the other: the button, or the last boss. */
+	goal: Spot;
 	/** Story points, by the top left corner of their tile. */
 	points: readonly Spot[];
 	/** 1kups in plain sight: a thousand LinkedIn connections each. */
@@ -182,7 +200,7 @@ export interface Level {
 	secrets: ReadonlySet<number>;
 	mokas: readonly Spot[];
 	/** Where each enemy starts. */
-	spawns: readonly (Spot & { kind: Kind })[];
+	spawns: readonly (Spot & { kind: Kind; size?: number })[];
 	people: readonly Person[];
 	doors: readonly Door[];
 	zones: readonly Zone[];
@@ -192,8 +210,8 @@ export interface Level {
 	/** Fires on the street, by the tile each burns in: on and off, by the clock. */
 	fires: readonly Spot[];
 	intro: TalkKey | null;
-	/** Whether the Gira board comes after him. */
-	chase: boolean;
+	/** The stretch the Gira board comes after him in, if any. */
+	chase: Zone | null;
 }
 
 export function levelOf(map: LevelMap): Level {
@@ -203,7 +221,7 @@ export function levelOf(map: LevelMap): Level {
 	const ups: Spot[] = [];
 	const secrets = new Set<number>();
 	const mokas: Spot[] = [];
-	const spawns: (Spot & { kind: Kind })[] = [];
+	const spawns: (Spot & { kind: Kind; size?: number })[] = [];
 	const people: Person[] = [];
 	const lava = new Set<number>();
 	const fires: Spot[] = [];
@@ -212,7 +230,7 @@ export function levelOf(map: LevelMap): Level {
 	const ways: Spot[] = [];
 	const outs: Spot[] = [];
 	let start: Spot | null = null;
-	let flag: Spot | null = null;
+	let button: Spot | null = null;
 	map.rows.forEach((row, r) => {
 		if (row.length !== cols) throw new Error(`${map.id}: row ${r} is ${row.length} wide`);
 		[...row].forEach((char, c) => {
@@ -223,10 +241,9 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'm') mokas.push(spot);
 			const kind = KINDS[char];
 			if (kind) spawns.push({ ...spot, kind });
-			if (char === 'Q') people.push({ ...spot, who: 'qa', talk: null });
-			if (char === 'S') people.push({ ...spot, who: 'security', talk: null });
-			if (char === 'O') people.push({ ...spot, who: 'devops', talk: null });
-			if (char === 'G') people.push({ ...spot, who: 'bouncer', talk: null });
+			if (char >= '1' && char <= '5') spawns.push({ ...spot, kind: 'office', size: +char - 1 });
+			const who = PEOPLE[char as keyof typeof PEOPLE];
+			if (who) people.push({ ...spot, who, talk: null });
 			if (char === 'f') fires.push(spot);
 			if (char === 'v') ways.push(spot);
 			if (char === '^') outs.push(spot);
@@ -245,27 +262,40 @@ export function levelOf(map: LevelMap): Level {
 				lifts.push({ kind: 'scroll', ...spot, length: (end - r + 1) * TILE });
 			}
 			if (char === '@') start = spot;
-			if (char === 'F') flag = spot;
+			if (char === 'F') button = spot;
 			tiles.push(char === '!' ? 'note' : (TILES[char] ?? 'air'));
 		});
 	});
 	// Each of them gets the next line written for their kind, left to right.
-	const said = { qa: 0, security: 0, devops: 0, bouncer: 0 };
+	const said: Partial<Record<Person['who'], number>> = {};
 	const placed = [...people]
 		.sort((a, b) => a.x - b.x)
-		.map((person) => ({ ...person, talk: map.says?.[person.who]?.[said[person.who]++] ?? null }));
-	if (!start || !flag) throw new Error(`${map.id}: needs a start (@) and a flag (F)`);
+		.map((person) => {
+			const nth = said[person.who] ?? 0;
+			said[person.who] = nth + 1;
+			return { ...person, talk: map.says?.[person.who]?.[nth] ?? null };
+		});
+	// It ends at its button, or with the boss furthest along.
+	const bosses: readonly Kind[] = ['ai', 'k8s', 'mgmt'];
+	const last = spawns.filter((one) => bosses.includes(one.kind)).sort((a, b) => b.x - a.x)[0];
+	const goal: Spot | null = button ?? last ?? null;
+	if (!start || !goal) throw new Error(`${map.id}: needs a start (@), and a button (F) or a boss`);
 	if (ways.length !== outs.length) throw new Error(`${map.id}: every way down needs a way out`);
 	const byX = (a: Spot, b: Spot) => a.x - b.x;
 	outs.sort(byX);
 	const doors = ways.sort(byX).map((way, index) => ({
 		...way,
 		to: outs[index] as Spot,
-		talk: map.says?.warp?.[index] ?? null,
+		lift: map.rows[way.y / TILE + 1]?.[way.x / TILE] !== '|',
 	}));
 	let from = 0;
 	const zones = (map.zones ?? [{ until: cols, theme: 'server-room' as const }]).map((zone) => {
-		const stretch = { from, to: zone.until * TILE, theme: zone.theme };
+		const stretch: Zone = {
+			from,
+			to: zone.until * TILE,
+			theme: zone.theme,
+			sign: 'sign' in zone ? (zone.sign ?? null) : null,
+		};
 		from = stretch.to;
 		return stretch;
 	});
@@ -277,7 +307,8 @@ export function levelOf(map: LevelMap): Level {
 		height: map.rows.length * TILE,
 		tiles,
 		start,
-		flag,
+		button,
+		goal,
 		points,
 		ups,
 		secrets,
@@ -290,7 +321,7 @@ export function levelOf(map: LevelMap): Level {
 		lava,
 		fires,
 		intro: map.intro ?? null,
-		chase: map.chase ?? false,
+		chase: map.chase === undefined ? null : (zones[map.chase] ?? null),
 	};
 }
 

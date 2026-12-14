@@ -1,5 +1,5 @@
 // A 3×5 pixel alphabet, for words small enough to sit over a character's head.
-// See docs/adr/0018-game-super-alessandro.md
+// See docs/adr/0018-game-super-ale.md
 import type { Rect } from './art';
 
 /** Each letter: five rows of three pixels, top to bottom. */
