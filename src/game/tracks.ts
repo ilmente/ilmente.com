@@ -76,7 +76,10 @@ const firstDate: CaveMap = {
 	pads: [pad(11, 32), pad(40, 32)],
 };
 
-/** Floaty water around a reef: the same loop as the first cave, but slow and forgiving. */
+/**
+ * Floaty water around a reef: the same loop as the first cave, but slow and forgiving. Each gate
+ * sits in a squeeze: over the stub, past a ledge, under the boulder, past the other ledge.
+ */
 const takingItSlow: CaveMap = {
 	theme: 'theDeep',
 	tile: 16,
@@ -87,11 +90,16 @@ const takingItSlow: CaveMap = {
 		.boulder(40, 17, 4)
 		.rock(27, 29, 29, 32)
 		.boulder(28, 3, 3)
+		.rock(50, 17, 52, 18)
+		.rock(3, 17, 6, 18)
 		.tiles(),
-	gates: [v(22, 28), h(48, 18), v(34, 7), h(7, 18)],
-	pads: [pad(7, 31), pad(46, 31)],
+	gates: [v(28, 26), h(47, 17), v(28, 9), h(9, 17)],
+	// The second pad is on top of the reef, half way round: water is thick, so the tank needs it.
+	pads: [pad(7, 31), pad(38, 11)],
 	// The first door: its switch hangs above the start, a straight shot up.
 	doors: [door(v(18, 28), on(13, 25, 'ceiling'))],
+	// The first turret: on the floor at the end of the first straight, in plain sight.
+	turrets: [turret(47, 31, 'floor')],
 };
 
 /** A big open loop round the asteroids, in low gravity: build up speed and keep it. */
@@ -108,51 +116,92 @@ const longDistance: CaveMap = {
 		.tiles(),
 	gates: [h(72, 35), h(72, 14), v(40, 10), h(9, 14), h(8, 35), v(40, 38)],
 	pads: [pad(54, 45), pad(26, 45)],
-	turrets: [turret(43, 45, 'floor'), turret(66, 45, 'floor'), turret(44, 30, 'ceiling')],
+	turrets: [
+		turret(43, 45, 'floor'),
+		turret(66, 45, 'floor'),
+		turret(44, 30, 'ceiling'),
+		turret(60, 7, 'floor'),
+		turret(20, 20, 'ceiling'),
+	],
 };
 
-/** Four icy corridors stacked up, joined at alternate ends, with bumps to slide round. */
+/**
+ * Four icy corridors stacked up, joined at alternate ends, with bumps to slide round. Too long for
+ * one tank: the second pad is half way, before the climb out of the second corridor.
+ */
 const coldFeet: CaveMap = {
 	theme: 'permafrost',
 	tile: 16,
-	tiles: new Sketch(48, 44)
-		.room(3, 5, 44, 9)
-		.room(3, 15, 44, 19)
-		.room(3, 25, 44, 29)
-		.room(3, 35, 44, 39)
-		.room(38, 25, 44, 39)
+	tiles: new Sketch(64, 44)
+		.room(3, 5, 60, 9)
+		.room(3, 15, 60, 19)
+		.room(3, 25, 60, 29)
+		.room(3, 35, 60, 39)
+		.room(54, 25, 60, 39)
 		.room(3, 15, 9, 29)
-		.room(38, 5, 44, 19)
-		.rock(16, 38, 17, 39)
-		.rock(28, 35, 29, 36)
+		.room(54, 5, 60, 19)
+		.rock(18, 38, 19, 39)
+		.rock(32, 35, 33, 36)
+		.rock(46, 38, 47, 39)
 		.rock(14, 25, 15, 26)
-		.rock(26, 28, 27, 29)
-		.rock(18, 18, 19, 19)
-		.rock(30, 15, 31, 16)
-		.rock(16, 5, 17, 6)
-		.rock(28, 8, 29, 9)
+		.rock(28, 28, 29, 29)
+		.rock(40, 25, 41, 26)
+		.rock(20, 18, 21, 19)
+		.rock(34, 15, 35, 16)
+		.rock(46, 18, 47, 19)
+		.rock(20, 5, 21, 6)
+		.rock(32, 8, 33, 9)
+		.rock(44, 5, 45, 6)
 		.tiles(),
-	gates: [v(22, 37), h(41, 32), v(22, 27), h(6, 22), v(24, 17), h(41, 12), v(22, 7)],
-	pads: [pad(6, 38, 3), pad(35, 18, 3)],
-	doors: [door(v(34, 27), on(37, 26, 'ceiling'))],
-	turrets: [turret(26, 18, 'floor')],
+	gates: [v(26, 37), h(57, 32), v(34, 27), h(6, 22), v(40, 17), h(57, 12), v(10, 7)],
+	pads: [pad(6, 38, 3), pad(6, 28, 3)],
+	doors: [door(v(50, 27), on(53, 26, 'ceiling'))],
+	turrets: [turret(28, 18, 'floor'), turret(26, 8, 'floor')],
 };
 
-/** An open arena with floating platforms: a figure of eight, flat out. */
+/**
+ * A desktop full of tiled windows: round them through the gaps, with a dialog box in the way at
+ * every turn. Too long for one tank: the second pad is on the top right window, half way.
+ */
 const openRelationship: CaveMap = {
 	theme: 'doors',
 	tile: 16,
-	tiles: new Sketch(72, 44)
-		.room(3, 3, 68, 40)
-		.rock(12, 12, 22, 13)
-		.rock(49, 12, 59, 13)
-		.rock(30, 22, 41, 23)
-		.rock(12, 31, 22, 32)
-		.rock(49, 31, 59, 32)
+	tiles: new Sketch(90, 51)
+		.room(3, 3, 86, 47)
+		// Nine windows, three by three.
+		.rock(9, 9, 28, 15)
+		.rock(35, 9, 54, 15)
+		.rock(61, 9, 80, 15)
+		.rock(9, 22, 28, 28)
+		.rock(35, 22, 54, 28)
+		.rock(61, 22, 80, 28)
+		.rock(9, 35, 28, 41)
+		.rock(35, 35, 54, 41)
+		.rock(61, 35, 80, 41)
+		// Dialog boxes in the gaps, in race order.
+		.rock(16, 46, 17, 47)
+		.rock(29, 37, 30, 38)
+		.rock(38, 29, 39, 30)
+		.rock(59, 25, 60, 26)
+		.rock(66, 20, 67, 21)
+		.rock(81, 11, 82, 12)
+		.rock(64, 3, 65, 4)
+		.rock(40, 3, 41, 4)
+		.rock(22, 7, 23, 8)
+		.rock(3, 11, 4, 12)
+		.rock(13, 16, 14, 17)
+		.rock(33, 25, 34, 26)
 		.tiles(),
-	gates: [h(64, 13), h(7, 13), v(36, 15), h(64, 32), h(7, 32)],
-	pads: [pad(36, 39), pad(17, 11), pad(54, 30)],
-	turrets: [turret(33, 20, 'floor'), turret(17, 34, 'ceiling'), turret(54, 34, 'ceiling')],
+	gates: [h(32, 38), v(44, 31), h(56, 25), h(84, 12), v(22, 5), h(6, 12), v(18, 18), h(30, 25)],
+	pads: [pad(6, 46), pad(72, 8)],
+	turrets: [
+		turret(25, 42, 'ceiling'),
+		turret(50, 34, 'floor'),
+		turret(72, 16, 'ceiling'),
+		turret(48, 8, 'floor'),
+		turret(5, 3, 'ceiling'),
+		turret(24, 20, 'floor'),
+	],
 };
 
 /** Up, down, up, down: a zigzag of steep tunnels. */
@@ -203,13 +252,15 @@ const heatedArgument: CaveMap = {
 		.rock(40, 3, 42, 6)
 		.rock(70, 3, 72, 6)
 		.tiles(),
-	gates: [v(26, 21), v(56, 21), h(89, 14), v(62, 7), v(34, 7), v(8, 7)],
+	// Every gate but the shaft's is at a pillar: under the hanging ones, over the standing ones.
+	gates: [v(31, 23), v(81, 18), h(89, 14), v(71, 9), v(41, 9), v(16, 9)],
 	pads: [pad(8, 25), pad(89, 25, 3)],
 	turrets: [
 		turret(41, 20, 'floor'),
 		turret(61, 20, 'floor'),
 		turret(51, 22, 'ceiling'),
 		turret(56, 7, 'floor'),
+		turret(26, 7, 'floor'),
 	],
 };
 
@@ -248,13 +299,14 @@ const baggage: CaveMap = (() => {
 		start,
 		{ x: 9, y: 0 },
 	);
-	// Seven gates spread along the way through, each across the way you fly.
+	// Seven gates spread along the way through, each in the doorway into its cell, from wall to wall.
 	const gates = [1, 2, 3, 4, 5, 6, 7].map((k) => {
 		const i = Math.round((k * (route.length - 1)) / 7);
 		const here = route[i] ?? start;
 		const before = route[i - 1] ?? start;
 		const c = centre(here.x, here.y);
-		return { ...c, vertical: here.x !== before.x };
+		const b = centre(before.x, before.y);
+		return { x: (c.x + b.x) / 2, y: (c.y + b.y) / 2, vertical: here.x !== before.x };
 	});
 	// Three turrets along the way, beside the middle of their cells so they don't sit on a gate.
 	const turrets = [0.3, 0.65, 0.85].map((f) => {

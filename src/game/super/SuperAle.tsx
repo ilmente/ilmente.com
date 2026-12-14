@@ -1,0 +1,723 @@
+// Super Ale: the platformer, in a window. Loaded only when the window opens.
+// See docs/adr/0018-game-super-ale.md
+import '@fontsource/press-start-2p/latin-400.css';
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { copy } from '../../content/copy';
+import type { ContentProps } from '../../os/fs';
+import { useOs } from '../../os/os';
+import { KEYS, load, save } from '../../os/storage';
+import { formatTime, useGameStage } from '../stage';
+import { type Action, Gamepad, TurnSideways } from '../Touch';
+import { DT, type Input } from './hero';
+import type { Level } from './level';
+import {
+	allFixed,
+	type Fixed,
+	head,
+	isFixed,
+	isFixedAt,
+	PLACES,
+	placeOf,
+	standingAt,
+	type Trip,
+	travel,
+	walking,
+	withFixed,
+} from './map';
+import {
+	advance,
+	CONNECTIONS,
+	type Play,
+	readBack,
+	readOn,
+	resume,
+	score,
+	startOn,
+	startPlay,
+	total,
+} from './play';
+import {
+	dim,
+	drawCloseUp,
+	drawCounter,
+	drawEnding,
+	drawFrame,
+	drawMap,
+	drawStory,
+	paintBackdrops,
+	paintLevel,
+	paintMap,
+	STORY_CARDS,
+	VIEW,
+} from './render';
+import { levels } from './rooms';
+
+/**
+ * `title`: the cover. `story`: the cards before the map. `map`: choosing where to go. `playing`,
+ * `won`, `over`: a level. `ending`: all three are fixed.
+ */
+type Phase = 'title' | 'story' | 'map' | 'playing' | 'won' | 'over' | 'ending';
+
+const CONTROLS: Record<string, keyof Input> = {
+	ArrowLeft: 'left',
+	KeyA: 'left',
+	ArrowRight: 'right',
+	KeyD: 'right',
+	ArrowDown: 'down',
+	KeyS: 'down',
+	Space: 'jump',
+	ArrowUp: 'jump',
+	KeyW: 'jump',
+};
+
+/**
+ * In a dialogue only these keys do anything: Enter reads on, Delete (Backspace on a Mac) goes back
+ * a line. Space and the arrows are left out on purpose: they are held while running and jumping,
+ * and a dialogue that opens mid-stride would lose its first line to them.
+ */
+const PAGE: Record<string, (play: Play) => Play> = {
+	Enter: readOn,
+	Delete: readBack,
+	Backspace: readBack,
+};
+
+const idle = (): Input => ({ left: false, right: false, jump: false, down: false });
+
+/** Milliseconds the results stay put before a key can leave them. */
+const WON_PAUSE = 800;
+
+const text = copy.superGame;
+const FIRST = levels[0]?.level as Level;
+const nameOf = (level: Level) => text.levels[level.id as keyof typeof text.levels];
+
+/** What the pause menu offers, top to bottom. */
+const PAUSE = ['on', 'again', 'map'] as const;
+
+/** A level's picture and backdrops, painted the first time it is shown. */
+const scenes = new Map<
+	string,
+	{ picture: HTMLCanvasElement; backdrops: ReturnType<typeof paintBackdrops> }
+>();
+const sceneOf = (level: Level) => {
+	let scene = scenes.get(level.id);
+	if (!scene) {
+		scene = { picture: paintLevel(level), backdrops: paintBackdrops(level) };
+		scenes.set(level.id, scene);
+	}
+	return scene;
+};
+
+/** The map's picture, painted the first time it is shown. */
+let mapPicture: HTMLCanvasElement | undefined;
+const mapOf = () => {
+	mapPicture ??= paintMap();
+	return mapPicture;
+};
+
+/** The level behind a place on the map, by where it comes in `levels`. */
+const levelAt = (place: number) =>
+	levels.findIndex((entry) => entry.level.id === PLACES[place]?.level);
+
+/**
+ * `?premium` in the address is LinkedIn Premium: dying costs no connections, so a level can be
+ * played to its end however often he dies. For trying the game out.
+ */
+const premiumAsked = (search: string) => new URLSearchParams(search).has('premium');
+
+/**
+ * `?floor=legal` in the address starts the game on that floor of the building, straight from the
+ * title. For trying a floor out while it is being built: not something the game offers.
+ */
+const floorAsked = (search: string) => new URLSearchParams(search).get('floor');
+
+export default function SuperAle({ node, search }: ContentProps) {
+	const premium = premiumAsked(search);
+	const id = node.id;
+	const os = useOs();
+	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
+		id,
+		VIEW,
+	);
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const status = useRef<HTMLSpanElement>(null);
+	/** The level being played. */
+	const levelRef = useRef<Level>(FIRST);
+	const [index, setIndex] = useState(0);
+	const level = levels[index]?.level ?? FIRST;
+	const play = useRef<Play>(startPlay(FIRST));
+	const input = useRef<Input>(idle());
+	const phaseRef = useRef<Phase>('title');
+	const focusedRef = useRef(false);
+	const wonAt = useRef(0);
+	const [phase, setPhase] = useState<Phase>('title');
+	const [focused, setFocused] = useState(false);
+	const [result, setResult] = useState<{ points: number; time: number } | null>(null);
+	const remarkEl = useRef<HTMLSpanElement>(null);
+	const [talk, setTalk] = useState<Play['talk']>(null);
+	/** Why he just died, while he is dead. */
+	const [cause, setCause] = useState<string | null>(null);
+	/** Which card of the story is up. */
+	const [card, setCard] = useState(0);
+	const cardRef = useRef(0);
+	/** Where he is on the map, and which way he is being walked. */
+	const trip = useRef<Trip>(standingAt(0));
+	const walk = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
+	/** The place the words under the map are about: where he is, or where he is headed. */
+	const [place, setPlace] = useState(0);
+	/** Which of the three are fixed. The machine remembers. */
+	const [fixed, setFixed] = useState<Fixed>([]);
+	const fixedRef = useRef<Fixed>([]);
+	const remember = (now: Fixed) => {
+		fixedRef.current = now;
+		setFixed(now);
+	};
+	/** Paused, and which line of the pause menu is chosen. */
+	const [paused, setPaused] = useState(false);
+	const pausedRef = useRef(false);
+	const [pick, setPick] = useState(0);
+
+	const go = (next: Phase) => {
+		phaseRef.current = next;
+		setPhase(next);
+	};
+
+	const pause = (value: boolean) => {
+		pausedRef.current = value;
+		setPaused(value);
+		setPick(0);
+		input.current = idle();
+	};
+
+	/**
+	 * His LinkedIn connections, between levels: one count for the whole game. He takes it into a
+	 * level and brings back whatever is left of it, or more.
+	 */
+	const bank = useRef<number>(CONNECTIONS.start);
+	const [connections, setConnections] = useState<number>(CONNECTIONS.start);
+	const keep = (count: number) => {
+		bank.current = count;
+		setConnections(count);
+	};
+
+	/** Into a level, with the connections he has. */
+	const start = (next: number) => {
+		const chosen = levels[next]?.level ?? FIRST;
+		levelRef.current = chosen;
+		play.current = startPlay(chosen, bank.current, premium);
+		// Asked for a floor that this level has: he starts there.
+		const floor = floorAsked(search);
+		const there = floor ? startOn(chosen, floor, bank.current, premium) : null;
+		if (there) play.current = there;
+		input.current = idle();
+		setIndex(next);
+		setResult(null);
+		setTalk(null);
+		pause(false);
+		go('playing');
+	};
+
+	/** Onto the map, standing at `at`. */
+	const toMap = (at: number) => {
+		trip.current = standingAt(at);
+		walk.current = { left: false, right: false };
+		setPlace(at);
+		pause(false);
+		go('map');
+	};
+
+	const toStory = () => {
+		// Asked for a floor: straight onto it, past the story and the map.
+		const floor = floorAsked(search);
+		const has = levels.findIndex((entry) => entry.level.zones.some((zone) => zone.sign === floor));
+		if (floor && has >= 0) return start(has);
+		cardRef.current = 0;
+		setCard(0);
+		go('story');
+	};
+
+	/** The story's next card; after the last, the map. */
+	const nextCard = () => {
+		const next = cardRef.current + 1;
+		if (next >= STORY_CARDS) return toMap(0);
+		cardRef.current = next;
+		setCard(next);
+	};
+
+	/** On the map, an arrow: a tap is enough to set him off; held, he keeps going past the next place. */
+	const setOff = (way: 'left' | 'right', down: boolean) => {
+		walk.current[way] = down;
+		if (down) trip.current = head(trip.current, way === 'right' ? 1 : -1);
+	};
+
+	/** On the map, Enter: into the place he is standing at, if there is a level behind it. */
+	const enter = () => {
+		if (walking(trip.current)) return;
+		const next = levelAt(trip.current.at);
+		if (next >= 0) start(next);
+	};
+
+	/** Whether the level just won was the last of the three to be fixed: the ending is due, once. */
+	const lastOne = useRef(false);
+
+	/** Leaving a level's last screen: the ending if that was the last of the three, otherwise the map. */
+	const leave = () => {
+		// Game over is the one thing that gives him his 3,000 back.
+		keep(phase === 'over' ? CONNECTIONS.start : play.current.connections);
+		if (phase === 'won' && lastOne.current) {
+			lastOne.current = false;
+			go('ending');
+		} else toMap(placeOf(levelRef.current.id));
+	};
+
+	/** After game over: the same level, with a fresh 3,000. */
+	const again = () => {
+		keep(CONNECTIONS.start);
+		start(index);
+	};
+
+	const choose = (what: (typeof PAUSE)[number]) => {
+		if (what === 'on') return pause(false);
+		// Whatever he lost or gained in there, he keeps.
+		keep(play.current.connections);
+		if (what === 'again') start(index);
+		else toMap(placeOf(levelRef.current.id));
+	};
+
+	// What the machine remembers, read once the window is up.
+	useEffect(() => {
+		remember(load(KEYS.superAle, isFixed) ?? []);
+	}, []);
+
+	// The game loop: fixed steps of physics, one drawing per screen refresh.
+	useEffect(() => {
+		let last = performance.now();
+		let pending = 0;
+		let tick = 0;
+		let frame = 0;
+		let shown = '';
+		let shownIn: HTMLElement | null = null;
+		let talking: Play['talk'] = null;
+		let dead = false;
+		let remarks = 0;
+		let remarkUntil = 0;
+		let headed = 0;
+		const loop = (now: number) => {
+			frame = requestAnimationFrame(loop);
+			pending = Math.min(pending + (now - last) / 1000, 0.25);
+			last = now;
+			// The canvas moves between the window and the phone's full screen: draw on the current one.
+			const ctx = canvas.current?.getContext('2d');
+			if (!ctx) return;
+			// No keyboard on a phone, so nothing to lose focus: it never pauses for that.
+			const level = levelRef.current;
+			const awake = focusedRef.current || touchRef.current;
+			const running = phaseRef.current === 'playing' && awake && !pausedRef.current;
+			while (pending >= DT) {
+				pending -= DT;
+				tick++;
+				// On the map: a held arrow sets him off, and he walks the road to the next place.
+				if (phaseRef.current === 'map' && awake) {
+					const way = walk.current.right ? 1 : walk.current.left ? -1 : 0;
+					trip.current = travel(way ? head(trip.current, way) : trip.current);
+					if (trip.current.to !== headed) {
+						headed = trip.current.to;
+						setPlace(headed);
+					}
+				}
+				if (!running) continue;
+				play.current = advance(play.current, input.current, level);
+				const { state } = play.current;
+				if ((state === 'won' || state === 'over') && phaseRef.current === 'playing') {
+					// A level finished is fixed, for good.
+					if (state === 'won') {
+						const before = load(KEYS.superAle, isFixed) ?? [];
+						const now = withFixed(before, level.id);
+						lastOne.current = allFixed(now) && !allFixed(before);
+						save(KEYS.superAle, now);
+						remember(now);
+					}
+					setResult({ points: score(play.current), time: play.current.time });
+					wonAt.current = performance.now();
+					go(state);
+				}
+			}
+			const showing = phaseRef.current;
+			// Before a level: the story's card, the map, or the ending's picture. Words dim the map.
+			if (showing === 'title' || showing === 'story' || showing === 'map' || showing === 'ending') {
+				headed = trip.current.to;
+				if (showing === 'story') drawStory(ctx, cardRef.current, mapOf());
+				else if (showing === 'ending') drawEnding(ctx);
+				else drawMap(ctx, mapOf(), trip.current, fixedRef.current, tick);
+				if (showing === 'title' || showing === 'ending') dim(ctx);
+				return;
+			}
+			const { picture, backdrops } = sceneOf(level);
+			// The dialogue box is React's: tell it when the line on screen changes.
+			if (play.current.talk !== talking) {
+				talking = play.current.talk;
+				setTalk(talking);
+			}
+			// Dead: say why, once, for as long as he is gone.
+			if ((play.current.state === 'fell') !== dead) {
+				dead = !dead;
+				setCause(dead ? text.died.cause() : null);
+			}
+			// A remark stays for two seconds, then the line clears.
+			const { remark } = play.current;
+			if (remark && remark.count !== remarks) {
+				remarks = remark.count;
+				remarkUntil = tick + 120;
+				if (remarkEl.current) remarkEl.current.textContent = text.remark[remark.what]();
+			} else if (tick === remarkUntil && remarkEl.current) remarkEl.current.textContent = '';
+			// Someone talking takes the whole screen; otherwise the level, with the counter on it.
+			const closeUp = play.current.talk && showing === 'playing' && !pausedRef.current;
+			if (closeUp) drawCloseUp(ctx, play.current, tick);
+			else {
+				drawFrame(ctx, picture, backdrops, level, play.current, tick);
+				drawCounter(ctx);
+			}
+			// Every screen with words on it dims the level behind them.
+			if (showing !== 'playing' || !awake || dead || pausedRef.current) dim(ctx);
+			const lives = play.current.premium
+				? text.premium
+				: text.connections(play.current.connections);
+			const line = `${lives} · ${text.points(score(play.current), total(level))} · ${formatTime(play.current.time)}`;
+			// The score bar comes and goes with the screens: write into each new one too.
+			if (status.current && (line !== shown || status.current !== shownIn)) {
+				shown = line;
+				shownIn = status.current;
+				status.current.textContent = line;
+			}
+		};
+		frame = requestAnimationFrame(loop);
+		return () => cancelAnimationFrame(frame);
+	}, [touchRef]);
+
+	const onKeyDown = (event: KeyboardEvent) => {
+		const key = event.code;
+		const yes = (key === 'Enter' || key === 'Space') && !event.repeat;
+		const used = () => event.preventDefault();
+		if (phase === 'title') {
+			if (yes) {
+				used();
+				toStory();
+			}
+			return;
+		}
+		if (phase === 'story') {
+			if (yes) {
+				used();
+				nextCard();
+			} else if (key === 'Escape') {
+				used();
+				toMap(0);
+			}
+			return;
+		}
+		if (phase === 'map') {
+			const control = CONTROLS[key];
+			if (control === 'left' || control === 'right') {
+				used();
+				setOff(control, true);
+			} else if (yes) {
+				used();
+				enter();
+			} else if (key === 'Escape') {
+				used();
+				go('title');
+			}
+			return;
+		}
+		if (phase === 'ending') {
+			if (yes || key === 'Escape') {
+				used();
+				toMap(0);
+			}
+			return;
+		}
+		if (phase === 'won' || phase === 'over') {
+			if (event.repeat || performance.now() - wonAt.current < WON_PAUSE) return;
+			if (key === 'Enter') {
+				used();
+				if (phase === 'won') leave();
+				else again();
+			} else if (key === 'Escape') {
+				used();
+				leave();
+			}
+			return;
+		}
+		// Playing. Esc pauses, and carries on again.
+		if (key === 'Escape') {
+			used();
+			pause(!paused);
+			return;
+		}
+		const control = CONTROLS[key];
+		if (paused) {
+			const step = control === 'down' ? 1 : control === 'jump' && key !== 'Space' ? -1 : 0;
+			if (step) {
+				used();
+				setPick((pick + step + PAUSE.length) % PAUSE.length);
+			} else if (yes) {
+				used();
+				choose(PAUSE[pick] ?? 'on');
+			}
+			return;
+		}
+		// Dead: nothing happens until Enter, and not before the reason has had a moment on screen.
+		if (play.current.state === 'fell') {
+			if (control || key === 'Enter') used();
+			if (key === 'Enter' && !event.repeat) play.current = resume(play.current);
+			return;
+		}
+		// In a dialogue a press turns the page, there and then: even one too quick for the game loop.
+		if (play.current.talk) {
+			const turn = PAGE[key];
+			if (turn || control) used();
+			if (turn && !event.repeat) play.current = turn(play.current);
+			return;
+		}
+		if (!control) return;
+		used();
+		input.current[control] = true;
+	};
+
+	const onKeyUp = (event: KeyboardEvent) => {
+		const control = CONTROLS[event.code];
+		if (!control) return;
+		input.current[control] = false;
+		if (control === 'left' || control === 'right') walk.current[control] = false;
+	};
+
+	const setFocus = (value: boolean) => {
+		focusedRef.current = value;
+		setFocused(value);
+		if (!value) {
+			input.current = idle();
+			walk.current = { left: false, right: false };
+		}
+	};
+
+	/** The phone's buttons: held while playing and on the map, tapped everywhere else. */
+	const press = (action: Action, down: boolean) => {
+		if (phase === 'playing' && !paused) {
+			// A finger lifted always lets go, whatever is on screen: or he would run on by himself.
+			if (!down) {
+				if (action === 'left' || action === 'right') input.current[action] = false;
+				if (action === 'push') input.current.jump = false;
+				if (action === 'fire') input.current.down = false;
+			}
+			// On a phone, Jump carries on after a death, and reads on in a dialogue.
+			if (play.current.state === 'fell') {
+				if (down && action === 'push') play.current = resume(play.current);
+				return;
+			}
+			if (play.current.talk) {
+				if (down && action === 'push') play.current = readOn(play.current);
+				return;
+			}
+			if (action === 'left' || action === 'right') input.current[action] = down;
+			if (action === 'push') input.current.jump = down;
+			if (action === 'fire') input.current.down = down;
+			return;
+		}
+		if (phase === 'map' && (action === 'left' || action === 'right')) {
+			setOff(action, down);
+			return;
+		}
+		if (!down) return;
+		if (phase === 'playing') {
+			if (action === 'up') setPick((pick - 1 + PAUSE.length) % PAUSE.length);
+			if (action === 'down') setPick((pick + 1) % PAUSE.length);
+			if (action === 'fly') choose(PAUSE[pick] ?? 'on');
+			if (action === 'back') pause(false);
+		} else if (phase === 'title') {
+			if (action === 'fly') toStory();
+			if (action === 'back') os.minimize(id);
+		} else if (phase === 'story') {
+			if (action === 'fly') nextCard();
+			if (action === 'back') toMap(0);
+		} else if (phase === 'map') {
+			if (action === 'fly') enter();
+			if (action === 'back') go('title');
+		} else if (phase === 'ending') {
+			if (action === 'fly' || action === 'back') toMap(0);
+		} else {
+			if (performance.now() - wonAt.current < WON_PAUSE) return;
+			if (action === 'fly' && phase === 'over') again();
+			else if (action === 'fly' || action === 'back') leave();
+		}
+	};
+
+	const here = PLACES[place] ?? PLACES[0];
+	const hereLevel = levels[levelAt(place)]?.level;
+	const seen = focused || touch;
+
+	const stageEl = (
+		<div
+			ref={stage}
+			className={`game__stage${touch ? ' is-touch' : ''}`}
+			style={{ '--px': 2 } as CSSProperties}
+		>
+			<canvas ref={canvas} width={VIEW.width} height={VIEW.height} />
+			{phase === 'title' && (
+				<div className="game__menu">
+					<h3 className="game__title">{text.title}</h3>
+					<p className="game__subtitle">{text.subtitle}</p>
+					<p>
+						{text.uncles[0]}
+						<br />
+						{text.uncles[1]}
+					</p>
+					<p className="game__hint">{touch ? text.tapStart : text.start}</p>
+					{!touch && (
+						<p className="game__keys">
+							{text.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
+						</p>
+					)}
+					<p className="game__note">{text.goal}</p>
+				</div>
+			)}
+			{phase === 'story' && (
+				<p className="game__talk">
+					<strong>{card > 1 ? text.names.cto : text.story.heading}</strong>
+					{text.story.cards[card]}
+					<small>{touch ? text.story.tapNext : text.story.next}</small>
+				</p>
+			)}
+			{phase === 'map' && here && (
+				<p className="game__place">
+					<strong>{text.map.places[here.id].name}</strong>
+					<span className="truncate">{hereLevel && nameOf(hereLevel).name}</span>
+					<small>
+						<span>
+							{text.map.fixed(isFixedAt(fixed, here))}
+							{'   '}
+							{premium ? text.map.premium : text.map.connections(connections)}
+						</span>
+						{hereLevel && <span>{touch ? text.map.tapEnter : text.map.enter}</span>}
+					</small>
+				</p>
+			)}
+			{phase === 'ending' && (
+				<div className="game__menu">
+					<h3 className="game__title">{text.ending.title}</h3>
+					<p className="game__subtitle">
+						{text.names.cto}: {text.ending.line}
+					</p>
+					<p>{text.ending.credits}</p>
+					<p>{text.ending.last}</p>
+					<p className="game__hint">{touch ? text.tapToMap : text.toMap}</p>
+				</div>
+			)}
+			{phase === 'playing' && !focused && !touch && !paused && (
+				<div className="game__menu">
+					<h3 className="game__title">{text.paused.title}</h3>
+					<p className="game__subtitle">{text.paused.away}</p>
+				</div>
+			)}
+			{phase === 'playing' && paused && (
+				<div className="game__menu">
+					<h3 className="game__title">{text.paused.title}</h3>
+					<p className="game__subtitle">{text.paused.line}</p>
+					<ol className="game__tracks game__tracks--short" aria-label={text.paused.title}>
+						{PAUSE.map((what, i) => (
+							<li
+								key={what}
+								className={`game__track${i === pick ? ' is-selected' : ''}`}
+								aria-current={i === pick}
+							>
+								<span>{i === pick ? '>' : ''}</span>
+								<span>{text.paused.options[what]}</span>
+							</li>
+						))}
+					</ol>
+					<p className="game__hint">{touch ? text.paused.tapHint : text.paused.hint}</p>
+				</div>
+			)}
+			{phase === 'won' && result && (
+				<div className="game__menu">
+					<h3 className="game__title">{text.won}</h3>
+					{nameOf(level).won.map((line) => (
+						<p key={line} className="game__subtitle">
+							{line}
+						</p>
+					))}
+					<p>{text.wonLine(result.points, total(level), formatTime(result.time))}</p>
+					<p className="game__hint">{touch ? text.tapToMap : text.toMap}</p>
+				</div>
+			)}
+			{phase === 'playing' && talk && seen && !paused && (
+				<p className="game__talk">
+					<strong>
+						{/* The day is named only here: over the CTO's first words, once he is in. */}
+						{talk.key === level.intro ? `${nameOf(level).day} · ` : ''}
+						{text.talk[talk.key].who}
+					</strong>
+					{text.talk[talk.key].lines[talk.line]}
+					<small>{touch ? text.tapNext : text.next}</small>
+				</p>
+			)}
+			{phase === 'playing' && cause && seen && !paused && (
+				<div className="game__menu">
+					<p>{cause}</p>
+					<h3 className="game__title">{premium ? text.died.premium.lost : text.died.lost}</h3>
+					<p className="game__subtitle">{premium ? text.died.premium.of : text.died.of}</p>
+					<p className="game__hint">{touch ? text.died.tapOn : text.died.on}</p>
+				</div>
+			)}
+			{phase === 'over' && (
+				<div className="game__menu">
+					<h3 className="game__title">{text.over.title}</h3>
+					<p className="game__subtitle">{text.over.line}</p>
+					<p className="game__hint">{touch ? text.tapAgain : text.again}</p>
+					<p className="game__keys">{touch ? text.tapBack : text.back}</p>
+				</div>
+			)}
+			{(phase === 'playing' || phase === 'won' || phase === 'over') &&
+				!(phase === 'playing' && talk && !paused) && (
+					<p className="game__hud game__hud--top">
+						{/* Written by the game loop, not by React: it changes every tenth of a second. */}
+						<span ref={status} />
+						<span ref={remarkEl} className="game__best" />
+					</p>
+				)}
+		</div>
+	);
+
+	return (
+		<div
+			ref={screen}
+			className="game__screen fill"
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: the game takes the keyboard while focused
+			tabIndex={0}
+			role="application"
+			aria-label={text.title}
+			onKeyDown={onKeyDown}
+			onKeyUp={onKeyUp}
+			onFocus={() => setFocus(true)}
+			onBlur={() => setFocus(false)}
+		>
+			{fullScreen ? (
+				<Gamepad
+					flying={phase === 'playing' && !paused}
+					steer={phase === 'map'}
+					buttons={
+						phase === 'playing' && !paused
+							? { ...text.buttons, exit: text.buttons.pause }
+							: text.buttons
+					}
+					onPress={press}
+					onExit={() => (phase === 'playing' && !paused ? pause(true) : os.minimize(id))}
+					screen={padScreen}
+				>
+					{stageEl}
+				</Gamepad>
+			) : (
+				stageEl
+			)}
+			{touch && portrait && <TurnSideways />}
+		</div>
+	);
+}

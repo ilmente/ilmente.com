@@ -14,8 +14,7 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.ts",
-		"start": "vite preview",
-		"prod": "npm run build && npm start",
+		"preview": "vite preview",
 		"check": "tsc --noEmit",
 		"lint": "biome check .",
 		"format": "biome check --write .",

@@ -4,19 +4,22 @@ import '@fontsource/press-start-2p/latin-400.css';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { copy } from '../content/copy';
 import type { ContentProps } from '../os/fs';
-import { useOs, useWm } from '../os/os';
+import { useOs } from '../os/os';
 import { KEYS, load, save } from '../os/storage';
-import { PORTRAIT_QUERY, TOUCH_QUERY, useMedia } from '../ui/media';
 import { type Cave, caveOf } from './cave';
 import { ThemeGallery } from './Gallery';
 import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, type Race, startRace } from './race';
 import { drawFrame, VIEW } from './render';
 import { DT, type Input } from './ship';
+import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
 import { type Track, tracks } from './tracks';
 
 type Phase = 'caves' | 'playing' | 'finished';
+
+/** What the results offer, in this order. The last cave has no next one. */
+type After = 'next' | 'again' | 'caves';
 
 const CONTROLS: Record<string, keyof Input> = {
 	ArrowUp: 'thrust',
@@ -30,14 +33,6 @@ const CONTROLS: Record<string, keyof Input> = {
 
 const idle = (): Input => ({ thrust: false, left: false, right: false, fire: false });
 
-/** 83.4 seconds → "1:23.4". */
-export const formatTime = (seconds: number): string => {
-	const tenths = Math.floor(seconds * 10);
-	const minutes = Math.floor(tenths / 600);
-	const rest = (tenths % 600) / 10;
-	return `${minutes}:${rest.toFixed(1).padStart(4, '0')}`;
-};
-
 type Bests = Record<string, number>;
 
 /** Milliseconds the results stay put before Space or Enter can leave them. */
@@ -48,10 +43,13 @@ const isBests = (value: unknown): value is Bests =>
 	value !== null &&
 	Object.values(value).every((time) => typeof time === 'number' && time > 0);
 
-/** The first cave is always open; each other one opens once the cave before it is finished. */
-export const isUnlocked = (index: number, bests: Bests): boolean => {
+/**
+ * The first cave is always open; each other one opens once the cave before it is finished.
+ * With `all`, every cave is open.
+ */
+export const isUnlocked = (index: number, bests: Bests, all = false): boolean => {
 	const before = tracks[index - 1];
-	return index === 0 || (before !== undefined && bests[before.id] !== undefined);
+	return all || index === 0 || (before !== undefined && bests[before.id] !== undefined);
 };
 
 const FIRST = tracks[0] as Track;
@@ -68,17 +66,25 @@ const sceneOf = (track: Track): { cave: Cave; picture: HTMLCanvasElement } => {
 	return { cave, picture };
 };
 
-/** `?themes` shows every cave theme side by side, for choosing and tuning them. */
+/**
+ * `?themes` shows every cave theme side by side, for choosing and tuning them. `?open` opens
+ * every cave in the list, finished or not, for trying them out.
+ */
 export default function ThrustIssues({ node, search }: ContentProps) {
-	return new URLSearchParams(search).has('themes') ? <ThemeGallery /> : <RaceGame id={node.id} />;
+	const params = new URLSearchParams(search);
+	return params.has('themes') ? (
+		<ThemeGallery />
+	) : (
+		<RaceGame id={node.id} all={params.has('open')} />
+	);
 }
 
-function RaceGame({ id }: { id: string }) {
+function RaceGame({ id, all }: { id: string; all: boolean }) {
 	const os = useOs();
-	const screen = useRef<HTMLDivElement>(null);
-	/** Where the picture sits on a phone held sideways: between the two sets of buttons. */
-	const padScreen = useRef<HTMLDivElement>(null);
-	const stage = useRef<HTMLDivElement>(null);
+	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
+		id,
+		VIEW,
+	);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const status = useRef<HTMLSpanElement>(null);
 	const scene = useRef<{ track: Track; cave: Cave; picture: HTMLCanvasElement } | null>(null);
@@ -93,6 +99,7 @@ function RaceGame({ id }: { id: string }) {
 	const [index, setIndex] = useState(0);
 	const [bests, setBests] = useState<Bests>({});
 	const [result, setResult] = useState<{ time: number; best: boolean } | null>(null);
+	const [pick, setPick] = useState(0);
 	const track = tracks[index] ?? FIRST;
 	const best = bests[track.id];
 
@@ -120,43 +127,6 @@ function RaceGame({ id }: { id: string }) {
 	useEffect(() => {
 		setBests(load(KEYS.thrustIssues, isBests) ?? {});
 	}, []);
-
-	// Clicking the title bar (to maximise, restore or move the window) or the taskbar takes the
-	// keyboard away from the game: give it back whenever this window comes on top, moves or resizes.
-	const windowState = useWm((state) => {
-		const win = state.windows.find((w) => w.id === id);
-		return `${state.focus === id}|${win?.maximized}|${win?.minimized}|${win?.x},${win?.y}|${win?.width},${win?.height}`;
-	});
-	useEffect(() => {
-		if (windowState.startsWith('true|')) screen.current?.focus();
-	}, [windowState]);
-
-	// Phones: upright, ask to be turned; sideways, fill the screen with buttons on both sides.
-	const touch = useMedia(TOUCH_QUERY);
-	const portrait = useMedia(PORTRAIT_QUERY);
-	const minimized = windowState.split('|')[2] === 'true';
-	const fullScreen = touch && !portrait && !minimized;
-	const touchRef = useRef(touch);
-	touchRef.current = touch;
-
-	// Keep the picture as big as the window allows, in whole steps while it is at least double size.
-	// `--px` is one game pixel, so the text on top scales with the picture.
-	useEffect(() => {
-		const box = fullScreen ? padScreen.current : screen.current;
-		const el = stage.current;
-		if (!box || !el) return;
-		const fit = () => {
-			const scale = Math.min(box.clientWidth / VIEW.width, box.clientHeight / VIEW.height);
-			const whole = scale >= 2 ? Math.floor(scale) : scale;
-			el.style.width = `${VIEW.width * whole}px`;
-			el.style.height = `${VIEW.height * whole}px`;
-			el.style.setProperty('--px', String(whole));
-		};
-		fit();
-		const observer = new ResizeObserver(fit);
-		observer.observe(box);
-		return () => observer.disconnect();
-	}, [fullScreen]);
 
 	// The game loop: fixed steps of physics, one drawing per screen refresh.
 	useEffect(() => {
@@ -194,6 +164,7 @@ function RaceGame({ id }: { id: string }) {
 						save(KEYS.thrustIssues, next);
 						setBests(next);
 						setResult({ time, best: isBest });
+						setPick(0);
 						finishedAt.current = performance.now();
 						go('finished');
 					}
@@ -219,6 +190,23 @@ function RaceGame({ id }: { id: string }) {
 		// `show` only touches refs and state setters: the loop starts once.
 	}, []);
 
+	const nextTrack = tracks[index + 1];
+	const after: After[] = nextTrack ? ['next', 'again', 'caves'] : ['again', 'caves'];
+	const afterLabel = (what: After) =>
+		what === 'next' ? copy.game.after.next(nextTrack?.name ?? '') : copy.game.after[what];
+
+	const movePick = (step: number) => setPick((pick + step + after.length) % after.length);
+
+	/** One of the results' choices: the next cave, this one again, or the list. */
+	const act = (what: After | undefined) => {
+		if (what === 'next') fly(index + 1);
+		else if (what === 'again') fly(index);
+		else if (what === 'caves') {
+			show(index);
+			go('caves');
+		}
+	};
+
 	const onKeyDown = (event: KeyboardEvent) => {
 		const control = CONTROLS[event.code];
 		const key = event.code;
@@ -230,26 +218,26 @@ function RaceGame({ id }: { id: string }) {
 				show((index + step + tracks.length) % tracks.length);
 			} else if ((key === 'Enter' || key === 'Space') && !event.repeat) {
 				event.preventDefault();
-				if (isUnlocked(index, bests)) fly(index);
+				if (isUnlocked(index, bests, all)) fly(index);
 			}
 			return;
 		}
 		if (key === 'Escape') {
 			event.preventDefault();
-			show(index);
-			go('caves');
+			act('caves');
 			return;
 		}
 		if (phase === 'finished') {
 			// Space is also fire: a shot fired as the last gate goes by must not skip the results.
 			if (event.repeat || performance.now() - finishedAt.current < FINISH_PAUSE) return;
-			const next = index + 1 < tracks.length ? index + 1 : index;
-			if (key === 'Space') {
+			const step =
+				key === 'ArrowDown' || key === 'KeyS' ? 1 : key === 'ArrowUp' || key === 'KeyW' ? -1 : 0;
+			if (step) {
 				event.preventDefault();
-				fly(next);
-			} else if (key === 'Enter') {
+				movePick(step);
+			} else if (key === 'Enter' || key === 'Space') {
 				event.preventDefault();
-				fly(index);
+				act(after[pick]);
 			}
 			return;
 		}
@@ -282,25 +270,22 @@ function RaceGame({ id }: { id: string }) {
 		if (phase === 'caves') {
 			if (action === 'up') show((index - 1 + tracks.length) % tracks.length);
 			if (action === 'down') show((index + 1) % tracks.length);
-			if (action === 'fly' && isUnlocked(index, bests)) fly(index);
+			if (action === 'fly' && isUnlocked(index, bests, all)) fly(index);
 			if (action === 'back') os.minimize(id);
 			return;
 		}
 		if (performance.now() - finishedAt.current < FINISH_PAUSE) return;
-		if (action === 'fly') fly(index + 1 < tracks.length ? index + 1 : index);
-		if (action === 'back') {
-			show(index);
-			go('caves');
-		}
+		if (action === 'up') movePick(-1);
+		if (action === 'down') movePick(1);
+		if (action === 'fly') act(after[pick]);
+		if (action === 'back') act('caves');
 	};
 
 	/** A tap picks a cave; a tap on the one already picked flies it. */
 	const choose = (i: number) => {
-		if (i === index && isUnlocked(i, bests)) fly(i);
+		if (i === index && isUnlocked(i, bests, all)) fly(i);
 		else show(i);
 	};
-
-	const nextTrack = tracks[index + 1];
 
 	const bestTime = best === undefined ? null : formatTime(best);
 
@@ -317,7 +302,7 @@ function RaceGame({ id }: { id: string }) {
 					<p className="game__subtitle">{copy.game.subtitle}</p>
 					<ol className="game__tracks" aria-label={copy.game.caves}>
 						{tracks.map((t, i) => {
-							const open = isUnlocked(i, bests);
+							const open = isUnlocked(i, bests, all);
 							const time = bests[t.id];
 							return (
 								// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
@@ -341,7 +326,7 @@ function RaceGame({ id }: { id: string }) {
 						})}
 					</ol>
 					<p className="game__hint">
-						{isUnlocked(index, bests)
+						{isUnlocked(index, bests, all)
 							? touch
 								? copy.game.tap
 								: copy.game.choose
@@ -367,22 +352,21 @@ function RaceGame({ id }: { id: string }) {
 					<p className="game__subtitle">
 						{result.best ? copy.game.newBest : copy.game.best(bestTime)}
 					</p>
-					{touch ? (
-						<>
-							<p className="game__hint">
-								{nextTrack ? copy.game.tapNext(nextTrack.name) : copy.game.tapLast}
-							</p>
-							<p className="game__keys">{copy.game.tapBack}</p>
-						</>
-					) : (
-						<>
-							<p className="game__hint">
-								{nextTrack ? copy.game.next(nextTrack.name) : copy.game.lastCave}
-							</p>
-							<p className="game__keys">{copy.game.again}</p>
-							<p className="game__keys">{copy.game.back}</p>
-						</>
-					)}
+					<ol className="game__tracks game__tracks--short" aria-label={copy.game.after.label}>
+						{after.map((what, i) => (
+							// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
+							<li
+								key={what}
+								className={`game__track${i === pick ? ' is-selected' : ''}`}
+								aria-current={i === pick}
+								onClick={() => act(what)}
+							>
+								<span>{i === pick ? '>' : ''}</span>
+								<span>{afterLabel(what)}</span>
+							</li>
+						))}
+					</ol>
+					<p className="game__hint">{touch ? copy.game.after.tapHint : copy.game.after.hint}</p>
 				</div>
 			)}
 			{phase !== 'caves' && (

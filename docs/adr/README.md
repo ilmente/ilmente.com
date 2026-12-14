@@ -21,5 +21,6 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0015 | [The Welcome window](0015-welcome-window.md)                                           | Accepted           |
 | 0016 | [Favicons and the share card](0016-icons-and-share-card.md)                            | Accepted           |
 | 0017 | [My Computer: the C: drive and Programs](0017-my-computer-c-drive.md)                  | Accepted           |
+| 0018 | [Game: Super Ale, a platformer about software](0018-game-super-ale.md)                 | Proposed           |
 
 **Coming later:** more Start menu contents.

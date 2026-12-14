@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, buildCave, type Cave, cellAt, inRect, type Point, type Rect } from './cave';
 import { solidOf, startRace, TURRET } from './race';
+import { gravity, PHYSICS } from './ship';
 import { themes } from './themes';
 import { tracks } from './tracks';
 
@@ -93,6 +94,99 @@ function shootable(cave: Cave, solid: readonly Rect[], reached: Uint8Array, targ
 	return false;
 }
 
+/** The fuel check works on a coarser map: one node for every STEP by STEP pixels. */
+const STEP = 8;
+/** A careful pilot's speed, and how much more than just staying up they burn, turning and braking. */
+const CRUISE = 80;
+const WASTE = 1.5;
+
+/** Fuel burnt per pixel flown, roughly: holding the ship up and pushing through the drag. */
+const fuelPerPixel = (cave: Cave) =>
+	((PHYSICS.burn * (Math.abs(gravity(cave)) + PHYSICS.drag * cave.physics.drag * CRUISE)) /
+		PHYSICS.thrust /
+		CRUISE) *
+	WASTE;
+
+/** The shortest way, in pixels, to every node from the `from` nodes, each with what it cost so far. */
+function distances(free: Uint8Array, width: number, from: ReadonlyMap<number, number>) {
+	const far = new Float64Array(free.length).fill(Infinity);
+	const queue: number[] = [];
+	for (const [node, soFar] of from) {
+		far[node] = soFar;
+		queue.push(node);
+	}
+	for (let q = 0; q < queue.length; q++) {
+		const node = queue[q] ?? 0;
+		const x = node % width;
+		for (let dy = -1; dy <= 1; dy++)
+			for (let dx = -1; dx <= 1; dx++) {
+				const next = node + dy * width + dx;
+				if (x + dx < 0 || x + dx >= width || !free[next]) continue;
+				const here = (far[node] ?? Infinity) + (dx !== 0 && dy !== 0 ? STEP * Math.SQRT2 : STEP);
+				if (here < (far[next] ?? 0)) {
+					far[next] = here;
+					queue.push(next);
+				}
+			}
+	}
+	return far;
+}
+
+/**
+ * Can the race be finished on the fuel there is? From a pad with a full tank, the ship flies
+ * through the next gates the shortest way; whenever a pad is within reach, it may fill up there.
+ */
+function finishable(cave: Cave, reached: Uint8Array): boolean {
+	const width = Math.ceil(cave.width / STEP);
+	const free = new Uint8Array(width * Math.ceil(cave.height / STEP));
+	const node = (x: number, y: number) => Math.floor(y / STEP) * width + Math.floor(x / STEP);
+	for (let y = 0; y < cave.height; y++)
+		for (let x = 0; x < cave.width; x++) if (reached[y * cave.width + x]) free[node(x, y)] = 1;
+
+	const tank = PHYSICS.fuel / fuelPerPixel(cave);
+	const pads = cave.pads.map((pad) => {
+		const x = Math.round((pad.x0 + pad.x1) / 2);
+		const out = pad.ceiling ? 1 : -1;
+		let k = ROOM;
+		while (k < ROOM + 24 && !reached[(pad.y + out * k) * cave.width + x]) k++;
+		return node(x, pad.y + out * k);
+	});
+	const gates = cave.gates.map((gate) => {
+		const nodes = new Set<number>();
+		const length = Math.hypot(gate.b.x - gate.a.x, gate.b.y - gate.a.y);
+		for (let k = 0; k <= length; k++) {
+			const x = Math.round(gate.a.x + ((gate.b.x - gate.a.x) * k) / length);
+			const y = Math.round(gate.a.y + ((gate.b.y - gate.a.y) * k) / length);
+			if (reached[y * cave.width + x]) nodes.add(node(x, y));
+		}
+		return [...nodes];
+	});
+
+	// A state is a full tank on a pad with so many gates passed.
+	const seen = new Set([0]);
+	const todo = [0];
+	while (todo.length > 0) {
+		const state = todo.pop() ?? 0;
+		const pad = state % pads.length;
+		let from = new Map([[pads[pad] ?? 0, 0]]);
+		for (let passed = (state - pad) / pads.length; ; passed++) {
+			const far = distances(free, width, from);
+			pads.forEach((at, p) => {
+				const next = passed * pads.length + p;
+				if ((far[at] ?? Infinity) <= tank && !seen.has(next)) {
+					seen.add(next);
+					todo.push(next);
+				}
+			});
+			const through = (gates[passed] ?? []).filter((at) => (far[at] ?? Infinity) <= tank);
+			if (through.length === 0) break;
+			if (passed === gates.length - 1) return true;
+			from = new Map(through.map((at) => [at, far[at] ?? Infinity]));
+		}
+	}
+	return false;
+}
+
 describe('tracks', () => {
 	it('uses every theme, and gives every track its own id', () => {
 		expect(new Set(tracks.map((t) => t.map.theme))).toEqual(new Set(Object.keys(themes)));
@@ -100,7 +194,7 @@ describe('tracks', () => {
 	});
 
 	for (const track of tracks) {
-		it(`${track.name}: every door opens, and every gate, pad and turret can be reached`, () => {
+		it(`${track.name}: every door opens, every gate, pad and turret can be reached, and the fuel lasts`, () => {
 			const cave = buildCave(track.map);
 			const race = startRace(cave);
 			expect(cave.gates.length).toBeGreaterThanOrEqual(4);
@@ -183,6 +277,9 @@ describe('tracks', () => {
 					open = reached[(pad.y + out * k) * cave.width + x] === 1;
 				expect(open, `pad ${n + 1} can't be reached`).toBe(true);
 			});
+
+			// The fuel lasts: from pad to pad, and from the last stop to the finish.
+			expect(finishable(cave, reached), 'runs out of fuel on the way').toBe(true);
 		});
 	}
 });

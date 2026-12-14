@@ -7,9 +7,13 @@ export const TOUCH_QUERY = '(pointer: coarse)';
 /** A real mouse that can hover: only then the desktop draws its own pointer (SoftCursor). */
 export const MOUSE_QUERY = '(hover: hover) and (pointer: fine)';
 export const PORTRAIT_QUERY = '(orientation: portrait)';
+/** The visitor's system asks for less motion: the same test as the CSS rules. */
+export const STILL_QUERY = '(prefers-reduced-motion: reduce)';
 
 export const isPhone = () => matchMedia(PHONE_QUERY).matches;
 export const isTouch = () => matchMedia(TOUCH_QUERY).matches;
+/** Off on the server, where there is nothing to ask. */
+export const isStill = () => typeof matchMedia === 'function' && matchMedia(STILL_QUERY).matches;
 
 /** Whether a media query matches, kept up to date (a phone turned sideways). Off on the server. */
 export function useMedia(query: string): boolean {

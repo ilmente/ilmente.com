@@ -18,6 +18,7 @@ export type IconId =
 	| 'squareduck'
 	| 'error'
 	| 'ship'
+	| 'hero'
 	| 'logo';
 /** `link` opens no window: the browser goes to the address in a new tab. */
 export type AppId = 'notepad' | 'explorer' | 'game' | 'welcome' | 'error' | 'link';
@@ -124,7 +125,7 @@ export const nodes: readonly FsNode[] = [
 	{
 		id: 'thrust-issues',
 		path: '/programs/thrust-issues',
-		name: copy.game.title,
+		name: `${copy.game.title} (${copy.game.version})`,
 		icon: 'ship',
 		kind: 'app',
 		app: 'game',
@@ -134,6 +135,20 @@ export const nodes: readonly FsNode[] = [
 			'I need space. Gravity disagrees. A little cave-flying race: push, turn, fly through the numbered gates and land softly.',
 		size: { width: 664, height: 500 },
 		content: () => import('../game/ThrustIssues'),
+	},
+	{
+		id: 'super-ale',
+		path: '/programs/super-ale',
+		name: `${copy.superGame.title} (${copy.superGame.version})`,
+		icon: 'hero',
+		kind: 'app',
+		app: 'game',
+		parent: 'programs',
+		title: `${copy.superGame.title} · ${SITE.title}`,
+		description:
+			'Italian, again. Engineer, this time. Hipster, regrettably. A little platformer about software: three places, three things to fix, and a recruiter wherever you go.',
+		size: { width: 664, height: 500 },
+		content: () => import('../game/super/SuperAle'),
 	},
 	{
 		id: 'c',

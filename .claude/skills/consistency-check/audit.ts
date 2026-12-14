@@ -48,6 +48,8 @@ const COLOUR_HOMES = [
 	'src/game/themes.ts',
 	'src/game/render.ts',
 	'src/game/paint.ts',
+	'src/game/super/art.ts',
+	'src/game/super/atlas.ts',
 	'src/build/images.ts',
 	'src/content/copy.ts', // theme-color style strings, if any
 ];
