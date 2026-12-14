@@ -704,7 +704,7 @@ The owner found the story flimsy: three sketches inside a frame none of them fol
 - **The map has no flags.** Each place has a small checkbox on a post, ticked once its level is finished (`smallCheck` in `atlas.ts`); the band says "To fix" or "Fixed". What the machine remembers is unchanged: the ids of the levels finished.
 - **Each level ends its own way,** and says so on its last screen, under "Fixed. More or less.": the AI cut down to one word, Kubernetes beaten and Legal heard, the Deploy button pressed.
 - **The epilogue,** once all three are done: "That was the week.", then the CTO: "All three are fixed. Well done. They were the wrong three.", the credits, and "Reopened."
-- **Level names:** Make It Better, One Checkbox, Not on a Friday. (Mine: the old names belonged to the old plots. The ids are unchanged, since the stored flags use them.)
+- **Level names:** Make It Better, One Checkbox, Not on a Friday. (Mine: the old names belonged to the old plots.) Their ids follow them, at the owner's word (2026-12-14): `make-it-better`, `one-checkbox`, `not-on-a-friday`.
 - **Not picked as plots.** Code Town: a ticket that says "make it work"; four unfinished migrations; an enormous bill; the first morning's setup; a typo; four approvals. Stack Valley: three pixels; "it is slow"; one user's click followed down; a bug only production has; dark mode; a service nobody owns. Release Island: an estimate bargained down floor by floor; six signatures at five; a reorg; a day for cleanup; a roll back.
 
 ### Who talks, and how

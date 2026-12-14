@@ -19,7 +19,7 @@ import { type Level, type LevelMap, levelOf } from './level';
  * Two 1kups: one in plain sight over the long pit, one hidden in the sticky note over Java's head.
  */
 const level1Map: LevelMap = {
-	id: 'works-on-my-machine',
+	id: 'make-it-better',
 	intro: 'intro1',
 	says: { qa: ['qa1a', 'qa1b'], security: ['security1'], prompter: ['prompter1'] },
 	rows: [
@@ -59,7 +59,7 @@ export const level1: Level = levelOf(level1Map);
  * It ends when Kubernetes is beaten, and Legal has had a word.
  */
 const level2Map: LevelMap = {
-	id: 'right-aligned',
+	id: 'one-checkbox',
 	intro: 'intro2',
 	says: {
 		qa: ['qa2a', 'qa2b'],
@@ -118,7 +118,7 @@ export const level2: Level = levelOf(level2Map);
  * Product's, where the board is enough to run from, and the top one.
  */
 const level3Map: LevelMap = {
-	id: 'deploy-on-friday',
+	id: 'not-on-a-friday',
 	intro: 'intro3',
 	chase: 2,
 	says: {

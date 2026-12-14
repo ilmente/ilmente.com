@@ -167,7 +167,7 @@ export const copy = {
 		 * he is in it, over the CTO's first words), and what the screen says when it is over.
 		 */
 		levels: {
-			'works-on-my-machine': {
+			'make-it-better': {
 				name: 'Make It Better',
 				day: 'Monday, 09:00',
 				won: [
@@ -175,14 +175,14 @@ export const copy = {
 					'Tokens burned: four billion. Is it better? Define better.',
 				],
 			},
-			'right-aligned': {
+			'one-checkbox': {
 				name: 'One Checkbox',
 				day: 'Wednesday',
 				won: [
 					'The checkbox was live for eleven minutes. The newsletter is still a separate ticket.',
 				],
 			},
-			'deploy-on-friday': {
+			'not-on-a-friday': {
 				name: 'Not on a Friday',
 				day: 'Friday, 16:55',
 				won: ['Released. On a Friday, at 16:59. Keep your phone on.'],
@@ -554,7 +554,6 @@ export const copy = {
 				'You fired your best engineer, then shared the five lessons it taught you.',
 				'You endorsed yourself for Humility.',
 				'You became a Thought Leader. The thought is still pending.',
-				'You added "ex-Google" to your headline. It was a visit.',
 				'You sent a connection request. The sales pitch arrived before they accepted.',
 				'You wrote "Let that sink in." Nothing sank.',
 				'You died, and at once posted what it taught you about leadership.',

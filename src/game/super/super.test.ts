@@ -1456,7 +1456,7 @@ describe('the map', () => {
 	});
 
 	it('takes only a list of names from storage', () => {
-		expect(isFixed(['works-on-my-machine'])).toBe(true);
+		expect(isFixed(['make-it-better'])).toBe(true);
 		expect(isFixed([])).toBe(true);
 		// Anything else that might be found there is not a list of levels.
 		expect(isFixed(2)).toBe(false);
