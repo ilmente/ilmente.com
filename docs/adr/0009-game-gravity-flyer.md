@@ -1,7 +1,7 @@
 # 0009. Game: Thrust Issues, a gravity-flyer
 
 - **Status:** Proposed (name and ship decided; the rest still being designed)
-- **Date:** 2026-12-12, updated 2026-12-14
+- **Date:** 2026-12-12, updated 2026-12-15
 
 ## Context
 
@@ -21,7 +21,7 @@ The owner wants a game on the desktop, inspired by _Gravitation_ (James Shaughne
 
 **Thrust Issues** (chosen by the owner, 2026-12-13): it sounds like "trust issues". It replaces the placeholder _Freefall_ and the first name, _Sgravitazione_ (an Italian pun), which went when the site became English only.
 
-**Subtitle:** "I need space. Gravity disagrees." (chosen by the owner, 2026-12-13). It goes under the title on the game's title screen. The Start menu shows the name only, with "(v0.1)" after it: a first beta (2026-12-14). So do My Computer, the window's title bar and the taskbar button. The game itself and the page's title do not.
+**Subtitle:** "I need space. Gravity disagrees." (chosen by the owner, 2026-12-13). It goes under the title on the game's title screen. The Start menu, My Computer, the window's title bar and the taskbar button show the name only. From 2026-12-14 to 2026-12-15 they had "(v0.1)" after it, for a first beta; the owner dropped it as no longer needed.
 
 ## Ship
 
@@ -63,61 +63,66 @@ B (one bright outline on black) was not picked.
 
 The owner wants many more looks than three, each with its own colours and feel: icy, deep space, deep water, and more. Themes must also be recorded as parts, so a generator can put them together later. So the styles above became one way of painting rock, and a theme (`src/game/themes.ts`) combines one of each part:
 
-- **Rock fill:** solid (style A), dither (style C), bevel (style D), or strata (wavy layers).
+- **Walls:** round (tiles blended and roughened into rock) or square (each tile as it is, for a city or a station). Square walls came on 2026-12-15.
+- **Rock fill:** solid (style A), dither (style C), strata (wavy layers), plate (metal panels, rivets, a hazard band along every edge) or city (dark concrete, rows of windows, some lit). Bevel (style D) went with the Doors 95 theme on 2026-12-15.
 - **Rock colours:** the edge, the colours going inwards, and a detail colour.
-- **Sky:** flat, a dithered gradient from the top of the cave to the bottom, or stars.
+- **Backdrop** (2026-12-15, replacing the sky): a painted world behind the rock, seen through the air (`src/game/backdrops.ts`).
+  - Two to four layers, each scrolling slower than the camera, so it feels far away.
+  - Kept dark and low in contrast, so the ship stays the brightest thing on screen.
+  - A few backdrops have things moving in them: fish, rain, hover cars, beacons.
 - **Decor:** things stuck to the rock, painted once.
-  - spikes (icicles, stalactites), weeds, crystals, moss, vines, craters.
+  - spikes (icicles, stalactites), weeds, crystals, moss, vines, craters, neon (a line of light along rooftops and undersides).
   - Each comes with its own colours and density.
   - Pads are kept clear of decor.
 - **Ambience:** things floating in the air, drawn every frame.
   - snow, bubbles, embers, fireflies, sparkles, dust, twinkling stars.
   - They scroll slower than the camera, so they look far away.
-- **Physics:** multipliers for gravity and drag. Water is floaty and thick, space is light with no drag.
+- **Physics:** multipliers for gravity and drag, and the feel: how the ship handles (see "Handling" below). Water is floaty and thick, space is light with no drag.
 
 Decor and ambience are only looks: the ship flies through them. Each cave map names its theme.
 
 Ten themes to start, all shown side by side at `/programs/thrust-issues?themes`:
 
-| Theme       | Fill   | Sky                 | Decor       | Ambience  | Physics                |
-| ----------- | ------ | ------------------- | ----------- | --------- | ---------------------- |
-| Bedrock     | solid  | flat                | —           | —         | normal                 |
-| Night Shift | dither | gradient            | spikes      | —         | normal                 |
-| Doors 95    | bevel  | flat (desktop teal) | —           | —         | normal                 |
-| Permafrost  | dither | gradient            | icicles     | snow      | drag ×0.4              |
-| Deep Space  | solid  | stars               | craters     | twinkle   | gravity ×0.45, no drag |
-| The Deep    | dither | gradient            | weeds       | bubbles   | gravity ×0.55, drag ×6 |
-| Hot Mess    | dither | gradient            | stalactites | embers    | gravity ×1.15          |
-| Geode       | dither | flat                | crystals    | sparkles  | normal                 |
-| Overgrown   | strata | gradient            | moss, vines | fireflies | normal                 |
-| Dry Spell   | strata | gradient            | spikes      | dust      | normal                 |
+| Theme       | Walls  | Fill   | Backdrop                 | Decor       | Ambience  | Physics                       |
+| ----------- | ------ | ------ | ------------------------ | ----------- | --------- | ----------------------------- |
+| Bedrock     | round  | solid  | moonlit ridges           | —           | —         | normal                        |
+| Night Shift | square | city   | neon city in the rain    | neon        | —         | normal                        |
+| Permafrost  | round  | dither | aurora over frozen peaks | icicles     | snow      | drag ×0.4, ice                |
+| Deep Space  | round  | solid  | gas giant                | craters     | twinkle   | gravity ×0.45, no drag, space |
+| The Deep    | round  | dither | deep sea                 | weeds       | bubbles   | gravity ×0.55, drag ×6, water |
+| Hot Mess    | round  | dither | volcanoes                | stalactites | embers    | gravity ×1.15                 |
+| Geode       | round  | dither | crystal hollow           | crystals    | sparkles  | normal                        |
+| Overgrown   | round  | strata | jungle ruins             | moss, vines | fireflies | normal                        |
+| Dry Spell   | round  | strata | mesas at sunset          | spikes      | dust      | normal                        |
+| Heavy Metal | square | plate  | orbit                    | —           | —         | normal, station               |
 
-The themes are fixed (owner, 2026-12-13): every one stays, and each gets its own track.
+The themes were fixed on 2026-12-13: every one stays, and each gets its own track. On 2026-12-15 the owner dropped Doors 95 and its track, Open Relationship. Night Shift became a neon city, and Heavy Metal, a space station, was added.
 
 ### Tracks (2026-12-13)
 
-Hand-made tracks (`src/game/tracks.ts`), at least one per theme, ordered from warm-up to pro. There are four kinds:
+Hand-made tracks (`src/game/tracks.ts`), one per theme, ordered from warm-up to pro. There are four kinds:
 
 - **warm-up:** wide and forgiving.
 - **twisty:** tight turns, about control.
 - **fast:** open spaces and long straights, about speed. These will also suit dogfights later.
 - **pro:** long, tight, everything at once.
 
-| #   | Track             | Theme       | Kind    | Shape                                                                         |
-| --- | ----------------- | ----------- | ------- | ----------------------------------------------------------------------------- |
-| 1   | First Date        | Bedrock     | warm-up | The first cave: a loop round a block of rock                                  |
-| 2   | Taking It Slow    | The Deep    | warm-up | The same kind of loop round a reef, floaty, each gate in a squeeze            |
-| 3   | Long Distance     | Deep Space  | fast    | A big loop round asteroids, low gravity                                       |
-| 4   | Cold Feet         | Permafrost  | twisty  | Four long icy corridors stacked, joined at alternate ends                     |
-| 5   | Open Relationship | Doors 95    | fast    | A desktop of nine tiled windows: round them through the gaps                  |
-| 6   | Mixed Signals     | Night Shift | twisty  | A zigzag of steep tunnels                                                     |
-| 7   | Heated Argument   | Hot Mess    | fast    | A long tunnel out and back, weaving between pillars, a gate at each           |
-| 8   | Rock Bottom       | Geode       | twisty  | Down a shaft of ledges, back up the other side                                |
-| 9   | Baggage           | Overgrown   | pro     | A maze (seeded, so always the same one)                                       |
-| 10  | Closure           | Dry Spell   | pro     | A low tunnel, a canyon, a zigzag climb, a spiky ceiling, a shaft              |
-| 11  | Head Over Heels   | The Deep    | pro     | Upside down: gravity pulls up (×−0.6, drag ×3), so pads hang from the ceiling |
+The ten tracks below are from 2026-12-15 (see "The ten caves"). The eleven before them are in this ADR's history.
 
-- **How maps are written:** as shapes, in `src/game/sketch.ts`: rooms, rock, boulders, winding tunnels, and a maze from a seed. These are the same parts a generator will use, for example for "a new random arena" in dogfights.
+| #   | Track           | Theme       | Kind    | Tiles   | Shape                                                                                          |
+| --- | --------------- | ----------- | ------- | ------- | ---------------------------------------------------------------------------------------------- |
+| 1   | First Date      | Bedrock     | warm-up | 64×42   | A loop round a block of rock, one feature per side                                             |
+| 2   | Taking It Slow  | The Deep    | fast    | 192×96  | The speed track: an empty sea with two round rocks, flown as a figure 8                        |
+| 3   | Long Distance   | Deep Space  | fast    | 112×72  | Eight gates, each threaded between a pair of asteroids, round one you can land on              |
+| 4   | Cold Feet       | Permafrost  | fast    | 176×104 | An open world round a continent of ice, pinched by a spire, a pillar and two shelves           |
+| 5   | Heated Argument | Hot Mess    | fast    | 128×40  | Out and back past standing and hanging pillars, with a lava step on each side                  |
+| 6   | Mixed Signals   | Night Shift | twisty  | 96×50   | A square zigzag over towers and under sky bridges, neon signs as ledges, a rooftop pad         |
+| 7   | Rock Bottom     | Geode       | twisty  | 52×92   | Down a shaft of ledges, through a geode, up the other side; a refuelling geode half way        |
+| 8   | Baggage         | Overgrown   | pro     | 88×58   | A jungle maze of 14×9 cells, tunnels four tiles wide, three clearings                          |
+| 9   | Head Over Heels | Heavy Metal | pro     | 112×72  | A square space station: twelve modules, narrow ducts, machinery; gravity pulls up (×−0.8)      |
+| 10  | Closure         | Dry Spell   | pro     | 128×92  | A low tunnel, a canyon of hoodoos, a warren of tunnels three tiles wide, a climb, the way home |
+
+- **How maps are written:** as shapes, in `src/game/sketch.ts`: rooms, rock, boulders, winding tunnels, a maze from a seed, and `paste` (one sketch put into another, such as Closure's warren). These are the same parts a generator will use, for example for "a new random arena" in dogfights.
 - **The flyability test:** every track has to pass it. Every gate and every pad must be reachable from the start, with at least 8 pixels of air around the ship's middle the whole way.
 - **The fuel test:** every track has to be finishable on its fuel: from a pad with a full tank, through the next gates the shortest way, to another pad or to the finish. It is a rough model, not a flight: a careful pilot at 80 px/s who burns half as much again as it takes to stay up. In normal gravity that makes a tank last about 2,400 pixels (about 1,600 in water, 6,500 in space).
 - **The cave list:**
@@ -158,9 +163,14 @@ Inside the window it is all game: no Doors 95 list boxes or status bars. The win
 - **One stage:**
   - The stage is the size of the picture, and its text is measured in game pixels (`--px`), so everything scales together.
   - Every letter has a hard black pixel under it. The title is yellow with a red one.
-- **Cave list:**
-  - It sits on a dithered sunset with stars and a rock ridge.
-  - The chosen cave is in yellow with a `>`. Times are in cyan. Locked caves are in lavender.
+- **Title screen** (2026-12-15): the first thing the game shows.
+  - The name, the subtitle, and a menu: Single player and Multiplayer.
+  - Multiplayer is greyed out (lavender, like a locked cave). Choosing it shows "Not yet. It needs someone you can trust."
+  - The keys and how to play are on this screen too.
+  - Enter on Single player goes to the cave list.
+- **Cave list:** nothing but the list, and one line of help under it. Esc goes back to the title.
+  - Both screens sit on a dithered sunset with stars and a rock ridge.
+  - The chosen line is yellow with a `>`. Times are cyan, locked caves lavender.
 - **Finish and pause screens:** they sit over the cave, dimmed by a veil of every other pixel black.
 - **Score bar:** the cave, gate, time and best time sit on the picture itself, at the bottom. The fuel gauge stays top left.
 
@@ -199,7 +209,8 @@ The owner picked layout A, "gamepad", from three mockups (the others were the ow
   - Turning sits under the left thumb: two big buttons side by side. Push sits under the right thumb, biggest and yellow, with Fire just above it. The picture is in the middle, as big as fits.
   - Exit, top right, sends the window to the taskbar. Tapping the taskbar brings the game back.
 - **The buttons change job:**
-  - In the cave list: up and down choose, Fly flies, Back exits.
+  - On the title: up and down choose, Fly starts, Back exits.
+  - In the cave list: up and down choose, Fly flies, Back returns to the title.
   - On the results: Up and Down choose from the menu, Fly does what is chosen, Back returns to the list.
   - Flying: the buttons are held, like keys, and several can be held at once.
   - A cave in the list can also be tapped: once to pick it, again to fly.
@@ -257,8 +268,8 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
   - There is a second pad in the big cavern for refuelling.
 - **Physics:**
   - The game runs in fixed steps of 1/60 s.
-  - Gravity is 55 px/s². Pushing gives 210 px/s² (it was 135). The owner found 135 too slow to react for fine moves on the pro tracks: 210 stops a fall almost at once, so short taps make small, exact corrections.
-  - The ship turns at 4.2 rad/s, but is drawn and pushes in 32 fixed directions.
+  - Gravity is 55 px/s². Pushing and turning were replaced on 2026-12-15: see "Handling" below. (Before: push 210 px/s², raised from 135; turning 4.2 rad/s, smooth.)
+  - The ship is drawn and pushes in 32 fixed directions.
   - The ship collides with exactly the pixels it is drawn with.
   - A soft landing: only on a pad, at most 2 steps from upright, at most 40 px/s sideways and 75 px/s down.
   - A crash costs time: after 1.4 s the ship comes back on the last pad it landed on. The clock keeps running.
@@ -268,6 +279,47 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
   - Gate number, time and best time are drawn on the picture (look A, above).
   - The best time is kept in `localStorage`.
   - The game pauses whenever it loses keyboard focus.
+
+## Handling (2026-12-15)
+
+The owner found the ship hard to steer in tight caves: after a turn it kept sliding the old way, it turned too much, and it picked up speed too fast. A design page compared five ways to fly, side by side with today's, in a test cave with sliders. The owner picked **E, "your mix"**: the drift and turns of the calmest preset, a gentle start, a push that keeps building, and a higher top speed. The numbers are `HANDLING` in `ship.ts`.
+
+- **Grip:** while pushing, a slide across the nose dies away. When slow, it dies almost at once; when fast, it hardly dies at all. Some of the slide becomes forward speed, so the ship slides a little after a turn, then goes. Grip never holds the ship up: a slide the way gravity pulls is left mostly alone. _Thrust_ (1986) did a crude version, draining sideways speed four times faster than vertical speed.
+- **Push:** 140 px/s² at full power. A fresh press starts at a third of that and reaches full in 0.3 s, so a tap is a soft nudge. Held on past full power, it surges up to 35% more over the next second. It fades a little (15%) the faster you already go that way.
+- **Speed:** cruising 165 px/s, top 225. Above cruising speed the air thickens, so speed tops out smoothly.
+- **Turning:** a tap turns exactly one step (11.25°). Held past 0.16 s, it keeps turning, from 40% of 3.4 rad/s up to full over 0.2 s. Before, turning was smooth under the hood, so a short tap often didn't reach the next step.
+- **Fuel:** the burn went from 7 to 4.7 a second, with the push, so a tank goes as far as before.
+- **Each world bends it** (`feel` in a theme's physics, `FEELS` in `ship.ts`). A map can set its own.
+  - rock: as above
+  - ice (Permafrost): 40% of the grip, 35% more top speed
+  - water (The Deep): weaker, slower, with its thick drag
+  - space (Deep Space): no grip, nearly twice the speed, the extreme one
+
+Kept in reserve, not built: an airbrake on Down. _Gravitation_'s README calls its airbrake "VERY useful". It may not be needed with grip.
+
+## Minimap (2026-12-15)
+
+The owner picked option A of three: a corner map. The others were a radar round the ship, and a map shown only on pause.
+
+- The whole cave, shrunk to at most 64×40 pixels, in the top right corner with a black edge.
+- Rock is dark grey with a lighter edge; air sits behind a veil of every other pixel black, so the cave shows through.
+- Pads are yellow lines, the next gate is a blinking yellow dot, and the ship is a white dot.
+- Painted once per cave (`paintMinimap` in `paint.ts`), drawn every frame (`render.ts`). The off-screen gate tag stays.
+
+## The ten caves (2026-12-15)
+
+Designed on a review page and approved by the owner over three rounds, then built (tracks above).
+
+- **Out:** Open Relationship and the Doors 95 theme. Head Over Heels moved from The Deep to the new Heavy Metal theme, so each theme has one cave.
+- **Backdrops and square walls:** see "Themes" above. The two square caves are Mixed Signals (a neon city) and Head Over Heels (a space station, still upside down).
+- **Sizes:**
+  - First Date stays at the size the owner liked: 64×42.
+  - Caves 3 and 5 to 8 grew a little; the owner found a first, bigger draft too big.
+  - The two pro labyrinths, Head Over Heels and Closure, are the biggest and most intricate.
+- **Two open worlds:**
+  - Taking It Slow is the speed track, the widest cave: nothing but two round rocks, flown as a figure 8, with sea gravity and no water drag (its map sets the rock feel). It is the arena for dogfights. Its gates are long, from rock to wall, since there is nothing else to tie them to.
+  - Cold Feet is an open world round a continent of ice.
+- **Gate tags** still draw one digit, so no cave has more than nine gates.
 
 ## Proposed, not yet decided
 

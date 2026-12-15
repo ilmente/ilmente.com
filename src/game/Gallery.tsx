@@ -1,6 +1,7 @@
 // Every cave theme side by side, on the same stretch of the first race: for choosing and tuning
 // themes (src/game/themes.ts). Opened with /programs/thrust-issues?themes
 import { useEffect, useRef } from 'react';
+import { copy } from '../content/copy';
 import { caveOf } from './cave';
 import { paintCave } from './paint';
 import { startRace } from './race';
@@ -11,7 +12,7 @@ import { tracks } from './tracks';
 const list: Theme[] = Object.values(themes);
 
 /** Gate 1's tunnel: floor, ceiling, a gate and a ship in one picture. */
-const SPOT = { x: 330, y: 470 };
+const SPOT = { x: 420, y: 520 };
 
 export function ThemeGallery() {
 	const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -58,7 +59,7 @@ export function ThemeGallery() {
 						height={VIEW.height}
 					/>
 					<figcaption>
-						{theme.name} · {theme.rock.fill}, {theme.sky.fill} sky
+						{theme.name} · {theme.walls} {theme.rock.fill}, {copy.game.backdrops[theme.backdrop]}
 						{theme.decor.map((d) => `, ${d.kind}`).join('')}
 						{theme.ambience.kind === 'none' ? '' : `, ${theme.ambience.kind}`}
 						{theme.physics.gravity === 1 && theme.physics.drag === 1

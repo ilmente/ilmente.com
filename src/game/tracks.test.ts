@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, buildCave, type Cave, cellAt, inRect, type Point, type Rect } from './cave';
 import { solidOf, startRace, TURRET } from './race';
-import { gravity, PHYSICS } from './ship';
+import { gravity, HANDLING, PHYSICS } from './ship';
 import { themes } from './themes';
 import { tracks } from './tracks';
 
@@ -102,8 +102,8 @@ const WASTE = 1.5;
 
 /** Fuel burnt per pixel flown, roughly: holding the ship up and pushing through the drag. */
 const fuelPerPixel = (cave: Cave) =>
-	((PHYSICS.burn * (Math.abs(gravity(cave)) + PHYSICS.drag * cave.physics.drag * CRUISE)) /
-		PHYSICS.thrust /
+	((PHYSICS.burn * (Math.abs(gravity(cave)) + HANDLING.drag * cave.physics.drag * CRUISE)) /
+		HANDLING.thrust /
 		CRUISE) *
 	WASTE;
 

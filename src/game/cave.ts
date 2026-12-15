@@ -1,6 +1,6 @@
 // The cave: a coarse map of tiles turned into a pixel mask with rough, rocky edges.
 // See docs/adr/0009-game-gravity-flyer.md
-import { type Theme, type ThemeId, themes } from './themes';
+import { type Feel, type Theme, type ThemeId, themes } from './themes';
 
 /** Cave pixels: what the ship can fly through, bump into or land on. */
 export const AIR = 0;
@@ -68,7 +68,7 @@ export interface Cave {
 	turrets: Turret[];
 	theme: Theme;
 	/** The theme's physics, or the map's own where it has some. */
-	physics: { gravity: number; drag: number };
+	physics: { gravity: number; drag: number; feel: Feel };
 }
 
 /** Which rock a switch or turret sits on, from the tile it is placed in. */
@@ -85,7 +85,7 @@ export interface CaveMap {
 	/** Tile coordinates of each pad: its middle, standing on the floor below. The first is the start. */
 	pads: readonly { x: number; y: number; width: number; ceiling?: boolean }[];
 	/** Physics for this map only, instead of its theme's: a negative gravity pulls up. */
-	physics?: { gravity?: number; drag?: number };
+	physics?: { gravity?: number; drag?: number; feel?: Feel };
 	/** Tile coordinates of a point inside each door, like gates, and of its switch. */
 	doors?: readonly {
 		x: number;
@@ -123,7 +123,7 @@ function valueNoise(x: number, y: number, size: number): number {
 
 /**
  * Each pixel blends the four nearest tiles, so square tiles become rounded rock; noise makes the
- * walls wobble and roughens them.
+ * walls wobble and roughens them. A theme with square walls keeps the tiles as they are.
  */
 export function buildCave(map: CaveMap): Cave {
 	const rows = map.tiles.length;
@@ -133,8 +133,16 @@ export function buildCave(map: CaveMap): Cave {
 	const solid = (tx: number, ty: number) =>
 		tx < 0 || ty < 0 || tx >= cols || ty >= rows || map.tiles[ty]?.[tx] !== '.' ? 1 : 0;
 	const cells = new Uint8Array(width * height);
+	// Square walls: every pixel is its tile, no blending, no wobble.
+	const square = themes[map.theme].walls === 'square';
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
+			if (square) {
+				cells[y * width + x] = solid(Math.floor(x / map.tile), Math.floor(y / map.tile))
+					? ROCK
+					: AIR;
+				continue;
+			}
 			const u = (x + 0.5) / map.tile - 0.5;
 			const v = (y + 0.5) / map.tile - 0.5;
 			const tx = Math.floor(u);

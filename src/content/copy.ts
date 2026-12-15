@@ -592,9 +592,14 @@ export const copy = {
 	},
 	game: {
 		title: 'Thrust Issues',
-		/** A first beta: shown after the name wherever the program is listed, not inside the game. */
-		version: 'v0.1',
 		subtitle: 'I need space. Gravity disagrees.',
+		/** The title screen's menu. Multiplayer is shown, but not open yet. */
+		modes: {
+			label: 'Mode',
+			single: 'Single player',
+			multi: 'Multiplayer',
+			notYet: 'Not yet. It needs someone you can trust.',
+		},
 		goal: 'Fly through the numbered gates in order, as fast as you can. Land softly on a striped pad to refuel.',
 		/** Spelled out: the pixel font has no arrows, and old games said it in words anyway. */
 		keys: [
@@ -641,7 +646,6 @@ export const copy = {
 			'taking-it-slow': 'Taking It Slow',
 			'long-distance': 'Long Distance',
 			'cold-feet': 'Cold Feet',
-			'open-relationship': 'Open Relationship',
 			'mixed-signals': 'Mixed Signals',
 			'heated-argument': 'Heated Argument',
 			'rock-bottom': 'Rock Bottom',
@@ -653,7 +657,6 @@ export const copy = {
 		themes: {
 			bedrock: 'Bedrock',
 			nightShift: 'Night Shift',
-			doors: 'Doors 95',
 			permafrost: 'Permafrost',
 			deepSpace: 'Deep Space',
 			theDeep: 'The Deep',
@@ -661,6 +664,20 @@ export const copy = {
 			geode: 'Geode',
 			overgrown: 'Overgrown',
 			drySpell: 'Dry Spell',
+			heavyMetal: 'Heavy Metal',
+		},
+		/** The worlds behind the rock, as the theme gallery names them. */
+		backdrops: {
+			moonlit: 'Moonlit ridges',
+			deepSea: 'Deep sea',
+			gasGiant: 'Gas giant',
+			aurora: 'Aurora over frozen peaks',
+			volcanoes: 'Volcanoes',
+			neonCity: 'Neon city in the rain',
+			crystals: 'Crystal hollow',
+			jungle: 'Jungle ruins',
+			orbital: 'Orbit',
+			mesas: 'Mesas at sunset',
 		},
 		gate: (next: number, total: number) =>
 			next > total ? 'All gates passed' : `Gate ${next} of ${total}`,

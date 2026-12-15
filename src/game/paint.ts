@@ -1,9 +1,9 @@
-// Painting a cave in its theme (src/game/themes.ts): rock, sky and decor once, into a picture as big
-// as the cave; ambience on every frame. See docs/adr/0009-game-gravity-flyer.md
+// Painting a cave in its theme (src/game/themes.ts): rock and decor once, into a picture as big as
+// the cave, with the air left see-through for the backdrop (backdrops.ts); ambience on every frame.
+// See docs/adr/0009-game-gravity-flyer.md
 import { type Rgb, rgb } from '../ui/colour';
 import { ditherPick } from '../ui/dither';
 import { AIR, type Cave, cellAt, hash, PAD, ROCK } from './cave';
-import type { Theme } from './themes';
 
 const BLACK: Rgb = [0, 0, 0];
 
@@ -33,19 +33,6 @@ function depthMap(cave: Cave): Uint8Array {
 	return depth;
 }
 
-function skyColour(theme: Theme, sky: readonly Rgb[], x: number, y: number, height: number): Rgb {
-	switch (theme.sky.fill) {
-		case 'flat':
-			return pick(sky, 0);
-		case 'gradient':
-			return dithered(sky, y / (height - 1), x, y);
-		case 'stars':
-			return hash(x * 7 + 3, y * 13 + 1) < 0.003
-				? pick(sky, 1 + Math.floor(hash(x, y) * (sky.length - 1)))
-				: pick(sky, 0);
-	}
-}
-
 function rockColour(
 	cave: Cave,
 	depth: number,
@@ -61,21 +48,43 @@ function rockColour(
 			return hash(x, y) < 0.09 ? detail : pick(rock, 0);
 		case 'dither':
 			return depth === 1 ? edge : dithered(rock, (depth - 2) / 8, x, y);
-		case 'bevel': {
-			const lit = (d: number) => cellAt(cave, x, y - d) === AIR || cellAt(cave, x - d, y) === AIR;
-			if (depth === 1) return lit(1) ? edge : detail;
-			if (depth === 2) return lit(2) ? pick(rock, 1) : pick(rock, 2);
-			return pick(rock, 0);
-		}
 		case 'strata': {
 			if (depth === 1) return edge;
 			const band = Math.floor((y + 5 * Math.sin(x / 23) + 3 * Math.sin(x / 7.3)) / 7);
 			return pick(rock, ((band % rock.length) + rock.length) % rock.length);
 		}
+		case 'plate': {
+			// Lit where it faces up or left, shaded where it faces down or right.
+			if (depth === 1)
+				return cellAt(cave, x, y - 1) === AIR || cellAt(cave, x - 1, y) === AIR ? edge : detail;
+			// A yellow and black hazard band along every edge, inside the lit line.
+			if (depth <= 3) return ((x + y) >> 2) & 1 ? pick(rock, 5) : detail;
+			const lx = x & 15;
+			const ly = y & 15;
+			if (lx === 0 || ly === 0) return pick(rock, 2);
+			if ((lx === 3 || lx === 12) && (ly === 3 || ly === 12)) return pick(rock, 3);
+			const vent = hash(x >> 4, y >> 4) < 0.14 && lx > 4 && lx < 12 && ly > 4 && ly < 12;
+			if (vent && ly % 2 === 0) return pick(rock, 4);
+			return depth > 10 ? pick(rock, 1) : pick(rock, 0);
+		}
+		case 'city': {
+			if (depth === 1) return edge;
+			if ((x & 15) === 0) return pick(rock, 1);
+			// Windows in rows, a few lit.
+			const wx = x % 6;
+			const wy = y % 8;
+			if (depth >= 4 && wx >= 2 && wx <= 3 && wy >= 3 && wy <= 5) {
+				const lit = hash(Math.floor(x / 6), Math.floor(y / 8));
+				return lit < 0.3
+					? pick(rock, 3 + (Math.floor(lit * 13) % (rock.length - 3)))
+					: pick(rock, 2);
+			}
+			return pick(rock, 0);
+		}
 	}
 }
 
-/** The rock, sky, pads and decor: painted once, since none of it moves. */
+/** The rock, pads and decor: painted once, since none of it moves. The air stays see-through. */
 export function paintCave(cave: Cave): HTMLCanvasElement {
 	const { width, height, theme } = cave;
 	const canvas = document.createElement('canvas');
@@ -93,7 +102,6 @@ export function paintCave(cave: Cave): HTMLCanvasElement {
 		image.data[i + 3] = 255;
 	};
 	const depth = depthMap(cave);
-	const sky = theme.sky.colours.map(rgb);
 	const rock = theme.rock.colours.map(rgb);
 	const edge = rgb(theme.rock.edge);
 	const detail = rgb(theme.rock.detail);
@@ -114,9 +122,7 @@ export function paintCave(cave: Cave): HTMLCanvasElement {
 			if (cell === PAD) {
 				const k = padDepth(x, y);
 				put(x, y, k === 0 ? ((x >> 1) & 1 ? pad.stripe : BLACK) : k === 1 ? pad.face : pad.shadow);
-			} else if (cell === AIR) {
-				put(x, y, skyColour(theme, sky, x, y, height));
-			} else {
+			} else if (cell !== AIR) {
 				put(x, y, rockColour(cave, depth[y * width + x] ?? 1, x, y, rock, edge, detail));
 			}
 		}
@@ -195,6 +201,11 @@ function paintDecor(
 								if (k % 3 === 2) inAir(x + (k % 2 ? 1 : -1), y + 1 + k, pick(colours, 2));
 							}
 						}
+						break;
+					case 'neon':
+						// Rooftops and undersides glow, each stretch of 32 pixels in its own colour.
+						if ((depth[y * width + x] ?? 0) <= 2 && (floor || ceiling || air(x, y - 2)))
+							put(x, y, pick(colours, Math.floor(hash(x >> 5, 7) * colours.length)));
 						break;
 					case 'craters':
 						if ((depth[y * width + x] ?? 0) >= 6 && roll(x, y) < decor.density) {
@@ -325,6 +336,42 @@ export function paintSunset(width: number, height: number): HTMLCanvasElement {
 		if (y < height * 0.55 && hash(x, y) < 0.004) return star;
 		return dithered(sky, y / height, x, y);
 	});
+}
+
+/** The minimap's largest size, in screen pixels: the whole cave shrunk into the top right corner. */
+export const MINIMAP = { width: 64, height: 40 } as const;
+
+/**
+ * The whole cave, small: rock in dark grey with a lighter edge, air behind a veil of every other
+ * pixel black, so the cave shows through. `scale` turns cave pixels into minimap pixels.
+ */
+export function paintMinimap(cave: Cave): { picture: HTMLCanvasElement; scale: number } {
+	const scale = Math.min(MINIMAP.width / cave.width, MINIMAP.height / cave.height);
+	const width = Math.max(1, Math.round(cave.width * scale));
+	const height = Math.max(1, Math.round(cave.height * scale));
+	// A minimap pixel is rock when most of the cave under it is.
+	const rock: boolean[] = [];
+	for (let my = 0; my < height; my++)
+		for (let mx = 0; mx < width; mx++) {
+			let solid = 0;
+			let all = 0;
+			for (let y = Math.floor(my / scale); y < Math.floor((my + 1) / scale); y += 2)
+				for (let x = Math.floor(mx / scale); x < Math.floor((mx + 1) / scale); x += 2) {
+					all++;
+					if (cellAt(cave, x, y) !== AIR) solid++;
+				}
+			rock.push(solid * 2 > all);
+		}
+	const rockAt = (x: number, y: number) =>
+		x < 0 || y < 0 || x >= width || y >= height || (rock[y * width + x] ?? true);
+	const fill = rgb('#404040');
+	const edge = rgb('#808080');
+	const image = picture(width, height, (x, y) => {
+		if (!rockAt(x, y)) return (x + y) & 1 ? BLACK : null;
+		const open = !rockAt(x + 1, y) || !rockAt(x - 1, y) || !rockAt(x, y + 1) || !rockAt(x, y - 1);
+		return open ? edge : fill;
+	});
+	return { picture: image, scale };
 }
 
 /** Every other pixel black: dims whatever is underneath, the way old games did it. */

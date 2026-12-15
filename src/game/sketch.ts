@@ -60,6 +60,16 @@ export class Sketch {
 		return this;
 	}
 
+	/** Copies another sketch's air into this one, moved by (dx, dy): a maze drawn on its own, put in place. */
+	paste(other: Sketch, dx: number, dy: number): this {
+		other.tiles().forEach((row, y) => {
+			[...row].forEach((tile, x) => {
+				if (tile === AIR_TILE) this.set(dx + x, dy + y, AIR_TILE);
+			});
+		});
+		return this;
+	}
+
 	tiles(): string[] {
 		return this.grid.map((row) => row.join(''));
 	}

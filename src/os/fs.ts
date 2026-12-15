@@ -138,7 +138,7 @@ export const nodes: readonly FsNode[] = [
 	{
 		id: 'thrust-issues',
 		path: '/programs/thrust-issues',
-		name: `${copy.game.title} (${copy.game.version})`,
+		name: copy.game.title,
 		icon: 'ship',
 		kind: 'app',
 		app: 'game',

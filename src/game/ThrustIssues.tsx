@@ -16,7 +16,13 @@ import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
 import { type Track, tracks } from './tracks';
 
-type Phase = 'caves' | 'playing' | 'finished';
+/** The title (with its menu), the cave list, a race, and its results. */
+type Phase = 'title' | 'caves' | 'playing' | 'finished';
+
+/** The title screen's menu: only single player is open for now. */
+const MODES = ['single', 'multi'] as const;
+type Mode = (typeof MODES)[number];
+const isOpen = (mode: Mode | undefined) => mode === 'single';
 
 /** What the results offer, in this order. The last cave has no next one. */
 type After = 'next' | 'again' | 'caves';
@@ -90,11 +96,12 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 	const scene = useRef<{ track: Track; cave: Cave; picture: HTMLCanvasElement } | null>(null);
 	const race = useRef<Race | null>(null);
 	const input = useRef<Input>(idle());
-	const phaseRef = useRef<Phase>('caves');
+	const phaseRef = useRef<Phase>('title');
 	const focusedRef = useRef(false);
 	/** When the race finished: keys pressed while still flying must not skip the results. */
 	const finishedAt = useRef(0);
-	const [phase, setPhase] = useState<Phase>('caves');
+	const [phase, setPhase] = useState<Phase>('title');
+	const [mode, setMode] = useState(0);
 	const [focused, setFocused] = useState(false);
 	const [index, setIndex] = useState(0);
 	const [bests, setBests] = useState<Bests>({});
@@ -170,8 +177,8 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 					}
 				}
 			}
-			// The cave list sits on its sunset; finish and pause screens dim the cave behind them.
-			if (phaseRef.current === 'caves') ctx.drawImage(sunset, 0, 0);
+			// The title and the cave list sit on the sunset; finish and pause screens dim the cave.
+			if (phaseRef.current === 'title' || phaseRef.current === 'caves') ctx.drawImage(sunset, 0, 0);
 			else {
 				drawFrame(ctx, here.picture, here.cave, race.current, tick);
 				if (phaseRef.current === 'finished' || !awake) ctx.drawImage(veil, 0, 0);
@@ -207,10 +214,33 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 		}
 	};
 
+	const moveMode = (step: number) => setMode((mode + step + MODES.length) % MODES.length);
+	/** From the title: single player goes to the caves; multiplayer isn't open yet. */
+	const start = () => {
+		if (isOpen(MODES[mode])) go('caves');
+	};
+
 	const onKeyDown = (event: KeyboardEvent) => {
 		const control = CONTROLS[event.code];
 		const key = event.code;
+		if (phase === 'title') {
+			const step =
+				key === 'ArrowDown' || key === 'KeyS' ? 1 : key === 'ArrowUp' || key === 'KeyW' ? -1 : 0;
+			if (step) {
+				event.preventDefault();
+				moveMode(step);
+			} else if ((key === 'Enter' || key === 'Space') && !event.repeat) {
+				event.preventDefault();
+				start();
+			}
+			return;
+		}
 		if (phase === 'caves') {
+			if (key === 'Escape') {
+				event.preventDefault();
+				go('title');
+				return;
+			}
 			const step =
 				key === 'ArrowDown' || key === 'KeyS' ? 1 : key === 'ArrowUp' || key === 'KeyW' ? -1 : 0;
 			if (step) {
@@ -267,11 +297,18 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 			return;
 		}
 		if (!down) return;
+		if (phase === 'title') {
+			if (action === 'up') moveMode(-1);
+			if (action === 'down') moveMode(1);
+			if (action === 'fly') start();
+			if (action === 'back') os.minimize(id);
+			return;
+		}
 		if (phase === 'caves') {
 			if (action === 'up') show((index - 1 + tracks.length) % tracks.length);
 			if (action === 'down') show((index + 1) % tracks.length);
 			if (action === 'fly' && isUnlocked(index, bests, all)) fly(index);
-			if (action === 'back') os.minimize(id);
+			if (action === 'back') go('title');
 			return;
 		}
 		if (performance.now() - finishedAt.current < FINISH_PAUSE) return;
@@ -296,10 +333,44 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 			style={{ '--px': 2 } as CSSProperties}
 		>
 			<canvas ref={canvas} width={VIEW.width} height={VIEW.height} />
-			{phase === 'caves' && (
+			{phase === 'title' && (
 				<div className="game__menu">
 					<h3 className="game__title">{copy.game.title}</h3>
 					<p className="game__subtitle">{copy.game.subtitle}</p>
+					<ol className="game__tracks game__tracks--short" aria-label={copy.game.modes.label}>
+						{MODES.map((m, i) => (
+							// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
+							<li
+								key={m}
+								className={['game__track', i === mode && 'is-selected', !isOpen(m) && 'is-locked']
+									.filter(Boolean)
+									.join(' ')}
+								aria-current={i === mode}
+								aria-disabled={!isOpen(m)}
+								onClick={() => (isOpen(m) ? go('caves') : setMode(i))}
+							>
+								<span>{i === mode ? '>' : ''}</span>
+								<span>{copy.game.modes[m]}</span>
+							</li>
+						))}
+					</ol>
+					<p className="game__hint">
+						{isOpen(MODES[mode])
+							? touch
+								? copy.game.after.tapHint
+								: copy.game.after.hint
+							: copy.game.modes.notYet}
+					</p>
+					{!touch && (
+						<p className="game__keys">
+							{copy.game.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
+						</p>
+					)}
+					<p className="game__note">{copy.game.goal}</p>
+				</div>
+			)}
+			{phase === 'caves' && (
+				<div className="game__menu">
 					<ol className="game__tracks" aria-label={copy.game.caves}>
 						{tracks.map((t, i) => {
 							const open = isUnlocked(i, bests, all);
@@ -332,12 +403,6 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 								: copy.game.choose
 							: copy.game.lockedNote}
 					</p>
-					{!touch && (
-						<p className="game__keys">
-							{copy.game.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
-						</p>
-					)}
-					<p className="game__note">{copy.game.goal}</p>
 				</div>
 			)}
 			{phase === 'playing' && !focused && !touch && (
@@ -369,7 +434,7 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 					<p className="game__hint">{touch ? copy.game.after.tapHint : copy.game.after.hint}</p>
 				</div>
 			)}
-			{phase !== 'caves' && (
+			{(phase === 'playing' || phase === 'finished') && (
 				<p className="game__hud">
 					{/* Written by the game loop, not by React: it changes every tenth of a second. */}
 					<span ref={status} />
