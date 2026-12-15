@@ -8,14 +8,14 @@ import type { Spot } from './level';
  * the level behind it, by id.
  */
 export interface Place extends Spot {
-	id: 'code-town' | 'stack-valley' | 'release-island';
+	id: 'code-town' | 'stack-valley' | 'release-city';
 	level: string;
 }
 
 export const PLACES: readonly Place[] = [
 	{ id: 'code-town', level: 'make-it-better', x: 80, y: 190 },
 	{ id: 'stack-valley', level: 'one-checkbox', x: 250, y: 146 },
-	{ id: 'release-island', level: 'not-on-a-friday', x: 452, y: 200 },
+	{ id: 'release-city', level: 'not-on-a-friday', x: 452, y: 200 },
 ];
 
 /** The road from each place to the next: its corners, both ends included. */

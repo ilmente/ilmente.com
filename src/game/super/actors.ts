@@ -6,17 +6,29 @@ import { type Kind, type Level, type Spot, TILE, tileAt, zoneAt } from './level'
 /** An enemy's solid part, inside its 16×16 picture. */
 export const BODY = { dx: 2, dy: 4, width: 12, height: 12 } as const;
 
-/** Some are drawn bigger than their 16×16 picture: twice, or for Kubernetes three times. */
-export const SCALE: Partial<Record<Kind, number>> = { rest: 2, kafka: 2, third: 2, k8s: 3 };
+/** Some are drawn bigger than their picture: twice, or for Kubernetes and Postgres three times. */
+export const SCALE: Partial<Record<Kind, number>> = {
+	endpoint: 2,
+	kafka: 2,
+	third: 2,
+	postgres: 3,
+	service: 2,
+};
 
 /** The solid part of everyone who is not 16×16, or not shaped like it. */
 const BODIES: Partial<
 	Record<Kind, typeof BODY | { dx: number; dy: number; width: number; height: number }>
 > = {
-	rest: { dx: 6, dy: 2, width: 20, height: 26 },
+	endpoint: { dx: 6, dy: 2, width: 20, height: 28 },
 	kafka: { dx: 4, dy: 4, width: 24, height: 20 },
+	// Postgres is 26×14, three times over: all of it but its trunk and its tail.
+	postgres: { dx: 8, dy: 6, width: 62, height: 36 },
+	service: { dx: 3, dy: 2, width: 16, height: 12 },
+	batch: { dx: 2, dy: 1, width: 12, height: 6 },
+	// A piranha is a very small fish, standing on its tail: 5×8.
+	piranha: { dx: 0, dy: 0, width: 5, height: 8 },
 	third: { dx: 2, dy: 2, width: 26, height: 26 },
-	k8s: { dx: 3, dy: 3, width: 42, height: 42 },
+	k8s: { dx: 0, dy: 0, width: 40, height: 18 },
 	whale: { dx: 1, dy: 5, width: 21, height: 7 },
 	docker: { dx: 1, dy: 5, width: 21, height: 7 },
 	// The recruiter's card in the sky: all of it can be landed on.
@@ -37,8 +49,19 @@ export const bodyOf = (actor: Pick<Actor, 'kind'> & { stomps?: number }) => {
 		const scale = aiScale(actor.stomps ?? 0);
 		return { dx: 2 * scale, dy: scale, width: 12 * scale, height: 15 * scale };
 	}
+	// A queue is as long as what is still in it.
+	if (actor.kind === 'queue')
+		return { dx: 0, dy: 1, width: queueLength(actor.stomps ?? 0), height: 7 };
 	return BODIES[actor.kind] ?? BODY;
 };
+
+/** How many segments a queue has left after each stomp, and how long that makes it, head included. */
+export const QUEUE = [8, 5, 2] as const;
+export const queueLength = (stomps: number) =>
+	6 + (QUEUE[Math.min(stomps, QUEUE.length - 1)] ?? 2) * 5;
+
+/** How tall Postgres stands: its picture, three times over. */
+const POSTGRES_HEIGHT = 42;
 
 /** Pixels and seconds. */
 export const PACE = {
@@ -87,13 +110,65 @@ export const PACE = {
 	androidFire: 0.4,
 	laser: 150,
 	androidStomps: 1,
-	/** Web, behind its cookie banner, and once the banner has been jumped on. */
-	web: 10,
-	webBare: 22,
-	/** REST sleeps until the hero is this close, runs at him for this long, then forgets him. */
-	restNear: 52,
-	rest: 60,
-	restAwake: 2.5,
+	/**
+	 * The four browsers only walk up and down, each at its own pace: Chrome in a hurry, Internet
+	 * Explorer in none. One stomp each.
+	 */
+	browser: { chrome: 34, explorer: 10, safari: 22, firefox: 28 },
+	/**
+	 * An endpoint is a flytrap, rooted where it is written. It stays shut until the hero is
+	 * `endpointNear`, on the floor or over it; then it opens for `endpointWarn`, which is the
+	 * warning, snaps `endpointReach` straight at where he is by then, up or down, and back in
+	 * `endpointBite`, and stays shut for `endpointRest`. Jumping over it is no way past.
+	 */
+	endpointNear: 84,
+	endpointWarn: 0.35,
+	endpointReach: 44,
+	endpointBite: 0.6,
+	endpointRest: 0.5,
+	/**
+	 * Postgres sleeps until the hero is `postgresNear` from its middle. It rears for
+	 * `postgresWarn`, charges the way he was at `postgres` for `postgresRun`, turning at walls
+	 * and edges, and then needs `postgresRest` before anything wakes it again. Nothing gets rid
+	 * of it: its back is only somewhere to bounce.
+	 */
+	postgresNear: 120,
+	postgresWarn: 0.7,
+	postgres: 84,
+	postgresRun: 3.5,
+	postgresRest: 1.5,
+	/**
+	 * A microservice hovers where it is written, bobbing `serviceBob`. With the hero below it and
+	 * between `serviceNear` and `serviceFar` to one side, it swoops: down to his height and up
+	 * again, `serviceSpan` along, in `serviceSwoop`. It hovers where it came up for `serviceRest`,
+	 * and never ends a swoop more than `serviceRange` from where it was written. A flock is
+	 * several of them, each on its own time.
+	 */
+	serviceBob: 3,
+	serviceNear: 26,
+	serviceFar: 84,
+	serviceSpan: 100,
+	serviceSwoop: 1.3,
+	serviceRest: 1.2,
+	serviceDeep: 120,
+	serviceRange: 150,
+	/** A queue walks, faster the less there is left in it. Each stomp takes what is at its head. */
+	queue: [26, 38, 52],
+	/**
+	 * Batch jobs hang where they are written, and every `batchEvery` they all leave at once: one
+	 * loop, `batchSpan` to either side and `batchDrop` twice down, in `batchFlight`, and back.
+	 */
+	batchEvery: 3.4,
+	batchFlight: 2.4,
+	batchSpan: 56,
+	batchDrop: 36,
+	/**
+	 * A piranha jumps out of the water it is written in every `piranhaEvery`, `piranhaUp` high,
+	 * and is back in it `piranhaJump` later. Each keeps its own time, by where it is.
+	 */
+	piranhaEvery: 2.8,
+	piranhaJump: 1.2,
+	piranhaUp: 60,
 	/** Kafka flies this far around where it started, and throws an event at the hero this often. */
 	kafkaDrift: 40,
 	kafkaBob: 14,
@@ -101,31 +176,31 @@ export const PACE = {
 	kafkaNear: 160,
 	kafkaStomps: 1,
 	/**
-	 * Kubernetes wakes when the hero is this close, and takes this many stomps, one per visit to
-	 * the floor. It glides between its three places at `k8sGlide`: high, where it sweeps `k8sSweep`
-	 * either side and rains YAML; mid-air, where it throws; and `pending`, down by one of the steps,
-	 * `k8sReach` from the middle. Each lasts as long as said (calm, then angry: from `k8sAngry`
-	 * stomps on).
+	 * Kubernetes is a tower, and its eye is all of it that can be touched: `k8sEye` over the floor,
+	 * at the right end of its arena, which runs `k8sArena` either side of its middle. It wakes when
+	 * he is two tiles into the arena, and goes round: its gaze (`high`), sweeping the floor and
+	 * raining fire where it looks; then it drops containers into the arena and throws OOM
+	 * fireballs (`throw`); then its gaze again. Only a container kicked back into its eye shuts it
+	 * (`pending`), for as long as said: then it can be stomped, and only then. Five stomps. Each
+	 * round lasts as long as said (calm, then angry: from `k8sAngry` stomps on).
 	 */
-	k8sNear: 150,
+	k8sEye: 80,
+	k8sArena: 130,
 	k8sStomps: 5,
 	k8sAngry: 3,
-	k8sGlide: 110,
-	k8sSweep: 132,
-	k8sReach: 88,
-	k8sHigh: [5, 4],
+	k8sHigh: [4, 3.2],
 	k8sThrow: [4.5, 4.5],
 	k8sPending: [3.4, 2.8],
 	k8sRain: [0.42, 0.28],
-	k8sEvery: [1.3, 1],
-	/** How far above the floor its top is in each place. */
-	k8sUp: { high: 150, throw: 112, pending: 48 },
-	/** YAML falls at this pace, a failed build rolls at this one, an OOM fireball flies at this one. */
-	yaml: 150,
-	build: 125,
+	k8sEvery: [1.1, 0.85],
+	/** Its fire falls at this pace, from this far over the floor; an OOM fireball flies at this one. */
+	ember: 150,
+	emberDrop: 130,
 	oom: 100,
-	/** How much of the top of Kubernetes is its head: touching it anywhere is a bounce (`headOf`). */
-	k8sHead: 20,
+	/** A container he stomps flies back at the eye this fast. */
+	kick: 260,
+	/** How much of the top of the eye is a head: touching it there is a bounce (`headOf`). */
+	k8sHead: 9,
 	/** A whale falls out of it at this pace, hops along at this one, this high, for this long. */
 	whaleFall: 140,
 	whale: 46,
@@ -215,6 +290,8 @@ export interface Actor {
 	 * `walk`: Python and PHP on the floor, Node in the air. `down`: PHP, stomped, until he gets up
 	 * again: he always does, and only sudo gets rid of him. `wait`, `warm`, `charge`: Java.
 	 * `hidden`, `rising`, `up`, `sinking`: the recruiter in his pipeline. `gone`: defeated.
+	 * In the jungle, `warm` is also an endpoint open or Postgres rearing, `fire` an endpoint that
+	 * has just snapped, and `down` a piranha under the water.
 	 * In level 2, `wait` is also anyone asleep, `charge` anyone coming for the hero, `warm` Android
 	 * building up to a shot or a whale still falling, and `fire` Android just after one. `high`,
 	 * `throw` and `pending` are Kubernetes's three places. For the other two bosses `throw` is the
@@ -243,7 +320,10 @@ export interface Actor {
 	stomps: number;
 	/** Which of the things sold separately this is. For Kubernetes: how many times it has come down. */
 	size: number;
-	/** How far through its routine it is: the third party's moods, the things Kubernetes has thrown. */
+	/**
+	 * How far through its routine it is: the third party's moods, the things Kubernetes has thrown.
+	 * For a microservice: the column of pixels it was written in.
+	 */
 	step: number;
 	/** How fast it is falling, or rising: only Management has weight. */
 	vy: number;
@@ -262,15 +342,17 @@ export interface Shot {
 		| 'offer'
 		| 'event'
 		| 'laser'
-		| 'yaml'
-		| 'build'
 		| 'oom'
 		| 'p0'
 		| 'urgent'
 		| 'money'
 		| 'reorg'
 		| 'wall'
-		| 'sorry';
+		| 'sorry'
+		/** Fire, where Kubernetes's gaze falls. */
+		| 'ember'
+		/** A container he has stomped, on its way back into Kubernetes's eye: it hurts nobody. */
+		| 'kicked';
 	x: number;
 	y: number;
 	vx: number;
@@ -286,7 +368,11 @@ const FIRST_MODE: Partial<Record<Kind, Actor['mode']>> = {
 	roper: 'hidden',
 	third: 'charge',
 	ai: 'wait',
-	rest: 'wait',
+	endpoint: 'wait',
+	postgres: 'wait',
+	service: 'wait',
+	batch: 'wait',
+	piranha: 'down',
 	k8s: 'wait',
 	mgmt: 'wait',
 };
@@ -295,10 +381,15 @@ const FIRST_MODE: Partial<Record<Kind, Actor['mode']>> = {
 function placed(kind: Kind, x: number, y: number): Spot {
 	// The recruiter is written over the left half of his pipeline: he comes up through its middle.
 	if (kind === 'recruiter') return { x: x + TILE / 2, y: y + TILE };
-	// Kubernetes is written at the middle of its arena, on the floor, and sleeps in mid-air.
-	if (kind === 'k8s') return { x: x + TILE - TILE * 1.5, y: y + TILE - PACE.k8sUp.throw };
-	// REST and the third party are two tiles tall, and written on the floor.
-	if (kind === 'rest' || kind === 'third') return { x, y: y - TILE };
+	// Kubernetes is written on the floor where its tower stands: its picture is its eye, up high.
+	if (kind === 'k8s') return { x: x + TILE / 2 - 20, y: y + TILE - PACE.k8sEye - 9 };
+	// An endpoint and the third party are two tiles tall, and written on the floor.
+	if (kind === 'endpoint' || kind === 'third') return { x, y: y - TILE };
+	// So are Postgres and a queue, each as tall as it is.
+	if (kind === 'postgres') return { x, y: y + TILE - POSTGRES_HEIGHT };
+	if (kind === 'queue') return { x, y: y + TILE / 2 };
+	// A piranha comes up through the middle of the tile it is written in.
+	if (kind === 'piranha') return { x: x + 5, y };
 	// Management is written on the floor in the middle of his arena, and stands there.
 	if (kind === 'mgmt') return { x: x + TILE / 2 - 15, y: y + TILE - 39 };
 	// So is the AI, at its largest.
@@ -312,14 +403,18 @@ function aiPlace(home: Spot, stomps: number): Spot {
 	return { x: home.x + TILE / 2 - size / 2, y: home.y + TILE - size };
 }
 
+/** Whose home is where its picture starts, not the tile it is written in. */
+const AT_HOME: ReadonlySet<Kind> = new Set(['endpoint', 'third', 'postgres', 'queue']);
+
 export const spawn = ({ kind, x, y, size }: Spot & { kind: Kind; size?: number }): Actor => ({
 	kind,
 	...placed(kind, x, y),
-	home: kind === 'rest' || kind === 'third' ? { x, y: y - TILE } : { x, y },
+	home: AT_HOME.has(kind) ? placed(kind, x, y) : { x, y },
 	dir: -1,
 	mode: FIRST_MODE[kind] ?? 'walk',
 	clock: 0,
-	cool: PACE.nodeEvery,
+	// A flock does not swoop as one: each microservice starts on its own time.
+	cool: kind === 'service' ? ((x / TILE) % 4) * 0.5 : kind === 'postgres' ? 0 : PACE.nodeEvery,
 	stomps: 0,
 	size: size ?? 0,
 	step: 0,
@@ -343,7 +438,15 @@ export const beaten = (actor: Actor) =>
  * wide as the picture, less a little, so its walls are the edges of what he sees.
  */
 export const CHAMBER = 150;
+/**
+ * How far either side of its middle a boss's chamber runs. Kubernetes's is narrower, and ends a
+ * little past the middle of its tower, so the tower is in the picture.
+ */
+export const reachOf = (actor: Pick<Actor, 'kind'>) =>
+	actor.kind === 'k8s' ? PACE.k8sArena : CHAMBER;
 export const chamberOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
+	actor.kind === 'k8s' ? actor.home.x + TILE / 2 + 10 - PACE.k8sArena : centreOf(actor);
+const centreOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
 	actor.home.x + (actor.kind === 'k8s' ? TILE : TILE / 2);
 
 /** How many stomps a boss takes. */
@@ -630,15 +733,128 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 			if (ready) return still({ ...actor, mode: 'warm', clock: 0, dir: towards });
 			return still(walk(actor, PACE.android, level));
 		}
-		case 'web':
-			return still(walk(actor, actor.stomps > 0 ? PACE.webBare : PACE.web, level));
-		case 'rest': {
-			const close = Math.abs(dx) < PACE.restNear && Math.abs(hero.y - actor.y) < 56;
-			if (actor.mode === 'wait')
-				return still(close ? { ...actor, mode: 'charge', clock: 0 } : actor);
-			// Stateless: after a while it no longer knows what it was running at.
-			if (actor.clock >= PACE.restAwake) return still({ ...actor, mode: 'wait', clock: 0 });
-			return still(walk({ ...actor, dir: towards }, PACE.rest, level));
+		case 'chrome':
+		case 'explorer':
+		case 'safari':
+		case 'firefox':
+			return still(walk(actor, PACE.browser[actor.kind], level));
+		case 'endpoint': {
+			const shut = { ...actor, ...actor.home } satisfies Actor;
+			// From the middle of its head to the middle of him.
+			const far = { x: hero.x - (actor.home.x + TILE), y: hero.y - (actor.home.y + 10) };
+			if (actor.mode === 'wait') {
+				const close = Math.hypot(far.x, far.y) < PACE.endpointNear;
+				return still(close ? { ...shut, mode: 'warm', clock: 0, dir: far.x < 0 ? -1 : 1 } : shut);
+			}
+			if (actor.mode === 'warm') {
+				if (actor.clock < PACE.endpointWarn) return still({ ...shut, dir: far.x < 0 ? -1 : 1 });
+				// It snaps at where he is now: `step` and `size` are how far along and how far down.
+				const length = Math.hypot(far.x, far.y) || 1;
+				return still({
+					...shut,
+					mode: 'charge',
+					clock: 0,
+					step: (far.x / length) * PACE.endpointReach,
+					size: (far.y / length) * PACE.endpointReach,
+				});
+			}
+			// Stateless: it has answered, and no longer knows who asked.
+			if (actor.mode === 'fire')
+				return still(actor.clock >= PACE.endpointRest ? { ...shut, mode: 'wait', clock: 0 } : shut);
+			const part = actor.clock / PACE.endpointBite;
+			if (part >= 1) return still({ ...shut, mode: 'fire', clock: 0 });
+			const out = Math.sin(part * Math.PI);
+			return still({
+				...actor,
+				x: actor.home.x + actor.step * out,
+				y: actor.home.y + actor.size * out,
+			});
+		}
+		case 'postgres': {
+			if (actor.mode === 'warm')
+				return still(
+					actor.clock >= PACE.postgresWarn ? { ...actor, mode: 'charge', clock: 0 } : actor,
+				);
+			if (actor.mode === 'charge')
+				return still(
+					actor.clock >= PACE.postgresRun
+						? { ...actor, mode: 'wait', clock: 0, cool: PACE.postgresRest }
+						: walk(actor, PACE.postgres, level),
+				);
+			const rested = { ...actor, cool: Math.max(actor.cool - DT, 0) } satisfies Actor;
+			const close =
+				Math.abs(dx) < PACE.postgresNear && Math.abs(hero.y - (actor.y + POSTGRES_HEIGHT / 2)) < 72;
+			return still(
+				close && rested.cool === 0 ? { ...rested, mode: 'warm', clock: 0, dir: towards } : rested,
+			);
+		}
+		case 'service': {
+			// Where it was written: it never strays far from there.
+			const origin = actor.step === 0 ? actor.home.x : actor.step;
+			if (actor.mode === 'charge') {
+				const part = actor.clock / PACE.serviceSwoop;
+				const landed = { x: actor.home.x + actor.dir * PACE.serviceSpan, y: actor.home.y };
+				if (part >= 1)
+					return still({
+						...actor,
+						...landed,
+						home: landed,
+						mode: 'wait',
+						clock: 0,
+						cool: PACE.serviceRest,
+					});
+				return still({
+					...actor,
+					x: actor.home.x + actor.dir * PACE.serviceSpan * part,
+					y: actor.home.y + actor.size * Math.sin(part * Math.PI),
+				});
+			}
+			const hover = {
+				...actor,
+				x: actor.home.x,
+				y: actor.home.y + Math.sin(actor.clock * 3 + actor.home.x) * PACE.serviceBob,
+				dir: towards,
+				cool: actor.cool - DT,
+				step: origin,
+			} satisfies Actor;
+			const deep = hero.y - (actor.home.y + TILE / 2);
+			const inReach = Math.abs(dx) >= PACE.serviceNear && Math.abs(dx) <= PACE.serviceFar;
+			const strays =
+				Math.abs(actor.home.x + towards * PACE.serviceSpan - origin) > PACE.serviceRange;
+			if (hover.cool > 0 || !inReach || deep < TILE || strays) return still(hover);
+			return still({
+				...hover,
+				mode: 'charge',
+				clock: 0,
+				size: Math.min(deep, PACE.serviceDeep),
+			});
+		}
+		case 'queue':
+			return still(walk(actor, PACE.queue[actor.stomps] ?? PACE.queue[0], level));
+		case 'batch': {
+			// By the clock, and the clock is the same for all of them: they leave together.
+			const at = actor.clock % PACE.batchEvery;
+			const hangs = PACE.batchEvery - PACE.batchFlight;
+			if (at < hangs) return still({ ...actor, ...actor.home, mode: 'wait', dir: towards });
+			const turn = ((at - hangs) / PACE.batchFlight) * Math.PI * 2;
+			return still({
+				...actor,
+				mode: 'charge',
+				x: actor.home.x + actor.dir * PACE.batchSpan * Math.sin(turn),
+				y: actor.home.y + PACE.batchDrop * (1 - Math.cos(turn)),
+			});
+		}
+		case 'piranha': {
+			const at = (actor.clock + (actor.home.x / TILE) * 0.45) % PACE.piranhaEvery;
+			// Under the water there is nothing of it to touch.
+			if (at >= PACE.piranhaJump) return still({ ...actor, mode: 'down', y: actor.home.y });
+			const part = at / PACE.piranhaJump;
+			return still({
+				...actor,
+				// Up, then down again: head first both ways.
+				mode: part < 0.5 ? 'walk' : 'charge',
+				y: actor.home.y - PACE.piranhaUp * Math.sin(part * Math.PI),
+			});
 		}
 		case 'kafka': {
 			const flown = {
@@ -671,7 +887,7 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 			return still({ ...hopped, y: actor.home.y - hop });
 		}
 		case 'k8s':
-			return orchestrate(actor, dx, hero);
+			return orchestrate(actor, hero);
 		case 'mgmt':
 			return manage(actor, dx, hero, level);
 	}
@@ -745,83 +961,66 @@ function generate(actor: Actor, dx: number, hero: Spot): Acted {
 	return { actor: thrown, shot: aimed('sorry', middle - 3, stood.y + 6, hero) };
 }
 
-/** The middle of Kubernetes's arena: it is written in the tile just left of it, on the floor. */
-const arenaOf = (actor: Actor) => ({ x: actor.home.x + TILE, floor: actor.home.y + TILE });
-
-/** Towards a place, at a glide. */
-const glide = (from: number, to: number, pace: number = PACE.k8sGlide) =>
-	from < to ? Math.min(from + pace * DT, to) : Math.max(from - pace * DT, to);
+/** Where Kubernetes's gaze falls on the floor of its arena now. */
+export const gazeOf = (actor: Pick<Actor, 'kind' | 'home' | 'clock'>) =>
+	chamberOf(actor) - 20 + Math.sin(actor.clock * 1.1) * (PACE.k8sArena - 30);
 
 /**
- * Kubernetes: asleep in mid-air until the hero comes. Then, round and round: up high, sweeping
- * and raining YAML; mid-air, throwing whales, failed builds and OOM fireballs; and down by one of
- * the two steps, pending, which is the only time it can be stomped.
+ * Kubernetes, the tower: asleep until he is in its arena. Then, round and round: its gaze sweeps
+ * the floor and fire falls where it looks; then it drops containers into the arena and throws
+ * OOM fireballs at him; then its gaze again. It never shuts by itself: only a container kicked
+ * back into its eye does that (`kicked`, in play.ts), and while it is shut (`pending`) it can be
+ * stomped.
  */
-function orchestrate(actor: Actor, dx: number, hero: Spot): Acted {
-	if (actor.mode === 'wait')
-		return still(
-			Math.abs(dx) < PACE.k8sNear ? { ...actor, mode: 'high', clock: 0, cool: 1 } : actor,
-		);
-	const arena = arenaOf(actor);
-	const angry = actor.stomps >= PACE.k8sAngry ? 1 : 0;
-	const place = actor.mode === 'high' || actor.mode === 'throw' ? actor.mode : 'pending';
-	// The next place, once this one's time is up.
-	const lasts = { high: PACE.k8sHigh, throw: PACE.k8sThrow, pending: PACE.k8sPending }[place][
-		angry
-	];
-	if (actor.clock >= lasts) {
-		const next = ({ high: 'throw', throw: 'pending', pending: 'high' } as const)[place];
-		// Each time it comes down, it is by the other step.
-		const size = next === 'pending' ? actor.size + 1 : actor.size;
-		return still({ ...actor, mode: next, clock: 0, cool: 0.6, size });
+function orchestrate(actor: Actor, hero: Spot): Acted {
+	const middle = chamberOf(actor);
+	const floor = actor.home.y + TILE;
+	const eye = { x: actor.x + 20, y: actor.y + 9 };
+	if (actor.mode === 'wait') {
+		const inside = hero.x > middle - PACE.k8sArena + 2 * TILE && hero.x < middle + PACE.k8sArena;
+		return still(inside ? { ...actor, mode: 'high', clock: 0, cool: 1 } : actor);
 	}
-	const side = actor.size % 2 === 0 ? 1 : -1;
-	const target = {
-		high: arena.x + Math.sin(actor.clock * 1.6) * PACE.k8sSweep,
-		throw: arena.x + Math.sin(actor.clock * 1.1) * (PACE.k8sSweep / 2),
-		pending: arena.x + side * PACE.k8sReach,
-	}[place];
-	const moved = {
-		...actor,
-		x: glide(actor.x, target - TILE * 1.5),
-		y: glide(actor.y, arena.floor - PACE.k8sUp[place]),
-		cool: actor.cool - DT,
-	} satisfies Actor;
-	if (place === 'pending' || moved.cool > 0) return still(moved);
-	const middle = { x: moved.x + TILE * 1.5, y: moved.y + TILE * 3 };
-	// Up high it rains YAML, straight down.
-	if (place === 'high')
+	const angry = actor.stomps >= PACE.k8sAngry ? 1 : 0;
+	if (actor.mode === 'pending')
+		return still(
+			actor.clock >= (PACE.k8sPending[angry] ?? 3)
+				? { ...actor, mode: 'high', clock: 0, cool: 0.6 }
+				: actor,
+		);
+	const gaze = actor.mode === 'high';
+	const lasts = (gaze ? PACE.k8sHigh : PACE.k8sThrow)[angry] ?? 4;
+	if (actor.clock >= lasts)
+		return still({ ...actor, mode: gaze ? 'throw' : 'high', clock: 0, cool: 0.6 });
+	const cooled = { ...actor, cool: actor.cool - DT } satisfies Actor;
+	if (cooled.cool > 0) return still(cooled);
+	// Its gaze: fire falls where it looks.
+	if (gaze)
 		return {
-			actor: { ...moved, cool: PACE.k8sRain[angry] },
-			shot: { kind: 'yaml', x: middle.x - 3, y: middle.y - 8, vx: 0, vy: PACE.yaml, age: 0 },
+			actor: { ...cooled, cool: PACE.k8sRain[angry] ?? 0.4 },
+			shot: {
+				kind: 'ember',
+				x: gazeOf(actor) - 3,
+				y: floor - PACE.emberDrop,
+				vx: 0,
+				vy: PACE.ember,
+				age: 0,
+			},
 		};
-	// In mid-air it throws, in turn: a whale, a failed build along the floor, an OOM fireball.
-	const thrown = { ...moved, cool: PACE.k8sEvery[angry], step: actor.step + 1 };
-	const what = actor.step % 3;
-	if (what === 0)
+	// Otherwise, in turn: a container dropped into the arena, and an OOM fireball at him.
+	const thrown = { ...cooled, cool: PACE.k8sEvery[angry] ?? 1, step: actor.step + 1 };
+	if (actor.step % 2 === 0) {
+		const along = [-100, -50, -5][Math.floor(actor.step / 2) % 3] ?? 0;
 		return {
 			actor: thrown,
 			shot: null,
 			born: {
-				...spawn({ kind: 'whale', x: middle.x - 12, y: arena.floor - TILE }),
-				y: middle.y - TILE,
+				...spawn({ kind: 'whale', x: middle + along - 12, y: floor - TILE }),
+				y: eye.y,
 				mode: 'warm',
 			},
 		};
-	const towards = hero.x < middle.x ? -1 : 1;
-	if (what === 1)
-		return {
-			actor: thrown,
-			shot: {
-				kind: 'build',
-				x: middle.x - 6,
-				y: arena.floor - 12,
-				vx: towards * PACE.build,
-				vy: 0,
-				age: 0,
-			},
-		};
-	return { actor: thrown, shot: aimed('oom', middle.x - 3, middle.y - 8, hero, PACE.oom) };
+	}
+	return { actor: thrown, shot: aimed('oom', eye.x - 3, eye.y, hero, PACE.oom) };
 }
 
 /**
@@ -912,14 +1111,20 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 
 /**
  * What a stomp does: Python and Node are gone, Java needs three, PHP only goes down, and the
- * recruiter ducks back into his pipeline: he will be in touch. In level 2: Web loses its banner
- * first; Android, Kafka, REST, a whale and anything sold separately are gone, and the third party
- * does not feel it. Kubernetes feels it only while pending, and then goes
+ * recruiter ducks back into his pipeline: he will be in touch. In level 2: a browser,
+ * Android, Kafka, an endpoint, a microservice, a batch job, a piranha, a whale and anything
+ * sold separately are gone; a queue loses what is at its head, three times; and the third party
+ * and Postgres do not feel it. Kubernetes feels it only while pending, and then goes
  * straight back up. (iOS breaks open: `split`.) A Docker whale goes with one.
  */
 export function stomp(actor: Actor): Actor {
-	// Nobody can kill a third party.
-	if (actor.kind === 'third') return actor;
+	// Nobody can kill a third party, or a database.
+	if (actor.kind === 'third' || actor.kind === 'postgres') return actor;
+	// First in, first out: what was at its head is gone, and the rest hurries up.
+	if (actor.kind === 'queue') {
+		const stomps = actor.stomps + 1;
+		return stomps >= QUEUE.length ? { ...actor, stomps, mode: 'gone' } : { ...actor, stomps };
+	}
 	// Management feels it only while he is on a call. The last one, and he gives in: he stays.
 	if (actor.kind === 'mgmt') {
 		if (actor.mode !== 'pending') return actor;
@@ -960,8 +1165,6 @@ export function stomp(actor: Actor): Actor {
 			? { ...actor, stomps, mode: 'gone' }
 			: { ...actor, stomps, mode: 'walk', clock: 0 };
 	}
-	// The first one only takes Web's cookie banner off.
-	if (actor.kind === 'web' && actor.stomps === 0) return { ...actor, stomps: 1 };
 	if (actor.kind === 'php') return { ...actor, mode: 'down', clock: 0 };
 	// He will circle back (`size` 1: he says so on his way down).
 	if (isRecruiter(actor)) return { ...actor, mode: 'sinking', clock: 0, size: 1 };
@@ -1006,15 +1209,25 @@ export function fly(shot: Shot, level: Level): Shot | null {
 	};
 	const tile = tileAt(level, Math.floor((next.x + 3) / TILE), Math.floor((next.y + 4) / TILE));
 	// A recruiter's offer goes through pipelines: his own must not stop what he throws from it.
-	const hit = tile !== 'air' && !(shot.kind === 'offer' && tile === 'pipeline');
+	// A container kicked back goes through anything on its way to the eye.
+	const hit =
+		shot.kind !== 'kicked' && tile !== 'air' && !(shot.kind === 'offer' && tile === 'pipeline');
 	return hit || next.age > PACE.shotLife ? null : next;
 }
 
 /**
  * After a conversation, nobody picks up mid-attack: an Android that was building up to a shot
- * goes back to walking. (What was in the air is cleared by the rules: see `readOn`.)
+ * goes back to walking, and Postgres to sleep. (What was in the air is cleared by the rules: see
+ * `readOn`.)
  */
-export const calmed = (actor: Actor): Actor =>
-	actor.kind === 'android' && (actor.mode === 'warm' || actor.mode === 'fire')
-		? { ...actor, mode: 'walk', clock: 0 }
-		: actor;
+export const calmed = (actor: Actor): Actor => {
+	if (actor.kind === 'android' && (actor.mode === 'warm' || actor.mode === 'fire'))
+		return { ...actor, mode: 'walk', clock: 0 };
+	if (actor.kind === 'postgres' && actor.mode !== 'wait')
+		return { ...actor, mode: 'wait', clock: 0, cool: PACE.postgresRest };
+	return actor;
+};
+
+/** What nothing gets rid of, sudo included: a third party, and a database. */
+export const lasting = (actor: Pick<Actor, 'kind'>) =>
+	actor.kind === 'third' || actor.kind === 'postgres';

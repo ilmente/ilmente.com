@@ -1,5 +1,5 @@
-// Thrust Issues on a phone (docs/adr/0009, layout A): turned sideways, the game leaves its window
-// and fills the screen, with a gamepad on both sides; held upright, it asks to be turned.
+// Both games on a phone (docs/adr/0009, layout A; docs/adr/0018): turned sideways, the game leaves
+// its window and fills the screen, with a gamepad on both sides; held upright, it asks to be turned.
 import type { PointerEvent, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { copy } from '../content/copy';
@@ -37,12 +37,13 @@ const TURN: PixelRows = [
 	'........................',
 ];
 
-export function TurnSideways() {
+/** A phone held upright: please turn it. `words`: each game says it its own way. */
+export function TurnSideways({ words }: { words: { title: string; line: string } }) {
 	return (
 		<div className="game__rotate">
 			<Pixels rows={TURN} size={96} />
-			<h3 className="game__title">{copy.game.rotate.title}</h3>
-			<p className="game__subtitle">{copy.game.rotate.line}</p>
+			<h3 className="game__title">{words.title}</h3>
+			<p className="game__subtitle">{words.line}</p>
 		</div>
 	);
 }

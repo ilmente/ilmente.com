@@ -8,7 +8,7 @@ import { useOs } from '../../os/os';
 import { KEYS, load, save } from '../../os/storage';
 import { formatTime, useGameStage } from '../stage';
 import { type Action, Gamepad, TurnSideways } from '../Touch';
-import { DT, type Input } from './hero';
+import { DT, type Input, idle } from './hero';
 import type { Level } from './level';
 import {
 	allFixed,
@@ -27,6 +27,7 @@ import {
 import {
 	advance,
 	CONNECTIONS,
+	canResume,
 	type Play,
 	readBack,
 	readOn,
@@ -81,8 +82,6 @@ const PAGE: Record<string, (play: Play) => Play> = {
 	Backspace: readBack,
 };
 
-const idle = (): Input => ({ left: false, right: false, jump: false, down: false });
-
 /** Milliseconds the results stay put before a key can leave them. */
 const WON_PAUSE = 800;
 
@@ -119,19 +118,20 @@ const levelAt = (place: number) =>
 	levels.findIndex((entry) => entry.level.id === PLACES[place]?.level);
 
 /**
- * `?premium` in the address is LinkedIn Premium: dying costs no connections, so a level can be
- * played to its end however often he dies. For trying the game out.
+ * LinkedIn Premium: dying costs no connections, so a level can be played to its end however
+ * often he dies. Chosen on the title screen; `?premium` in the address chooses it already.
  */
 const premiumAsked = (search: string) => new URLSearchParams(search).has('premium');
 
 /**
- * `?floor=legal` in the address starts the game on that floor of the building, straight from the
- * title. For trying a floor out while it is being built: not something the game offers.
+ * A cheat code: `?floor=legal` in the address starts the level that has a place by that name, right
+ * there, straight from the title (`level.floors`). With `&premium` too, or Premium chosen on the
+ * title, mistakes cost nothing. The codes are in cheat-codes.txt, on C:.
  */
 const floorAsked = (search: string) => new URLSearchParams(search).get('floor');
 
 export default function SuperAle({ node, search }: ContentProps) {
-	const premium = premiumAsked(search);
+	const [premium, setPremium] = useState(() => premiumAsked(search));
 	const id = node.id;
 	const os = useOs();
 	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
@@ -203,11 +203,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 	const start = (next: number) => {
 		const chosen = levels[next]?.level ?? FIRST;
 		levelRef.current = chosen;
-		play.current = startPlay(chosen, bank.current, premium);
-		// Asked for a floor that this level has: he starts there.
+		// A cheat code for a place in this level: he starts there.
 		const floor = floorAsked(search);
-		const there = floor ? startOn(chosen, floor, bank.current, premium) : null;
-		if (there) play.current = there;
+		play.current =
+			(floor && startOn(chosen, floor, bank.current, premium)) ||
+			startPlay(chosen, bank.current, premium);
 		input.current = idle();
 		setIndex(next);
 		setResult(null);
@@ -226,10 +226,10 @@ export default function SuperAle({ node, search }: ContentProps) {
 	};
 
 	const toStory = () => {
-		// Asked for a floor: straight onto it, past the story and the map.
+		// A cheat code: straight there, past the story and the map.
 		const floor = floorAsked(search);
-		const has = levels.findIndex((entry) => entry.level.zones.some((zone) => zone.sign === floor));
-		if (floor && has >= 0) return start(has);
+		const has = floor ? levels.findIndex((entry) => entry.level.floors.has(floor)) : -1;
+		if (has >= 0) return start(has);
 		cardRef.current = 0;
 		setCard(0);
 		go('story');
@@ -357,8 +357,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 				talking = play.current.talk;
 				setTalk(talking);
 			}
-			// Dead: say why, once, for as long as he is gone.
-			if ((play.current.state === 'fell') !== dead) {
+			// Dead: say why, once, for as long as he is gone. Not before he has dropped out of the
+			// picture, though: the words dim it, and he is to be seen going.
+			if (canResume(play.current) !== dead) {
 				dead = !dead;
 				setCause(dead ? text.died.cause() : null);
 			}
@@ -398,7 +399,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 		const yes = (key === 'Enter' || key === 'Space') && !event.repeat;
 		const used = () => event.preventDefault();
 		if (phase === 'title') {
-			if (yes) {
+			const control = CONTROLS[key];
+			if ((control === 'down' || control === 'jump') && key !== 'Space') {
+				used();
+				if (!event.repeat) setPremium(!premium);
+			} else if (yes) {
 				used();
 				toStory();
 			}
@@ -445,6 +450,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 				used();
 				leave();
 			}
+			return;
+		}
+		// The button is down and the release is going off: that is the level, whatever is pressed.
+		if (play.current.stopped !== null) {
+			if (CONTROLS[key] || key === 'Escape' || key === 'Enter') used();
 			return;
 		}
 		// Playing. Esc pauses, and carries on again.
@@ -533,6 +543,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (action === 'fly') choose(PAUSE[pick] ?? 'on');
 			if (action === 'back') pause(false);
 		} else if (phase === 'title') {
+			if (action === 'up' || action === 'down') setPremium(!premium);
 			if (action === 'fly') toStory();
 			if (action === 'back') os.minimize(id);
 		} else if (phase === 'story') {
@@ -565,18 +576,24 @@ export default function SuperAle({ node, search }: ContentProps) {
 				<div className="game__menu">
 					<h3 className="game__title">{text.title}</h3>
 					<p className="game__subtitle">{text.subtitle}</p>
-					<p>
-						{text.uncles[0]}
-						<br />
-						{text.uncles[1]}
-					</p>
+					<ol className="game__tracks game__tracks--short" aria-label={text.modes.label}>
+						{([false, true] as const).map((paid) => {
+							const mode = paid ? text.modes.premium : text.modes.free;
+							return (
+								<li
+									key={mode.name}
+									className={`game__track${paid === premium ? ' is-selected' : ''}`}
+									aria-current={paid === premium}
+								>
+									<span>{paid === premium ? '>' : ''}</span>
+									<span>
+										{mode.name}: {mode.line}
+									</span>
+								</li>
+							);
+						})}
+					</ol>
 					<p className="game__hint">{touch ? text.tapStart : text.start}</p>
-					{!touch && (
-						<p className="game__keys">
-							{text.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
-						</p>
-					)}
-					<p className="game__note">{text.goal}</p>
 				</div>
 			)}
 			{phase === 'story' && (
@@ -614,7 +631,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 			{phase === 'playing' && !focused && !touch && !paused && (
 				<div className="game__menu">
 					<h3 className="game__title">{text.paused.title}</h3>
-					<p className="game__subtitle">{text.paused.away}</p>
+					<p className="game__subtitle">
+						{text.paused.line} {text.paused.away}
+					</p>
 				</div>
 			)}
 			{phase === 'playing' && paused && (
@@ -634,6 +653,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 						))}
 					</ol>
 					<p className="game__hint">{touch ? text.paused.tapHint : text.paused.hint}</p>
+					{!touch && (
+						<p className="game__keys">
+							{text.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
+						</p>
+					)}
 				</div>
 			)}
 			{phase === 'won' && result && (
@@ -653,7 +677,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 					<strong>
 						{/* The day is named only here: over the CTO's first words, once he is in. */}
 						{talk.key === level.intro ? `${nameOf(level).day} · ` : ''}
-						{text.talk[talk.key].who}
+						{text.names[text.talk[talk.key].face]}
 					</strong>
 					{text.talk[talk.key].lines[talk.line]}
 					<small>{touch ? text.tapNext : text.next}</small>
@@ -709,7 +733,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 							: text.buttons
 					}
 					onPress={press}
-					onExit={() => (phase === 'playing' && !paused ? pause(true) : os.minimize(id))}
+					onExit={() =>
+						phase === 'playing' && !paused
+							? play.current.stopped === null && pause(true)
+							: os.minimize(id)
+					}
 					screen={padScreen}
 				>
 					{stageEl}
@@ -717,7 +745,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			) : (
 				stageEl
 			)}
-			{touch && portrait && <TurnSideways />}
+			{touch && portrait && <TurnSideways words={text.rotate} />}
 		</div>
 	);
 }

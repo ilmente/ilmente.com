@@ -5,7 +5,7 @@ import { textFile } from './textFile';
 
 const files = import.meta.glob(
 	[
-		'/src/**/*.{ts,tsx,css}',
+		'/src/**/*.{ts,tsx,css,txt}',
 		'/docs/**/*.md',
 		'/scripts/*.ts',
 		'/*.{json,ts,md,toml}',

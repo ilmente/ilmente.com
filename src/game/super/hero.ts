@@ -1,6 +1,6 @@
 // The hero and how he moves: walk, jump, fall, bump. Pure functions, one fixed step at a time.
 // See docs/adr/0018-game-super-ale.md
-import { type Level, TILE, tileAt } from './level';
+import { ICY, type Level, TILE, type Tile, tileAt, zoneAt } from './level';
 
 /** One step of the game, in seconds. */
 export const DT = 1 / 60;
@@ -28,6 +28,16 @@ export const MOVE = {
 	early: 0.1,
 } as const;
 
+/**
+ * Ice, and slopes of it. On ice his push is `push` of what it is elsewhere and his brake `brake`
+ * of it: slow to get going, slower to stop. A slope pulls him down it at `pull` px/s², which is
+ * more than he can push against from a standstill: up a slope he needs a run at it, or to jump.
+ * Down one he can reach `top` px/s, well over his walking pace, and carries it onto the flat.
+ * Going down, he stays on a slope that is no more than `stick` pixels under his feet; walking
+ * into ground no more than `step` above his feet, he steps up onto it (the top of a slope).
+ */
+export const ICE = { push: 0.45, brake: 0.18, pull: 420, top: 190, stick: 8, step: 6 } as const;
+
 export interface Input {
 	left: boolean;
 	right: boolean;
@@ -35,6 +45,9 @@ export interface Input {
 	/** Down: into a pipeline, standing on one that leads somewhere. */
 	down: boolean;
 }
+
+/** No key held: a new one each time, as the game sets its keys on it as they go down. */
+export const idle = (): Input => ({ left: false, right: false, jump: false, down: false });
 
 export interface Hero {
 	/** Top left corner of the solid box, in level pixels. */
@@ -51,6 +64,8 @@ export interface Hero {
 	jumpHeld: boolean;
 	/** A Senior, after a moka pot: taller, and one hit only makes him a Junior again. */
 	tall: boolean;
+	/** Which way the slope he is standing on goes down: -1 left, 1 right. 0 on anything else. */
+	slope: -1 | 0 | 1;
 }
 
 export const heightOf = (hero: Pick<Hero, 'tall'>) => (hero.tall ? TALL : BOX.height);
@@ -67,11 +82,39 @@ export const heroAt = (x: number, y: number, tall = false): Hero => ({
 	wish: null,
 	jumpHeld: false,
 	tall,
+	slope: 0,
 });
 
-/** `gone`: tiles that are not there just now, by index: broken blocks that have dropped. */
-const solid = (level: Level, col: number, row: number, gone?: ReadonlySet<number>) =>
-	tileAt(level, col, row) !== 'air' && !gone?.has(row * level.cols + col);
+const isSlope = (tile: Tile) => tile === 'rise' || tile === 'fall';
+
+/**
+ * `gone`: tiles that are not there just now, by index: broken blocks that have dropped. A slope
+ * is not a block to him: he stands on its surface (`surfaceOf`).
+ */
+const solid = (level: Level, col: number, row: number, gone?: ReadonlySet<number>) => {
+	const tile = tileAt(level, col, row);
+	return tile !== 'air' && !isSlope(tile) && !gone?.has(row * level.cols + col);
+};
+
+/** How high a slope's surface is under `x`: corner to corner of the tile at (`col`, `row`). */
+const surfaceOf = (tile: Tile, col: number, row: number, x: number) => {
+	const along = Math.min(Math.max(x - col * TILE, 0), TILE);
+	return tile === 'rise' ? (row + 1) * TILE - along : row * TILE + along;
+};
+
+/** Whether what he stands on is ice: the ground of an icy scenery, its treetops, or any slope. */
+function onIce(hero: Hero, level: Level): boolean {
+	if (!hero.grounded) return false;
+	if (hero.slope !== 0) return true;
+	const middle = hero.x + BOX.width / 2;
+	if (!ICY.has(zoneAt(level, middle).theme)) return false;
+	const under = tileAt(
+		level,
+		Math.floor(middle / TILE),
+		Math.floor((hero.y + heightOf(hero)) / TILE),
+	);
+	return under === 'rack' || under === 'canopy';
+}
 
 /** The columns or rows a stretch of pixels covers. */
 const span = (from: number, size: number): [number, number] => [
@@ -91,9 +134,15 @@ export interface Moved {
 export function move(hero: Hero, input: Input, level: Level, gone?: ReadonlySet<number>): Moved {
 	const want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 	const grip = hero.grounded ? 1 : MOVE.air;
+	const icy = onIce(hero, level);
 	let vx = want
-		? approach(hero.vx, want * MOVE.speed, MOVE.push * grip * DT)
-		: approach(hero.vx, 0, MOVE.brake * grip * DT);
+		? approach(hero.vx, want * MOVE.speed, MOVE.push * grip * (icy ? ICE.push : 1) * DT)
+		: approach(hero.vx, 0, MOVE.brake * grip * (icy ? ICE.brake : 1) * DT);
+	// On a slope he is pulled down it, and may go faster than he walks.
+	if (hero.grounded && hero.slope !== 0) {
+		const pulled = vx + hero.slope * ICE.pull * DT;
+		vx = Math.min(Math.max(pulled, -ICE.top), ICE.top);
+	}
 	let vy = Math.min(hero.vy + MOVE.gravity * DT, MOVE.fall);
 
 	// The button: a new press is remembered for a moment, so jumping just before landing works.
@@ -108,18 +157,32 @@ export function move(hero: Hero, input: Input, level: Level, gone?: ReadonlySet<
 	// Sideways first, then up or down: each stops flush against the first solid tile.
 	let x = hero.x + vx * DT;
 	const height = heightOf(hero);
+	/** Where his top is once he has stepped up onto ground a little over his feet, if he has. */
+	let stepped: number | null = null;
 	const [top, bottom] = span(hero.y, height);
 	if (vx !== 0) {
 		const col = Math.floor((vx > 0 ? x + BOX.width - 0.001 : x) / TILE);
 		for (let row = top; row <= bottom; row++) {
 			if (!solid(level, col, row, gone)) continue;
+			// Ground only a little over his feet, with room on it, is a step and not a wall: where a
+			// slope meets the ground at its top.
+			const over = hero.y + height - row * TILE;
+			if (
+				hero.grounded &&
+				row === bottom &&
+				over <= ICE.step &&
+				!solid(level, col, row - 1, gone)
+			) {
+				stepped = row * TILE - height;
+				continue;
+			}
 			x = vx > 0 ? col * TILE - BOX.width : (col + 1) * TILE;
 			vx = 0;
 			break;
 		}
 	}
 
-	let y = hero.y + vy * DT;
+	let y = (stepped ?? hero.y) + vy * DT;
 	let grounded = false;
 	let bumped: Moved['bumped'] = null;
 	const [left, right] = span(x, BOX.width);
@@ -140,6 +203,27 @@ export function move(hero: Hero, input: Input, level: Level, gone?: ReadonlySet<
 		break;
 	}
 
+	// A slope under his middle: he lands on its surface, and going down it he stays on it.
+	let slope: Hero['slope'] = 0;
+	if (vy >= 0) {
+		const centre = x + BOX.width / 2;
+		const col = Math.floor(centre / TILE);
+		const feet = y + height;
+		const at = Math.floor((feet - 1) / TILE);
+		for (const under of [at, at + 1]) {
+			const tile = tileAt(level, col, under);
+			if (!isSlope(tile)) continue;
+			const surface = surfaceOf(tile, col, under, centre);
+			const sticks = hero.grounded && !jumped && surface - feet <= ICE.stick;
+			if (feet < surface && !sticks) continue;
+			y = surface - height;
+			vy = 0;
+			grounded = true;
+			slope = tile === 'rise' ? -1 : 1;
+			break;
+		}
+	}
+
 	return {
 		hero: {
 			x,
@@ -153,6 +237,7 @@ export function move(hero: Hero, input: Input, level: Level, gone?: ReadonlySet<
 			wish,
 			jumpHeld: input.jump,
 			tall: hero.tall,
+			slope,
 		},
 		bumped,
 	};

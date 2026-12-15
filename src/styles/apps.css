@@ -116,7 +116,7 @@
 }
 
 /*
- * Thrust Issues (src/game), look A: inside the window it is all game. One stage the size of the
+ * The games (src/game), look A: inside the window it is all game. One stage the size of the
  * picture; everything on it is measured in game pixels (--px), in an arcade pixel font.
  */
 .game__screen {
@@ -171,6 +171,11 @@
 .game__subtitle,
 .game__hint {
 	color: var(--c-game-accent);
+}
+
+/* Hints keep the gaps between their parts ("Up/Down: choose   Enter: start") */
+.game__hint {
+	white-space: pre-wrap;
 }
 
 .game__keys {
@@ -331,8 +336,8 @@
 }
 
 /*
- * On a phone held sideways: the game fills the screen, outside its window. Turning on the left
- * thumb, push and fire on the right, the picture in the middle (layout A, docs/adr/0009).
+ * On a phone held sideways: the game fills the screen, outside its window, a gamepad on both
+ * sides and the picture in the middle (layout A, docs/adr/0009).
  */
 .game-touch {
 	position: fixed;

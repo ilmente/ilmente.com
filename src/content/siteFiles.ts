@@ -1,5 +1,6 @@
 // The plain files the site serves next to its pages, for machines: written once here, used by the
-// build (which saves them) and by C: in My Computer (which shows them in Notepad). docs/adr/0017
+// build (which saves them) and by Documents in My Computer (which shows them in Notepad).
+// docs/adr/0017
 import { OS, SITE } from './copy';
 
 export interface SiteFile {
@@ -10,10 +11,9 @@ export interface SiteFile {
 	text: (pages: readonly string[]) => Promise<string>;
 }
 
-export const robotsTxt = (): string =>
-	`User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
+const robotsTxt = (): string => `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
 
-export const sitemapXml = (paths: readonly string[]): string =>
+const sitemapXml = (paths: readonly string[]): string =>
 	[
 		'<?xml version="1.0" encoding="UTF-8"?>',
 		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -23,7 +23,7 @@ export const sitemapXml = (paths: readonly string[]): string =>
 	].join('\n');
 
 /** https://llmstxt.org: what the site is, for AI assistants. */
-export const llmsTxt = (): string =>
+const llmsTxt = (): string =>
 	[
 		`# ${SITE.title}`,
 		'',

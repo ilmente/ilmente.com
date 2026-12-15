@@ -23,7 +23,7 @@
 	--c-code-string: #800000;
 	--c-code-keyword: #000080;
 	--c-code-number: #800080;
-	/* Thrust Issues' screens (look A, docs/adr/0009): an arcade sunset, inside the game only */
+	/* The games' screens (look A, docs/adr/0009): an arcade sunset, inside the games only */
 	--c-game-night: #000033;
 	--c-game-title: #ffcc00;
 	--c-game-title-shadow: #cc0000;
@@ -64,7 +64,7 @@
 	--font-ui: "DejaVu Sans", Verdana, sans-serif;
 	--font-txt: "Comic Sans MS", "Comic Sans", "Comic Relief", cursive;
 	--font-terminal: ui-monospace, "DejaVu Sans Mono", "Courier New", monospace;
-	/* Thrust Issues only: an arcade pixel font, loaded with the game (docs/adr/0009, look A) */
+	/* The games only: an arcade pixel font, loaded with each game (docs/adr/0009, look A) */
 	--font-game: "Press Start 2P", monospace;
 	--text-ui: 0.9375rem;
 
@@ -80,14 +80,14 @@
 	--space-4: 1rem;
 	--space-5: 1.5rem;
 	--space-6: 3rem;
-	--edge: 2px; /* one bevel line, and the thinnest line anywhere: one icon pixel on the desktop */
+	--edge: 2px; /* one bevel line, and the thinnest line anywhere */
 	--panel-padding: 6px; /* bevel (4px) + 2px of face */
 
 	/* Text sizes and rhythm */
 	--text-file: 1.0625rem; /* Notepad: text files and code */
 	--text-band: 1.5rem; /* Start menu band */
 	--text-small: 0.75rem; /* fine print */
-	--text-game: 0.625rem; /* Thrust Issues' own screens around the picture (phone prompt, gamepad) */
+	--text-game: 0.625rem; /* the games' own screens around the picture (phone prompt, gamepad) */
 	--text-game-min: 8px; /* the pixel font's smallest readable size, however small the picture */
 	--line-file: 1.5;
 	--flow-tight: 0.4em; /* lines that belong together: a dialog's message, a tip, the balloon */

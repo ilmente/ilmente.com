@@ -30,7 +30,7 @@ It checks, across `src/`, `docs/` and `package.json`:
   homes, font families and z-index outside tokens, tokens and CSS classes nobody uses, rules repeated
   word for word, the same raw length three times or more.
 - **Copy:** visible text, `aria-label`, `title`, `alt` written in components instead of
-  `src/content/copy.ts` (about.tsx is the owner's own words and is exempt).
+  `src/content/copy.ts` (hello.tsx and readme.tsx are the owner's own words and are exempt).
 - **Media queries:** only `src/ui/media.ts` calls `matchMedia` with a query.
 - **Dice:** only `src/content/vary.ts` (and the game) calls `Math.random`. Copy that changes is a list
   in `copy.ts` dealt by `deck()`.

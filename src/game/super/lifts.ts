@@ -1,5 +1,6 @@
-// Things that move and can be stood on: the frontend's sliders, scroll bars, spinners and
-// progress bars. Where each one is depends only on the clock, so the rules stay pure.
+// Things that move and can be stood on: sliders, scroll bars, spinners, progress bars and
+// swinging lights, drawn as each scenery's own (the jungle's are logs and tortoises). Where each
+// one is depends only on the clock, so the rules stay pure.
 // See docs/adr/0018-game-super-ale.md
 import { BOX, type Hero, heightOf } from './hero';
 import { type Level, type Lift, TILE } from './level';
@@ -11,6 +12,8 @@ export const LIFT = {
 	/** Seconds there and back. */
 	slider: 4,
 	scroll: 6,
+	/** A tortoise crosses its water and comes back in this long: nobody hurries a legacy system. */
+	tortoise: 9,
 	/** A spinner: this many dots, a tile wide each, this far from its middle, once round in… */
 	dots: 6,
 	dot: 16,
@@ -59,8 +62,8 @@ export function filled(time: number): number {
 export function platformsAt(level: Level, time: number): Platform[] {
 	return level.lifts.flatMap((lift): Platform[] => {
 		const { kind, x, y } = lift;
-		if (kind === 'slider') {
-			const along = (lift.length - LIFT.thumb) * sway(time, LIFT.slider);
+		if (kind === 'slider' || kind === 'tortoise') {
+			const along = (lift.length - LIFT.thumb) * sway(time, LIFT[kind]);
 			return [{ kind, x: x + along, y, width: LIFT.thumb }];
 		}
 		if (kind === 'scroll') {
@@ -139,7 +142,7 @@ export function ride(hero: Hero, was: Hero, before: Platform[], after: Platform[
 export function stopsOf(lift: Lift): { col: number; row: number }[] {
 	const col = Math.floor(lift.x / TILE);
 	const row = Math.floor(lift.y / TILE);
-	if (lift.kind === 'slider' || lift.kind === 'progress')
+	if (lift.kind === 'slider' || lift.kind === 'progress' || lift.kind === 'tortoise')
 		return Array.from({ length: lift.length / TILE }, (_, tile) => ({ col: col + tile, row }));
 	if (lift.kind === 'scroll')
 		return [

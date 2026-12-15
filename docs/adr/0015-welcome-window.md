@@ -18,7 +18,7 @@ Option A of four mockups ("Welcome tips"; the others were a setup wizard, a READ
 - **Tips:**
   - Eight jokes, all general computer and 90s humour, never personal ([0012](0012-humour.md)).
   - Each visit starts on a random one, and Next Tip deals the rest: every tip once before any repeats ([0012](0012-humour.md)).
-  - One tip hints that "the Start menu knows things", towards Thrust Issues, without naming it.
+  - One tip hints that "the Start menu knows things", towards the games, without naming them.
 - **When it shows:**
   - Every time someone lands on the bare desktop `/`, and again after Restart or turning the machine back on, like an operating system would.
   - Someone who followed a link to a file (`/hello`, `/c/…`) goes straight to it.

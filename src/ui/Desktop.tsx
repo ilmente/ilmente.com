@@ -214,7 +214,7 @@ export function Desktop() {
 	const remove = useCallback(
 		(node: FsNode) => {
 			if (node.id === 'my-computer') {
-				return power.crash('0E : DELETED_COMPUTER_FROM_INSIDE_COMPUTER', node.name);
+				return power.crash(copy.bsod.code, node.name);
 			}
 			if (node.id === 'linkedin') return storm();
 			refuseDelete(os)(node);
