@@ -745,7 +745,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			) : (
 				stageEl
 			)}
-			{touch && portrait && <TurnSideways />}
+			{touch && portrait && <TurnSideways words={text.rotate} />}
 		</div>
 	);
 }

@@ -37,12 +37,13 @@ const TURN: PixelRows = [
 	'........................',
 ];
 
-export function TurnSideways() {
+/** A phone held upright: please turn it. `words`: each game says it its own way. */
+export function TurnSideways({ words }: { words: { title: string; line: string } }) {
 	return (
 		<div className="game__rotate">
 			<Pixels rows={TURN} size={96} />
-			<h3 className="game__title">{copy.game.rotate.title}</h3>
-			<p className="game__subtitle">{copy.game.rotate.line}</p>
+			<h3 className="game__title">{words.title}</h3>
+			<p className="game__subtitle">{words.line}</p>
 		</div>
 	);
 }

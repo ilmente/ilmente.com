@@ -77,6 +77,8 @@ const properties = {
 /** Super Ale's lives, and what every recruiter is called (docs/adr/0018). */
 const CONNECTIONS = 'LinkedIn connections';
 const RECRUITER = 'Recruiter';
+/** Both games, on a phone held upright. */
+const TURN_PHONE = 'Turn your phone sideways';
 
 export const copy = {
 	start: 'Start',
@@ -263,7 +265,7 @@ export const copy = {
 		 * it made up; and the bill, which runs up for as long as it is awake.
 		 */
 		thinking: 'Thinking…',
-		right: 'You are absolutely right!',
+		madeUp: 'I may have made that up.',
 		tokens: (count: number) => `Tokens: ${count.toLocaleString('en')}`,
 		points: (got: number, all: number) => `Story points ${got}/${all}`,
 		/** Lives: every death costs a thousand LinkedIn connections, every 1kup brings a thousand. */
@@ -324,6 +326,8 @@ export const copy = {
 		},
 		/** Written in the pictures: the meeting room's whiteboard and screen, and the Gira board. */
 		scenery: { whiteboard: 'DO NOT ERASE', screen: 'CONNECTING...', board: 'GIRA BOARD' },
+		/** On a phone held upright. */
+		rotate: { title: TURN_PHONE, line: 'Architects prefer landscape.' },
 		/** On the robot's chest at the end of level 3, over how far along it is. */
 		release: 'Release',
 		/** What a piranha's alert is about, each time it jumps out of the water. */
@@ -605,7 +609,7 @@ export const copy = {
 		locked: 'Locked',
 		lockedNote: 'Locked. Finish the cave before it first. Trust takes time.',
 		/** On a phone: turn it sideways, and the buttons on both sides of the picture. */
-		rotate: { title: 'Turn your phone sideways', line: 'Gravity works better this way.' },
+		rotate: { title: TURN_PHONE, line: 'Gravity works better this way.' },
 		buttons: {
 			up: 'Up',
 			down: 'Down',

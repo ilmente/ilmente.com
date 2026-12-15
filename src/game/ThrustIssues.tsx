@@ -404,7 +404,7 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 			) : (
 				stageEl
 			)}
-			{touch && portrait && <TurnSideways />}
+			{touch && portrait && <TurnSideways words={copy.game.rotate} />}
 		</div>
 	);
 }

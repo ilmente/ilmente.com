@@ -781,7 +781,7 @@ export function drawFrame(
 			}
 			const tokens = awake ? Math.floor(play.time * TOKEN_RATE) : 4_000_000_000;
 			label(rect, copy.superGame.tokens(tokens), cam.x + VIEW.width / 2, cam.y + 22, 'neutral');
-			if (fooled) speech(rect, copy.superGame.right, middle, actor.y - LABEL_GAP - 10, view);
+			if (fooled) speech(rect, copy.superGame.madeUp, middle, actor.y - LABEL_GAP - 10, view);
 		}
 		// Which of its kind it is, left to right as they are written: a flock's letters, a batch's
 		// numbers.

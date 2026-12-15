@@ -1027,6 +1027,9 @@ The owner chose both from drawings (six for Security, three for the robot), and 
   - Gone: the rack, container and database painters, the database tile, the unused recruiter name for the card, and each conversation's own copy of the speaker's name (the name plates are the one list). The words drawn in the pictures (whiteboard, screen, Gira board, Product's banner) are in copy too.
   - One list of who looks how, for the level and the meeting room; one striped sky for Berlin and hell; one circle, black, white and light colours for the game and the map.
   - Each game's description in the Start menu and search results starts with its title line.
+- **Two of the owner's picks from that check** (2026-12-16):
+  - On a phone held upright, Super Ale asks in its own words: "Turn your phone sideways. Architects prefer landscape." Thrust Issues keeps "Gravity works better this way." (`TurnSideways` takes each game's words).
+  - Jumping through one of the AI's made-up platforms, it says "I may have made that up." "You're absolutely right" is the AI's first line, and only that.
 
 ## Planned next
 
