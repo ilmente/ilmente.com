@@ -11,7 +11,6 @@ export const SCALE: Partial<Record<Kind, number>> = {
 	endpoint: 2,
 	kafka: 2,
 	third: 2,
-	k8s: 3,
 	postgres: 3,
 	service: 2,
 };
@@ -29,7 +28,7 @@ const BODIES: Partial<
 	// A piranha is a very small fish, standing on its tail: 5×8.
 	piranha: { dx: 0, dy: 0, width: 5, height: 8 },
 	third: { dx: 2, dy: 2, width: 26, height: 26 },
-	k8s: { dx: 3, dy: 3, width: 42, height: 42 },
+	k8s: { dx: 0, dy: 0, width: 40, height: 18 },
 	whale: { dx: 1, dy: 5, width: 21, height: 7 },
 	docker: { dx: 1, dy: 5, width: 21, height: 7 },
 	// The recruiter's card in the sky: all of it can be landed on.
@@ -177,31 +176,31 @@ export const PACE = {
 	kafkaNear: 160,
 	kafkaStomps: 1,
 	/**
-	 * Kubernetes wakes when the hero is this close, and takes this many stomps, one per visit to
-	 * the floor. It glides between its three places at `k8sGlide`: high, where it sweeps `k8sSweep`
-	 * either side and rains YAML; mid-air, where it throws; and `pending`, down by one of the steps,
-	 * `k8sReach` from the middle. Each lasts as long as said (calm, then angry: from `k8sAngry`
-	 * stomps on).
+	 * Kubernetes is a tower, and its eye is all of it that can be touched: `k8sEye` over the floor,
+	 * at the right end of its arena, which runs `k8sArena` either side of its middle. It wakes when
+	 * he is two tiles into the arena, and goes round: its gaze (`high`), sweeping the floor and
+	 * raining fire where it looks; then it drops containers into the arena and throws OOM
+	 * fireballs (`throw`); then its gaze again. Only a container kicked back into its eye shuts it
+	 * (`pending`), for as long as said: then it can be stomped, and only then. Five stomps. Each
+	 * round lasts as long as said (calm, then angry: from `k8sAngry` stomps on).
 	 */
-	k8sNear: 150,
+	k8sEye: 80,
+	k8sArena: 130,
 	k8sStomps: 5,
 	k8sAngry: 3,
-	k8sGlide: 110,
-	k8sSweep: 132,
-	k8sReach: 88,
-	k8sHigh: [5, 4],
+	k8sHigh: [4, 3.2],
 	k8sThrow: [4.5, 4.5],
 	k8sPending: [3.4, 2.8],
 	k8sRain: [0.42, 0.28],
-	k8sEvery: [1.3, 1],
-	/** How far above the floor its top is in each place. */
-	k8sUp: { high: 150, throw: 112, pending: 48 },
-	/** YAML falls at this pace, a failed build rolls at this one, an OOM fireball flies at this one. */
-	yaml: 150,
-	build: 125,
+	k8sEvery: [1.1, 0.85],
+	/** Its fire falls at this pace, from this far over the floor; an OOM fireball flies at this one. */
+	ember: 150,
+	emberDrop: 130,
 	oom: 100,
-	/** How much of the top of Kubernetes is its head: touching it anywhere is a bounce (`headOf`). */
-	k8sHead: 20,
+	/** A container he stomps flies back at the eye this fast. */
+	kick: 260,
+	/** How much of the top of the eye is a head: touching it there is a bounce (`headOf`). */
+	k8sHead: 9,
 	/** A whale falls out of it at this pace, hops along at this one, this high, for this long. */
 	whaleFall: 140,
 	whale: 46,
@@ -343,15 +342,17 @@ export interface Shot {
 		| 'offer'
 		| 'event'
 		| 'laser'
-		| 'yaml'
-		| 'build'
 		| 'oom'
 		| 'p0'
 		| 'urgent'
 		| 'money'
 		| 'reorg'
 		| 'wall'
-		| 'sorry';
+		| 'sorry'
+		/** Fire, where Kubernetes's gaze falls. */
+		| 'ember'
+		/** A container he has stomped, on its way back into Kubernetes's eye: it hurts nobody. */
+		| 'kicked';
 	x: number;
 	y: number;
 	vx: number;
@@ -380,8 +381,8 @@ const FIRST_MODE: Partial<Record<Kind, Actor['mode']>> = {
 function placed(kind: Kind, x: number, y: number): Spot {
 	// The recruiter is written over the left half of his pipeline: he comes up through its middle.
 	if (kind === 'recruiter') return { x: x + TILE / 2, y: y + TILE };
-	// Kubernetes is written at the middle of its arena, on the floor, and sleeps in mid-air.
-	if (kind === 'k8s') return { x: x + TILE - TILE * 1.5, y: y + TILE - PACE.k8sUp.throw };
+	// Kubernetes is written on the floor where its tower stands: its picture is its eye, up high.
+	if (kind === 'k8s') return { x: x + TILE / 2 - 20, y: y + TILE - PACE.k8sEye - 9 };
 	// An endpoint and the third party are two tiles tall, and written on the floor.
 	if (kind === 'endpoint' || kind === 'third') return { x, y: y - TILE };
 	// So are Postgres and a queue, each as tall as it is.
@@ -437,7 +438,15 @@ export const beaten = (actor: Actor) =>
  * wide as the picture, less a little, so its walls are the edges of what he sees.
  */
 export const CHAMBER = 150;
+/**
+ * How far either side of its middle a boss's chamber runs. Kubernetes's is narrower, and ends a
+ * little past the middle of its tower, so the tower is in the picture.
+ */
+export const reachOf = (actor: Pick<Actor, 'kind'>) =>
+	actor.kind === 'k8s' ? PACE.k8sArena : CHAMBER;
 export const chamberOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
+	actor.kind === 'k8s' ? actor.home.x + TILE / 2 + 10 - PACE.k8sArena : centreOf(actor);
+const centreOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
 	actor.home.x + (actor.kind === 'k8s' ? TILE : TILE / 2);
 
 /** How many stomps a boss takes. */
@@ -878,7 +887,7 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 			return still({ ...hopped, y: actor.home.y - hop });
 		}
 		case 'k8s':
-			return orchestrate(actor, dx, hero);
+			return orchestrate(actor, hero);
 		case 'mgmt':
 			return manage(actor, dx, hero, level);
 	}
@@ -952,83 +961,66 @@ function generate(actor: Actor, dx: number, hero: Spot): Acted {
 	return { actor: thrown, shot: aimed('sorry', middle - 3, stood.y + 6, hero) };
 }
 
-/** The middle of Kubernetes's arena: it is written in the tile just left of it, on the floor. */
-const arenaOf = (actor: Actor) => ({ x: actor.home.x + TILE, floor: actor.home.y + TILE });
-
-/** Towards a place, at a glide. */
-const glide = (from: number, to: number, pace: number = PACE.k8sGlide) =>
-	from < to ? Math.min(from + pace * DT, to) : Math.max(from - pace * DT, to);
+/** Where Kubernetes's gaze falls on the floor of its arena now. */
+export const gazeOf = (actor: Pick<Actor, 'kind' | 'home' | 'clock'>) =>
+	chamberOf(actor) - 20 + Math.sin(actor.clock * 1.1) * (PACE.k8sArena - 30);
 
 /**
- * Kubernetes: asleep in mid-air until the hero comes. Then, round and round: up high, sweeping
- * and raining YAML; mid-air, throwing whales, failed builds and OOM fireballs; and down by one of
- * the two steps, pending, which is the only time it can be stomped.
+ * Kubernetes, the tower: asleep until he is in its arena. Then, round and round: its gaze sweeps
+ * the floor and fire falls where it looks; then it drops containers into the arena and throws
+ * OOM fireballs at him; then its gaze again. It never shuts by itself: only a container kicked
+ * back into its eye does that (`kicked`, in play.ts), and while it is shut (`pending`) it can be
+ * stomped.
  */
-function orchestrate(actor: Actor, dx: number, hero: Spot): Acted {
-	if (actor.mode === 'wait')
-		return still(
-			Math.abs(dx) < PACE.k8sNear ? { ...actor, mode: 'high', clock: 0, cool: 1 } : actor,
-		);
-	const arena = arenaOf(actor);
-	const angry = actor.stomps >= PACE.k8sAngry ? 1 : 0;
-	const place = actor.mode === 'high' || actor.mode === 'throw' ? actor.mode : 'pending';
-	// The next place, once this one's time is up.
-	const lasts = { high: PACE.k8sHigh, throw: PACE.k8sThrow, pending: PACE.k8sPending }[place][
-		angry
-	];
-	if (actor.clock >= lasts) {
-		const next = ({ high: 'throw', throw: 'pending', pending: 'high' } as const)[place];
-		// Each time it comes down, it is by the other step.
-		const size = next === 'pending' ? actor.size + 1 : actor.size;
-		return still({ ...actor, mode: next, clock: 0, cool: 0.6, size });
+function orchestrate(actor: Actor, hero: Spot): Acted {
+	const middle = chamberOf(actor);
+	const floor = actor.home.y + TILE;
+	const eye = { x: actor.x + 20, y: actor.y + 9 };
+	if (actor.mode === 'wait') {
+		const inside = hero.x > middle - PACE.k8sArena + 2 * TILE && hero.x < middle + PACE.k8sArena;
+		return still(inside ? { ...actor, mode: 'high', clock: 0, cool: 1 } : actor);
 	}
-	const side = actor.size % 2 === 0 ? 1 : -1;
-	const target = {
-		high: arena.x + Math.sin(actor.clock * 1.6) * PACE.k8sSweep,
-		throw: arena.x + Math.sin(actor.clock * 1.1) * (PACE.k8sSweep / 2),
-		pending: arena.x + side * PACE.k8sReach,
-	}[place];
-	const moved = {
-		...actor,
-		x: glide(actor.x, target - TILE * 1.5),
-		y: glide(actor.y, arena.floor - PACE.k8sUp[place]),
-		cool: actor.cool - DT,
-	} satisfies Actor;
-	if (place === 'pending' || moved.cool > 0) return still(moved);
-	const middle = { x: moved.x + TILE * 1.5, y: moved.y + TILE * 3 };
-	// Up high it rains YAML, straight down.
-	if (place === 'high')
+	const angry = actor.stomps >= PACE.k8sAngry ? 1 : 0;
+	if (actor.mode === 'pending')
+		return still(
+			actor.clock >= (PACE.k8sPending[angry] ?? 3)
+				? { ...actor, mode: 'high', clock: 0, cool: 0.6 }
+				: actor,
+		);
+	const gaze = actor.mode === 'high';
+	const lasts = (gaze ? PACE.k8sHigh : PACE.k8sThrow)[angry] ?? 4;
+	if (actor.clock >= lasts)
+		return still({ ...actor, mode: gaze ? 'throw' : 'high', clock: 0, cool: 0.6 });
+	const cooled = { ...actor, cool: actor.cool - DT } satisfies Actor;
+	if (cooled.cool > 0) return still(cooled);
+	// Its gaze: fire falls where it looks.
+	if (gaze)
 		return {
-			actor: { ...moved, cool: PACE.k8sRain[angry] },
-			shot: { kind: 'yaml', x: middle.x - 3, y: middle.y - 8, vx: 0, vy: PACE.yaml, age: 0 },
+			actor: { ...cooled, cool: PACE.k8sRain[angry] ?? 0.4 },
+			shot: {
+				kind: 'ember',
+				x: gazeOf(actor) - 3,
+				y: floor - PACE.emberDrop,
+				vx: 0,
+				vy: PACE.ember,
+				age: 0,
+			},
 		};
-	// In mid-air it throws, in turn: a whale, a failed build along the floor, an OOM fireball.
-	const thrown = { ...moved, cool: PACE.k8sEvery[angry], step: actor.step + 1 };
-	const what = actor.step % 3;
-	if (what === 0)
+	// Otherwise, in turn: a container dropped into the arena, and an OOM fireball at him.
+	const thrown = { ...cooled, cool: PACE.k8sEvery[angry] ?? 1, step: actor.step + 1 };
+	if (actor.step % 2 === 0) {
+		const along = [-100, -50, -5][Math.floor(actor.step / 2) % 3] ?? 0;
 		return {
 			actor: thrown,
 			shot: null,
 			born: {
-				...spawn({ kind: 'whale', x: middle.x - 12, y: arena.floor - TILE }),
-				y: middle.y - TILE,
+				...spawn({ kind: 'whale', x: middle + along - 12, y: floor - TILE }),
+				y: eye.y,
 				mode: 'warm',
 			},
 		};
-	const towards = hero.x < middle.x ? -1 : 1;
-	if (what === 1)
-		return {
-			actor: thrown,
-			shot: {
-				kind: 'build',
-				x: middle.x - 6,
-				y: arena.floor - 12,
-				vx: towards * PACE.build,
-				vy: 0,
-				age: 0,
-			},
-		};
-	return { actor: thrown, shot: aimed('oom', middle.x - 3, middle.y - 8, hero, PACE.oom) };
+	}
+	return { actor: thrown, shot: aimed('oom', eye.x - 3, eye.y, hero, PACE.oom) };
 }
 
 /**
@@ -1217,7 +1209,9 @@ export function fly(shot: Shot, level: Level): Shot | null {
 	};
 	const tile = tileAt(level, Math.floor((next.x + 3) / TILE), Math.floor((next.y + 4) / TILE));
 	// A recruiter's offer goes through pipelines: his own must not stop what he throws from it.
-	const hit = tile !== 'air' && !(shot.kind === 'offer' && tile === 'pipeline');
+	// A container kicked back goes through anything on its way to the eye.
+	const hit =
+		shot.kind !== 'kicked' && tile !== 'air' && !(shot.kind === 'offer' && tile === 'pipeline');
 	return hit || next.age > PACE.shotLife ? null : next;
 }
 

@@ -780,7 +780,7 @@ They want to release on a Friday at five to five. He climbs the building to talk
 The owner, before the first push of the whole game: "consider this the final version of everything", after a full consistency check.
 
 - **The game is called Super Ale** (owner: "a short version of my name. It's better"). It was Super Alessandro until today, and this record has been rewritten to say Super Ale throughout. The URL is `/programs/super-ale`, the window's file is `SuperAle.tsx`, and what the machine remembers is under `finestre.super-ale.v1`. Nothing was released under the old name, so nothing redirects.
-- **"(v0.1)" after the name wherever the program is listed,** as Thrust Issues has ([0009](0009-game-gravity-flyer.md)): Programs in the Start menu and in My Computer, and so on its window's title bar and its taskbar button, which show the same name. Not inside the game, and not in the page's title.
+- **"(v0.1)" after the name wherever the program is listed,** as Thrust Issues has ([0009](0009-game-gravity-flyer.md)): Programs in the Start menu and in My Computer, and so on its window's title bar and its taskbar button, which show the same name. Not inside the game, and not in the page's title. Dropped on 2026-12-15 (owner: "remove the v01 from the title. Don't need it"), as it was for Thrust Issues: the name only, everywhere.
 - **One line under the subtitle,** not two: the owner dropped "He fixes pipelines, and calls it architecture." as not necessary. (He asked for it back the same day: see "Harder, and a race up the building".)
 - **Taken out of the code, with their tests and their text:**
   - The enemies Product, Sales, Marketing, Legal, the data gang and customer care (they are people to talk to now, and doors); the Negative Architect and his reversed palette; the bouncer; the two leads as followers.
@@ -915,6 +915,47 @@ The owner found the frontend "too plain" and asked for it white and icy under a 
 - **Where:** Chrome on the terrace; Internet Explorer at the foot of the slope down from it; Firefox before the hill; Safari at the foot of the hill, before the spinner's pit, where the second iOS was (owner: an apple makes no sense there, with no room to see what falls out of it). The first iOS stays.
 - **Stomped, Internet Explorer hangs everything** (owner: "a pop-up that comes and blocks everything… freezing completely everything, because otherwise I can get killed"): a grey window with a navy title bar and a button nobody can press, for three seconds (`RULES.crash`), with one of four lines. Nothing moves and the clock stops, as for a dialogue; then it goes by itself, and he has a moment before anything can hurt him.
 - **Tests:** each browser's pace and its one stomp; the four of them in level 2's frontend; the hang, what holds still during it, and the game going on after.
+
+## The map, redrawn to match the levels (2026-12-15)
+
+The owner wanted the map to show what is in each place now, in the look it already had: the sea, the land in blobs, each place a small scene seen from the front and above. A first sketch that changed that look he called "horrible"; this keeps it.
+
+- **Code Town** is a green pasture with no desk: level 1's own things stand on the grass. Pipelines with their stage lights, clay blocks and a sticky note in the air, a database, Python, round trees, and two hills with a gold trace on them. More trees and pipelines are dotted over its part of the mainland.
+- **Stack Valley's land is in three.** Left of a river of lava, snow and small mountains: the frontend. Right of it, jungle and palms, with no mountains: the backend. The place's own scene stands across the river: phones and a browser on ice on the near bank; the monolith, palms, Kafka and Postgres on the far one; lava between them and a pipeline over it.
+- **Over both, the dark land,** where the infrastructure lives (owner: "make it look like Mordor"): black mountains, a mountain of fire the lava comes down from, smoke, a wall with a gate, and a tower with a great eye of flame between two horns. What looks out of the eye is Kubernetes's wheel. It is our own drawing of an old kind of place, a dark lord's land, and copies nobody's ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+- **Release Island is Release City:** still an island of its own, reached by the pipeline, but paved from shore to shore, with blocks of flats at dusk all round the city where the firs and the lake were. The name changes everywhere, and the place's id with it (`release-city`); the level's id does not.
+- **Stack Valley's name plate is under its place,** on the lava: the dark land is where it used to be.
+- **Seen** in a browser: the whole map, painted by the game's own code. **Not seen:** the hero walking it, or the story's second card, which shows the map small.
+
+### The map, taken further (2026-12-15)
+
+The owner liked the idea and asked for more: the land in the same perspective as what stands on it, no hard cut between one ground and the next, the places flat and not on slabs, and detail over each whole area, not only its one scene. And a city with colour in it.
+
+- **The map is painted a pixel at a time, once.** The land is a few ovals run together with a ragged edge, not rectangles. Its near edge shows as a cliff in the colour of the ground above it, with a shadow under that and shallows round the shore: the land is seen from the front and above, like everything on it.
+- **Grounds mingle where they meet.** Which ground a spot has is looked up a little to one side, by an ordered dither, and every border wanders. The snow is white all the way to the dark land. Each ground has three tones in patches, and the odd mark.
+- **Nothing stands on a slab.** The three scenes lie flat on the ground, and the lava and the sea are crossed by the same drawing of a pipeline.
+- **Every area is filled,** far things first so that near ones stand in front: trees, pipelines and small hills on the grass; snowy mountains on the snow; palms through the jungle; black mountains, some with fire in them, in the dark land, with the mountain of fire, the tower and a wall with a gate in it; and on the island a city in seven colours, laid out in streets, with a park.
+- **Where he stands is a pad that shows** (owner): gold with a white top and a dark rim, painted over everything, and nothing is scattered in front of one, only behind. So the city is built up at the back of its island and open at the front.
+- **The grass stops at one line,** top to bottom, and the dark land and the snow share it: the snow comes as far left as the dark land does. More trees along the top of Code Town's grass.
+- **Seen** in a browser: the whole map, painted by the game's own code in about 60 ms. **Not seen:** the hero walking it, or the story's second card.
+
+## Hell is a dark lord's land, and Kubernetes is its tower (2026-12-15)
+
+The owner wanted the DevOps world to look like the dark land on the map, in his words Mordor, and drew the parallels himself: Kubernetes as the tower with the eye, the DevOps guy as the grey wizard, the third parties as big goblins. He picked the fight from three ("Whales, then stomp"). Everything is our own drawing of old, generic kinds of thing (a dark tower with an eye, a grey wizard, goblins, two small travellers), and no name from the books or the films is in the game ([0007](0007-styling-vanilla-css-and-original-assets.md)). This replaces the demon, its rounds and its places, in the sections above.
+
+- **The backdrop:** a mountain of fire with its lava and smoke, and on the path up it two small travellers in cloaks; nearer, a black wall across the land, towers with fire in their windows, and a gate.
+- **The third party is a big goblin in armour,** drawn twice its size, and turns to the way it runs. It runs on the lava as before, and its back is still the way across.
+- **The DevOps guy is a grey wizard:** pointed hat, grey robe, white beard, a staff with a light. Same face. He explains the fight, and says "You shall not deploy. Sorry: habit."
+- **Kubernetes is a tower** at the far end of its arena, with an eye of flame between two horns and the wheel for its pupil. The eye is all of it that can be touched, 80 pixels over the floor. Its arena is narrower than the other bosses' and ends at the middle of the tower, so the tower is always in the picture. A stair of three blocks goes up towards it.
+- **The fight:** it wakes when he is two tiles into the arena. Its gaze (a beam) sweeps the floor and fire falls where it looks; then it drops containers into the arena and throws OOM fireballs; then its gaze again. It never shuts by itself. **A container he stomps while the eye is open flies back into it** (`kicked`), hurts nobody on the way, and the eye shuts: "Pending", for 3.4 seconds (2.8 when angry). Then, and only then, he can climb the stair and stomp it. Five stomps. YAML and failed builds are gone.
+- **No recruiter's card over a fight:** it covered the tower.
+- **Seen** in a browser: frames painted from the game's own code of the goblins on the lava, the arena with the gaze, the eye shut with him on the stair, and the DevOps guy in the meeting room. **Not seen:** the fight played by hand; its numbers are first guesses.
+- **Tests:** the tower's eye and arena; sleeping until he is in; its rounds, and never shutting by itself; fire under its gaze, all over the arena; containers and OOM; a stomped container shutting the eye and hurting nobody; the eye's forgiving top; stomps only while shut; five of them; starting over after a death; Kafka quiet during the fight; the pipeline shut; the goblin and the wizard drawn 16×16.
+
+## Enemies go the way he does (2026-12-15)
+
+- **Got rid of, an enemy tumbles:** it hops up upside down and drops off the bottom of the picture, exactly as he does when he dies, with no name plate (`fallen` on a go at a level, `RULES.tumble`). Asked to choose between that and a puff of dust, I chose the tumble: it is the game's own way of saying someone is done for, and the owner had already liked it on the hero. It is for anything gone by a stomp or by sudo; not for a container kicked back at the tower (it flies), a boss, or whoever only goes down for a moment (PHP, a recruiter).
+- **"(v0.1)" is gone** from Super Ale's name in the Start menu, My Computer, its title bar and its taskbar button.
 
 ## Planned next
 

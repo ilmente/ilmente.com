@@ -95,7 +95,7 @@ export const SENIOR: Record<Pose, PixelRows> = (() => {
  * green hexagon, two snakes, a lavender oval with its name on (and a white beard and a brown cane:
  * he is PHP 4), a blue cup that steams red. And the recruiter: a headset, a suit and a wide smile.
  * Level 2's: iOS as a rainbow apple, Android as a green robot, the four browsers, the third
- * party as a big 3, and Kubernetes's blue ship's wheel, which is the head of the demon (`demon`,
+ * party as a big goblin, and Kubernetes's blue ship's wheel, which is the pupil of its eye (`eyeTower`,
  * below), and Kafka as a beetle. Some are shown bigger than they are drawn (`SCALE` in
  * actors.ts). The rest of what lives in level 2's jungle is not 16×16, and is drawn further down.
  */
@@ -323,22 +323,23 @@ export const ENEMY = {
 		'................',
 		'................',
 	],
+	// The third party: a big goblin, in armour. Nobody can get rid of one.
 	third: [
 		'................',
-		'..kkkkkkkkkkk...',
-		'.kffffwkfwkfk...',
-		'.kffffffffffkk..',
-		'..kkkkkkkfffffk.',
-		'........kffffk..',
-		'....kkkkffffk...',
-		'....kfffffffk...',
-		'....kkkkffffk...',
-		'........kffffk..',
-		'..kkkkkkkfffffk.',
-		'.kffffffffffkk..',
-		'.kffffffffffk...',
-		'..kkkkkkkkkkk...',
-		'...kk.....kk....',
+		'....kkkkkkk.....',
+		'...kvvvvvvvk....',
+		'..kvrkvvvrkvk...',
+		'..kvvvvvvvvvk...',
+		'..kvwkwkwkwvk...',
+		'...kvvvvvvvk....',
+		'..kkddddddddk.k.',
+		'.kvkdsddddskkck.',
+		'.kvkddddddddkck.',
+		'.kvkddkkkkddkck.',
+		'..kkdddddddk.kk.',
+		'...kvvk..kvvk...',
+		'...kddk..kddk...',
+		'..kkkkk..kkkkk..',
 		'................',
 	],
 	k8s: [
@@ -555,24 +556,27 @@ export const EXTRAS: readonly ((rect: Rect, x: number, y: number) => void)[] = [
 	},
 ];
 
-/** The DevOps guy: an orange hoodie, a pager in his hand, and eyes that have seen the logs. */
+/**
+ * The DevOps guy, dressed for where he works now: a grey wizard. A pointed hat, a grey robe, a
+ * long white beard, and a staff with a light on it. The same face under the hat.
+ */
 export const DEVOPS: PixelRows = [
-	BLANK,
-	'....kkkkkkkk....',
-	'...kkkkkkkkkk...',
-	'...kkmmmmmmkk...',
-	'...kmkkmmkkmk...',
-	'...kmmmmmmmmk...',
-	'....kmmkkmmk....',
-	'...kffffffffk...',
-	'..kffffffffffk..',
-	'..kffkffffkffk..',
-	'..kffkfwwfkffk..',
-	'..kmmkffffkmmk..',
-	'...kkknnnnkkk...',
-	'....knnkknnk....',
-	'....knnkknnk....',
-	'...kmmkkkkmmk...',
+	'.........kk.....',
+	'........kdk.....',
+	'.......kddk.....',
+	'......kdddk...a.',
+	'.....kddddk..kak',
+	'...kkkkkkkkkk.c.',
+	'....kmkmmkmk..c.',
+	'....kmmmmmmk..c.',
+	'....kwwwwwwk..c.',
+	'...kdswwwwsdk.c.',
+	'..kddswwwwsddkc.',
+	'..kdddswwsdddkc.',
+	'..kddddwwddddk..',
+	'..kdddddddddddk.',
+	'..kdddddddddddk.',
+	'..kkkkkkkkkkkkk.',
 ];
 
 // People, each a type and nobody in particular: who he talks to, and Management.
@@ -1285,27 +1289,6 @@ export function event(rect: Rect, x: number, y: number) {
 	rect(x + 1, y + 1, 6, 4, WHITE);
 	rect(x + 1, y + 1, 2, 2, '#ff9900');
 	rect(x + 4, y + 2, 2, 1, '#999999');
-}
-
-/** YAML, thrown by Kubernetes: a sheet of indented lines, one of them wrong. */
-export function yaml(rect: Rect, x: number, y: number) {
-	rect(x, y, 7, 8, BLACK);
-	rect(x + 1, y + 1, 5, 6, WHITE);
-	rect(x + 1, y + 2, 3, 1, '#0066cc');
-	rect(x + 2, y + 4, 3, 1, '#0066cc');
-	rect(x + 3, y + 6, 2, 1, '#cc0000');
-}
-
-/** A failed build, rolled along the floor by Kubernetes: a red disc with a white cross. */
-export function build(rect: Rect, x: number, y: number) {
-	rect(x + 2, y, 8, 12, BLACK);
-	rect(x, y + 2, 12, 8, BLACK);
-	rect(x + 2, y + 1, 8, 10, '#cc0000');
-	rect(x + 1, y + 2, 10, 8, '#cc0000');
-	for (let i = 0; i < 6; i++) {
-		rect(x + 3 + i, y + 3 + i, 1, 1, WHITE);
-		rect(x + 8 - i, y + 3 + i, 1, 1, WHITE);
-	}
 }
 
 const FLAME = { edge: '#ff6600', core: '#ffcc00' } as const;
@@ -2594,73 +2577,94 @@ export function madeUp(rect: Rect, x: number, y: number, width: number) {
 	rect(x + width / 2 - 3, y + 6, 6, 2, '#ffcc33');
 }
 
-const DEMON = { dark: '#660000', body: '#990000', light: '#cc3300', horn: '#ffffcc' } as const;
+const DARK_STONE = { front: '#2b1505', lit: '#4d2a0d', shade: '#140a03' } as const;
+const FIRE = { deep: '#cc3300', mid: '#ff6600', hot: '#ff9900', core: '#ffcc00' } as const;
+
+/** Half the width of the eye, row by row: 40 wide, 18 tall. */
+const EYE_ROWS = [6, 10, 13, 15, 17, 18, 19, 20, 20, 20, 20, 19, 18, 17, 15, 13, 10, 6] as const;
 
 /**
- * Kubernetes, gone feral: a red monster with horns, fists, legs, a tail and a pair of bat's
- * wings, and the blue wheel for a head (owner: legs and wings that flap, "not a rocket"). A box
- * 48 `unit`s square, from `x`, `y`; `unit` is 1 in the level, more close up. In the air its
- * wings beat, up and down; on its feet they hang.
+ * Kubernetes, as a tower: black stone, two horns, and between them an eye of flame with the
+ * blue wheel for its pupil. `x`, `y` is the top left of the eye (40×18 `unit`s); the tower goes
+ * down from it to `foot`. `open`: shut, only a red slit shows. Our own drawing of an old kind of
+ * thing, a dark lord's tower: nobody's in particular.
  */
-export function demon(rect: Rect, x: number, y: number, unit: number, tick: number, flying = true) {
+export function eyeTower(
+	rect: Rect,
+	x: number,
+	y: number,
+	foot: number,
+	unit: number,
+	open: boolean,
+	tick: number,
+) {
+	const cx = x + 20 * unit;
+	const cy = y + 9 * unit;
 	const at = (dx: number, dy: number, width: number, height: number, colour: string) =>
-		rect(x + dx * unit, y + dy * unit, width * unit, height * unit, colour);
-	// The wings, behind everything: a column at a time from the shoulder out to the tip, with a
-	// scalloped lower edge. Up on one beat, down on the next.
-	const up = flying && Math.floor(tick / 12) % 2 === 0;
-	for (const outline of [true, false])
-		for (const side of [-1, 1])
-			for (let out = 0; out < 20; out++) {
-				const top = 19 + ((up ? -17 : 8) * out) / 19;
-				const tall = Math.max(3, 13 - out * 0.5) - (out % 6 < 2 ? 3 : 0);
-				const col = 24 + side * (7 + out) - (side > 0 ? 1 : 0);
-				if (outline) at(col, top - 1, 1, tall + 2, BLACK);
-				else {
-					at(col, top, 1, tall, out % 6 === 2 ? DEMON.body : DEMON.dark);
-					at(col, top, 1, 1, DEMON.light);
-				}
-			}
-	// The body, back to front: outlines first, then what goes in them.
-	const body = [
-		[32, 34, 9, 2, DEMON.body],
-		[40, 30, 2, 6, DEMON.body],
-		[16, 34, 6, 10, DEMON.body],
-		[26, 34, 6, 10, DEMON.body],
-		[14, 44, 9, 3, DEMON.dark],
-		[25, 44, 9, 3, DEMON.dark],
-		[10, 20, 6, 11, DEMON.body],
-		[32, 20, 6, 11, DEMON.body],
-		[9, 30, 7, 5, DEMON.dark],
-		[32, 30, 7, 5, DEMON.dark],
-		[16, 19, 16, 16, DEMON.body],
-	] as const;
-	for (const [dx, dy, width, height] of body) at(dx - 1, dy - 1, width + 2, height + 2, BLACK);
-	for (const [dx, dy, width, height, colour] of body) at(dx, dy, width, height, colour);
-	// The tip of the tail, the chest, the belly, the shoulders, and claws on the feet.
-	at(40, 28, 3, 3, BLACK);
-	at(41, 29, 1, 1, '#ffcc00');
-	at(17, 20, 6, 4, DEMON.light);
-	at(25, 20, 6, 4, DEMON.light);
-	at(23, 25, 2, 9, DEMON.dark);
-	at(17, 28, 6, 1, DEMON.dark);
-	at(25, 28, 6, 1, DEMON.dark);
-	at(17, 31, 6, 1, DEMON.dark);
-	at(25, 31, 6, 1, DEMON.dark);
-	at(11, 21, 3, 2, DEMON.light);
-	at(34, 21, 3, 2, DEMON.light);
-	for (const claw of [14, 17, 20, 25, 28, 31]) at(claw, 46, 1, 1, '#ffcc00');
-	// Horns, curving out and up, either side of the head.
-	for (const side of [0, 1]) {
-		const flip = (dx: number, width: number) => (side ? 48 - dx - width : dx);
-		at(flip(12, 5), 4, 5, 8, BLACK);
-		at(flip(13, 3), 5, 3, 6, DEMON.horn);
-		at(flip(10, 5), 0, 5, 6, BLACK);
-		at(flip(11, 3), 1, 3, 4, DEMON.horn);
+		rect(cx + dx * unit, cy + dy * unit, width * unit, height * unit, colour);
+	// The shaft, from under the eye to the ground, and its foot.
+	const down = Math.ceil((foot - cy) / unit);
+	at(-13, 8, 26, down - 8, BLACK);
+	at(-12, 8, 24, down - 8, DARK_STONE.front);
+	at(-12, 8, 5, down - 8, DARK_STONE.lit);
+	at(7, 8, 5, down - 8, DARK_STONE.shade);
+	at(-18, down - 10, 36, 10, BLACK);
+	at(-17, down - 9, 34, 9, DARK_STONE.front);
+	at(-17, down - 9, 34, 1, DARK_STONE.lit);
+	for (let slit = 14; slit < down - 14; slit += 12) at(-1, slit, 2, 4, FIRE.mid);
+	// The horns, either side of the eye.
+	for (const side of [-1, 1]) {
+		at(side * 23 - 3, -30, 6, 44, BLACK);
+		at(side * 23 - 2, -29, 4, 42, side < 0 ? DARK_STONE.lit : DARK_STONE.shade);
+		at(side * 21 - 2, 6, 5, 6, BLACK);
+		for (let tooth = 0; tooth < 3; tooth++)
+			at(side * (24 + tooth) - 1, -22 + tooth * 9, 2, 2, BLACK);
 	}
-	// The head: the wheel itself, small, with two red eyes where its hub is.
-	sprite(rect, ENEMY.k8s, x + 16 * unit, y + 2 * unit, false, unit);
-	at(21, 9, 2, 2, '#ff3300');
-	at(25, 9, 2, 2, '#ff3300');
+	if (!open) {
+		// Shut: a lid of stone, and a red line where it meets.
+		EYE_ROWS.forEach((half, row) => {
+			at(-half - 1, row - 9, (half + 1) * 2, 1, BLACK);
+		});
+		EYE_ROWS.forEach((half, row) => {
+			at(-half, row - 9, half * 2, 1, DARK_STONE.front);
+		});
+		at(-19, -1, 38, 2, FIRE.deep);
+		return;
+	}
+	EYE_ROWS.forEach((half, row) => {
+		at(-half - 1, row - 10, (half + 1) * 2, 3, BLACK);
+	});
+	EYE_ROWS.forEach((half, row) => {
+		at(-half, row - 9, half * 2, 1, row % 2 ? FIRE.deep : FIRE.mid);
+	});
+	EYE_ROWS.forEach((half, row) => {
+		if (half > 8) at(-half + 4, row - 9, (half - 4) * 2, 1, row % 2 ? FIRE.hot : FIRE.core);
+	});
+	sprite(rect, ENEMY.k8s, cx - 8 * unit, cy - 8 * unit, false, unit);
+	// Flames off the top of it, flickering.
+	const flick = Math.floor(tick / 6) % 2;
+	for (const [dx, tall] of [
+		[-12, 4],
+		[-5, 7],
+		[2, 6],
+		[9, 4],
+	] as const)
+		at(dx, -10 - tall - flick, 2, tall + flick, FIRE.mid);
+}
+
+/**
+ * Where Kubernetes is looking, from its eye at (`ex`, `ey`) to (`gx`, the floor at `ground`):
+ * a beam that widens as it goes, and a bright patch where it lands.
+ */
+export function gazeBeam(rect: Rect, ex: number, ey: number, gx: number, ground: number) {
+	const tall = Math.max(ground - ey, 1);
+	for (let down = 0; down < tall; down += 1) {
+		const part = down / tall;
+		const half = Math.round(2 + part * 12);
+		const x = Math.round(ex + (gx - ex) * part);
+		rect(x - half, ey + down, half * 2, 1, 'rgba(255, 153, 0, 0.38)');
+	}
+	rect(Math.round(gx) - 14, ground - 3, 28, 3, 'rgba(255, 204, 0, 0.8)');
 }
 
 /** Lift doors: steel, a seam down the middle, and a light over them. `base` is the floor. */
@@ -3144,26 +3148,73 @@ export const SCENERY = {
 				}
 			});
 		},
-		// Rock hanging from the roof, and spires far off.
+		// Far off: the mountain of fire, its lava, its smoke, and on the path up it two small
+		// travellers in cloaks, going the wrong way for anyone sensible.
 		far: (rect) => {
-			for (const [x, width, length] of [
-				[20, 18, 34],
-				[92, 26, 52],
-				[170, 14, 26],
-				[228, 30, 44],
-				[290, 16, 30],
+			for (const [cx, width, height] of [
+				[30, 90, 40],
+				[250, 120, 56],
+				[316, 80, 34],
 			] as const)
-				for (let row = 0; row < length; row++) {
-					const half = Math.max(Math.round((width / 2) * (1 - row / length)), 1);
-					rect(x - half, row, half * 2, 1, HELL.rock);
+				spire(rect, cx, 168, width, height, '#1f0a05');
+			const mountain = { cx: 128, foot: 168, width: 200, height: 116 };
+			for (let row = 0; row < mountain.height + BELOW; row++) {
+				const part = Math.min(row / mountain.height, 1.2);
+				const half = Math.round((part * mountain.width) / 2) + 4;
+				const y = mountain.foot - mountain.height + row;
+				rect(mountain.cx - half, y, half, 1, '#3b1f08');
+				rect(mountain.cx, y, half, 1, '#24120a');
+			}
+			const top = mountain.foot - mountain.height;
+			rect(mountain.cx - 8, top, 16, 3, '#ff6600');
+			rect(mountain.cx - 4, top - 1, 8, 2, '#ffcc00');
+			for (let y = top + 3; y < mountain.foot; y++) {
+				const x = mountain.cx - 3 + Math.round(Math.sin(y / 6) * 3) - Math.round((y - top) * 0.3);
+				rect(x, y, 3, 1, '#ff3300');
+				rect(x + 1, y, 1, 1, '#ffcc00');
+			}
+			for (let puff = 0; puff < 6; puff++) {
+				const size = 4 + puff;
+				const px = mountain.cx + 6 + puff * 9;
+				const py = top - 8 - puff * 9;
+				for (let dy = -size; dy <= size; dy++) {
+					const half = Math.floor(Math.sqrt(size * size - dy * dy));
+					rect(px - half, py + dy, half * 2 + 1, 1, '#3a3030');
 				}
-			spire(rect, 60, 168, 40, 70, HELL.far);
-			spire(rect, 250, 168, 56, 96, HELL.far);
+				rect(px - 2, py - size + 2, 4, 2, '#5a4c4c');
+			}
+			// The path up, and the two of them on it.
+			for (let step = 0; step < 14; step++)
+				rect(mountain.cx - 56 + step * 3, mountain.foot - 28 - step * 2, 3, 1, '#5c3311');
+			rect(84, 125, 3, 6, '#5a4a3a');
+			rect(85, 123, 2, 2, '#f2c79a');
+			rect(89, 127, 3, 6, '#4a5a3a');
+			rect(90, 125, 2, 2, '#f2c79a');
+			rect(85, 131, 1, 1, '#ffcc00');
 		},
+		// Nearer: the black wall across the land, its towers with fire in their windows, and its
+		// gate.
 		near: (rect, ground) => {
-			spire(rect, 20, ground, 30, 44, HELL.rock);
-			spire(rect, 150, ground, 44, 62, HELL.rock);
-			spire(rect, 296, ground, 26, 36, HELL.rock);
+			const top = ground - 30;
+			rect(0, top, DIAGRAM_WIDTH, 30 + BELOW, '#120808');
+			rect(0, top, DIAGRAM_WIDTH, 1, '#2b1505');
+			for (let tooth = 0; tooth < DIAGRAM_WIDTH; tooth += 7) rect(tooth, top - 3, 4, 3, '#120808');
+			for (const x of [24, 150, 272]) {
+				rect(x, top - 26, 18, 56 + BELOW, '#0d0505');
+				for (let tooth = 0; tooth < 18; tooth += 5) rect(x + tooth, top - 29, 3, 3, '#0d0505');
+				rect(x + 7, top - 18, 4, 5, '#ff6600');
+				rect(x + 8, top - 17, 2, 3, '#ffcc00');
+			}
+			const gate = 70;
+			rect(gate, top - 8, 54, 38 + BELOW, '#0d0505');
+			rect(gate + 6, top + 2, 42, 28 + BELOW, '#2b1505');
+			for (let bar = 0; bar < 11; bar++)
+				rect(gate + 7 + bar * 4, top + 2, 1, 28 + BELOW, '#0d0505');
+			for (const band of [8, 18]) rect(gate + 6, top + band, 42, 2, '#0d0505');
+			for (const side of [gate - 4, gate + 54]) {
+				rect(side, top - 6, 4, 4, '#ff6600');
+				rect(side + 1, top - 9, 2, 3, '#ffcc00');
+			}
 		},
 		live: embers,
 		ground: dirt,

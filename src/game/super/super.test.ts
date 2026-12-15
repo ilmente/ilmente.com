@@ -13,6 +13,7 @@ import {
 	isBoss,
 	PACE,
 	QUEUE,
+	reachOf,
 	spawn,
 	stomp,
 	takes,
@@ -20,6 +21,7 @@ import {
 import {
 	AI,
 	CARE,
+	DEVOPS,
 	ENEMY,
 	HERO,
 	LEGAL,
@@ -1054,6 +1056,21 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		for (const one of browsers) expect(zoneAt(level2, one.x).theme).toBe('frontend');
 	});
 
+	it('has whoever he gets rid of tumble off the picture, upside down, as he does', () => {
+		const site = wide('w');
+		const down = stompOnce(startPlay(site), site);
+		expect(first(down)?.mode).toBe('gone');
+		expect(down.fallen.map((one) => [one.actor.kind, one.actor.mode])).toEqual([
+			['chrome', 'walk'],
+		]);
+		// A moment later it is gone from the picture too.
+		expect(go(down, none, RULES.tumble + 0.1, site).fallen).toEqual([]);
+		// Not what only goes down for a moment, and not after a death.
+		const php = stompOnce(startPlay(wide('h')), wide('h'));
+		expect(php.fallen).toEqual([]);
+		expect(resume({ ...down, state: 'fell', gone: 5 }).fallen).toEqual([]);
+	});
+
 	it('hangs everything for a moment when Internet Explorer is stomped, and then carries on', () => {
 		const site = arena(['.........', '.........', '.@..I..F.', '#########']);
 		const down = stompOnce(startPlay(site), site);
@@ -1454,16 +1471,21 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 	});
 
 	describe('Kubernetes', () => {
-		// Its arena: a stair on the left, the pipeline up on the right, the boss written mid-way.
-		const cluster = arena([
+		// Its arena: a stair up towards the tower, the tower at the far end, a pipeline past it.
+		const rows = (extra = '') => [
 			'.'.repeat(34),
-			`${'.'.repeat(24)}v.....^...`,
-			'.@......=.......K.......||....||F.'.padEnd(34, '.'),
+			`${extra.padEnd(34, '.')}`,
+			'.'.repeat(34),
+			'.'.repeat(34),
+			`${'.'.repeat(20)}=.....v...^...`,
+			`${'.'.repeat(19)}==.....||..||..`,
+			'.@................===...K.||..||..',
 			'#'.repeat(34),
-		]);
+		];
+		const cluster = arena(rows());
 		const boss = (play: Play) => play.actors.find((actor) => actor.kind === 'k8s');
 		const awake = () =>
-			watch({ ...startPlay(cluster), hero: heroAt(12 * TILE, 2 * TILE) }, 0.2, cluster);
+			watch({ ...startPlay(cluster), hero: heroAt(12 * TILE, 6 * TILE) }, 0.2, cluster);
 		/** Watches until it is in a place, and has had time to get there. */
 		const until = (play: Play, mode: string, settle = 0) => {
 			let p = play;
@@ -1471,41 +1493,52 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 				p = watch(p, DT, cluster);
 			return watch(p, settle, cluster);
 		};
+		const shut = (play: Play): Play => ({
+			...play,
+			actors: play.actors
+				.filter((actor) => actor.kind === 'k8s')
+				.map((actor) => ({ ...actor, mode: 'pending' as const, clock: 0 })),
+		});
 
-		it('sleeps until the hero comes close', () => {
+		it('is a tower: its eye up high over the floor, at the far end of its arena', () => {
+			const tower = boss(startPlay(cluster)) as Actor;
+			const floor = 7 * TILE;
+			expect(tower.y + bodyOf(tower).height / 2).toBe(floor - PACE.k8sEye);
+			expect(chamberOf(tower) + reachOf(tower)).toBeGreaterThan(tower.x);
+			expect(chamberOf(tower) + reachOf(tower)).toBeLessThan(tower.x + bodyOf(tower).width);
+		});
+
+		it('sleeps until the hero is in its arena', () => {
 			expect(boss(watch(startPlay(cluster), 1, cluster))?.mode).toBe('wait');
 			expect(boss(awake())?.mode).toBe('high');
 		});
 
-		it('goes round: high, throwing, pending, and comes down by the other step each time', () => {
+		it('goes round, its gaze and then its throwing, and never shuts by itself', () => {
 			const seen: string[] = [];
-			const sides: number[] = [];
-			const middle = 17 * TILE;
 			watch(awake(), 30, cluster, (play) => {
-				const actor = boss(play);
-				if (!actor) return;
-				if (seen[seen.length - 1] !== actor.mode) {
-					// Where it settled, as the place it is leaving.
-					if (seen[seen.length - 1] === 'pending') sides.push(Math.sign(actor.x + 24 - middle));
-					seen.push(actor.mode);
-				}
+				const mode = boss(play)?.mode ?? '';
+				if (seen[seen.length - 1] !== mode) seen.push(mode);
 			});
-			expect(seen.slice(0, 6)).toEqual(['high', 'throw', 'pending', 'high', 'throw', 'pending']);
-			expect(sides.slice(0, 2)).toEqual([-1, 1]);
+			expect(seen.slice(0, 4)).toEqual(['high', 'throw', 'high', 'throw']);
+			expect(seen).not.toContain('pending');
 		});
 
-		it('rains YAML from up high, straight down', () => {
+		it('rains fire where it looks, straight down, and looks all over its arena', () => {
 			const fallen: Play['shots'][number][] = [];
-			watch(awake(), 3, cluster, (play) =>
+			const tower = boss(startPlay(cluster)) as Actor;
+			watch(awake(), PACE.k8sHigh[0] - 0.3, cluster, (play) =>
 				fallen.push(...play.shots.filter((shot) => shot.age === 0)),
 			);
-			expect(fallen.length).toBeGreaterThan(3);
-			expect(fallen.every((shot) => shot.kind === 'yaml' && shot.vx === 0 && shot.vy > 0)).toBe(
+			expect(fallen.length).toBeGreaterThan(5);
+			expect(fallen.every((shot) => shot.kind === 'ember' && shot.vx === 0 && shot.vy > 0)).toBe(
 				true,
 			);
+			const xs = fallen.map((shot) => shot.x);
+			for (const x of xs) expect(Math.abs(x - chamberOf(tower))).toBeLessThan(reachOf(tower));
+			expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5 * TILE);
 		});
 
-		it('throws, in turn, a whale that is alive, a failed build along the floor, and an OOM fireball', () => {
+		it('drops containers into its arena, and throws OOM fireballs at him', () => {
 			const kinds = new Set<string>();
 			let whales = 0;
 			watch(until(awake(), 'throw'), 4.4, cluster, (play) => {
@@ -1513,26 +1546,65 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 				whales = Math.max(whales, play.actors.filter((actor) => actor.kind === 'whale').length);
 			});
 			expect(whales).toBeGreaterThan(0);
-			expect(kinds.has('build')).toBe(true);
 			expect(kinds.has('oom')).toBe(true);
 		});
 
-		it('has a head that forgives: touched from the side it is a bounce, its body is a hit', () => {
-			const boss = { ...(first(awake()) as Actor), mode: 'high' as const };
-			const body = bodyOf(boss);
-			const top = boss.y + body.dy;
+		it('shuts when a container he stomps is kicked back into its eye, which hurts nobody', () => {
+			const tower = { ...(boss(awake()) as Actor), mode: 'throw' as const, cool: 9 };
+			const whale = {
+				...spawn({ kind: 'whale', x: 6 * TILE, y: 6 * TILE }),
+				mode: 'walk' as const,
+			};
+			const body = bodyOf(whale);
+			let play: Play = {
+				...startPlay(cluster),
+				talk: null,
+				met: new Set(['k8s' as const]),
+				actors: [tower, whale],
+				hero: {
+					...heroAt(0, 0),
+					x: whale.x + body.dx + body.width / 2 - BOX.width / 2,
+					y: whale.y + body.dy - 30,
+					grounded: false,
+					airTime: 1,
+				},
+			};
+			let kicked = false;
+			for (let step = 0; step < 120 && boss(play)?.mode !== 'pending'; step++) {
+				play = advance(play, none, cluster);
+				kicked ||= play.shots.some((shot) => shot.kind === 'kicked');
+			}
+			expect(kicked).toBe(true);
+			expect(boss(play)?.mode).toBe('pending');
+			expect(play.actors.find((actor) => actor.kind === 'whale')?.mode).toBe('gone');
+			expect([play.state, play.connections]).toEqual(['playing', CONNECTIONS.start]);
+			// Shut, it opens again by itself.
+			expect(boss(watch(play, (PACE.k8sPending[0] ?? 3) + 0.2, cluster))?.mode).toBe('high');
+		});
+
+		it('has an eye that forgives: touched at the top it is a bounce, lower down a hit', () => {
+			const tower = { ...(boss(awake()) as Actor), mode: 'high' as const, cool: 9 };
+			const body = bodyOf(tower);
 			const at = (feet: number): Play => ({
 				...startPlay(cluster),
 				talk: null,
 				met: new Set(['k8s' as const]),
-				actors: [boss],
-				hero: { ...heroAt(boss.x + body.dx - BOX.width + 2, feet - BOX.height), grounded: false },
+				actors: [tower],
+				hero: { ...heroAt(tower.x + body.dx - BOX.width + 2, feet - BOX.height), grounded: false },
 			});
-			const onHead = advance(at(top + PACE.k8sHead - 10), none, cluster);
+			const onHead = advance(at(tower.y + PACE.k8sHead - 3), none, cluster);
 			expect(onHead.state).toBe('playing');
 			expect(onHead.hero.vy).toBeLessThan(0);
 			expect(onHead.connections).toBe(CONNECTIONS.start);
-			expect(advance(at(top + body.height - 2), none, cluster).state).toBe('fell');
+			expect(advance(at(tower.y + body.height - 2), none, cluster).state).toBe('fell');
+		});
+
+		it('can only be stomped while it is shut, and opens again at once', () => {
+			const open = stompOnce(awake(), cluster);
+			expect(boss(open)?.stomps).toBe(0);
+			const hit = stompOnce(shut(awake()), cluster);
+			expect(boss(hit)?.stomps).toBe(1);
+			expect(boss(hit)?.mode).toBe('high');
 		});
 
 		it('starts over when he dies fighting it: asleep again, and none of the stomps it took', () => {
@@ -1540,35 +1612,26 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			const hit = fought.actors.map((actor) =>
 				actor.kind === 'k8s' ? { ...actor, stomps: 2 } : actor,
 			);
-			// He dies in the arena, and carries on from the start: outside it.
 			const dead: Play = { ...fought, actors: hit, state: 'fell', gone: RULES.respawn };
 			const back = resume(dead);
 			expect(boss(back)?.mode).toBe('wait');
 			expect(boss(back)?.stomps).toBe(0);
 			expect(boss(back)?.x).toBe(boss(startPlay(cluster))?.x);
 			expect(back.actors.some((actor) => actor.kind === 'whale')).toBe(false);
-			// And the camera is on him again, not on the arena.
 			expect(Math.abs(back.hero.x - back.saved.x)).toBeLessThan(TILE);
 		});
 
 		it('keeps everyone else out of the fight: Kafka holds fire while the boss is awake', () => {
-			const crowded = arena([
-				'.'.repeat(34),
-				`.........k${'.'.repeat(14)}v.....^...`,
-				'.@......=.......K.......||....||F.'.padEnd(34, '.'),
-				'#'.repeat(34),
-			]);
+			const crowded = arena(rows('.........k'));
 			const events = (play: Play) => play.shots.filter((shot) => shot.kind === 'event').length;
-			// Asleep, Kafka throws at him as usual.
 			let seen = 0;
-			watch({ ...startPlay(crowded), hero: heroAt(2 * TILE, 2 * TILE) }, 4, crowded, (play) => {
+			watch({ ...startPlay(crowded), hero: heroAt(2 * TILE, 6 * TILE) }, 4, crowded, (play) => {
 				seen = Math.max(seen, events(play));
 			});
 			expect(seen).toBeGreaterThan(0);
-			// Awake, nothing of Kafka's is ever in the air.
 			let during = 0;
 			let woke = false;
-			watch({ ...startPlay(crowded), hero: heroAt(12 * TILE, 2 * TILE) }, 6, crowded, (play) => {
+			watch({ ...startPlay(crowded), hero: heroAt(12 * TILE, 6 * TILE) }, 6, crowded, (play) => {
 				const k8s = play.actors.find((actor) => actor.kind === 'k8s');
 				if (k8s?.mode !== 'wait') woke = true;
 				if (woke) during = Math.max(during, events(play));
@@ -1588,20 +1651,8 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(advance(hit, none, cluster).connections).toBeLessThan(CONNECTIONS.start);
 		});
 
-		it('can only be stomped while pending, and goes straight back up', () => {
-			const high = stompOnce(awake(), cluster);
-			expect(boss(high)?.stomps).toBe(0);
-			const pending = until(awake(), 'pending', 1.5);
-			const hit = stompOnce(
-				{ ...pending, actors: pending.actors.filter((actor) => actor.kind === 'k8s') },
-				cluster,
-			);
-			expect(boss(hit)?.stomps).toBe(1);
-			expect(boss(hit)?.mode).toBe('high');
-		});
-
 		it('keeps the pipeline shut while it lives', () => {
-			const onPipe = { ...awake(), hero: heroAt(24.5 * TILE, TILE), shield: 99 };
+			const onPipe = { ...awake(), hero: heroAt(26.5 * TILE, 4 * TILE), shield: 99 };
 			expect(guarded(onPipe, cluster)).toBe(true);
 			expect(advance(onPipe, { ...none, down: true }, cluster).hero.x).toBe(onPipe.hero.x);
 		});
@@ -1609,10 +1660,14 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		it('takes five stomps, and everything it threw goes with it', () => {
 			let play = awake();
 			for (let n = 1; n <= PACE.k8sStomps; n++) {
-				const pending = until(play, 'pending', 1.5);
-				const alone = pending.actors.filter((actor) => actor.kind === 'k8s');
+				const pending = shut(play);
+				const whale = {
+					...spawn({ kind: 'whale', x: 2 * TILE, y: 6 * TILE }),
+					mode: 'walk' as const,
+				};
+				const last = n === PACE.k8sStomps;
 				play = stompOnce(
-					{ ...pending, actors: n === PACE.k8sStomps ? pending.actors : alone },
+					{ ...pending, actors: last ? [...pending.actors, whale] : pending.actors },
 					cluster,
 				);
 				expect(boss(play)?.stomps).toBe(n);
@@ -1622,6 +1677,12 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(play.shots).toEqual([]);
 			expect(guarded(play, cluster)).toBe(false);
 		});
+	});
+
+	it('draws the third party as a goblin, and the DevOps guy as a wizard', () => {
+		expect(ENEMY.third).toHaveLength(16);
+		expect(DEVOPS).toHaveLength(16);
+		for (const row of [...ENEMY.third, ...DEVOPS]) expect(row).toHaveLength(16);
 	});
 
 	it('comes back beside the DevOps guy, who saves his place like QA', () => {

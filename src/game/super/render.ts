@@ -8,13 +8,14 @@ import {
 	aiScale,
 	beaten,
 	bodyOf,
-	CHAMBER,
 	chamberOf,
+	gazeOf,
 	isBoss,
 	isRecruiter,
 	PACE,
 	QUEUE,
 	queueLength,
+	reachOf,
 	SCALE,
 	shown,
 	stompsOf,
@@ -29,7 +30,6 @@ import {
 	BERLIN_PLATFORMS,
 	BERLIN_TRACKS,
 	bug,
-	build,
 	CARE,
 	CTO,
 	canopy,
@@ -43,13 +43,13 @@ import {
 	DEVOPS,
 	DIAGRAM_WIDTH,
 	database,
-	demon,
 	deployButton,
 	ENDPOINT,
 	ENDPOINT_OPEN,
 	ENEMY,
 	EXTRAS,
 	event,
+	eyeTower,
 	FE_LEAD,
 	FLOCK,
 	fireball,
@@ -58,6 +58,7 @@ import {
 	flat,
 	flood,
 	flytrapRoot,
+	gazeBeam,
 	giraBoard,
 	glow,
 	HELL_PLATFORMS,
@@ -121,7 +122,6 @@ import {
 	wayDown,
 	wordBall,
 	wordPlate,
-	yaml,
 } from './art';
 import { MAP_SIZE, mapCloud, mapGround, NAME_SPOTS, SEA_COLOUR, smallCheck, stars } from './atlas';
 import { BOX, heightOf, MOVE } from './hero';
@@ -307,11 +307,11 @@ const SHOTS = {
 	bug,
 	offer,
 	event,
-	yaml,
-	build,
 	money: (rect: Rect, x: number, y: number) => sprite(rect, MONEY, x - 2, y),
 	reorg: reorgBall,
 	wall: textWall,
+	ember: (rect: Rect, x: number, y: number) => fireball(rect, x + 3, y + 4, 3),
+	kicked: (rect: Rect, x: number, y: number) => sprite(rect, WHALE, x - 9, y - 4),
 } as const;
 /** The glow round a hero with sudo: his own shape, a pixel out each way. And when it is ending. */
 const SUDO_HALO = [
@@ -391,8 +391,13 @@ function drawActor(
 	theme: Theme,
 	view: { left: number; right: number },
 	nth = 0,
+	named = true,
 ) {
 	if (actor.mode === 'gone') return;
+	// Fallen, nobody has a name plate or a word to say.
+	const plate: typeof label = named ? label : () => {};
+	const tally: typeof pips = named ? pips : () => {};
+	const say: typeof speech = named ? speech : () => {};
 	// What is sold separately is painted, not drawn from rows, and goes unnamed.
 	if (actor.kind === 'extra') {
 		EXTRAS[actor.size]?.(rect, actor.x + 2, actor.y + 4);
@@ -424,9 +429,9 @@ function drawActor(
 		curled(rect, actor.x, actor.y, thrown);
 		// His name under him, where a bubble over his head leaves room for it (owner: "I need to see
 		// that they're a recruiter").
-		label(rect, names.roper, actor.x + TILE / 2, actor.y + TILE + 2, 'enemy');
+		plate(rect, names.roper, actor.x + TILE / 2, actor.y + TILE + 2, 'enemy');
 		const talks = actor.mode === 'up' || (actor.mode === 'sinking' && actor.size === 1);
-		if (talks && seen) speech(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.y - 4, view);
+		if (talks && seen) say(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.y - 4, view);
 		return;
 	}
 	// The recruiter comes up out of his pipeline: only the part above its rim is drawn.
@@ -436,32 +441,29 @@ function drawActor(
 		const lines = Math.round(rows.length * shown(actor));
 		sprite(rect, rows.slice(0, lines), actor.x, actor.home.y + TILE - lines);
 		if (lines === rows.length)
-			label(rect, names[actor.kind], actor.x + TILE / 2, actor.home.y - LABEL_GAP, 'enemy');
+			plate(rect, names[actor.kind], actor.x + TILE / 2, actor.home.y - LABEL_GAP, 'enemy');
 		// His offer, in a bubble that stops nothing.
 		const talks = actor.mode === 'up' || (actor.mode === 'sinking' && actor.size === 1);
 		if (talks && seen)
-			speech(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.home.y - LABEL_GAP - 3, view);
+			say(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.home.y - LABEL_GAP - 3, view);
 		return;
 	}
-	// Kubernetes is painted, not drawn from rows: a demon with the wheel for a head.
+	// Kubernetes is painted, not drawn from rows: a tower, and an eye on it that is shut while
+	// it is pending. Its gaze, while it looks, is a beam down to the floor.
 	if (actor.kind === 'k8s') {
-		demon(rect, actor.x, actor.y, 1, tick, actor.mode !== 'pending' && actor.mode !== 'wait');
-		label(rect, nameOf(actor), actor.x + 24, actor.y - LABEL_GAP, 'enemy');
+		const ground = actor.home.y + TILE;
+		if (actor.mode === 'high') gazeBeam(rect, actor.x + 20, actor.y + 14, gazeOf(actor), ground);
+		eyeTower(rect, actor.x, actor.y, ground, 1, actor.mode !== 'pending', tick);
+		plate(rect, nameOf(actor), actor.x + 20, actor.y - 44, 'enemy');
 		if (actor.mode !== 'wait' && !beaten(actor))
-			pips(
-				rect,
-				actor.x + 24,
-				actor.y - LABEL_GAP - 7,
-				stompsOf(actor) - actor.stomps,
-				stompsOf(actor),
-			);
+			tally(rect, actor.x + 20, actor.y - 51, stompsOf(actor) - actor.stomps, stompsOf(actor));
 		return;
 	}
 	// A queue is painted: a centipede, as long as what is left in it.
 	if (actor.kind === 'queue') {
 		centipede(rect, actor.x, actor.y, QUEUE[actor.stomps] ?? 2, actor.dir > 0, tick);
 		const middle = actor.x + queueLength(actor.stomps) / 2;
-		label(rect, names.queue, middle, actor.y - LABEL_GAP, 'enemy');
+		plate(rect, names.queue, middle, actor.y - LABEL_GAP, 'enemy');
 		return;
 	}
 	// A piranha: only what is out of the water, head first whichever way it is going. It is an
@@ -474,8 +476,8 @@ function drawActor(
 		const { alerts } = copy.superGame;
 		const jumps = Math.floor((actor.clock + (actor.home.x / TILE) * 0.45) / PACE.piranhaEvery);
 		const about = alerts[(Math.floor(actor.home.x / TILE) + jumps) % alerts.length] ?? '';
-		label(rect, names.piranha, actor.x + 2, actor.y - LABEL_GAP - 9, 'enemy');
-		label(rect, about, actor.x + 2, actor.y - LABEL_GAP, 'neutral');
+		plate(rect, names.piranha, actor.x + 2, actor.y - LABEL_GAP - 9, 'enemy');
+		plate(rect, about, actor.x + 2, actor.y - LABEL_GAP, 'neutral');
 		return;
 	}
 	// An endpoint: its root stays where it is written, and its head goes where it snaps.
@@ -483,7 +485,7 @@ function drawActor(
 		const open = actor.mode === 'warm' || actor.mode === 'charge';
 		flytrapRoot(rect, actor.home.x + TILE, actor.home.y + TILE * 2, actor.x + TILE, actor.y + 18);
 		sprite(rect, open ? ENDPOINT_OPEN : ENDPOINT, actor.x, actor.y, false, 2);
-		label(rect, nameOf(actor), actor.home.x + TILE, actor.y - LABEL_GAP, 'enemy');
+		plate(rect, nameOf(actor), actor.home.x + TILE, actor.y - LABEL_GAP, 'enemy');
 		return;
 	}
 	// A batch job hangs until it is time. Each of a batch has its number, and each of a flock its
@@ -491,14 +493,14 @@ function drawActor(
 	if (actor.kind === 'batch') {
 		const rows = actor.mode === 'wait' ? BATCH_HANGING : BATCH;
 		sprite(rect, rows, actor.x, actor.y);
-		label(rect, `${names.batch} ${nth + 1}`, actor.x + TILE / 2, actor.y - LABEL_GAP, 'enemy');
+		plate(rect, `${names.batch} ${nth + 1}`, actor.x + TILE / 2, actor.y - LABEL_GAP, 'enemy');
 		return;
 	}
 	if (actor.kind === 'service') {
 		const colours = FLOCK[Math.floor((actor.step || actor.home.x) / TILE) % FLOCK.length];
 		sprite(rect, SERVICE, actor.x, actor.y, actor.dir > 0, 2, colours);
 		const letter = String.fromCharCode(65 + (nth % 26));
-		label(rect, `${names.service} ${letter}`, actor.x + 11, actor.y - LABEL_GAP, 'enemy');
+		plate(rect, `${names.service} ${letter}`, actor.x + 11, actor.y - LABEL_GAP, 'enemy');
 		return;
 	}
 	const scale = actor.kind === 'ai' ? aiScale(actor.stomps) : (SCALE[actor.kind] ?? 1);
@@ -508,10 +510,9 @@ function drawActor(
 	const moving = actor.mode === 'walk' || actor.mode === 'charge';
 	const hops = actor.kind === 'whale' || actor.kind === 'docker';
 	const bob = moving && !flies && !hops && Math.floor(tick / 10) % 2 === 0 ? 1 : 0;
-	const turns = actor.kind !== 'third';
 	// Postgres rears before it charges: that is the warning.
 	const rear = actor.kind === 'postgres' && actor.mode === 'warm' ? 3 : 0;
-	sprite(rect, rows, actor.x, actor.y - bob - rear, turns && actor.dir > 0, scale);
+	sprite(rect, rows, actor.x, actor.y - bob - rear, actor.dir > 0, scale);
 	const body = bodyOf(actor);
 	const middle = actor.x + body.dx + body.width / 2;
 	// Java warming up: three dots over his head, one after the other.
@@ -530,10 +531,10 @@ function drawActor(
 	// down with him.
 	if (actor.kind === 'whale' || actor.kind === 'agent' || actor.kind === 'docker') return;
 	const drop = actor.mode === 'down' ? TILE / 2 : 0;
-	label(rect, nameOf(actor), middle, actor.y - LABEL_GAP + drop, 'enemy');
+	plate(rect, nameOf(actor), middle, actor.y - LABEL_GAP + drop, 'enemy');
 	// Over the boss, once it is awake: how many stomps it still needs.
 	if (isBoss(actor) && actor.mode !== 'wait' && !beaten(actor))
-		pips(rect, middle, actor.y - LABEL_GAP - 7, stompsOf(actor) - actor.stomps, stompsOf(actor));
+		tally(rect, middle, actor.y - LABEL_GAP - 7, stompsOf(actor) - actor.stomps, stompsOf(actor));
 }
 
 /**
@@ -548,7 +549,7 @@ function cameraOf(level: Level, play: Play): { x: number; y: number } {
 			isBoss(actor) &&
 			!beaten(actor) &&
 			actor.mode !== 'wait' &&
-			Math.abs(play.hero.x + BOX.width / 2 - chamberOf(actor)) <= CHAMBER + TILE,
+			Math.abs(play.hero.x + BOX.width / 2 - chamberOf(actor)) <= reachOf(actor) + TILE,
 	);
 	const middle = boss
 		? chamberOf(boss) - VIEW.width / 2
@@ -675,7 +676,7 @@ export function drawFrame(
 		platforms[platform.kind](rect, platform.x, platform.y, platform.width, back);
 	});
 	for (const fire of level.fires) flames(rect, fire.x, fire.y, burning(fire, play.time), tick);
-	// Release Island ends at the red button. The other two end with their boss, and have none.
+	// Release City ends at the red button. The other two end with their boss, and have none.
 	if (level.button) deployButton(rect, level.button.x, level.button.y + TILE, play.state === 'won');
 	const view = { left: cam.x, right: cam.x + VIEW.width };
 	for (const actor of play.actors) {
@@ -706,11 +707,20 @@ export function drawFrame(
 		).length;
 		drawActor(rect, actor, tick, zoneAt(level, actor.home.x).theme, view, nth);
 	}
+	// Whoever he got rid of: upside down, a hop up, and off the bottom of the picture, as he goes
+	// when he dies.
+	for (const { actor, age } of play.fallen) {
+		const middle = actor.y + bodyOf(actor).dy + bodyOf(actor).height / 2;
+		const fall = -TUMBLE.hop * age + TUMBLE.drop * age * age;
+		const flipped: Rect = (x, y, width, height, colour) =>
+			rect(x, 2 * middle - y - height + fall, width, height, colour);
+		drawActor(flipped, actor, tick, zoneAt(level, actor.home.x).theme, view, 0, false);
+	}
 	// The Gira board, over everything it has reached.
 	if (play.board !== null) giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick);
 	for (const shot of play.shots) {
-		// Whatever hurts has a flame behind it.
-		fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick);
+		// Whatever hurts has a flame behind it. A container on its way back hurts nobody.
+		if (shot.kind !== 'kicked') fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick);
 		// A laser is drawn along the way it is going; everything else looks the same from any side.
 		if (shot.kind === 'laser') {
 			const pace = Math.hypot(shot.vx, shot.vy) || 1;
@@ -823,7 +833,7 @@ function meeting(
 	hero: readonly string[],
 ) {
 	meetingRoom(rect, VIEW.width, VIEW.height, tick);
-	if (other.painted) demon(rect, 250 - 48, MEETING_FLOOR - 96, 2, tick, false);
+	if (other.painted) eyeTower(rect, 250 - 40, MEETING_FLOOR - 118, MEETING_FLOOR, 2, true, tick);
 	else {
 		// Four times bigger; the knight, already a head taller, three; Management, two.
 		const scale = other.rows.length > 24 ? 2 : other.rows.length > TILE ? 3 : 4;

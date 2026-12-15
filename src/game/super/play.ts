@@ -6,7 +6,6 @@ import {
 	act,
 	beaten,
 	bodyOf,
-	CHAMBER,
 	calmed,
 	chamberOf,
 	fly,
@@ -15,6 +14,7 @@ import {
 	isRecruiter,
 	lasting,
 	PACE,
+	reachOf,
 	type Shot,
 	solidNow,
 	spawn,
@@ -61,6 +61,8 @@ export const RULES = {
 	bounce: 230,
 	/** How long a 1kup that jumped out of a sticky note stays in the air. */
 	pop: 0.8,
+	/** How long an enemy he got rid of takes to drop out of the picture. */
+	tumble: 1.2,
 	/** How long everything hangs when Internet Explorer is stomped: its window, and nothing else. */
 	crash: 3,
 	/** How far into lava, or water, his feet can dip before it has him, in pixels. */
@@ -177,6 +179,30 @@ export const pilotOf = (level: Level, zone: Zone): number =>
 				(person) => person.who === 'product' && person.x >= zone.from && person.x < zone.to,
 			);
 
+/**
+ * What is in the air once he has stomped `actor`: as it was, and if it was a container and the
+ * tower is awake with its eye open, that container on its way back into the eye.
+ */
+function kickedBack(play: Play, actor: Actor): Play['shots'] {
+	if (actor.kind !== 'whale') return play.shots;
+	const tower = play.actors.find(
+		(other) => other.kind === 'k8s' && (other.mode === 'high' || other.mode === 'throw'),
+	);
+	if (!tower) return play.shots;
+	const from = { x: actor.x + 12, y: actor.y + 8 };
+	const eye = { x: tower.x + 20, y: tower.y + 9 };
+	const far = Math.hypot(eye.x - from.x, eye.y - from.y) || 1;
+	const kick: Shot = {
+		kind: 'kicked',
+		x: from.x - 3,
+		y: from.y - 4,
+		vx: ((eye.x - from.x) / far) * PACE.kick,
+		vy: ((eye.y - from.y) / far) * PACE.kick,
+		age: 0,
+	};
+	return [...play.shots, kick];
+}
+
 /** Things worth a line of commentary on screen (the lines are dealt in copy.ts). */
 export type Remark = 'stomp' | 'hurt' | 'coffee' | 'sudo' | 'up' | 'saved' | 'fee' | 'boss';
 
@@ -242,6 +268,11 @@ export interface Play {
 	look: number;
 	/** How far the water has risen where there is a memory leak, in pixels. */
 	flood: number;
+	/**
+	 * Enemies he has just got rid of, as they were, and for how long: they hop up upside down and
+	 * drop out of the picture, as he does when he dies.
+	 */
+	fallen: readonly { actor: Actor; age: number }[];
 	/** Everyone the level started with, as written: after a death they are all back. */
 	cast: Level['spawns'];
 	/**
@@ -311,6 +342,7 @@ export const startPlay = (
 	remark: null,
 	look: lookFor(level, heroAt(level.start.x, level.start.y)),
 	flood: 0,
+	fallen: [],
 	cast: level.spawns,
 	crash: null,
 	crashes: 0,
@@ -447,6 +479,7 @@ export function resume(play: Play): Play {
 		board: null,
 		boardAge: 0,
 		flood: 0,
+		fallen: [],
 		crash: null,
 		shield: RULES.shield,
 	};
@@ -535,11 +568,11 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			isBoss(actor) &&
 			actor.mode !== 'wait' &&
 			!beaten(actor) &&
-			Math.abs(play.hero.x + BOX.width / 2 - chamberOf(actor)) <= CHAMBER + TILE,
+			Math.abs(play.hero.x + BOX.width / 2 - chamberOf(actor)) <= reachOf(actor) + TILE,
 	);
 	if (keeper) {
-		const from = chamberOf(keeper) - CHAMBER;
-		const to = chamberOf(keeper) + CHAMBER - BOX.width;
+		const from = chamberOf(keeper) - reachOf(keeper);
+		const to = chamberOf(keeper) + reachOf(keeper) - BOX.width;
 		if (hero.x < from || hero.x > to)
 			hero = { ...hero, x: Math.min(Math.max(hero.x, from), to), vx: 0 };
 	}
@@ -628,6 +661,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		if (next) shots.push(next);
 	}
 	const actors = play.actors.flatMap((actor) => {
+		// No recruiter's card in the sky over a fight: it would cover the boss.
+		if (fight && actor.kind === 'pinger') return [{ ...actor, mode: 'hidden' as const, clock: 0 }];
 		const acted = act(actor, middle, level);
 		if (acted.shot && !(fight && !isBoss(actor))) shots.push(acted.shot);
 		return acted.born ? [acted.actor, acted.born] : [acted.actor];
@@ -648,6 +683,9 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		...play,
 		hero,
 		time,
+		fallen: play.fallen
+			.map((one) => ({ ...one, age: one.age + DT }))
+			.filter((one) => one.age < RULES.tumble),
 		shaken,
 		taken,
 		ups,
@@ -679,7 +717,11 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		// boss.
 		if (next.sudo > 0) {
 			if (!lasting(actor) && !isBoss(actor))
-				next = { ...next, actors: becomes([{ ...actor, mode: 'gone' }]) };
+				next = {
+					...next,
+					actors: becomes([{ ...actor, mode: 'gone' }]),
+					fallen: [...next.fallen, { actor, age: 0 }],
+				};
 			continue;
 		}
 		const from = next.hero.y + heightOf(next.hero) - next.hero.vy * DT;
@@ -691,6 +733,12 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				...next,
 				// iOS breaks open, and even that is a purchase: a screen repair, if he can pay.
 				actors: becomes(actor.kind === 'ios' ? split(actor) : [stomp(actor)]),
+				// Got rid of, it goes the way he does when he dies. Not a container kicked back at the
+				// tower: that one flies.
+				fallen:
+					stomp(actor).mode === 'gone' && actor.kind !== 'whale' && !isBoss(actor)
+						? [...next.fallen, { actor, age: 0 }]
+						: next.fallen,
 				hero: {
 					...next.hero,
 					// Off a third party he bounces high: its back is the only way over the lava.
@@ -699,6 +747,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				},
 				lost: next.lost + (actor.kind === 'ios' ? takes(actor, score(next)) : 0),
 				remark: remarked(next, actor.kind === 'ios' ? 'fee' : 'stomp'),
+				// A container stomped while the tower is awake goes back where it came from.
+				shots: kickedBack(next, actor),
 				// Internet Explorer goes down, and takes everything with it for a moment.
 				...(actor.kind === 'explorer'
 					? { crash: { left: RULES.crash, nth: next.crashes }, crashes: next.crashes + 1 }
@@ -735,7 +785,34 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	}
 	if (next.state !== 'playing') return next;
 
-	const struck = next.shots.findIndex((shot) => overlaps(next.hero, shot.x, shot.y, 7, 8));
+	// A container kicked back into Kubernetes's open eye shuts it: now it can be stomped.
+	{
+		const tower = next.actors.find(
+			(actor) => actor.kind === 'k8s' && (actor.mode === 'high' || actor.mode === 'throw'),
+		);
+		const into = tower
+			? next.shots.findIndex(
+					(shot) =>
+						shot.kind === 'kicked' &&
+						shot.x + 3 > tower.x - 4 &&
+						shot.x + 3 < tower.x + bodyOf(tower).width + 4 &&
+						shot.y + 4 > tower.y - 4 &&
+						shot.y + 4 < tower.y + bodyOf(tower).height + 4,
+				)
+			: -1;
+		if (tower && into >= 0)
+			next = {
+				...next,
+				shots: next.shots.filter((shot) => shot.kind !== 'kicked'),
+				actors: next.actors.map((actor) =>
+					actor === tower ? { ...actor, mode: 'pending', clock: 0 } : actor,
+				),
+			};
+	}
+
+	const struck = next.shots.findIndex(
+		(shot) => shot.kind !== 'kicked' && overlaps(next.hero, shot.x, shot.y, 7, 8),
+	);
 	if (struck >= 0) {
 		const rest = next.shots.filter((_, index) => index !== struck);
 		next = hurt({ ...next, shots: rest });

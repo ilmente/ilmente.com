@@ -139,7 +139,7 @@ export const nodes: readonly FsNode[] = [
 	{
 		id: 'super-ale',
 		path: '/programs/super-ale',
-		name: `${copy.superGame.title} (${copy.superGame.version})`,
+		name: copy.superGame.title,
 		icon: 'hero',
 		kind: 'app',
 		app: 'game',

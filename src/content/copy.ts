@@ -120,8 +120,6 @@ export const copy = {
 	/** Super Ale (docs/adr/0018). Its jokes are about software, inside the game only. */
 	superGame: {
 		title: 'Super Ale',
-		/** A first beta: shown after the name wherever the program is listed, not inside the game. */
-		version: 'v0.1',
 		subtitle: 'Italian, again. Engineer, this time. Hipster, regrettably.',
 		/**
 		 * Two lines under it on the title screen: a nod to the genre's two famous Italians. First
@@ -201,7 +199,7 @@ export const copy = {
 			heading: 'The story so far',
 			cards: [
 				'A week in the life of a software architect.',
-				'Code Town. Stack Valley. Release Island.',
+				'Code Town. Stack Valley. Release City.',
 				'You have three things to fix. They are small. I was told they are small by someone who will not be doing them.',
 			],
 			next: 'Esc: skip   Enter: next',
@@ -212,7 +210,7 @@ export const copy = {
 			places: {
 				'code-town': { name: 'Code Town' },
 				'stack-valley': { name: 'Stack Valley' },
-				'release-island': { name: 'Release Island' },
+				'release-city': { name: 'Release City' },
 			},
 			/** Whether the thing to fix there is fixed: a tick on the map says the same. */
 			fixed: (fixed: boolean) => (fixed ? 'Fixed' : 'To fix'),
@@ -280,7 +278,7 @@ export const copy = {
 			ios: 'iOS',
 			android: 'Android',
 			chrome: 'Chrome',
-			explorer: 'Internet Explorer',
+			explorer: 'IE',
 			safari: 'Safari',
 			firefox: 'Firefox',
 			endpoint: 'Endpoint',
@@ -311,18 +309,18 @@ export const copy = {
 		 * not go away. One of these each time, two lines at most, 44 characters a line.
 		 */
 		crash: {
-			title: 'Internet Explorer',
+			title: 'IE',
 			ok: 'OK',
 			says: [
-				['Internet Explorer has stopped responding.', 'It was not responding before, either.'],
+				['IE has stopped responding.', 'It was not responding before, either.'],
 				['This program has performed an illegal', 'operation. So has everything else, now.'],
-				['Make Internet Explorer your default browser?', 'It will ask again.'],
-				['Internet Explorer is looking for a solution', 'to the problem. It is Internet Explorer.'],
+				['Make IE your default browser?', 'It will ask again.'],
+				['IE is looking for a solution to the problem.', 'The problem is IE.'],
 			],
 		},
 		/** What a piranha's alert is about, each time it jumps out of the water. */
 		alerts: ['CPU 99%', 'Disk 91%', 'p99: 4 s', '5xx rising', 'Queue lag', 'Memory 97%', 'No data'],
-		/** Over the lift he steps out of, on each floor of the building on Release Island. */
+		/** Over the lift he steps out of, on each floor of the building on Release City. */
 		floors: {
 			lobby: 'Lobby',
 			marketing: 'Floor 1: Marketing',
@@ -450,9 +448,9 @@ export const copy = {
 				face: 'devops',
 				lines: [
 					'I am so sorry. I ran one kubectl apply. One.',
-					'It grew horns. That is not in the documentation. Nothing is in the documentation.',
-					'Your checkbox is in the queue, behind four hundred pods of nothing. Jump on its head when it says Pending.',
-					'I will be here, writing the postmortem. In advance.',
+					'Now it is a tower, and it watches everything. That is not in the documentation.',
+					'It throws containers. Kick one back into its eye. While it says Pending, climb up and jump on it.',
+					'You shall not deploy. Sorry: habit. Off you go.',
 				],
 			},
 			k8s: {
@@ -477,7 +475,7 @@ export const copy = {
 					'It is simpler to remove it. I have removed it. By hearing this you have agreed.',
 				],
 			},
-			// Release Island: they want to release on a Friday, and he climbs the building to talk
+			// Release City: they want to release on a Friday, and he climbs the building to talk
 			// them out of it. Everybody agrees, and nobody can decide.
 			intro3: {
 				who: 'CTO',
