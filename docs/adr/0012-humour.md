@@ -30,7 +30,7 @@ Humour is a requirement, not decoration. Every part of the site is checked for i
 ### The voice
 
 - **General humour, not personal** (owner feedback, 2026-12-12). The jokes are about the fake operating system, old computers, the 90s and the absurd. They work for any visitor without context.
-- **The owner's biography stays out of the jokes.** No air-drum or backpack gags. Coffee is allowed again (see the addendum of 2026-12-13 below): the first coffee jokes were cut for trying too hard, not for being about coffee. The bio belongs in `about.txt`, in the owner's own words.
+- **The owner's biography stays out of the jokes.** No air-drum or backpack gags. Coffee is allowed again (see the addendum of 2026-12-13 below): the first coffee jokes were cut for trying too hard, not for being about coffee. The bio belongs in `hello.txt`, in the owner's own words (see the addendum of 2026-12-15).
 - **Deadpan beats wacky.** The machine takes itself very seriously while being ridiculous.
 - **The joke is on the machine or the 90s.** Never on the visitor or anyone else.
 
@@ -58,7 +58,7 @@ Some jokes rotate, so a second look gets a new one (owner, 2026-12-13: "funnier 
   - the Welcome tips (`copy.welcome.tip()`);
   - Properties of any file: size, created, attributes and the button (`copy.fileProperties()`). The type stays true;
   - "Access denied", for every file without a "Cannot delete" text of its own (`copy.accessDenied()`).
-- **What doesn't:** the LinkedIn storm keeps its order, the build-up is the joke. The dialogs written for one file (the Bin, about.txt) stay as they are.
+- **What doesn't:** the LinkedIn storm keeps its order, the build-up is the joke. The dialogs written for one file (the Bin, hello.txt) stay as they are.
 - **Dice:** `roll()` and `deck()` in `vary.ts` are the only calls to `Math.random` outside the game. The consistency check enforces it.
 
 ## Addendum: the game about software (2026-12-13)
@@ -88,3 +88,12 @@ What the game about software became, where it moved past the addendum above ([00
 - **From the owner's life, at his request:** the hero's name (short: Ale) and nationality, his looks (bald, with a full beard; the glasses went, they did not read at that size; rounder as a Senior), and Berlin as Release Island. None of it is joked about.
 - **No company is named:** one death line said "ex-Google". The owner cut it (2026-12-14).
 - **Outside the game's window:** the page's description for search engines carries the game's subtitle. The owner keeps it (2026-12-14).
+
+## Addendum: hello.txt and readme.txt (2026-12-15)
+
+about.txt became two files on the desktop, one under the other (owner, 2026-12-15).
+
+- **hello.txt** (`/hello`) is the old about.txt: who the owner is, in his own words. It now tells his trade as a list of names it went through, from frontending to orchestrating.
+- **readme.txt** (`/readme`) is the more serious one: why the site looks like 1996 (an answer to an industry, and a LinkedIn, that is all polish) and how it was made (vibe coding, orchestrating agents, ADRs, to get back the fun of making something yourself). Still in his voice, still with a joke or two.
+- Both are the owner's own words, so the biography may appear in them, as in about.txt before. The rule above, no jokes about it, still holds.
+- `/about` is gone. Old links to it get the 404.

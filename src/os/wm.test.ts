@@ -7,50 +7,50 @@ const node = (id: string): FsNode => {
 	if (!found) throw new Error(`No node "${id}"`);
 	return found;
 };
-const about = node('about');
+const hello = node('hello');
 const programs = node('programs');
 
 describe('window manager', () => {
 	it('opens a window and focuses it', () => {
-		const state = reducer(initialState, { type: 'open', node: about });
+		const state = reducer(initialState, { type: 'open', node: hello });
 		expect(state.windows).toHaveLength(1);
-		expect(state.focus).toBe('about');
-		expect(state.windows[0]).toMatchObject({ x: null, y: null, width: about.size.width });
+		expect(state.focus).toBe('hello');
+		expect(state.windows[0]).toMatchObject({ x: null, y: null, width: hello.size.width });
 	});
 
 	it('re-opening an open window raises it instead of duplicating it', () => {
-		let state = reducer(initialState, { type: 'open', node: about });
+		let state = reducer(initialState, { type: 'open', node: hello });
 		state = reducer(state, { type: 'open', node: programs });
-		state = reducer(state, { type: 'open', node: about, search: '?x=1' });
+		state = reducer(state, { type: 'open', node: hello, search: '?x=1' });
 		expect(state.windows).toHaveLength(2);
-		expect(state.focus).toBe('about');
+		expect(state.focus).toBe('hello');
 		expect(state.windows.find((win) => win.id === state.focus)?.search).toBe('?x=1');
 		const [a, r] = state.windows;
 		expect(a?.z).toBeGreaterThan(r?.z ?? Number.POSITIVE_INFINITY);
 	});
 
 	it('closing the focused window focuses the next one on top', () => {
-		let state = reducer(initialState, { type: 'open', node: about });
+		let state = reducer(initialState, { type: 'open', node: hello });
 		state = reducer(state, { type: 'open', node: programs });
 		state = reducer(state, { type: 'close', id: 'programs' });
-		expect(state.focus).toBe('about');
-		state = reducer(state, { type: 'close', id: 'about' });
+		expect(state.focus).toBe('hello');
+		state = reducer(state, { type: 'close', id: 'hello' });
 		expect(state.focus).toBeNull();
 	});
 
 	it('minimizing skips the window when choosing the next focus', () => {
-		let state = reducer(initialState, { type: 'open', node: about });
+		let state = reducer(initialState, { type: 'open', node: hello });
 		state = reducer(state, { type: 'open', node: programs });
-		state = reducer(state, { type: 'minimize', id: 'about' });
+		state = reducer(state, { type: 'minimize', id: 'hello' });
 		state = reducer(state, { type: 'minimize', id: 'programs' });
 		expect(state.focus).toBeNull();
-		state = reducer(state, { type: 'focus', id: 'about' });
-		expect(state.focus).toBe('about');
+		state = reducer(state, { type: 'focus', id: 'hello' });
+		expect(state.focus).toBe('hello');
 		expect(state.windows.find((win) => win.id === state.focus)?.minimized).toBe(false);
 	});
 
 	it('closes every window at once', () => {
-		let state = reducer(initialState, { type: 'open', node: about });
+		let state = reducer(initialState, { type: 'open', node: hello });
 		state = reducer(state, { type: 'open', node: programs });
 		state = reducer(state, { type: 'closeAll' });
 		expect(state.windows).toEqual([]);
@@ -58,7 +58,7 @@ describe('window manager', () => {
 	});
 
 	it('opens a window at a given position', () => {
-		const state = reducer(initialState, { type: 'open', node: about, at: { x: 40, y: 60 } });
+		const state = reducer(initialState, { type: 'open', node: hello, at: { x: 40, y: 60 } });
 		expect(state.windows[0]).toMatchObject({ x: 40, y: 60 });
 	});
 
@@ -69,8 +69,8 @@ describe('window manager', () => {
 			calls += 1;
 		});
 		store.dispatch({ type: 'blur' });
-		store.dispatch({ type: 'open', node: about });
-		store.dispatch({ type: 'focus', id: 'about' });
+		store.dispatch({ type: 'open', node: hello });
+		store.dispatch({ type: 'focus', id: 'hello' });
 		expect(calls).toBe(1);
 	});
 });

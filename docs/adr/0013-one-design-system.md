@@ -141,4 +141,4 @@ Everything the site is built from, and where each part lives. Anything new shoul
   - Track names repeated their ids. They are now derived from them.
   - An unused `SITE.author` was removed.
 - **Exports:** internal helpers no longer exported (`parkOn`, `createInitialStore`, the sketch tile characters).
-- **Checked and found clean:** no raw colours in the styles outside `tokens.css`, no stray font families, no style rule repeated word for word, no hard-coded text in components (only about.txt's own words), no unused tokens or classes.
+- **Checked and found clean:** no raw colours in the styles outside `tokens.css`, no stray font families, no style rule repeated word for word, no hard-coded text in components (only about.txt's own words, today hello.txt's and readme.txt's), no unused tokens or classes.

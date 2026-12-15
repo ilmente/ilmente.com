@@ -29,7 +29,7 @@ async function writePage(url: string, file: string) {
 console.log('Pre-rendering pages…');
 const routes = entry.routes();
 for (const url of routes) {
-	// `/about` → `about.html`: served without a trailing-slash redirect by Netlify, Caddy and vite preview.
+	// `/hello` → `hello.html`: served without a trailing-slash redirect by Netlify, Caddy and vite preview.
 	await writePage(url, join(dist, url === '/' ? 'index.html' : `${url.slice(1)}.html`));
 }
 await writePage('/404', join(dist, '404.html'));

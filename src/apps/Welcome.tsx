@@ -14,7 +14,7 @@ export function Welcome({ win }: { win: Win }) {
 	// Each visit starts on a different tip, and Next Tip goes through them all before repeating.
 	const [tip, setTip] = useState(copy.welcome.tip);
 	const [again, setAgain] = useState(true);
-	const about = byId('about');
+	const hello = byId('hello');
 
 	// Saved as soon as it changes: untick, reload, and the window is gone for good.
 	const remember = (show: boolean) => {
@@ -42,9 +42,9 @@ export function Welcome({ win }: { win: Win }) {
 					<p>{copy.welcome.intro}</p>
 				</div>
 				<div className="welcome__buttons">
-					{about && (
-						<Button variant="text" onClick={() => os.open(about)}>
-							{copy.welcome.about}
+					{hello && (
+						<Button variant="text" onClick={() => os.open(hello)}>
+							{copy.welcome.hello}
 						</Button>
 					)}
 					<Button variant="text" onClick={() => setTip(copy.welcome.tip())}>

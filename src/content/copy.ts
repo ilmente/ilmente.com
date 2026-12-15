@@ -736,7 +736,7 @@ export const copy = {
 		domain: '.com',
 		didYouKnow: 'Did you know…',
 		intro: 'This is the personal website of Alessandro Bellini. Make yourself at home.',
-		about: 'Read about.txt',
+		hello: 'Read hello.txt',
 		nextTip: 'Next Tip',
 		close: 'Close',
 		again: 'Show this Welcome screen next time you visit',
@@ -761,10 +761,10 @@ export const copy = {
 			],
 			ok: 'Fair enough',
 		},
-		about: {
-			title: 'Cannot delete about.txt',
+		hello: {
+			title: 'Cannot delete hello.txt',
 			lines: [
-				'about.txt is being used by another program.',
+				'hello.txt is being used by another program.',
 				'The other program is the entire website. Without it, this is a teal rectangle with opinions.',
 			],
 			ok: 'Oh no',

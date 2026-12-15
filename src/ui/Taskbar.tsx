@@ -11,7 +11,7 @@ import { usePopover } from './usePopover';
 
 /**
  * Places and programs at the top, so the menu never looks empty; Restart and Shut Down at the
- * bottom, one click each. Files (about.txt) live on the desktop, not here.
+ * bottom, one click each. Files (hello.txt, readme.txt) live on the desktop, not here.
  */
 const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 	const computer = byId('my-computer');

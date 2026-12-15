@@ -26,11 +26,18 @@ describe('file system', () => {
 		expect(names('programs')).toEqual(['Super Ale (v0.1)', 'Thrust Issues (v0.1)']);
 	});
 
-	it("keeps the site's files in Documents, with about.txt as a shortcut, and no CV", () => {
-		expect(names('documents')).toEqual(['about.txt', 'llms.txt', 'robots.txt', 'sitemap.xml']);
+	it("keeps the site's files in Documents, with hello.txt and readme.txt as shortcuts, and no CV", () => {
+		expect(names('documents')).toEqual([
+			'hello.txt',
+			'llms.txt',
+			'readme.txt',
+			'robots.txt',
+			'sitemap.xml',
+		]);
 		// A shortcut opens the original, at its own address.
-		expect(byId('documents')?.links).toContain('about');
-		expect(byId('about')?.path).toBe('/about');
+		expect(byId('documents')?.links).toEqual(['hello', 'readme']);
+		expect(byId('hello')?.path).toBe('/hello');
+		expect(byId('readme')?.path).toBe('/readme');
 		expect(resolve('/documents/robots.txt')?.app).toBe('notepad');
 	});
 
@@ -72,7 +79,7 @@ describe('file system', () => {
 	it('pre-builds pages for folders and pages, not for every file on C:', () => {
 		const pages = pagePaths();
 		expect(pages).toEqual(
-			expect.arrayContaining(['/', '/my-computer', '/c', '/programs', '/about']),
+			expect.arrayContaining(['/', '/my-computer', '/c', '/programs', '/hello', '/readme']),
 		);
 		expect(pages.some((path) => path.startsWith('/c/'))).toBe(false);
 	});
