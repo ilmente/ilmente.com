@@ -10,10 +10,10 @@ describe('router', () => {
 	});
 
 	it('resolves known paths, with or without a trailing slash', () => {
-		expect(resolve('/about')?.id).toBe('about');
-		expect(resolve('/about/')?.id).toBe('about');
+		expect(resolve('/hello')?.id).toBe('hello');
+		expect(resolve('/hello/')?.id).toBe('hello');
 		expect(resolve('/c/src/os/fs.ts')?.name).toBe('fs.ts');
-		expect(normalize('/about///')).toBe('/about');
+		expect(normalize('/hello///')).toBe('/hello');
 	});
 
 	it('turns unknown paths into the not-found file', () => {
@@ -23,8 +23,8 @@ describe('router', () => {
 	});
 
 	it('keeps the query string with the file', () => {
-		expect(splitUrl('/about?x=1')).toEqual({ pathname: '/about', search: '?x=1' });
-		expect(splitUrl('/about')).toEqual({ pathname: '/about', search: '' });
+		expect(splitUrl('/hello?x=1')).toEqual({ pathname: '/hello', search: '?x=1' });
+		expect(splitUrl('/hello')).toEqual({ pathname: '/hello', search: '' });
 	});
 
 	it('gives every node a unique id and path', () => {

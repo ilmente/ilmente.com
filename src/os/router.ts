@@ -13,7 +13,7 @@ export const resolve = (pathname: string): FsNode | null => {
 	return byPath(path) ?? notFound(path);
 };
 
-/** Splits "/about?x=1" into its path and search parts. */
+/** Splits "/hello?x=1" into its path and search parts. */
 export const splitUrl = (url: string): { pathname: string; search: string } => {
 	const index = url.indexOf('?');
 	return index === -1

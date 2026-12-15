@@ -148,8 +148,12 @@ for (const [value, where] of lengths)
 	if (where.length >= 3 && !ACCEPTED_LENGTHS[value])
 		report('warn', 'repeated length', where.join(', '), `${value} ×${where.length}: a token?`);
 
-// 7. Visible text written in components instead of copy.ts (about.tsx is the owner's own words).
-for (const file of code.filter((f) => f.endsWith('.tsx') && !f.endsWith('src/content/about.tsx'))) {
+// 7. Visible text written in components instead of copy.ts (hello.tsx and readme.tsx are the
+// owner's own words).
+const OWN_WORDS = ['src/content/hello.tsx', 'src/content/readme.tsx'];
+for (const file of code.filter(
+	(f) => f.endsWith('.tsx') && !OWN_WORDS.some((own) => f.endsWith(own)),
+)) {
 	const text = read(file);
 	for (const m of text.matchAll(/>\s*([A-Z][A-Za-z ,.'!?…-]{3,})\s*</g))
 		report('error', 'text outside copy.ts', `${rel(file)}:${lineOf(text, m.index)}`, m[1] ?? '');

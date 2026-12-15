@@ -17,7 +17,7 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
 - **What My Computer holds** (drives first, then folders):
   - **Doors 95 (C:)** at `/c`: the website's source code, straight on the drive, with no folder in between (owner, 2026-12-13). The drive is the project's top folder (`src`, `docs`, `scripts`, `package.json` and so on).
   - **Documents** at `/documents`. It holds:
-    - a shortcut to about.txt;
+    - shortcuts to hello.txt and readme.txt (about.txt until 2026-12-15, [0012](0012-humour.md));
     - the plain files the site serves to machines: `llms.txt`, `robots.txt` and `sitemap.xml`, readable in Notepad. The CV is no longer shown ([0008](0008-cv-single-source-ai-and-print.md)).
   - **Programs** at `/programs`, holding the games: Thrust Issues, and Super Ale ([0018](0018-game-super-ale.md)).
 - **The site files are written once** (`src/content/siteFiles.ts`). The build saves them at the site's root, and Documents shows the same text.
@@ -26,7 +26,7 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
   - Lockfiles, images and dotfiles are left out. No source file holds an email address or a phone number; the CV keeps them out on purpose ([0008](0008-cv-single-source-ai-and-print.md)).
 - **Plain `.txt` files under `src`** are on C: too (2026-12-16): Super Ale's cheat codes are one, there to be found ([0018](0018-game-super-ale.md)).
 - **Plain text in Notepad** (site files, code) keeps its line breaks, and wraps at the window's edge, like Word Wrap switched on (owner, 2026-12-13; `textFile`, `.notepad__plain`).
-  - It uses Notepad's own Comic font and file size, like about.txt: one Notepad, one look (owner, 2026-12-13).
+  - It uses Notepad's own Comic font and file size, like hello.txt: one Notepad, one look (owner, 2026-12-13).
   - Code is coloured like an old editor: comments green, strings maroon, keywords bold navy, numbers purple (`--c-code-*`).
   - The colouring comes from a small highlighter of our own (`src/os/highlight.ts`), with a few patterns each for TypeScript, CSS, JSON, Markdown and XML, chosen by the file's extension. There is no library, and the text always comes back character for character.
 - **Pages:**

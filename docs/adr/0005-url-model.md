@@ -10,7 +10,7 @@ The site looks like a desktop where several windows can be open at once. A brows
 ## Decision
 
 - **`/` is the desktop** with no window open.
-- **Each file, folder and app has one clean URL** (no file extension): `/about`, `/programs/<slug>`, `/my-computer`, `/bin`. The window title shows the "file name" (for example `about.txt`).
+- **Each file, folder and app has one clean URL** (no file extension): `/hello`, `/programs/<slug>`, `/my-computer`, `/bin`. The window title shows the "file name" (for example `hello.txt`).
 - **The URL is the window in front.**
   - Opening a file adds a history step (`pushState`).
   - Bringing another open window to the front replaces the current step (`replaceState`).
