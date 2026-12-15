@@ -8,7 +8,7 @@
 // - decor: things stuck to the rock (icicles, seaweed, crystals…), painted once;
 // - ambience: things floating in the air (snow, bubbles, embers…), moving every frame;
 // - physics: how heavy and how thick the world is, as multipliers of the normal values, and how
-//   the ship handles in it (feel: rock, ice, water or space; see FEELS in ship.ts).
+//   the ship handles in it (feel: rock, station, ice, water or space; see FEELS in ship.ts).
 // Decor and ambience are only looks: the ship flies through them.
 
 import { copy } from '../content/copy';

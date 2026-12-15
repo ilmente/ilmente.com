@@ -21,12 +21,12 @@ export type IconId =
 	| 'hero'
 	| 'logo';
 /** `link` opens no window: the browser goes to the address in a new tab. */
-export type AppId = 'notepad' | 'explorer' | 'game' | 'welcome' | 'error' | 'link';
+type AppId = 'notepad' | 'explorer' | 'game' | 'welcome' | 'error' | 'link';
 /**
  * Where a node lives: on the desktop, inside a folder (that folder's id), or nowhere ('hidden':
  * dialogs and the "not found" page, which get no page of their own).
  */
-export type Location = 'desktop' | 'hidden' | (string & {});
+type Location = 'desktop' | 'hidden' | (string & {});
 
 export interface ContentProps {
 	node: FsNode;
@@ -245,13 +245,15 @@ export const childrenOf = (location: Location): FsNode[] =>
 	nodes.filter((node) => node.parent === location);
 
 /** What a folder window lists: what lives there and its shortcuts; drives, folders, files, by name. */
+/** The one order by name, wherever files are listed. */
+export const byName = (a: FsNode, b: FsNode): number =>
+	a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+
 export const folderItems = (folder: FsNode): FsNode[] => {
 	const linked = (folder.links ?? []).flatMap((id) => byId(id) ?? []);
 	// Drives first (as in My Computer), then folders, then files.
 	const kind = (node: FsNode) => (node.icon === 'drive' ? 0 : node.kind === 'folder' ? 1 : 2);
-	return [...childrenOf(folder.id), ...linked].sort(
-		(a, b) => kind(a) - kind(b) || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
-	);
+	return [...childrenOf(folder.id), ...linked].sort((a, b) => kind(a) - kind(b) || byName(a, b));
 };
 
 /** Every address with a pre-built page of its own (scripts/prerender.ts, the sitemap). */
@@ -271,7 +273,7 @@ export const notFound = (path: string): FsNode => ({
 	kind: 'app',
 	app: 'error',
 	parent: 'hidden',
-	title: `${copy.notFound.title} · ilmente.com`,
+	title: `${copy.notFound.title} · ${SITE.title}`,
 	description: copy.notFound.lines.join(' '),
 	size: { width: 440, height: null },
 	dialog: copy.notFound,

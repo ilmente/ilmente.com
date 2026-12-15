@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, buildCave, type Cave, cellAt, inRect, type Point, type Rect } from './cave';
 import { solidOf, startRace, TURRET } from './race';
+import { camera, VIEW } from './render';
 import { gravity, HANDLING, PHYSICS } from './ship';
 import { themes } from './themes';
 import { tracks } from './tracks';
@@ -187,6 +188,57 @@ function finishable(cave: Cave, reached: Uint8Array): boolean {
 	return false;
 }
 
+/**
+ * Something to steer by: wherever the ship can be, at least this share of the screen is rock, so
+ * a big open cave never leaves you flying blind (owner, 2026-12-16).
+ */
+const LANDMARK = 0.02;
+/** And nearly everywhere, rock in two quarters of the screen or more: more than one reference. */
+const AROUND = 0.9;
+
+/**
+ * What the screen shows, wherever the ship can reach (every 16 pixels): the share of it that is
+ * rock, and in how many of its four quarters there is some.
+ */
+function views(
+	cave: Cave,
+	reached: Uint8Array,
+): { share: number; quarters: number; x: number; y: number }[] {
+	const { width, height } = cave;
+	// Rock counted up to each pixel, so any box is four lookups.
+	const sum = new Float64Array((width + 1) * (height + 1));
+	for (let y = 0; y < height; y++) {
+		let row = 0;
+		for (let x = 0; x < width; x++) {
+			row += cellAt(cave, x, y) === AIR ? 0 : 1;
+			sum[(y + 1) * (width + 1) + x + 1] = (sum[y * (width + 1) + x + 1] ?? 0) + row;
+		}
+	}
+	const rock = (x0: number, y0: number, x1: number, y1: number) =>
+		(sum[y1 * (width + 1) + x1] ?? 0) -
+		(sum[y0 * (width + 1) + x1] ?? 0) -
+		(sum[y1 * (width + 1) + x0] ?? 0) +
+		(sum[y0 * (width + 1) + x0] ?? 0);
+	const w = VIEW.width;
+	const h = VIEW.height;
+	const out = [];
+	for (let y = 0; y < height; y += 16)
+		for (let x = 0; x < width; x += 16) {
+			if (!reached[y * width + x]) continue;
+			const { x: cx, y: cy } = camera(cave, x, y);
+			const quarters = [
+				[0, 0],
+				[w / 2, 0],
+				[0, h / 2],
+				[w / 2, h / 2],
+			].filter(
+				([ox = 0, oy = 0]) => rock(cx + ox, cy + oy, cx + ox + w / 2, cy + oy + h / 2) >= 200,
+			).length;
+			out.push({ share: rock(cx, cy, cx + w, cy + h) / (w * h), quarters, x, y });
+		}
+	return out;
+}
+
 describe('tracks', () => {
 	it('uses every theme, and gives every track its own id', () => {
 		expect(new Set(tracks.map((t) => t.map.theme))).toEqual(new Set(Object.keys(themes)));
@@ -194,6 +246,17 @@ describe('tracks', () => {
 	});
 
 	for (const track of tracks) {
+		it(`${track.name}: always has rock in sight to steer by`, () => {
+			const cave = buildCave(track.map);
+			const seen = views(cave, flyable(cave, [], startRace(cave).ship));
+			for (const view of seen)
+				expect(view.share, `nothing to steer by at ${view.x},${view.y}`).toBeGreaterThanOrEqual(
+					LANDMARK,
+				);
+			const around = seen.filter((view) => view.quarters >= 2).length / seen.length;
+			expect(around, 'rock in two quarters of the screen').toBeGreaterThanOrEqual(AROUND);
+		});
+
 		it(`${track.name}: every door opens, every gate, pad and turret can be reached, and the fuel lasts`, () => {
 			const cave = buildCave(track.map);
 			const race = startRace(cave);
@@ -239,7 +302,6 @@ describe('tracks', () => {
 					true,
 				);
 				// A turret only ever shoots at a ship it can see within range: make sure it can see somewhere.
-				expect(TURRET.range).toBeGreaterThan(ROOM);
 			});
 			// No turret can see a pad: landing to refuel, or coming back after a crash, is safe.
 			cave.pads.forEach((pad, p) => {

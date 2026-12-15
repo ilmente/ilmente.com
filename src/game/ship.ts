@@ -130,10 +130,10 @@ export const DT = 1 / 60;
 export const gravity = (cave: Cave): number => PHYSICS.gravity * cave.physics.gravity;
 
 /** Which way is down in this cave: 1 normally, -1 where gravity pulls up. */
-export const down = (cave: Cave): 1 | -1 => (cave.physics.gravity < 0 ? -1 : 1);
+const down = (cave: Cave): 1 | -1 => (cave.physics.gravity < 0 ? -1 : 1);
 
 /** The angle step a landed ship sits at: nose up, or nose down where gravity pulls up. */
-export const upright = (cave: Cave): number => (down(cave) === 1 ? 0 : STEPS / 2);
+const upright = (cave: Cave): number => (down(cave) === 1 ? 0 : STEPS / 2);
 
 export interface Input {
 	thrust: boolean;
@@ -213,8 +213,49 @@ export const parked = (x: number, y: number, angle = 0): Ship => ({
 const TAU = Math.PI * 2;
 const STEP_ANGLE = TAU / STEPS;
 
-/** One fixed step of flight. Returns a new ship; a crashed ship stays where it hit. */
-export function fly(ship: Ship, input: Input, cave: Cave, solid: readonly Rect[] = []): Ship {
+/** How much speed a ship keeps when it bounces off rock in god mode (cheats.ts). */
+const BOUNCE = 0.5;
+
+/**
+ * God mode: instead of blowing up, the ship bounces. A turn into the rock is undone. A move into it
+ * is undone on the axis that hit, whose speed turns round and halves; the other axis carries on, so
+ * the ship slides along a wall or a floor.
+ */
+function bounce(ship: Ship, next: Ship, cave: Cave, solid: readonly Rect[]): Ship {
+	const hits = (x: number, y: number, at: number) => touching(cave, x, y, at, solid).length > 0;
+	const turned = hits(ship.x, ship.y, step(next));
+	const angle = turned ? ship.angle : next.angle;
+	const at = turned ? step(ship) : step(next);
+	if (!hits(next.x, next.y, at)) return { ...next, angle };
+	const across = hits(next.x, ship.y, at);
+	const along = hits(ship.x, next.y, at);
+	// Neither on its own: it hit a corner, so both turn round.
+	const corner = !across && !along;
+	const x = across || corner ? ship.x : next.x;
+	const y = along || corner ? ship.y : next.y;
+	const clear = !hits(x, y, at);
+	return {
+		...next,
+		angle,
+		x: clear ? x : ship.x,
+		y: clear ? y : ship.y,
+		vx: across || corner ? -next.vx * BOUNCE : next.vx,
+		vy: along || corner ? -next.vy * BOUNCE : next.vy,
+		state: 'flying',
+	};
+}
+
+/**
+ * One fixed step of flight. Returns a new ship; a crashed ship stays where it hit. With `god`
+ * (cheats.ts), it bounces instead of crashing.
+ */
+export function fly(
+	ship: Ship,
+	input: Input,
+	cave: Cave,
+	solid: readonly Rect[] = [],
+	god = false,
+): Ship {
 	if (ship.state === 'crashed') return ship;
 	const h = HANDLING;
 	const feel = FEELS[cave.physics.feel];
@@ -313,7 +354,7 @@ export function fly(ship: Ship, input: Input, cave: Cave, solid: readonly Rect[]
 		Math.abs(vx) <= PHYSICS.land.across &&
 		falling >= 0 &&
 		falling <= PHYSICS.land.down;
-	if (!soft) return { ...next, state: 'crashed' };
+	if (!soft) return god ? bounce(ship, next, cave, solid) : { ...next, state: 'crashed' };
 	// Settle on the pad: back to the last clear spot, then on towards it until the feet touch.
 	let y = ship.y;
 	for (let k = 0; k < Math.abs(next.y - ship.y) + 2; k++) {

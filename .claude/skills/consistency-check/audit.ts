@@ -48,6 +48,7 @@ const COLOUR_HOMES = [
 	'src/game/themes.ts',
 	'src/game/render.ts',
 	'src/game/paint.ts',
+	'src/game/backdrops.ts', // each backdrop is a picture with its own palette, like a theme
 	'src/game/super/art.ts',
 	'src/game/super/atlas.ts',
 	'src/build/images.ts',

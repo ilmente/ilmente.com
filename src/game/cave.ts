@@ -109,15 +109,21 @@ export const hash = (x: number, y: number): number => {
 	return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
-function valueNoise(x: number, y: number, size: number): number {
+/**
+ * Smooth noise on a grid of `size` pixels: rough rock edges, and the backdrops' clouds and mist.
+ * `seed` gives another pattern; `period` (in grid cells) makes it wrap sideways.
+ */
+export function valueNoise(x: number, y: number, size: number, seed = 0, period = 0): number {
 	const gx = Math.floor(x / size);
 	const gy = Math.floor(y / size);
 	const fx = x / size - gx;
 	const fy = y / size - gy;
 	const sx = fx * fx * (3 - 2 * fx);
 	const sy = fy * fy * (3 - 2 * fy);
-	const top = hash(gx, gy) * (1 - sx) + hash(gx + 1, gy) * sx;
-	const bottom = hash(gx, gy + 1) * (1 - sx) + hash(gx + 1, gy + 1) * sx;
+	const wrap = (a: number) => (period ? ((a % period) + period) % period : a);
+	const at = (a: number, b: number) => hash(wrap(a) + seed * 977, b + seed * 131);
+	const top = at(gx, gy) * (1 - sx) + at(gx + 1, gy) * sx;
+	const bottom = at(gx, gy + 1) * (1 - sx) + at(gx + 1, gy + 1) * sx;
 	return top * (1 - sy) + bottom * sy;
 }
 

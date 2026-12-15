@@ -14,7 +14,7 @@ The desktop icons, Start menu, My Computer, the Bin, the page builder ([0004](00
 One typed list of nodes. Each node has:
 
 - `id` and `path` (its URL)
-- `name` (for example `about.txt`) and `icon`
+- `name` (for example `hello.txt`) and `icon`
 - `kind`: `file`, `folder`, `app`, `dialog` or `link`
 - `app`: which window type opens it
 - `parent` (for example `desktop`, `my-computer`, `documents` or `hidden`)
@@ -36,7 +36,7 @@ Everything else is derived from this list: desktop icons, menus, folder contents
 src/os/        the system: fs, wm, router, power, storage, source (C:), the highlighter
 src/ui/        Desktop, Window, Taskbar, Menu, FileIcon, Icon and the pixel icons (icons.ts)
 src/apps/      AppHost (Notepad, Explorer, dialog boxes, the game's frame) and Welcome
-src/content/   copy, vary (rotating copy), about, the site files, the archived CV (see 0008)
+src/content/   copy, vary (rotating copy), hello and readme, the site files, the archived CV (see 0008)
 src/game/      the games, in plain TypeScript and canvas: Thrust Issues, and Super Ale in super/;
               what both use (stage.ts, Touch.tsx)
 src/build/     the favicons and the share card, drawn at build time
@@ -48,7 +48,7 @@ docs/adr/      this
 ### Desktop icon positions (added 2026-12-12)
 
 - **Moving icons:** desktop icons can be dragged with a mouse or pen, on a grid of cells (`src/ui/iconLayout.ts`). Dropping an icon on a taken cell swaps the two icons. Dropping it on the Bin deletes it, with the results in [0014](0014-power-and-crashes.md).
-- **Remembering positions:** they are saved in `localStorage` (`finestre.desktop.icons.v1`, via `src/os/storage.ts`, the one helper for everything Finestre remembers) as cells, not pixels, so they survive resizes and zoom steps. Cells that no longer fit are pulled back onto the screen.
+- **Remembering positions:** they are saved in `localStorage` (`finestre.desktop.icons.v1`, via `src/os/storage.ts`, the one helper for everything the desktop remembers; the keys keep the site's first name, Finestre, so nothing saved is lost) as cells, not pixels, so they survive resizes and zoom steps. Cells that no longer fit are pulled back onto the screen.
 - **The pre-built page** uses the plain CSS grid. The browser then moves icons to their saved cells. With no saved positions, both layouts are identical, so nothing jumps.
 - **Phones** keep the home-screen grid and have no dragging.
 

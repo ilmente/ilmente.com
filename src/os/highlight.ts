@@ -1,12 +1,12 @@
 // A small code colourer for Notepad, in the spirit of old editors: comments, strings, keywords and
 // numbers, nothing more. A few patterns per language, no library (docs/adr/0017).
 
-export type TokenKind = 'comment' | 'string' | 'keyword' | 'number';
+type TokenKind = 'comment' | 'string' | 'keyword' | 'number';
 export interface Token {
 	text: string;
 	kind?: TokenKind;
 }
-export type Language = 'code' | 'css' | 'json' | 'markdown' | 'xml';
+type Language = 'code' | 'css' | 'json' | 'markdown' | 'xml';
 
 const KEYWORDS =
 	'as|async|await|break|case|catch|class|const|continue|default|else|export|extends|false|for|from|function|if|import|in|interface|keyof|let|new|null|of|readonly|return|satisfies|switch|this|throw|true|try|type|typeof|undefined|var|void|while';

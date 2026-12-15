@@ -1,6 +1,6 @@
 # 0003. Toolchain: Node 26 LTS, npm, TypeScript, React, Vite
 
-- **Status:** Accepted (stack chosen by the owner); version details Proposed
+- **Status:** Accepted (every record approved by the owner, 2026-12-16)
 - **Date:** 2026-12-12
 
 ## Context

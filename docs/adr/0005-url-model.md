@@ -5,7 +5,7 @@
 
 ## Context
 
-The site looks like a desktop where several windows can be open at once. A browser has only one URL. Links to a file (for example the CV) must open that file directly.
+The site looks like a desktop where several windows can be open at once. A browser has only one URL. Links to a file (for example hello.txt) must open that file directly.
 
 ## Decision
 
@@ -23,5 +23,6 @@ The site looks like a desktop where several windows can be open at once. A brows
 
 ## Consequences
 
-- Routing is a small module on top of the History API: about 50 lines, no router library.
-- Which windows are open is kept only in memory (and maybe `sessionStorage`). Only the window in front is in the URL.
+- Routing is a small module on top of the History API (`src/os/router.ts`, with the history in `src/os/os.tsx`), no router library.
+- Which windows are open is kept only in memory. Only the window in front is in the URL.
+- **Back to `/`** (2026-12-16): the windows stay open, but none has focus, so the address and the tab's title are the bare desktop's. Clicking a window brings its own back. `/about` redirects to `/hello` (301), since about.txt became hello.txt.

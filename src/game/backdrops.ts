@@ -3,12 +3,12 @@
 // values, low contrast, nothing as light as the ship's grey, the most detail far away, and only a
 // few things moving. See docs/adr/0009-game-gravity-flyer.md
 import { type Rgb, rgb } from '../ui/colour';
-import { ditherPick } from '../ui/dither';
-import { hash } from './cave';
+import { hash, valueNoise } from './cave';
+import { dithered, picture } from './paint';
 
 /** Layers wrap every W pixels sideways; H leaves room to slide a little up and down. */
-export const W = 640;
-export const H = 260;
+const W = 640;
+const H = 260;
 
 interface Layer {
 	canvas: HTMLCanvasElement;
@@ -24,50 +24,16 @@ interface Backdrop {
 
 type Paint = (x: number, y: number) => Rgb | null;
 
-function layer(depth: number, paint: Paint): Layer {
-	const canvas = document.createElement('canvas');
-	canvas.width = W;
-	canvas.height = H;
-	const ctx = canvas.getContext('2d');
-	if (ctx) {
-		const image = ctx.createImageData(W, H);
-		for (let y = 0; y < H; y++)
-			for (let x = 0; x < W; x++) {
-				const c = paint(x, y);
-				if (!c) continue;
-				const i = (y * W + x) * 4;
-				image.data[i] = c[0];
-				image.data[i + 1] = c[1];
-				image.data[i + 2] = c[2];
-				image.data[i + 3] = 255;
-			}
-		ctx.putImageData(image, 0, 0);
-	}
-	return { canvas, depth };
-}
+const layer = (depth: number, paint: Paint): Layer => ({ canvas: picture(W, H, paint), depth });
 
 const cols = (...hex: string[]) => hex.map(rgb);
-const dith = (colours: readonly Rgb[], t: number, x: number, y: number): Rgb =>
-	ditherPick(colours, t, x, y) ?? colours[0] ?? [0, 0, 0];
 const TAU = Math.PI * 2;
 /** A wavy line that wraps every W pixels: a sum of sines with whole numbers of waves. */
 const wave = (x: number, base: number, parts: readonly (readonly [number, number, number])[]) =>
 	base + parts.reduce((sum, [k, amp, phase]) => sum + amp * Math.sin((TAU * k * x) / W + phase), 0);
-/** Smooth noise that wraps sideways. */
-function noise(x: number, y: number, size: number, seed: number): number {
-	const period = Math.round(W / size);
-	const gx = Math.floor(x / size);
-	const gy = Math.floor(y / size);
-	const fx = x / size - gx;
-	const fy = y / size - gy;
-	const sx = fx * fx * (3 - 2 * fx);
-	const sy = fy * fy * (3 - 2 * fy);
-	const at = (a: number, b: number) =>
-		hash((((a % period) + period) % period) + seed * 977, b + seed * 131);
-	const top = at(gx, gy) * (1 - sx) + at(gx + 1, gy) * sx;
-	const bottom = at(gx, gy + 1) * (1 - sx) + at(gx + 1, gy + 1) * sx;
-	return top * (1 - sy) + bottom * sy;
-}
+/** The rock's smooth noise, made to wrap with the layers. */
+const noise = (x: number, y: number, size: number, seed: number) =>
+	valueNoise(x, y, size, seed, Math.round(W / size));
 const star = (x: number, y: number, odds: number, seed = 0) =>
 	hash(x + seed * 7919, y + seed * 104729) < odds;
 /** Mountains: a jagged line made of triangles that wraps. */
@@ -97,7 +63,7 @@ const moonlit = (): Backdrop => {
 				if (d < 17) return noise(x, y, 5, 3) > 0.62 ? crater : moon;
 				if (d < 26 && ((x + y) & 1) === 0) return halo;
 				if (star(x, y, 0.003)) return rgb('#8888aa');
-				return dith(sky, y / H, x, y);
+				return dithered(sky, y / H, x, y);
 			}),
 			layer(0.12, (x, y) =>
 				y >
@@ -129,7 +95,7 @@ const deepSea = (): Backdrop => {
 				const band = (x + y * 0.45) % 90;
 				const t = y / H;
 				if (band < 12 && t < 0.6 && hash(x, y) > t * 1.6 + 0.15) return ray;
-				return dith(water, t, x, y);
+				return dithered(water, t, x, y);
 			}),
 			layer(0.12, (x, y) => {
 				const i = Math.floor(x / 23);
@@ -184,7 +150,7 @@ const gasGiant = (): Backdrop => {
 			layer(0.01, (x, y) => {
 				if (star(x, y, 0.004, 1)) return rgb('#666688');
 				const n = noise(x, y, 40, 2) * 0.7 + noise(x, y, 12, 3) * 0.3;
-				return dith(nebula, Math.max(0, n - 0.35) * 1.6, x, y);
+				return dithered(nebula, Math.max(0, n - 0.35) * 1.6, x, y);
 			}),
 			layer(0.04, (x, y) => {
 				const cx = 180;
@@ -202,7 +168,7 @@ const gasGiant = (): Backdrop => {
 				if (d < r) {
 					const lit = (dx * -0.6 + dy * -0.5) / r;
 					if (lit < -0.35 && ((x + y) & 1 || lit < -0.55)) return shadow;
-					return dith(bands, (Math.sin(dy * 0.11 + Math.sin(dx * 0.03) * 0.8) + 1) / 2, x, y);
+					return dithered(bands, (Math.sin(dy * 0.11 + Math.sin(dx * 0.03) * 0.8) + 1) / 2, x, y);
 				}
 				const mx = Math.hypot(x - 520, y - 60);
 				if (mx < 9) return x - 520 + (y - 60) > 4 ? rgb('#22222a') : rgb('#4a4a58');
@@ -235,9 +201,9 @@ const aurora = (): Backdrop => {
 				if (below > 0 && below < 90) {
 					const t = (1 - below / 90) * curtain;
 					if (below > 72 && hash(x, y) < 0.4) return pink;
-					return dith(green, t * 1.1, x, y);
+					return dithered(green, t * 1.1, x, y);
 				}
-				return dith(sky, y / H, x, y);
+				return dithered(sky, y / H, x, y);
 			}),
 			layer(0.12, (x, y) => {
 				const top = peaks(x, 236, 64, 60, 7);
@@ -272,13 +238,13 @@ const volcanoes = (): Backdrop => {
 						if (Math.abs(x - wx) < r * (0.7 + noise(x, y, 10, 4) * 0.5)) return smoke;
 					}
 				}
-				return dith(sky, y / H, x, y);
+				return dithered(sky, y / H, x, y);
 			}),
 			layer(0.1, (x, y) => {
 				for (const [cx, top, half] of cones) {
 					const dx = Math.abs(x - cx);
 					const coneTop = top + Math.max(0, dx - 8) * (130 / (half * 2));
-					if (dx < 8 && y >= top - 2 && y < top + 2) return dith(glow, (8 - dx) / 8, x, y);
+					if (dx < 8 && y >= top - 2 && y < top + 2) return dithered(glow, (8 - dx) / 8, x, y);
 					if (y >= coneTop) {
 						// Lava runs: two wiggly lines down each slope.
 						for (const side of [-1, 1]) {
@@ -309,7 +275,7 @@ const neonCity = (): Backdrop => {
 	const neon = cols('#cc2a7a', '#2ab8cc', '#ccaa2a');
 	return {
 		layers: [
-			layer(0.02, (x, y) => dith(sky, y / H, x, y)),
+			layer(0.02, (x, y) => dithered(sky, y / H, x, y)),
 			layer(0.1, (x, y) => {
 				const i = Math.floor(x / 14);
 				const top = 120 + hash(i % 46, 1) * 70 - (hash(i % 46, 2) > 0.85 ? 50 : 0);
@@ -392,7 +358,7 @@ const crystals = (): Backdrop => {
 	] as const;
 	return {
 		layers: [
-			layer(0.03, (x, y) => dith(bg, y / H, x, y)),
+			layer(0.03, (x, y) => dithered(bg, y / H, x, y)),
 			layer(0.12, (x, y) => {
 				for (const [cx, w, h, tilt, up] of set) {
 					const p = prism(x, y, cx, up ? H : 0, w, h, tilt, up);
@@ -429,7 +395,7 @@ const jungle = (): Backdrop => {
 		layers: [
 			layer(0.03, (x, y) => {
 				if (y > 120 && y < 170 && noise(x, y, 18, 6) > 0.58 && (x + y) & 1) return mist;
-				return dith(bg, y / H, x, y);
+				return dithered(bg, y / H, x, y);
 			}),
 			layer(0.1, (x, y) => {
 				// A stepped temple, five tiers, with a doorway.
@@ -480,7 +446,7 @@ const orbital = (): Backdrop => {
 				const d = Math.hypot(x - 320, y - 520);
 				if (d < 340) {
 					if (noise(x, y, 16, 8) > 0.6 && (x + y) & 1) return cloud;
-					return dith(ocean, (340 - d) / 120, x, y);
+					return dithered(ocean, (340 - d) / 120, x, y);
 				}
 				if (d < 343) return air;
 				if (d < 348 && (x + y) & 1) return rgb('#123a66');
@@ -522,9 +488,9 @@ const mesas = (): Backdrop => {
 				const d = Math.hypot(x - 400, y - 150);
 				// The sun, cut by bands that grow thicker towards the horizon.
 				if (d < 40 && !(y > 140 && (y - 140) % 9 < (y - 140) / 9))
-					return dith(sun, (y - 110) / 80, x, y);
+					return dithered(sun, (y - 110) / 80, x, y);
 				if (star(x, y, 0.002) && y < 80) return rgb('#aa88aa');
-				return dith(sky, y / (H * 0.85), x, y);
+				return dithered(sky, y / (H * 0.85), x, y);
 			}),
 			layer(0.1, (x, y) => {
 				// Flat-topped mesas.

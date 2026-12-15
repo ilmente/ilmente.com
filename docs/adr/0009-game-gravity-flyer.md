@@ -1,13 +1,13 @@
 # 0009. Game: Thrust Issues, a gravity-flyer
 
-- **Status:** Proposed (name and ship decided; the rest still being designed)
-- **Date:** 2026-12-12, updated 2026-12-15
+- **Status:** Accepted (every record approved by the owner, 2026-12-16)
+- **Date:** 2026-12-12, updated 2026-12-16
 
 ## Context
 
 The owner wants a game on the desktop, inspired by _Gravitation_ (James Shaughnessy, 1998), a Net Yaroze game from the UK PlayStation magazine demo discs. Gravitation comes from a family of games: _Lunar Lander_ (1979), _Gravitar_ (1982), _Thrust_ (1986) and _Gravity Force_ (1989). In all of them, a ship rotates and pushes against gravity through caves.
 
-## Decision (draft)
+## Decision
 
 - **An original game in the gravity/thrust genre:**
   - The genre's mechanic, with our own name, art, maps and tuning.
@@ -109,18 +109,18 @@ Hand-made tracks (`src/game/tracks.ts`), one per theme, ordered from warm-up to 
 
 The ten tracks below are from 2026-12-15 (see "The ten caves"). The eleven before them are in this ADR's history.
 
-| #   | Track           | Theme       | Kind    | Tiles   | Shape                                                                                          |
-| --- | --------------- | ----------- | ------- | ------- | ---------------------------------------------------------------------------------------------- |
-| 1   | First Date      | Bedrock     | warm-up | 64×42   | A loop round a block of rock, one feature per side                                             |
-| 2   | Taking It Slow  | The Deep    | fast    | 192×96  | The speed track: an empty sea with two round rocks, flown as a figure 8                        |
-| 3   | Long Distance   | Deep Space  | fast    | 112×72  | Eight gates, each threaded between a pair of asteroids, round one you can land on              |
-| 4   | Cold Feet       | Permafrost  | fast    | 176×104 | An open world round a continent of ice, pinched by a spire, a pillar and two shelves           |
-| 5   | Heated Argument | Hot Mess    | fast    | 128×40  | Out and back past standing and hanging pillars, with a lava step on each side                  |
-| 6   | Mixed Signals   | Night Shift | twisty  | 96×50   | A square zigzag over towers and under sky bridges, neon signs as ledges, a rooftop pad         |
-| 7   | Rock Bottom     | Geode       | twisty  | 52×92   | Down a shaft of ledges, through a geode, up the other side; a refuelling geode half way        |
-| 8   | Baggage         | Overgrown   | pro     | 88×58   | A jungle maze of 14×9 cells, tunnels four tiles wide, three clearings                          |
-| 9   | Head Over Heels | Heavy Metal | pro     | 112×72  | A square space station: twelve modules, narrow ducts, machinery; gravity pulls up (×−0.8)      |
-| 10  | Closure         | Dry Spell   | pro     | 128×92  | A low tunnel, a canyon of hoodoos, a warren of tunnels three tiles wide, a climb, the way home |
+| #   | Track           | Theme       | Kind    | Tiles  | Shape                                                                                          |
+| --- | --------------- | ----------- | ------- | ------ | ---------------------------------------------------------------------------------------------- |
+| 1   | First Date      | Bedrock     | warm-up | 64×42  | A loop round a block of rock, one feature per side                                             |
+| 2   | Taking It Slow  | The Deep    | fast    | 128×66 | The speed track: an open sea with two round rocks, flown as a figure 8, buoys all round        |
+| 3   | Long Distance   | Deep Space  | fast    | 112×72 | Eight gates between pairs of asteroids, round one you can land on, smaller rocks between       |
+| 4   | Cold Feet       | Permafrost  | fast    | 144×56 | A ring road round a ridge of ice, walled with ice fangs, built for speed                       |
+| 5   | Heated Argument | Hot Mess    | fast    | 128×40 | Out and back past standing and hanging pillars, with a lava step on each side                  |
+| 6   | Mixed Signals   | Night Shift | twisty  | 96×50  | A square zigzag over towers and under sky bridges, neon signs as ledges, a rooftop pad         |
+| 7   | Rock Bottom     | Geode       | twisty  | 52×92  | Down a shaft of ledges, through a geode, up the other side; a refuelling geode half way        |
+| 8   | Baggage         | Overgrown   | pro     | 88×58  | A jungle maze of 14×9 cells, tunnels four tiles wide, three clearings                          |
+| 9   | Head Over Heels | Heavy Metal | pro     | 112×72 | A square space station: twelve modules, narrow ducts, machinery; gravity pulls up (×−0.8)      |
+| 10  | Closure         | Dry Spell   | pro     | 128×92 | A low tunnel, a canyon of hoodoos, a warren of tunnels three tiles wide, a climb, the way home |
 
 - **How maps are written:** as shapes, in `src/game/sketch.ts`: rooms, rock, boulders, winding tunnels, a maze from a seed, and `paste` (one sketch put into another, such as Closure's warren). These are the same parts a generator will use, for example for "a new random arena" in dogfights.
 - **The flyability test:** every track has to pass it. Every gate and every pad must be reachable from the start, with at least 8 pixels of air around the ship's middle the whole way.
@@ -185,7 +185,7 @@ The owner wants no open-ended bills and no extra accounts. The plan, for later:
 - Cloudflare Durable Objects (checked: free plan 100,000 requests a day, incoming WebSocket messages billed 20 to 1) and Heroku were considered and set aside.
 - Moving the whole site to Hetzner stays open ([0011](0011-hosting.md)).
 
-Not being built yet.
+Later: not built yet.
 
 ### Gravity per track, and upside down (2026-12-13)
 
@@ -197,7 +197,7 @@ The owner liked gravity changing from cave to cave, and asked for a cave where i
 - **Upside-down landing:**
   - Pads can hang from a ceiling (`ceiling: true`). The ship parks on them nose down.
   - A soft landing is measured against the cave's own "down": close to nose down, and slow upwards.
-- **The track:** Head Over Heels (11th, pro) is the first one. Bumps hanging from the ceiling are what you trip over.
+- **The track:** Head Over Heels (11th, pro) is the first one. Bumps hanging from the ceiling are what you trip over. (Since 2026-12-15 it is the 9th of ten, on a space station: see "The ten caves".)
 
 ### Phones: layout A (2026-12-13)
 
@@ -244,10 +244,12 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
 
 ## First playable version (2026-12-13)
 
+The first version, as built. Much has changed since, as the sections after it record.
+
 - **Code:** `src/game/`. Each part is a separate file:
   - `cave.ts`: the map and the rock.
   - `sketch.ts`: drawing maps from shapes.
-  - `tracks.ts`: the eleven tracks.
+  - `tracks.ts`: the tracks (ten since 2026-12-15).
   - `themes.ts`: the looks.
   - `ship.ts`: the sprite and the physics.
   - `race.ts`: gates, clock, crashes and bullets.
@@ -255,11 +257,12 @@ Placed per track in the map, like gates (`doors`, `turrets` in `CaveMap`).
   - `render.ts`: a frame on a 320×200 canvas.
   - `ThrustIssues.tsx`: the window and the cave list.
   - `Gallery.tsx`: `?themes`, every theme side by side.
+  - Added later: `backdrops.ts` (the worlds behind the rock), `cheats.ts` (cheat codes), `stage.ts` (the window and the keyboard, shared with Super Ale) and `Touch.tsx` (the phone's buttons).
 - **Loading and access:**
   - The game loads only when its window opens.
   - The window opens from Programs in the Start menu (the Games submenu went on 2026-12-13: one game needs no folder), from My Computer ▸ Programs ([0017](0017-my-computer-c-drive.md)), and at `/programs/thrust-issues`. It has no desktop icon on purpose: an Easter egg to find (owner, 2026-12-13).
 - **The cave:**
-  - Maps are written as tiles of 16 pixels: `#` for rock, `.` for air.
+  - Maps are written as tiles of 16 pixels (8 for Cold Feet, since 2026-12-16): `#` for rock, `.` for air.
   - Each pixel blends the nearest tiles, so the corners come out round. Noise near the edges makes the walls wobble.
   - Pads are levelled with clear air above them. Each gate reaches from wall to wall.
 - **The first race:**
@@ -291,6 +294,7 @@ The owner found the ship hard to steer in tight caves: after a turn it kept slid
 - **Fuel:** the burn went from 7 to 4.7 a second, with the push, so a tank goes as far as before.
 - **Each world bends it** (`feel` in a theme's physics, `FEELS` in `ship.ts`). A map can set its own.
   - rock: as above
+  - station (Heavy Metal): 30% more grip, 10% slower, for squeezing through ducts
   - ice (Permafrost): 40% of the grip, 35% more top speed
   - water (The Deep): weaker, slower, with its thick drag
   - space (Deep Space): no grip, nearly twice the speed, the extreme one
@@ -316,31 +320,61 @@ Designed on a review page and approved by the owner over three rounds, then buil
   - First Date stays at the size the owner liked: 64×42.
   - Caves 3 and 5 to 8 grew a little; the owner found a first, bigger draft too big.
   - The two pro labyrinths, Head Over Heels and Closure, are the biggest and most intricate.
-- **Two open worlds:**
-  - Taking It Slow is the speed track, the widest cave: nothing but two round rocks, flown as a figure 8, with sea gravity and no water drag (its map sets the rock feel). It is the arena for dogfights. Its gates are long, from rock to wall, since there is nothing else to tie them to.
-  - Cold Feet is an open world round a continent of ice.
+- **Built for speed:**
+  - Taking It Slow is the speed track: two round rocks, flown as a figure 8, with sea gravity and no water drag (its map sets the rock feel). It is the arena for dogfights.
+  - Cold Feet is a ring road of ice (see below).
 - **Gate tags** still draw one digit, so no cave has more than nine gates.
 
-## Proposed, not yet decided
+### Always something to steer by (2026-12-16)
 
-- **Controls:**
-  - ↑ pushes the ship forward, in the direction its nose points. Letting go stops the push, and gravity takes over while the ship keeps its momentum.
-  - ← → turn the ship. Space fires.
-  - ↓ is a shield that burns fuel, or is left unused at first.
-- **Rules:**
-  - Pushing burns fuel. You refill by landing softly on a pad.
-  - Touching rock destroys the ship.
-  - Bullets fall under gravity too.
+The owner flew the open caves at full speed and lost track of where he was. With nothing but air on screen, there was no telling what was coming from beyond its edge. So every cave keeps rock in sight wherever the ship can be:
+
+- **The rule:** wherever the ship can reach, at least 2% of the screen is rock. In nine places out of ten, there is rock in two or more quarters of the screen, so there is more than one thing to steer by. The track test checks both, every 16 pixels, with the camera placed as the game places it.
+- **Before:** Taking It Slow showed no rock at all in half its places, Cold Feet in a fifth, Long Distance in 4%. The other seven caves already passed.
+- **Taking It Slow** is smaller: 128×66, was 192×96.
+  - Its gates are pinched: a stalactite over each top gate, a stalagmite under each bottom one, a shelf at each side.
+  - Two rocks flank the middle crossing; two more sit above and below it to weave past.
+  - Buoys dot the open water, and two posts stand beside the start pad like a hangar.
+  - It is still the fastest cave.
+- **Long Distance** got eleven small asteroids in its open stretches.
+- **Cold Feet** was rebuilt (see below).
+
+### Cold Feet, a ring road of ice (2026-12-16)
+
+The owner liked the first two open caves, but found the third, Cold Feet, too much like them: rocks dotted about open space. He also wanted a cave that is really about speed, smaller, with few obstacles. So Cold Feet became a ring road through an ice range:
+
+- **Shape:** two long straights round a ridge of ice, joined by a hairpin at each end. It is 144×56 in 16-pixel tiles (was 176×104).
+- **Ice fangs:** nothing floats in the way. The walls are fangs of ice every 96 pixels, alternately hanging down and standing up, with heights that never repeat twice in a row. So there is always ice in sight, and it flashes past.
+- **Gates:** at each gate two fangs meet, 112 pixels apart.
+- **Hairpins:** a shelf from the end wall pinches each end's gate, with a big icicle over it, a ledge lower down, and a mountain either side of the pad.
+- **Triangles:** `Sketch` got `peak` for drawing them.
+- **Finer tiles:** Cold Feet is drawn on tiles of 8 pixels, not 16. Rock is rounded off at the scale of a tile, so finer tiles keep the fangs pointed.
+
+## Cheat codes (2026-12-16)
+
+The owner asked for two cheats (`src/game/cheats.ts`), and named them. They are typed letter by letter on the title screen or the cave list, in any case, and the same code switches a cheat off again. The hint line says what changed for three seconds. They last until the window closes, and need a keyboard, so phones have none.
+
+- **THERAPY, god mode:** go to therapy, and nothing can hurt you any more.
+  - The ship never blows up. It bounces off rock, doors and turrets: the speed on the side that hit turns round and halves, the other side carries on, so it slides along walls. A turn into rock is undone, nothing more.
+  - Turret shots pass through it.
+  - Soft landings on pads work as before.
+  - Times don't count: the best time isn't saved, and the score bar says "In therapy" where the best time goes.
+- **POLYAMORY, every cave open:** no cave has to be the only one. Any cave can be flown in any order, as `?open` does.
+
+## Later
+
+Not built yet. The controls, fuel, crashing on rock, falling bullets and racing above are all built.
+
+- **Down:** a shield that burns fuel, or the airbrake kept in reserve under "Handling".
 - **Modes:**
-  - Race: fly through gates numbered 1, 2, 3, 4 in order. The best time is saved.
-  - Dogfight: 2–4 ships in one cave, first to N kills wins.
-  - Maybe later: a carry mission.
+  - Dogfight: 2–4 ships in one cave, first to N kills wins. Taking It Slow is its arena.
+  - A carry mission.
 - **More things to shoot:**
   - Cracked rock that opens a shortcut when shot.
   - Floating mines.
-  - Later: fuel tanks you shoot open to refuel in the air.
-- **Multiplayer:**
+  - Fuel tanks you shoot open to refuel in the air.
+- **Multiplayer** (the title screen shows it, not open yet):
   - First, two players on one device.
-  - Online play later through a small relay: rooms with a 4-letter code, for example on Cloudflare Workers with Durable Objects. Netlify cannot keep a connection open. This ties in with [0011](0011-hosting.md).
+  - Then online, through the room server on the owner's Hetzner machine ("Multiplayer: where it would run"), with rooms joined by a 4-letter code. Netlify cannot keep a connection open.
   - Each device decides where its own ship is and sends that position about 20 times a second. The other devices smooth the movement in between.
   - Direct device-to-device connections (WebRTC) were set aside, because they fail on many mobile networks without a relay server anyway.

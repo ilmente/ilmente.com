@@ -1,5 +1,5 @@
 // The ten hand-made tracks, one per theme, from a warm-up to pro. Finishing one unlocks the next.
-// Redesigned on 2026-12-15: bigger, with two open worlds and two square ones.
+// Redesigned on 2026-12-15 and 2026-12-16: two open caves, an ice ring road, two square caves.
 // See docs/adr/0009-game-gravity-flyer.md
 import { copy } from '../content/copy';
 import type { CaveMap, Side } from './cave';
@@ -50,18 +50,35 @@ const firstDate: CaveMap = {
 	pads: [pad(7, 37), pad(42, 10)],
 };
 
-// 2 ─ Taking It Slow: the speed track. A huge, empty sea with two round rocks in the middle, flown
-// as a figure 8: up through the middle, round the right one clockwise, up through the middle again,
-// round the left one the other way. Flat walls, nothing else: built for top speed and dogfights.
-const takingItSlow: CaveMap = {
-	theme: 'theDeep',
-	tile: 16,
-	// Sea gravity, but none of the water's drag: floaty and fast.
-	physics: { gravity: 0.55, drag: 1, feel: 'rock' },
-	tiles: new Sketch(192, 96).room(3, 3, 188, 92).boulder(66, 48, 20).boulder(126, 48, 20).tiles(),
-	gates: [v(126, 15), h(166, 48), v(126, 81), v(66, 15), h(25, 48), v(66, 81), h(96, 48)],
-	pads: [pad(96, 92), pad(66, 27), pad(126, 27)],
-};
+// 2 ─ Taking It Slow: the speed track. An open sea with two round rocks in the middle, flown as a
+// figure 8: up through the middle, round the right one clockwise, up through the middle again, round
+// the left one the other way. Built for top speed and dogfights, but never empty: every gate is
+// pinched by a stalactite, a stalagmite or a shelf, and buoys dot the open water, so some rock is
+// always on screen to steer by.
+const takingItSlow: CaveMap = (() => {
+	const s = new Sketch(128, 66).room(3, 3, 124, 62).boulder(40, 33, 12).boulder(88, 33, 12);
+	// The gates' pinches: from the ceiling over the top ones, the floor under the bottom ones,
+	// and a shelf from each side wall.
+	for (const x of [40, 88]) s.rock(x - 2, 3, x + 2, 10).rock(x - 2, 56, x + 2, 62);
+	s.rock(3, 32, 10, 34).rock(117, 32, 124, 34);
+	// The middle crossing: a rock either side of its gate, and one above and below to weave past.
+	s.boulder(57, 33, 2).boulder(71, 33, 2).boulder(64, 22, 2).boulder(64, 44, 2);
+	// Two posts beside the start pad, like a hangar.
+	s.rock(57, 57, 59, 62).rock(69, 57, 71, 62);
+	// Buoys along the open water above and below the rocks, and in the side bays.
+	for (const x of [16, 28, 52, 76, 100, 112]) s.boulder(x, 12, 1.5).boulder(x, 54, 1.5);
+	s.boulder(64, 11, 1.5);
+	for (const y of [22, 44]) s.boulder(14, y, 1.5).boulder(114, y, 1.5);
+	return {
+		theme: 'theDeep',
+		tile: 16,
+		// Sea gravity, but none of the water's drag: floaty and fast.
+		physics: { gravity: 0.55, drag: 1, feel: 'rock' },
+		tiles: s.tiles(),
+		gates: [v(88, 14), h(114, 33), v(88, 52), v(40, 14), h(14, 33), v(40, 52), h(64, 33)],
+		pads: [pad(64, 62), pad(40, 20), pad(88, 20)],
+	};
+})();
 
 // 3 ─ Long Distance: an asteroid field, eight gates threaded between pairs of rocks.
 const longDistance: CaveMap = (() => {
@@ -95,6 +112,18 @@ const longDistance: CaveMap = (() => {
 		[100, 62, 2],
 		[70, 6, 1],
 		[40, 64, 1],
+		// Landmarks in the open stretches between the gates, so a rock is always in sight.
+		[41, 13, 2],
+		[71, 13, 2],
+		[42, 58, 2],
+		[71, 58, 2],
+		[13, 23, 2],
+		[13, 52, 2],
+		[99, 22, 2],
+		[99, 50, 2],
+		[42, 22, 2],
+		[72, 50, 2],
+		[13, 62, 1.5],
 	] as const)
 		s.boulder(x, y, r);
 	return {
@@ -112,56 +141,43 @@ const longDistance: CaveMap = (() => {
 	};
 })();
 
-// 4 ─ Cold Feet: the open world. A continent of ice in the middle, a few wide obstacles, and the
-// gates all round it: room to get up to speed and keep it.
+// 4 ─ Cold Feet: a ring road through an ice range, for speed. Two long straights round a ridge of
+// ice, joined by a hairpin at each end. Nothing floats in the way: the walls are fangs of ice, one
+// every 96 pixels, alternately hanging down and standing up, so there is always ice in sight and
+// it flashes past. At each gate two fangs meet, 112 pixels apart. Drawn on tiles of 8 pixels, not
+// 16, so the fangs keep their points.
 const coldFeet: CaveMap = (() => {
-	const s = new Sketch(176, 104).room(3, 3, 172, 100);
-	// The continent.
-	s.rock(64, 44, 112, 60)
-		.boulder(88, 52, 17)
-		.boulder(70, 50, 13)
-		.boulder(106, 54, 13)
-		.boulder(58, 56, 8)
-		.boulder(118, 48, 9)
-		.boulder(96, 64, 9);
-	// The ways round are pinched at four points: a spire from the ceiling, a pillar from the floor,
-	// a shelf from each side wall.
-	s.rock(87, 3, 90, 21).rock(87, 85, 90, 100).rock(3, 50, 36, 53).rock(140, 50, 172, 53);
-	// Pairs of floating bergs on the diagonals.
-	const pairs = [
-		[138, 80],
-		[138, 24],
-		[38, 24],
-		[38, 80],
-	] as const;
-	for (const [x, y] of pairs) s.boulder(x, y - 10, 5).boulder(x, y + 10, 5);
-	// Wide, low obstacles to swing round.
-	s.boulder(60, 14, 4)
-		.boulder(118, 90, 4)
-		.rock(120, 3, 124, 9)
-		.rock(54, 95, 57, 100)
-		.boulder(16, 70, 3);
+	const s = new Sketch(288, 112).room(6, 6, 281, 105);
+	// The ridge down the middle, rounded at both ends.
+	s.rock(52, 40, 236, 71).boulder(52, 54, 16).boulder(236, 54, 16);
+	// The fangs: one every 12 tiles along each straight, from above on even steps, from below on
+	// odd ones, and from both sides at a gate. Their heights go round a list, so no two in a row match.
+	const heights = [12, 8, 14, 10, 16, 10, 12, 8, 14] as const;
+	const fangs = (top: number, bottom: number, gates: readonly number[]) => {
+		for (let k = 0, x = 48; x <= 240; k++, x += 12) {
+			if (gates.includes(x)) {
+				s.peak(x, top, 8, 10, false).peak(x, bottom, 8, 10);
+				continue;
+			}
+			const h = heights[k % heights.length] ?? 10;
+			if (k % 2 === 0) s.peak(x, top, 8, h, false);
+			else s.peak(x, bottom, 8, h);
+		}
+	};
+	fangs(6, 39, [96, 144, 192]);
+	fangs(72, 105, [120, 168]);
+	// The hairpins: a shelf from the end wall pinches each end's gate, a big icicle hangs over it,
+	// a ledge sits lower down, and a mountain stands either side of the pad below.
+	s.rock(6, 52, 14, 59).rock(272, 52, 281, 59).rock(6, 78, 12, 83).rock(274, 78, 281, 83);
+	s.peak(24, 6, 20, 16, false).peak(262, 6, 20, 16, false);
+	s.peak(10, 105, 12, 14).peak(42, 105, 16, 14).peak(244, 105, 16, 14).peak(276, 105, 12, 14);
 	return {
 		theme: 'permafrost',
-		tile: 16,
+		tile: 8,
 		tiles: s.tiles(),
-		gates: [
-			v(89, 77),
-			v(138, 80),
-			h(132, 51),
-			v(138, 24),
-			v(89, 28),
-			v(38, 24),
-			h(42, 51),
-			v(38, 80),
-		],
-		pads: [pad(16, 99), pad(76, 36, 4), pad(160, 99)],
-		turrets: [
-			turret(110, 99, 'floor'),
-			turret(150, 49, 'floor'),
-			turret(70, 3, 'ceiling'),
-			turret(24, 49, 'floor'),
-		],
+		gates: [v(120, 88), v(168, 88), h(258, 54), v(192, 22), v(144, 22), v(96, 22), h(24, 54)],
+		pads: [pad(26, 105, 8), pad(260, 105, 8), pad(168, 39, 6)],
+		turrets: [turret(84, 6, 'ceiling'), turret(120, 39, 'floor'), turret(156, 6, 'ceiling')],
 	};
 })();
 
@@ -346,7 +362,7 @@ const headOverHeels: CaveMap = (() => {
 		[72, 62, 77, 64], // M22
 		[56, 36, 66, 38],
 		[66, 28, 77, 30],
-		[60, 25, 62, 29], // M21 (keeps the duct clear)
+		[60, 26, 62, 29], // M21: right under the duct from M20, so the way in turns aside
 		[64, 4, 66, 14],
 		[68, 14, 77, 16], // M20
 		[88, 12, 101, 14],
@@ -358,8 +374,6 @@ const headOverHeels: CaveMap = (() => {
 		[96, 62, 98, 67], // M32
 	];
 	for (const [x0, y0, x1, y1] of blocks) s.rock(x0, y0, x1, y1);
-	// The ducts must stay open through the blocks next to them.
-	duct(60, 20, 62, 25);
 	return {
 		theme: 'heavyMetal',
 		tile: 16,

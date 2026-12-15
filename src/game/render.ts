@@ -148,7 +148,6 @@ function drawTurret(
 		);
 }
 
-/** Draws one frame. `tick` only animates things (blinking, marching dots, flicker). */
 const minimaps = new WeakMap<Cave, ReturnType<typeof paintMinimap>>();
 
 /**
@@ -185,6 +184,13 @@ function drawMinimap(ctx: CanvasRenderingContext2D, cave: Cave, race: Race, tick
 	}
 }
 
+/** Where the camera sits for a ship at (x, y): on the ship, kept inside the cave. */
+export const camera = (cave: Cave, x: number, y: number): { x: number; y: number } => ({
+	x: Math.round(Math.min(Math.max(x - VIEW.width / 2, 0), cave.width - VIEW.width)),
+	y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
+});
+
+/** Draws one frame. `tick` only animates things (blinking, marching dots, flicker). */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
 	cavePicture: HTMLCanvasElement,
@@ -193,10 +199,7 @@ export function drawFrame(
 	tick: number,
 ) {
 	const { ship } = race;
-	const camX = Math.round(Math.min(Math.max(ship.x - VIEW.width / 2, 0), cave.width - VIEW.width));
-	const camY = Math.round(
-		Math.min(Math.max(ship.y - VIEW.height / 2, 0), cave.height - VIEW.height),
-	);
+	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
 	drawBackdrop(ctx, cave.theme.backdrop, { x: camX, y: camY }, cave, VIEW, tick);
 	ctx.drawImage(cavePicture, -camX, -camY);
 	drawAmbience(ctx, cave, { x: camX, y: camY, ...VIEW }, tick);

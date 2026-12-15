@@ -1,6 +1,6 @@
 # 0010. Quality tooling: Biome, Vitest, Playwright, GitHub Actions
 
-- **Status:** Accepted in part: Biome and Vitest are set up; Playwright and GitHub Actions are still to do
+- **Status:** Accepted (every record approved by the owner, 2026-12-16)
 - **Date:** 2026-12-12
 
 ## Context
@@ -19,6 +19,8 @@ The old project only had Prettier. The new one has real logic (window manager, r
   - ~~The A4 print layout of the CV~~ (the CV left the site, 2026-12-13).
   - Keyboard-only navigation.
 - **GitHub Actions** runs all of it on each pull request. Deploys from `master` go to the host chosen in [0011](0011-hosting.md).
+
+**Built:** Biome, `tsc` and Vitest (`npm run verify` runs them with the build). **Later:** Playwright and GitHub Actions.
 
 ## Options considered
 

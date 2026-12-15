@@ -48,6 +48,19 @@ export class Sketch {
 		return this.disc(cx, cy, r, ROCK_TILE);
 	}
 
+	/**
+	 * A triangle of rock: a mountain standing on row `base`, or an icicle hanging from it when
+	 * `up` is false. `width` tiles across the base, `height` tiles tall, centred on column `x`.
+	 */
+	peak(x: number, base: number, width: number, height: number, up = true): this {
+		for (let k = 0; k < height; k++) {
+			const half = (width / 2) * (1 - k / height);
+			const row = up ? base - k : base + k;
+			this.rock(Math.round(x - half), row, Math.round(x + half), row);
+		}
+		return this;
+	}
+
 	/** A tunnel through the points, `width` tiles wide. */
 	tunnel(points: readonly (readonly [number, number])[], width: number): this {
 		for (let i = 1; i < points.length; i++) {

@@ -41,7 +41,7 @@ Right now it is hand-written HTML with emoji headings, and it stops at 2023.
 ## Consequences
 
 - The wording is changed in one place only.
-- **Open:** the owner needs to provide work history after 2023, the current role, and what kind of roles the CV is aimed at.
+- ~~**Open:** the owner needs to provide work history after 2023, the current role, and what kind of roles the CV is aimed at.~~ No longer needed: the CV left the site (2026-12-13).
 
 ## Removed (2026-12-13)
 

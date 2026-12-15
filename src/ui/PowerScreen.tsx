@@ -122,7 +122,7 @@ function Startup({ onDone }: { onDone: () => void }) {
 /** Off: a black screen, a power button, and a very small note. */
 function OffScreen() {
 	return (
-		<div className="power power--off" style={fadeStyle}>
+		<div className="power" style={fadeStyle}>
 			<div className="power__step off">
 				<Button
 					variant="flat"

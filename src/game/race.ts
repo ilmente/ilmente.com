@@ -158,7 +158,8 @@ function moveSparks(sparks: Spark[], cave: Cave): Spark[] {
 		.filter((s) => s.life > 0 && cellAt(cave, Math.round(s.x), Math.round(s.y)) === AIR);
 }
 
-export function advance(race: Race, input: Input, cave: Cave): Race {
+/** One fixed step of the race. With `god` (cheats.ts), nothing can blow the ship up. */
+export function advance(race: Race, input: Input, cave: Cave, god = false): Race {
 	if (race.finished) return { ...race, sparks: moveSparks(race.sparks, cave), tick: race.tick + 1 };
 	const next: Race = { ...race, tick: race.tick + 1 };
 	let sparks = moveSparks(race.sparks, cave);
@@ -172,7 +173,7 @@ export function advance(race: Race, input: Input, cave: Cave): Race {
 		}
 	} else {
 		const before = race.ship;
-		const ship = fly(before, input, cave, solidOf(cave, race));
+		const ship = fly(before, input, cave, solidOf(cave, race), god);
 		next.ship = ship;
 		if (!race.started && ship.state === 'flying') next.started = true;
 		if (next.started) next.time = race.time + DT;
@@ -278,7 +279,7 @@ export function advance(race: Race, input: Input, cave: Cave): Race {
 		// Checked halfway too, like the ship's bullets, so a shot can't slip past a wing tip.
 		const half = { x: Math.round((shot.x + moved.x) / 2), y: Math.round((shot.y + moved.y) / 2) };
 		const hits = onShip(next.ship, half.x, half.y) || onShip(next.ship, x, y);
-		if (next.ship.state !== 'crashed' && hits) {
+		if (next.ship.state !== 'crashed' && hits && !god) {
 			next.ship = { ...next.ship, state: 'crashed' };
 			next.respawn = RESPAWN;
 			sparks = sparks.concat(burst(next, next.ship.x, next.ship.y, 24, 90));

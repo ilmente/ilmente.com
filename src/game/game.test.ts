@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { center } from '../ui/iconArt';
 import { icons } from '../ui/icons';
 import { AIR, buildCave, type CaveMap, cellAt, crosses, PAD, ROCK } from './cave';
+import { CODES, typeKey } from './cheats';
 import { advance, startRace } from './race';
 import {
 	DT,
@@ -295,6 +296,17 @@ describe('doors and turrets', () => {
 		expect(hit).toBe(true);
 	});
 
+	it('in god mode, holds its course through turret fire', () => {
+		let race = { ...startRace(cave), started: true };
+		let shot = false;
+		for (let t = 0; t < 3 / DT; t++) {
+			race = advance(race, none, cave, true);
+			shot ||= race.shots.length > 0;
+			expect(race.ship.state).not.toBe('crashed');
+		}
+		expect(shot).toBe(true);
+	});
+
 	it("can't see through a closed door", () => {
 		const behind = flying({ x: door.a.x - 20, y: gun.muzzle.y - 4, vx: 0, vy: 0 });
 		let race = { ...startRace(cave), started: true, ship: behind };
@@ -341,5 +353,49 @@ describe('upside down', () => {
 		};
 		expect(flyUp(30)).toBe('landed');
 		expect(flyUp(200)).toBe('crashed');
+	});
+});
+
+describe('cheat codes', () => {
+	const typeAll = (text: string) => {
+		let typed = '';
+		const found: string[] = [];
+		for (const key of text) {
+			const next = typeKey(typed, key);
+			typed = next.typed;
+			if (next.cheat) found.push(next.cheat);
+		}
+		return found;
+	};
+
+	it('spots a code typed in a row, in any case, among other keys', () => {
+		expect(typeAll(CODES.god)).toEqual(['god']);
+		expect(typeAll(`xx${CODES.open.toLowerCase()}`)).toEqual(['open']);
+		expect(typeAll(`${CODES.god}${CODES.god}`)).toEqual(['god', 'god']);
+		expect(typeAll(CODES.god.slice(0, -1))).toEqual([]);
+	});
+
+	it('lets a letter that starts no code through, for the menus', () => {
+		// S moves a menu down: alone, it is not the start of a code.
+		expect(typeKey('', 'S')).toEqual({ typed: '', used: false });
+		expect(typeKey('THE', 'R')).toEqual({ typed: 'THER', used: true });
+	});
+
+	it('only counts letters', () => {
+		expect(typeKey('TRUST', 'Enter')).toEqual({ typed: 'TRUST', used: false });
+		expect(typeKey('TRUST', '1')).toEqual({ typed: 'TRUST', used: false });
+	});
+
+	it('in god mode, bounces off rock instead of blowing up', () => {
+		// Flying left, fast, into the wall.
+		let ship = flying({ x: 40, vx: -150 });
+		let bounced = false;
+		for (let t = 0; t < 1 / DT; t++) {
+			ship = fly(ship, none, cave, [], true);
+			expect(ship.state).not.toBe('crashed');
+			expect(touching(cave, ship.x, ship.y, step(ship))).toEqual([]);
+			bounced ||= ship.vx > 0;
+		}
+		expect(bounced).toBe(true);
 	});
 });

@@ -8,7 +8,7 @@
 The look was settled over several rounds of feedback ([0007](0007-styling-vanilla-css-and-original-assets.md), [0012](0012-humour.md)):
 
 - a chunky, low-res, 256-colour Win95 feel;
-- DejaVu Sans for the interface, Comic Sans for `.txt` files and Times for `.doc` files;
+- DejaVu Sans for the interface and Comic Sans for `.txt` files (Times for `.doc` files left with the CV);
 - a desktop scaled to feel like a 1024×768 screen.
 
 As components were added, each one grew its own copy of the same things: the raised button, the sunken field, the panel edge, text truncation, paragraph spacing. Copies drift apart. One button gets a pressed state that another lacks, or a colour is tweaked in one place only. Then the desktop stops feeling like one machine.
@@ -58,7 +58,7 @@ All styling comes from one small, named design system. New UI is built by combin
   - gradients dithered between palette colours, never smooth ([0007](0007-styling-vanilla-css-and-original-assets.md));
   - square corners, always: 95 had no rounded corners (owner feedback, 2026-12-12, after a try with soft corners);
   - no drop shadows on windows, menus or the balloon: the bevels give the depth (owner feedback, 2026-12-12, after a try with dotted shadows). The one shadow was the CV's page on its grey desk, gone with the CV;
-  - no blur, no transparency, no smooth animations. The one exception: the power screens fade in and out through black, in hard steps ([0014](0014-power-and-crashes.md));
+  - no blur, no transparency, no smooth animations. Two exceptions, both in [0014](0014-power-and-crashes.md): the power screens fade in and out through black, in hard steps; and switching off shrinks the picture like an old screen (`crt-off`);
   - fonts as in [0007](0007-styling-vanilla-css-and-original-assets.md).
 - **The one place with its own look: inside the games' windows** (owner, 2026-12-13, look A in [0009](0009-game-gravity-flyer.md); Super Ale too, [0018](0018-game-super-ale.md)). Inside the window "everything needs to feel like a game":
   - an arcade pixel font and colours, kept as tokens like everything else (`--font-game`, `--c-game-*`);
@@ -66,8 +66,9 @@ All styling comes from one small, named design system. New UI is built by combin
   - cave art painted in its own colours ([0009](0009-game-gravity-flyer.md) themes).
 
   The window around it, its title bar, the taskbar button and the icon follow the rules above.
+
 - **One phone breakpoint: 640px.** CSS cannot share variables with media queries, so the number lives in two places only: the `@media` rules, and `PHONE_QUERY` in `src/ui/media.ts` for the code.
-- **Selection:** the whole desktop is not selectable. Content areas (Notepad's text) opt back in. Components don't repeat `user-select` themselves.
+- **Selection:** the whole desktop is not selectable. Content areas (Notepad's text) opt back in. Components don't repeat `user-select` themselves, except the game's touch buttons, which must never select text under a thumb.
 
 ## Options considered
 

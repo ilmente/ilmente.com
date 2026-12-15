@@ -2,11 +2,11 @@
 // themes (src/game/themes.ts). Opened with /programs/thrust-issues?themes
 import { useEffect, useRef } from 'react';
 import { copy } from '../content/copy';
-import { caveOf } from './cave';
+import { buildCave } from './cave';
 import { paintCave } from './paint';
 import { startRace } from './race';
 import { drawFrame, VIEW } from './render';
-import { type Theme, themes } from './themes';
+import { type Theme, type ThemeId, themes } from './themes';
 import { tracks } from './tracks';
 
 const list: Theme[] = Object.values(themes);
@@ -20,9 +20,9 @@ export function ThemeGallery() {
 	useEffect(() => {
 		const first = tracks[0];
 		if (!first) return;
-		const base = caveOf(first.map);
 		const scenes = list.map((theme) => {
-			const cave = { ...base, theme };
+			// Each theme builds its own cave, so square themes get square walls.
+			const cave = buildCave({ ...first.map, theme: theme.id as ThemeId });
 			const race = startRace(cave);
 			return {
 				cave,

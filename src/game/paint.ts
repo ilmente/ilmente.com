@@ -8,7 +8,7 @@ import { AIR, type Cave, cellAt, hash, PAD, ROCK } from './cave';
 const BLACK: Rgb = [0, 0, 0];
 
 /** Picks a colour along `t` (0 to 1) with the desktop's own ordered dots (src/ui/dither.ts). */
-const dithered = (colours: readonly Rgb[], t: number, x: number, y: number): Rgb =>
+export const dithered = (colours: readonly Rgb[], t: number, x: number, y: number): Rgb =>
 	ditherPick(colours, t, x, y) ?? BLACK;
 
 const pick = (colours: readonly Rgb[], n: number): Rgb => colours[n % colours.length] ?? BLACK;
@@ -300,7 +300,11 @@ export function drawAmbience(
 }
 
 /** Paints a picture pixel by pixel. */
-function picture(width: number, height: number, colourAt: (x: number, y: number) => Rgb | null) {
+export function picture(
+	width: number,
+	height: number,
+	colourAt: (x: number, y: number) => Rgb | null,
+) {
 	const canvas = document.createElement('canvas');
 	canvas.width = width;
 	canvas.height = height;
@@ -322,7 +326,7 @@ function picture(width: number, height: number, colourAt: (x: number, y: number)
 }
 
 /**
- * The cave list's backdrop: an arcade sunset, dithered from night to orange, a few stars, and a
+ * The title's and the cave list's backdrop: an arcade sunset, dithered from night to orange, a few stars, and a
  * ridge of rock along the bottom (look A, docs/adr/0009-game-gravity-flyer.md).
  */
 export function paintSunset(width: number, height: number): HTMLCanvasElement {
@@ -339,7 +343,7 @@ export function paintSunset(width: number, height: number): HTMLCanvasElement {
 }
 
 /** The minimap's largest size, in screen pixels: the whole cave shrunk into the top right corner. */
-export const MINIMAP = { width: 64, height: 40 } as const;
+const MINIMAP = { width: 64, height: 40 } as const;
 
 /**
  * The whole cave, small: rock in dark grey with a lighter edge, air behind a veil of every other

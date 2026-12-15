@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { copy } from '../content/copy';
 import { DOS_SHUTDOWN_PAUSE, type DosLine, dosShutdown } from '../content/dosShutdown';
 import { roll } from '../content/vary';
+import { onNextPress } from './nextPress';
 
 const hexByte = () => roll(256).toString(16).toUpperCase().padStart(2, '0');
 
@@ -42,15 +43,10 @@ export function DosShutdown({ onDone }: { onDone: () => void }) {
 		}
 		timers.push(setTimeout(switchOff, at + DOS_SHUTDOWN_PAUSE));
 		// Skip on the next key or click (not the one that started it).
-		const skip = setTimeout(() => {
-			addEventListener('keydown', switchOff, { once: true });
-			addEventListener('pointerdown', switchOff, { once: true });
-		}, 300);
+		const stopWaiting = onNextPress(300, switchOff);
 		return () => {
 			for (const timer of timers) clearTimeout(timer);
-			clearTimeout(skip);
-			removeEventListener('keydown', switchOff);
-			removeEventListener('pointerdown', switchOff);
+			stopWaiting();
 		};
 	}, []);
 
