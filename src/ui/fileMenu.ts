@@ -8,7 +8,7 @@ import type { MenuEntry } from './Menu';
 type Os = ReturnType<typeof useOs>;
 
 /** What trying to delete a file says: its own "Cannot delete", or the next "Access denied". */
-export const deleteDialog = (node: FsNode): DialogCopy =>
+const deleteDialog = (node: FsNode): DialogCopy =>
 	(copy.cannotDelete as Record<string, DialogCopy>)[node.id] ?? copy.accessDenied();
 
 /** Delete that only says no. The desktop has more drastic answers for some files (docs/adr/0014). */

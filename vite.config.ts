@@ -5,9 +5,13 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
- * `npm run preview` serves dist/ the way the real host does: unknown pages get 404.html with a 404
- * status, instead of Vite's single-page fallback to index.html.
+ * `npm run preview` serves dist/ the way the real host does (static/_redirects): a file under one
+ * of the folders whose files share its page gets that page, and unknown pages get 404.html with a
+ * 404 status, instead of Vite's single-page fallback to index.html.
  */
+/** The folders whose files have no page of their own, and share the folder's (docs/adr/0017). */
+const SHARED_PAGES = ['c', 'documents', 'bin'];
+
 function staticNotFound(): Plugin {
 	return {
 		name: 'static-not-found',
@@ -21,6 +25,12 @@ function staticNotFound(): Plugin {
 				const path = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/');
 				const wantsPage = req.method === 'GET' && req.headers.accept?.includes('text/html');
 				if (!wantsPage || path === '/' || isFile(path) || isFile(`${path}.html`)) return next();
+				const folder = SHARED_PAGES.find((top) => path.startsWith(`/${top}/`));
+				if (folder) {
+					res.setHeader('Content-Type', 'text/html; charset=utf-8');
+					res.end(readFileSync(join(dist, `${folder}.html`)));
+					return;
+				}
 				res.statusCode = 404;
 				res.setHeader('Content-Type', 'text/html; charset=utf-8');
 				res.end(readFileSync(join(dist, '404.html')));

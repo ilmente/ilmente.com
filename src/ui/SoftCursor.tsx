@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { glyphs } from './icons';
-import { MOUSE_QUERY } from './media';
+import { MOUSE_QUERY, useMedia } from './media';
 import { Pixels } from './pixels';
 
 /** Each pixel of the 11×16 arrow is drawn as a 3×3 block, before the desktop zoom. */
@@ -16,15 +16,7 @@ const NATIVE_CURSOR = '.notepad, .window__resize';
  */
 export function SoftCursor() {
 	const ref = useRef<HTMLDivElement>(null);
-	const [enabled, setEnabled] = useState(false);
-
-	useEffect(() => {
-		const media = matchMedia(MOUSE_QUERY);
-		const update = () => setEnabled(media.matches);
-		update();
-		media.addEventListener('change', update);
-		return () => media.removeEventListener('change', update);
-	}, []);
+	const enabled = useMedia(MOUSE_QUERY);
 
 	useEffect(() => {
 		const el = ref.current;

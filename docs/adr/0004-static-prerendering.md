@@ -13,7 +13,7 @@ Every file on the desktop has its own URL ([0005](0005-url-model.md)). Those URL
 - **`scripts/prerender.ts`** (plain Node, [0003](0003-toolchain.md)):
   - Reads the list of files from the virtual filesystem ([0006](0006-virtual-filesystem-and-window-manager.md)).
   - Renders each one with React's `prerender` from `react-dom/static`.
-  - Writes `dist/<path>/index.html`, with that file's title, description, Open Graph tags and JSON-LD.
+  - Writes `dist/<path>.html`, with that file's title, description and Open Graph tags. (The JSON-LD it once added described the CV, and left with it, [0008](0008-cv-single-source-ai-and-print.md).)
 - **Extra outputs** from the same script: `sitemap.xml`, `robots.txt`, `llms.txt`, `404.html`, the icons, the share card and the web manifest ([0016](0016-icons-and-share-card.md)), and `resume.json`, the archived CV ([0008](0008-cv-single-source-ai-and-print.md)).
 - **In the browser,** `hydrateRoot` takes over the pre-built HTML. From then on the site works as a single app. The files on C:, in Documents and in the Bin share their folder's page, so for them the browser draws the page afresh instead (`createRoot`, [0017](0017-my-computer-c-drive.md)).
 - **The output is plain static files in `dist/`.** Any static host can serve them. Where they are hosted is decided in [0011](0011-hosting.md).
@@ -25,5 +25,5 @@ Every file on the desktop has its own URL ([0005](0005-url-model.md)). Those URL
 
 ## Consequences
 
-- About 100 lines of build script that we own and maintain.
+- A short build script (about 50 lines) that we own and maintain.
 - Code that runs in both places (server and browser) must not touch `window` while rendering. Anything that does goes inside `useEffect`.

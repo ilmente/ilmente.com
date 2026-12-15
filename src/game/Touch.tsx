@@ -1,5 +1,5 @@
-// Thrust Issues on a phone (docs/adr/0009, layout A): turned sideways, the game leaves its window
-// and fills the screen, with a gamepad on both sides; held upright, it asks to be turned.
+// Both games on a phone (docs/adr/0009, layout A; docs/adr/0018): turned sideways, the game leaves
+// its window and fills the screen, with a gamepad on both sides; held upright, it asks to be turned.
 import type { PointerEvent, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { copy } from '../content/copy';

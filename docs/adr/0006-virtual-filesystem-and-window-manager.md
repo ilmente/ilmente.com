@@ -37,7 +37,8 @@ src/os/        the system: fs, wm, router, power, storage, source (C:), the high
 src/ui/        Desktop, Window, Taskbar, Menu, FileIcon, Icon and the pixel icons (icons.ts)
 src/apps/      AppHost (Notepad, Explorer, dialog boxes, the game's frame) and Welcome
 src/content/   copy, vary (rotating copy), about, the site files, the archived CV (see 0008)
-src/game/      Thrust Issues (plain TypeScript and canvas)
+src/game/      the games, in plain TypeScript and canvas: Thrust Issues, and Super Ale in super/;
+              what both use (stage.ts, Touch.tsx)
 src/build/     the favicons and the share card, drawn at build time
 src/styles/    global CSS (see 0007)
 scripts/       prerender.ts
