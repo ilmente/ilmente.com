@@ -131,8 +131,7 @@ export const nodes: readonly FsNode[] = [
 		app: 'game',
 		parent: 'programs',
 		title: `${copy.game.title} · ${SITE.title}`,
-		description:
-			'I need space. Gravity disagrees. A little cave-flying race: push, turn, fly through the numbered gates and land softly.',
+		description: `${copy.game.subtitle} A little cave-flying race: push, turn, fly through the numbered gates and land softly.`,
 		size: { width: 664, height: 500 },
 		content: () => import('../game/ThrustIssues'),
 	},
@@ -145,8 +144,7 @@ export const nodes: readonly FsNode[] = [
 		app: 'game',
 		parent: 'programs',
 		title: `${copy.superGame.title} · ${SITE.title}`,
-		description:
-			'Italian, again. Engineer, this time. Hipster, regrettably. A little platformer about software: three places, three things to fix, and a recruiter wherever you go.',
+		description: `${copy.superGame.subtitle} A little platformer about software: three places, three things to fix, and a recruiter wherever you go.`,
 		size: { width: 664, height: 500 },
 		content: () => import('../game/super/SuperAle'),
 	},

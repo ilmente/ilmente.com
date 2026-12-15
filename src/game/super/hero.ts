@@ -46,6 +46,9 @@ export interface Input {
 	down: boolean;
 }
 
+/** No key held: a new one each time, as the game sets its keys on it as they go down. */
+export const idle = (): Input => ({ left: false, right: false, jump: false, down: false });
+
 export interface Hero {
 	/** Top left corner of the solid box, in level pixels. */
 	x: number;

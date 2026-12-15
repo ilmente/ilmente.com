@@ -11,7 +11,6 @@ export type Tile =
 	| 'rack'
 	| 'container'
 	| 'note'
-	| 'database'
 	| 'pipeline'
 	| 'canopy'
 	| 'check'
@@ -30,7 +29,6 @@ const TILES: Record<string, Tile> = {
 	'#': 'rack',
 	'=': 'container',
 	'?': 'note',
-	D: 'database',
 	'|': 'pipeline',
 	T: 'canopy',
 	x: 'check',
@@ -48,40 +46,35 @@ export interface Spot {
 export interface LevelMap {
 	id: string;
 	/**
-	 * The ground and what stands on it: `#` ground (racks, cards or boxes, by scenery), `=` a block
-	 * (container, button or crate), `?` sticky note, `!` a sticky note with a 1kup hidden in it,
-	 * `D` database, `|` pipeline (two side by side), `T` a treetop to walk on, `x` a checkbox,
-	 * `%` a broken block: it drops a moment after he lands on it (in the jungle, a lily pad), `M`
-	 * the monolith. `/` a slope up to the right and `L` a slope down to the right, each over ground.
-	 * What moves (lifts.ts): a run of `-` is a slider's track (in the jungle, a log's stretch of
-	 * water), a run of `u` a tortoise's, a run of `_` a progress bar, a column of `:` a scroll
-	 * bar's track, and `*` the middle of a spinner. `~` in the floor is lava, or in the jungle
-	 * water: a gap with no bottom to fall to, only that.
-	 * Things: `o` story point, `+` 1kup, `m` moka pot, `@` where the hero starts, `F` the button.
-	 * Written just above the left half of a pipeline: `r` a recruiter, `v` a way down it, `^` where
-	 * a way down comes out. The first `v` leads to the first `^`, and so on, left to right.
-	 * Level 1's enemies: `y` Python (on the floor), `n` Node (in the air), `h` PHP, `j` Java.
-	 * Level 2's: `i` iOS, `a` Android, the four browsers (`w` Chrome, `I` Internet Explorer, `Z`
-	 * Safari, `G` Firefox), and `K` Kubernetes, the boss (written on the
-	 * floor, in the middle of its arena). In its jungle: `z` an endpoint (a flytrap, rooted where
-	 * it is written), `k` Kafka (in the air), `e` Postgres (on the floor), `s` a microservice (in
-	 * the air: several make a flock), `q` a queue (on the floor), `b` a batch job (hanging from
-	 * where it is written), and `p` a piranha, written in the floor's row over water.
-	 * `d` is a Docker whale, one of many in hell. `t`, written over lava, is a third party
-	 * running on it.
-	 * Level 3's: `B` Management, the boss, written on the floor in the middle of his arena.
-	 * `f` is a fire, on and off by the clock. `c` is a deadline clock: its middle, with a hand of
-	 * fire that turns. `g` is where a ceiling light hangs from on its chain: it swings, and he
-	 * stands on it.
-	 * `A` is the AI, level 1's boss, written on the floor in the middle of its arena.
-	 * Recruiters, four ways: `r` out of the pipeline he is written above; `R` out of the floor he
-	 * is written on; `N` in a card that turns up in the sky of the stretch he is written in;
-	 * `H` down a rope, to where he is written.
-	 * People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the prompt engineer, `E` the
-	 * frontend lead, `J` the backend lead, and the heads of department: `C` customer care,
-	 * `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air.
-	 * A `v` with no pipeline under it is a lift: he stands in it and presses down, and steps out
-	 * at the next `^`.
+	 * The ground and what stands on it: `#` ground and `=` a block, each drawn as its scenery's own,
+	 * `?` sticky note, `!` a sticky note with a 1kup hidden in it, `|` pipeline (two side by side),
+	 * `T` a treetop to walk on, `x` a checkbox, `%` a broken block: it drops a moment after he lands
+	 * on it (in the jungle, a lily pad), `M` the monolith. `/` a slope up to the right and `L` a
+	 * slope down to the right, each over ground. What moves (lifts.ts): a run of `-` is a slider's
+	 * track (in the jungle, a log's stretch of water), a run of `u` a tortoise's, a run of `_` a
+	 * progress bar, a column of `:` a scroll bar's track, and `*` the middle of a spinner. `~` in the
+	 * floor is lava, or in the jungle water: a gap with no bottom to fall to, only that. Things: `o`
+	 * story point, `+` 1kup, `m` moka pot, `@` where the hero starts, `F` the button, `$` the foot of
+	 * a flagpole (its flag goes up when he touches it, and that is all). Written just above the left
+	 * half of a pipeline: `r` a recruiter, `v` a way down it, `^` where a way down comes out. The
+	 * first `v` leads to the first `^`, and so on, left to right. Level 1's enemies: `y` Python (on
+	 * the floor), `n` Node (in the air), `h` PHP, `j` Java. Level 2's: `i` iOS, `a` Android, the four
+	 * browsers (`w` Chrome, `I` Internet Explorer, `Z` Safari, `G` Firefox), and `K` Kubernetes, the
+	 * boss (written on the floor, in the middle of its arena). In its jungle: `z` an endpoint (a
+	 * flytrap, rooted where it is written), `k` Kafka (in the air), `e` Postgres (on the floor), `s`
+	 * a microservice (in the air: several make a flock), `q` a queue (on the floor), `b` a batch job
+	 * (hanging from where it is written), and `p` a piranha, written in the floor's row over water.
+	 * `d` is a Docker whale, one of many in hell. `t`, written over lava, is a third party running on
+	 * it. Level 3's: `B` Management, the boss, written on the floor in the middle of his arena. `f`
+	 * is a fire, on and off by the clock. `c` is a deadline clock: its middle, with a hand of fire
+	 * that turns. `g` is where a ceiling light hangs from on its chain: it swings, and he stands on
+	 * it. `A` is the AI, level 1's boss, written on the floor in the middle of its arena. Recruiters,
+	 * four ways: `r` out of the pipeline he is written above; `R` out of the floor he is written on;
+	 * `N` in a card that turns up in the sky of the stretch he is written in; `H` down a rope, to
+	 * where he is written. People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the
+	 * prompt engineer, `E` the frontend lead, `J` the backend lead, and the heads of department: `C`
+	 * customer care, `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no
+	 * pipeline under it is a lift: he stands in it and presses down, and steps out at the next `^`.
 	 */
 	rows: readonly string[];
 	/**
@@ -105,6 +98,12 @@ export interface LevelMap {
 	intro?: TalkKey;
 	/** What each kind of person says, in the order they stand in the level, left to right. */
 	says?: Partial<Record<Person['who'], readonly TalkKey[]>>;
+	/**
+	 * Cheat codes: places he can be started at by name (`?floor=` in the address), by the column
+	 * he stands in, on the ground there. A floor of the building is one already, by its sign. Every
+	 * name is in cheat-codes.txt, on C:.
+	 */
+	floors?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -147,9 +146,9 @@ export const paceAt = (zone: Zone, x: number): number =>
 	zone.ease && x >= zone.ease.from && x < zone.ease.to ? zone.ease.chase : zone.chase;
 
 /**
- * Something that moves and can be stood on (lifts.ts). A slider and a progress bar: the left end
- * of the track, and how long it is (a tortoise is a slider that takes its time). A scroll bar: the top of its track, and how tall. A spinner:
- * its middle. A swinging light: where its chain hangs from.
+ * Something that moves and can be stood on (lifts.ts). A slider and a progress bar: the left end of
+ * the track, and how long it is (a tortoise is a slider that takes its time). A scroll bar: the top
+ * of its track, and how tall. A spinner: its middle. A swinging light: where its chain hangs from.
  */
 export type Lift = Spot &
 	(
@@ -268,7 +267,7 @@ export interface Level {
 	/** The hero's tile at the start, top left corner, in pixels. */
 	start: Spot;
 	/**
-	 * Where the level ends when it ends at something he touches: the Deploy button's tile, top
+	 * Where the level ends when it ends at something he touches: the red button's tile, top
 	 * left corner. `null` when it ends with its boss.
 	 */
 	button: Spot | null;
@@ -293,7 +292,14 @@ export interface Level {
 	fires: readonly Spot[];
 	/** Deadline clocks, by the tile each one's middle is in: a hand of fire that turns. */
 	clocks: readonly Spot[];
+	/** Flagpoles, by the tile at their foot. */
+	poles: readonly Spot[];
 	intro: TalkKey | null;
+	/**
+	 * Where a cheat code starts him, by its name: the tile he stands in, top left corner. The
+	 * building's floors, where their lift lets him out, and the level's own `floors`.
+	 */
+	floors: ReadonlyMap<string, Spot>;
 }
 
 export function levelOf(map: LevelMap): Level {
@@ -308,6 +314,7 @@ export function levelOf(map: LevelMap): Level {
 	const lava = new Set<number>();
 	const fires: Spot[] = [];
 	const clocks: Spot[] = [];
+	const poles: Spot[] = [];
 	const lifts: Lift[] = [];
 	const at = (r: number, c: number) => map.rows[r]?.[c];
 	const ways: Spot[] = [];
@@ -333,6 +340,7 @@ export function levelOf(map: LevelMap): Level {
 			if (char === '*') lifts.push({ kind: 'spinner', x: spot.x + TILE / 2, y: spot.y + TILE / 2 });
 			if (char === 'g') lifts.push({ kind: 'swing', x: spot.x + TILE / 2, y: spot.y });
 			if (char === 'c') clocks.push(spot);
+			if (char === '$') poles.push(spot);
 			// A track is written as a run: it starts where the same character is not before it.
 			if ((char === '-' || char === '_' || char === 'u') && at(r, c - 1) !== char) {
 				let end = c;
@@ -423,8 +431,36 @@ export function levelOf(map: LevelMap): Level {
 		lava,
 		fires,
 		clocks,
+		poles,
 		intro: map.intro ?? null,
+		floors: floorsOf(map, tiles, cols, zones, doors),
 	};
+}
+
+/**
+ * Every cheat code a level has, and where it puts him. A floor of the building: where its lift
+ * lets him out. Any other: the lowest air over ground in its column.
+ */
+function floorsOf(
+	map: LevelMap,
+	tiles: readonly Tile[],
+	cols: number,
+	zones: readonly Zone[],
+	doors: readonly Door[],
+): Map<string, Spot> {
+	const floors = new Map<string, Spot>();
+	for (const zone of zones) {
+		const out = doors.find((door) => door.to.x >= zone.from && door.to.x < zone.to);
+		if (zone.sign && out) floors.set(zone.sign, out.to);
+	}
+	const air = (col: number, row: number) => (tiles[row * cols + col] ?? 'air') === 'air';
+	for (const [name, col] of Object.entries(map.floors ?? {})) {
+		let row = map.rows.length - 2;
+		while (row >= 0 && !(air(col, row) && !air(col, row + 1))) row--;
+		if (row < 0) throw new Error(`${map.id}: cheat code ${name} has no ground under it`);
+		floors.set(name, { x: col * TILE, y: row * TILE });
+	}
+	return floors;
 }
 
 /** The tile at a column and row. Past the sides it is rack, so nobody walks off the level. */

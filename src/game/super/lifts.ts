@@ -1,5 +1,6 @@
-// Things that move and can be stood on: the frontend's sliders, scroll bars, spinners and
-// progress bars, and the jungle's logs and tortoises. Where each one is depends only on the clock, so the rules stay pure.
+// Things that move and can be stood on: sliders, scroll bars, spinners, progress bars and
+// swinging lights, drawn as each scenery's own (the jungle's are logs and tortoises). Where each
+// one is depends only on the clock, so the rules stay pure.
 // See docs/adr/0018-game-super-ale.md
 import { BOX, type Hero, heightOf } from './hero';
 import { type Level, type Lift, TILE } from './level';

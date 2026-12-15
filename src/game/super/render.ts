@@ -37,13 +37,12 @@ import {
 	chain,
 	checkbox,
 	clockFace,
+	cloud,
 	crack,
 	crashWindow,
 	curled,
 	DEVOPS,
 	DIAGRAM_WIDTH,
-	database,
-	deployButton,
 	ENDPOINT,
 	ENDPOINT_OPEN,
 	ENEMY,
@@ -54,6 +53,7 @@ import {
 	FLOCK,
 	fireball,
 	fireTail,
+	flagPole,
 	flames,
 	flat,
 	flood,
@@ -99,13 +99,23 @@ import {
 	PROMPTER,
 	pipeline,
 	pips,
+	puffs,
 	QA,
 	type Rect,
+	ROBOT_EYES,
+	ROBOT_SIZE,
+	redButton,
 	reorgBall,
+	robotArm,
+	robotBody,
+	robotChest,
+	robotEyes,
+	robotHead,
 	rope,
 	SALES,
 	SCENERY,
 	SECURITY,
+	SECURITY_FLAP,
 	SENIOR,
 	SERVICE,
 	SUDO_COLOUR,
@@ -116,6 +126,7 @@ import {
 	spinner,
 	sprite,
 	TRACKS,
+	talkMark,
 	textWall,
 	WARMING_COLOUR,
 	WHALE,
@@ -123,12 +134,23 @@ import {
 	wordBall,
 	wordPlate,
 } from './art';
-import { MAP_SIZE, mapCloud, mapGround, NAME_SPOTS, SEA_COLOUR, smallCheck, stars } from './atlas';
+import { MAP_SIZE, mapGround, NAME_SPOTS, SEA_COLOUR, smallCheck, stars } from './atlas';
 import { BOX, heightOf, MOVE } from './hero';
 import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
 import { LIFT, platformsAt, swingOf } from './lifts';
 import { type Fixed, isFixedAt, PLACES, type Trip, walking, whereOn } from './map';
-import { BROKEN, burning, CLOCK, guarded, handOf, type Play, pieceAt, pilotOf } from './play';
+import {
+	BROKEN,
+	burning,
+	CLOCK,
+	guarded,
+	handOf,
+	type Play,
+	POLE,
+	pieceAt,
+	pilotOf,
+	RULES,
+} from './play';
 
 /** What moves, and what it runs along, as each scenery draws them. */
 const tracksOf = (theme: Theme) =>
@@ -168,7 +190,7 @@ function canvasOf(width: number, height: number, paint: (rect: Rect) => void): H
 
 /**
  * Everything in a level that never changes, painted once: the ground and the blocks as their
- * stretch's scenery draws them, databases, pipelines.
+ * stretch's scenery draws them, pipelines.
  */
 export function paintLevel(level: Level): HTMLCanvasElement {
 	return canvasOf(level.width, level.height, (rect) => {
@@ -213,7 +235,6 @@ export function paintLevel(level: Level): HTMLCanvasElement {
 				if (tile === 'rack')
 					scenery.ground(rect, x, y, tileAt(level, col, row - 1) !== 'rack', col + row * 3);
 				if (tile === 'container') scenery.block(rect, x, y);
-				if (tile === 'database') database(rect, x, y);
 				if (tile === 'check') checkbox(rect, x, y, (col + row) % 2 === 0);
 				if (tile === 'rise' || tile === 'fall') iceSlope(rect, x, y, tile === 'rise');
 				// The monolith is drawn once, from its top left tile, as wide and as tall as it is.
@@ -288,21 +309,8 @@ const poseOf = (play: Play, tick: number): Pose => {
 };
 
 const names = copy.superGame.names;
-/** Whether the visitor's system asks for less motion: the backend's code then stands still. */
+/** Whether the visitor's system asks for less motion: then nothing moves that does not have to. */
 const STILL = isStill();
-const PEOPLE = {
-	qa: QA,
-	security: SECURITY,
-	devops: DEVOPS,
-	prompter: PROMPTER,
-	felead: FE_LEAD,
-	belead: BE_LEAD,
-	care: CARE,
-	product: PRODUCT,
-	marketing: MARKETING,
-	sales: SALES,
-	legal: LEGAL,
-} as const;
 const SHOTS = {
 	bug,
 	offer,
@@ -560,6 +568,66 @@ function cameraOf(level: Level, play: Play): { x: number; y: number } {
 	};
 }
 
+/** Security never lands: how far off the floor he is, up and down a little. */
+const hover = (tick: number) => 5 + (STILL ? 0 : Math.round(Math.sin(tick / 22) * 2));
+/** And his cape never settles. */
+const flying = (tick: number) =>
+	STILL || Math.floor(tick / 12) % 2 === 0 ? SECURITY : SECURITY_FLAP;
+
+/** The robot's parts, painted the first time he comes out on the roof. */
+let robot: Record<'left' | 'right' | 'body' | 'head', HTMLCanvasElement> | undefined;
+const robotOf = () => {
+	const part = (paint: (rect: Rect) => void) =>
+		canvasOf(ROBOT_SIZE.width, ROBOT_SIZE.height, paint);
+	robot ??= {
+		left: part((rect) => robotArm(rect, -1)),
+		right: part((rect) => robotArm(rect, 1)),
+		body: part(robotBody),
+		head: part(robotHead),
+	};
+	return robot;
+};
+
+/**
+ * The release, about to go out: the robot in the middle of Berlin, clear of the score's band. The
+ * nearer he comes to the button the further along it is, and the angrier: its fists go up and down,
+ * its eyes burn, the whole of it shakes. Never all the way, though. Once the button is down, its
+ * eyes flicker and go out, its arms drop and its head hangs (`RULES.shutdown`).
+ */
+function drawRelease(
+	ctx: CanvasRenderingContext2D,
+	play: Play,
+	from: number,
+	button: number,
+	tick: number,
+) {
+	const { left, right, body, head } = robotOf();
+	const near = Math.min(Math.max((play.hero.x - from) / (button - from), 0), 1);
+	const off = play.stopped;
+	// Off for good after a flicker or two.
+	const dead = off !== null && (off > 0.9 || Math.floor(off * 12) % 3 === 1);
+	const slump = off === null ? 0 : Math.min(Math.max((off - 0.9) / 0.6, 0), 1);
+	const alive = STILL || off !== null ? 0 : 1;
+	// Each fist comes down in turn, harder the nearer he is, and the whole of it jumps as one lands.
+	const beat = (tick / (34 - near * 16)) % 2;
+	const lift = (turn: number) => {
+		const at = (beat + turn) % 2;
+		return alive * (at < 1 ? Math.sin(at * Math.PI) * (3 + near * 11) : 0);
+	};
+	const landing = alive * near > 0.35 && beat % 1 > 0.88 ? 1 : 0;
+	const x = Math.round(VIEW.width / 2 - ROBOT_SIZE.middle + (landing ? (tick % 2) * 2 - 1 : 0));
+	const y = BAND - 6 + landing;
+	const down = Math.round(slump * 5);
+	ctx.drawImage(left, x, y - Math.round(lift(0)) + down);
+	ctx.drawImage(right, x, y - Math.round(lift(1)) + down);
+	ctx.drawImage(body, x, y);
+	const bow = Math.round(slump * 6);
+	ctx.drawImage(head, x, y + bow);
+	const lit = Math.floor(tick / (16 - near * 10)) % 4 === 0 ? ROBOT_EYES.flare : ROBOT_EYES.lit;
+	robotEyes(painter(ctx, -x, -y - bow), dead ? ROBOT_EYES.off : STILL ? ROBOT_EYES.lit : lit);
+	robotChest(painter(ctx, -x, -y), copy.superGame.release, dead ? null : 90 + Math.round(near * 9));
+}
+
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
 	picture: HTMLCanvasElement,
@@ -579,11 +647,15 @@ export function drawFrame(
 		// Far things move slower than near ones: a quarter and a half of the camera's pace. Up and
 		// down they go with the ground they stand on, so nothing comes apart when the camera rises.
 		const drop = level.height - VIEW.height - cam.y;
+		// On the roof, the release itself stands among the houses: the far ones are behind it.
+		const here = zoneAt(level, play.hero.x + BOX.width / 2);
+		const out = level.button && here.sign === 'roof' ? level.button : null;
 		for (const [layer, pace] of [
 			[backdrop.far, 0.25],
 			[backdrop.near, 0.5],
 		] as const) {
 			const shift = Math.round(cam.x * pace) % DIAGRAM_WIDTH;
+			if (out && layer === backdrop.near) drawRelease(ctx, play, here.from, out.x, tick);
 			ctx.drawImage(layer, -shift, drop);
 			ctx.drawImage(layer, DIAGRAM_WIDTH - shift, drop);
 		}
@@ -639,6 +711,12 @@ export function drawFrame(
 	// A 1kup out of a sticky note: it rises over the note, then is gone.
 	if (play.popped)
 		sprite(rect, LINKEDIN, play.popped.x, play.popped.y - TILE - play.popped.age * 24);
+	// Flagpoles: the flag at the bottom until he touches the pole, then on its way up.
+	level.poles.forEach((pole, index) => {
+		const since = play.raised.get(index);
+		const part = since === undefined ? 0 : Math.min((play.time - since) / RULES.flag, 1);
+		flagPole(rect, pole.x, pole.y + TILE, POLE.height, part);
+	});
 	level.mokas.forEach((moka, index) => {
 		if (!play.mokas.has(index)) sprite(rect, MOKA, moka.x, moka.y);
 	});
@@ -646,10 +724,16 @@ export function drawFrame(
 		// Product, once he has had his word in the lobby, is up in his aeroplane with the board.
 		if (play.met.has(index) && pilotOf(level, zoneAt(level, person.x)) === index) return;
 		// Whatever their size, they stand on their tile's floor, in the middle of it.
-		const rows = PEOPLE[person.who];
-		const top = person.y + TILE - rows.length;
+		// They look as they do across the meeting room's table: the same drawing, the same ways.
+		const sitter = FACES[person.who];
+		const rows = sitter.flies ? flying(tick) : sitter.rows;
+		const top = person.y + TILE - rows.length - (sitter.flies ? hover(tick) : 0);
 		sprite(rect, rows, person.x + (TILE - (rows[0]?.length ?? TILE)) / 2, top);
+		if (sitter.smoking) puffs(rect, person.x, top, 1, STILL ? 0 : tick);
 		label(rect, names[person.who], person.x + TILE / 2, top - LABEL_GAP, 'friend');
+		// Something to say, and not said yet: an exclamation mark over the name, bobbing.
+		if (person.talk && !play.met.has(index))
+			talkMark(rect, person.x + TILE / 2, top - LABEL_GAP - 14 - (Math.floor(tick / 20) % 2) * 2);
 	});
 	// A swinging light's chain, from the ceiling to wherever the light is now.
 	for (const lift of level.lifts) {
@@ -677,7 +761,7 @@ export function drawFrame(
 	});
 	for (const fire of level.fires) flames(rect, fire.x, fire.y, burning(fire, play.time), tick);
 	// Release City ends at the red button. The other two end with their boss, and have none.
-	if (level.button) deployButton(rect, level.button.x, level.button.y + TILE, play.state === 'won');
+	if (level.button) redButton(rect, level.button.x, level.button.y + TILE, play.stopped !== null);
 	const view = { left: cam.x, right: cam.x + VIEW.width };
 	for (const actor of play.actors) {
 		// The AI makes platforms up: outlines in the air of its arena, with nothing to stand on.
@@ -734,7 +818,8 @@ export function drawFrame(
 
 	// Internet Explorer's window, over everything but him: nothing moves while it is up.
 	if (play.crash) {
-		const { title, ok, says } = copy.superGame.crash;
+		const { ok, says } = copy.superGame.crash;
+		const title = copy.superGame.names.explorer;
 		const lines = says[play.crash.nth % says.length] ?? [];
 		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines });
 	}
@@ -800,13 +885,19 @@ export function drawCounter(ctx: CanvasRenderingContext2D) {
 type Face = (typeof copy.superGame.talk)[keyof typeof copy.superGame.talk]['face'];
 
 /**
+ * `painted`: not drawn from rows. `smoking`: with smoke going up from what he holds. `flies`: in
+ * the air, whatever the room.
+ */
+type Sitter = { rows: readonly string[]; painted?: true; smoking?: true; flies?: true };
+
+/**
  * Who sits on the other side of the meeting room's table. Kubernetes is painted, not drawn from
  * rows.
  */
-const FACES: Record<Face, { rows: readonly string[]; painted?: true }> = {
+const FACES: Record<Face, Sitter> = {
 	cto: { rows: CTO },
 	ai: { rows: AI },
-	prompter: { rows: PROMPTER },
+	prompter: { rows: PROMPTER, smoking: true },
 	felead: { rows: FE_LEAD },
 	belead: { rows: BE_LEAD },
 	k8s: { rows: ENEMY.k8s, painted: true },
@@ -818,7 +909,7 @@ const FACES: Record<Face, { rows: readonly string[]; painted?: true }> = {
 	mgmt: { rows: MANAGEMENT },
 	devops: { rows: DEVOPS },
 	qa: { rows: QA },
-	security: { rows: SECURITY },
+	security: { rows: SECURITY, flies: true },
 };
 
 /**
@@ -826,27 +917,18 @@ const FACES: Record<Face, { rows: readonly string[]; painted?: true }> = {
  * to on the right. No names and no platforms: the words below say who is speaking, and it is the
  * same picture for every conversation in the game.
  */
-function meeting(
-	rect: Rect,
-	tick: number,
-	other: { rows: readonly string[]; painted?: true },
-	hero: readonly string[],
-) {
+function meeting(rect: Rect, tick: number, other: Sitter, hero: readonly string[]) {
 	meetingRoom(rect, VIEW.width, VIEW.height, tick);
 	if (other.painted) eyeTower(rect, 250 - 40, MEETING_FLOOR - 118, MEETING_FLOOR, 2, true, tick);
 	else {
-		// Four times bigger; the knight, already a head taller, three; Management, two.
-		const scale = other.rows.length > 24 ? 2 : other.rows.length > TILE ? 3 : 4;
+		// Four times bigger; Management, a head taller than anyone, two.
+		const scale = other.rows.length > TILE ? 2 : 4;
 		const wide = (other.rows[0]?.length ?? TILE) * scale;
 		// Whoever it is looks at him: everyone is drawn facing left.
-		sprite(
-			rect,
-			other.rows,
-			250 - wide / 2,
-			MEETING_FLOOR - other.rows.length * scale,
-			false,
-			scale,
-		);
+		const left = 250 - wide / 2;
+		const top = MEETING_FLOOR - other.rows.length * scale - (other.flies ? hover(tick) * scale : 0);
+		sprite(rect, other.flies ? flying(tick) : other.rows, left, top, false, scale);
+		if (other.smoking) puffs(rect, left, top, scale, STILL ? 0 : tick);
 	}
 	sprite(rect, hero, 44, MEETING_FLOOR - hero.length * 4, false, 4);
 }
@@ -899,7 +981,7 @@ export function drawMap(
 	const rect = painter(ctx, cam.x, cam.y);
 	drawPlaces(rect, fixed);
 	// One cloud crosses the top, slowly. It stays put for anyone who asked for less motion.
-	mapCloud(rect, STILL ? 120 : ((tick / 12) % (MAP_SIZE.width + 60)) - 50, 22);
+	cloud(rect, STILL ? 120 : ((tick / 12) % (MAP_SIZE.width + 60)) - 50, 22);
 	const at = whereOn(trip);
 	const pose: Pose = walking(trip) && Math.floor(tick / 8) % 2 === 0 ? 'walk' : 'stand';
 	sprite(rect, HERO[pose], Math.round(at.x) - 8, Math.round(at.y) - 15, at.facing < 0);

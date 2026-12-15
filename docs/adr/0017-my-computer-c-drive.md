@@ -19,15 +19,16 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
   - **Documents** at `/documents`. It holds:
     - a shortcut to about.txt;
     - the plain files the site serves to machines: `llms.txt`, `robots.txt` and `sitemap.xml`, readable in Notepad. The CV is no longer shown ([0008](0008-cv-single-source-ai-and-print.md)).
-  - **Programs** at `/programs`, holding Thrust Issues.
+  - **Programs** at `/programs`, holding the games: Thrust Issues, and Super Ale ([0018](0018-game-super-ale.md)).
 - **The site files are written once** (`src/content/siteFiles.ts`). The build saves them at the site's root, and Documents shows the same text.
 - **The source on C:** (`/c/…`) mirrors the project folder by folder: `src`, `docs`, `scripts` and the root configuration files.
   - The build lists them with Vite's `import.meta.glob`. Each file's text is its own small download, fetched only when its window opens, so the first load only grows by the list of names (about 6 KB compressed).
   - Lockfiles, images and dotfiles are left out. No source file holds an email address or a phone number; the CV keeps them out on purpose ([0008](0008-cv-single-source-ai-and-print.md)).
+- **Plain `.txt` files under `src`** are on C: too (2026-12-16): Super Ale's cheat codes are one, there to be found ([0018](0018-game-super-ale.md)).
 - **Plain text in Notepad** (site files, code) keeps its line breaks, and wraps at the window's edge, like Word Wrap switched on (owner, 2026-12-13; `textFile`, `.notepad__plain`).
   - It uses Notepad's own Comic font and file size, like about.txt: one Notepad, one look (owner, 2026-12-13).
   - Code is coloured like an old editor: comments green, strings maroon, keywords bold navy, numbers purple (`--c-code-*`).
-  - The colouring comes from a small highlighter of our own (`src/os/highlight.ts`), with a few patterns each for TypeScript and JavaScript, CSS, JSON, Markdown and XML, chosen by the file's extension. There is no library, and the text always comes back character for character.
+  - The colouring comes from a small highlighter of our own (`src/os/highlight.ts`), with a few patterns each for TypeScript, CSS, JSON, Markdown and XML, chosen by the file's extension. There is no library, and the text always comes back character for character.
 - **Pages:**
   - Folders and pages get their own pre-built page as before (`pagePaths`, which also feeds the sitemap).
   - The hundred-odd files under `/c/`, `/documents/` and `/bin/` do not: that would add about 9 MB of near-identical pages. Netlify serves each from its top folder's page (`/c/*` from C:, `/documents/*` from Documents, `/bin/*` from the Bin) (`_redirects`, status 200, the address unchanged).

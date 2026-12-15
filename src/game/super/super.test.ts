@@ -20,9 +20,13 @@ import {
 } from './actors';
 import {
 	AI,
+	BE_LEAD,
 	CARE,
+	COLOURS,
+	CTO,
 	DEVOPS,
 	ENEMY,
+	FE_LEAD,
 	HERO,
 	LEGAL,
 	LINKEDIN,
@@ -35,11 +39,20 @@ import {
 	PRODUCT,
 	PROMPTER,
 	QA,
+	type Rect,
+	ROBOT_SIZE,
+	robotArm,
+	robotBody,
+	robotChest,
+	robotEyes,
+	robotHead,
 	SALES,
 	SCENERY,
 	SECURITY,
+	SECURITY_FLAP,
 	SENIOR,
 } from './art';
+import cheats from './cheat-codes.txt?raw';
 import { BOX, DT, type Hero, heroAt, ICE, type Input, MOVE, move, TALL } from './hero';
 import { type Level, levelOf, paceAt, TILE, tileAt, zoneAt } from './level';
 import { filled, LIFT, platformsAt, stopsOf } from './lifts';
@@ -84,6 +97,9 @@ import {
 	total,
 } from './play';
 import { level1, level3, levels } from './rooms';
+
+const CHEATS: string = cheats;
+
 import { widthOf, write } from './tiny';
 
 const none: Input = { left: false, right: false, jump: false, down: false };
@@ -112,16 +128,48 @@ const start = () => heroAt(room.start.x, room.start.y);
 
 describe('art', () => {
 	it('draws every sprite 16 pixels wide and 16 tall', () => {
-		const sprites = [POINT, NOTE, NOTE_DONE, LINKEDIN, MOKA, SECURITY];
+		const sprites = [POINT, NOTE, NOTE_DONE, LINKEDIN, MOKA];
 		for (const rows of [...Object.values(HERO), ...Object.values(ENEMY), ...sprites]) {
 			expect(rows).toHaveLength(16);
 			for (const row of rows) expect(row).toHaveLength(16);
 		}
 	});
 
-	it('draws QA, the knight, 24 pixels wide and 24 tall', () => {
-		expect(QA).toHaveLength(24);
-		for (const row of QA) expect(row).toHaveLength(24);
+	it('draws the people he talks to 16 pixels wide and 16 tall, like everyone else', () => {
+		for (const rows of [QA, FE_LEAD, BE_LEAD, DEVOPS, CTO]) {
+			expect(rows).toHaveLength(16);
+			for (const row of rows) expect(row).toHaveLength(16);
+		}
+	});
+
+	it('draws Security flying: wider than he is tall, and the same size whatever his cape does', () => {
+		for (const rows of [SECURITY, SECURITY_FLAP]) {
+			expect(rows).toHaveLength(15);
+			for (const row of rows) expect(row).toHaveLength(30);
+		}
+		expect(SECURITY_FLAP).not.toEqual(SECURITY);
+	});
+
+	it('draws every part of the robot inside its own picture', () => {
+		const parts = [
+			robotBody,
+			robotHead,
+			(rect: Rect) => robotArm(rect, -1),
+			(rect: Rect) => robotArm(rect, 1),
+			(rect: Rect) => robotChest(rect, copy.superGame.release, 99),
+			(rect: Rect) => robotEyes(rect, '#ff2a2a'),
+		];
+		for (const part of parts) {
+			let rects = 0;
+			part((x, y, width, height) => {
+				rects++;
+				expect(x).toBeGreaterThanOrEqual(0);
+				expect(y).toBeGreaterThanOrEqual(0);
+				expect(x + width).toBeLessThanOrEqual(ROBOT_SIZE.width);
+				expect(y + height).toBeLessThanOrEqual(ROBOT_SIZE.height + 1);
+			});
+			expect(rects).toBeGreaterThan(0);
+		}
 	});
 
 	it('draws the Senior eight pixels taller than the Junior', () => {
@@ -321,11 +369,25 @@ describe('play', () => {
 		expect(go(play, { ...none, left: true }, 0.4, withUp).connections).toBe(play.connections);
 	});
 
-	it('is won at the button, and then stands still', () => {
+	it('is won at the button, once what it stops has had time to go off', () => {
 		const near = { ...startPlay(room), hero: heroAt(10 * TILE, 4 * TILE) };
-		const play = go(near, right, 1);
-		expect(play.state).toBe('won');
-		expect(go(play, right, 1).time).toBe(play.time);
+		const pressed = go(near, right, 1);
+		expect(pressed.state).toBe('playing');
+		expect(pressed.stopped).toBeGreaterThanOrEqual(0);
+		// From then on he only stands there, and the clock has stopped.
+		const after = go(pressed, right, RULES.shutdown);
+		expect(after.state).toBe('won');
+		expect(after.time).toBe(pressed.time);
+		expect(after.hero.x - pressed.hero.x).toBeLessThan(TILE);
+		expect(go(after, right, 1)).toEqual(after);
+	});
+
+	it('nobody can get at him once he has pressed the button', () => {
+		const near = { ...startPlay(room), hero: heroAt(10 * TILE, 4 * TILE) };
+		const pressed = go(near, right, 1);
+		const shot = { kind: 'offer' as const, x: pressed.hero.x, y: pressed.hero.y, vx: 0, vy: 0 };
+		const after = go({ ...pressed, shots: [{ ...shot, age: 0 }] }, none, 1);
+		expect([after.state, after.connections]).toEqual(['playing', pressed.connections]);
 	});
 });
 
@@ -539,7 +601,7 @@ describe('friends and items', () => {
 	});
 
 	it('pages back and forward through a dialogue', () => {
-		const start = talking();
+		const start = startPlay(level1);
 		expect(readBack(start).talk?.line).toBe(0);
 		const second = readOn(start);
 		expect(second.talk?.line).toBe(1);
@@ -1947,7 +2009,7 @@ describe('the drawings of people, and the sceneries', () => {
 		for (const [name, rows] of Object.entries(drawings))
 			for (const row of rows) {
 				expect(row.length, name).toBe(rows[0]?.length);
-				expect(row, name).toMatch(/^[.a-y]+$/);
+				for (const char of row) expect(char === '.' || char in COLOURS, name).toBe(true);
 			}
 	});
 
@@ -2125,17 +2187,17 @@ describe('Management', () => {
 			id: 'end',
 			rows: ['@.........', '..........', '..B....F..', '##########'],
 		});
-		const flag = end.button as { x: number; y: number };
-		const atFlag = { ...heroAt(flag.x, flag.y + TILE - BOX.height), grounded: true };
+		const button = end.button as { x: number; y: number };
+		const atButton = { ...heroAt(button.x, button.y + TILE - BOX.height), grounded: true };
 		const angry: Actor = {
 			...spawn({ kind: 'mgmt', x: 2 * TILE, y: 2 * TILE }),
 			mode: 'throw',
 			stomps: 2,
 			cool: 9,
 		};
-		const base: Play = { ...startPlay(end), hero: atFlag, met: new Set(['mgmt' as const]) };
-		expect(advance({ ...base, actors: [angry] }, none, end).state).toBe('playing');
-		expect(advance({ ...base, actors: [{ ...angry, mode: 'down' }] }, none, end).state).toBe('won');
+		const base: Play = { ...startPlay(end), hero: atButton, met: new Set(['mgmt' as const]) };
+		expect(advance({ ...base, actors: [angry] }, none, end).stopped).toBeNull();
+		expect(advance({ ...base, actors: [{ ...angry, mode: 'down' }] }, none, end).stopped).toBe(0);
 		const back = resume({ ...base, actors: [angry], state: 'fell', gone: 5 });
 		expect([back.actors[0]?.mode, back.actors[0]?.stomps]).toEqual(['wait', 0]);
 	});
@@ -2343,8 +2405,6 @@ describe('Level 3, whole: not on a Friday; fire; and the frame of the story', ()
 	it('the CTO hands out every assignment, and has the last card of the story and the last word', () => {
 		for (const key of ['intro1', 'intro2', 'intro3'] as const)
 			expect(copy.superGame.talk[key].face).toBe('cto');
-		for (const key of ['intro1', 'intro2', 'intro3'] as const)
-			expect(copy.superGame.talk[key].who).toBe(copy.superGame.names.cto);
 	});
 
 	it('names no day before he is in a place: each level has its own, and the story has none', () => {
@@ -2352,7 +2412,6 @@ describe('Level 3, whole: not on a Friday; fire; and the frame of the story', ()
 		expect(days.map((day) => day.split(',')[0])).toEqual(['Monday', 'Wednesday', 'Friday']);
 		const before = [
 			...copy.superGame.story.cards,
-			copy.superGame.goal,
 			...Object.values(copy.superGame.map.places).map((place) => place.name),
 		].join(' ');
 		expect(before).not.toMatch(/Monday|Tuesday|Wednesday|Thursday|Friday/);
@@ -2422,7 +2481,7 @@ describe('A level that ends with its boss', () => {
 		expect(advance(after, none, pit).state).toBe('won');
 	});
 
-	it('levels 1 and 2 end that way; level 3 ends at the Deploy button', () => {
+	it('levels 1 and 2 end that way; level 3 ends at the red button', () => {
 		expect(levels.map(({ level }) => level.button === null)).toEqual([true, true, false]);
 		expect(level1.spawns.find((one) => one.kind === 'ai')).toMatchObject(level1.goal);
 	});
@@ -2442,7 +2501,10 @@ describe('The AI', () => {
 	const floor = 4 * TILE;
 	const ai = (): Actor => spawn({ kind: 'ai', x: 12 * TILE, y: 3 * TILE });
 	const near = { x: 9 * TILE, y: floor - 8 };
-	/** What it does over `seconds`, with the hero standing near: the modes it goes through, what it throws, who it makes. */
+	/**
+	 * What it does over `seconds`, with the hero standing near: the modes it goes through, what it
+	 * throws, who it makes.
+	 */
 	const watch = (start: Actor, seconds: number) => {
 		let actor = start;
 		const modes: Actor['mode'][] = [];
@@ -2967,7 +3029,7 @@ describe('The Gira board, on every racing floor of the building', () => {
 	});
 });
 
-describe('Starting on a floor, to try it out', () => {
+describe('Cheat codes', () => {
 	it('puts him where its lift lets him out, saved there, with the board right behind', () => {
 		for (const zone of level3.zones.filter((one) => one.chase > 0 && one.sign !== 'lobby')) {
 			const play = startOn(level3, zone.sign ?? '', 5000, true);
@@ -2982,6 +3044,47 @@ describe('Starting on a floor, to try it out', () => {
 		}
 		expect(startOn(level3, 'basement')).toBeNull();
 		expect(startOn(level1, 'legal')).toBeNull();
+	});
+
+	it('every cheat code is in cheat-codes.txt, once, and nothing else is', () => {
+		const names = levels.flatMap(({ level }) => [...level.floors.keys()]);
+		expect(new Set(names).size).toBe(names.length);
+		const written = [...CHEATS.matchAll(/\?floor=([a-z-]+)\s/g)].map((found) => found[1]);
+		expect([...new Set(written)].sort()).toEqual([...names].sort());
+		// Each level's own start, and every floor of the building.
+		for (const place of PLACES) expect(names).toContain(place.id);
+		for (const zone of level3.zones) if (zone.sign) expect(names).toContain(zone.sign);
+	});
+
+	it('every cheat code puts him on the ground, out of harm, and works with Premium too', () => {
+		for (const { level } of levels)
+			for (const name of level.floors.keys()) {
+				const play = startOn(level, name, 2000, true);
+				if (!play) throw new Error(name);
+				expect([play.premium, play.connections, play.talk], name).toEqual([true, 2000, null]);
+				let after = play;
+				for (let step = 0; step < 30; step++) after = advance(after, none, level);
+				expect([after.state, after.hero.grounded], name).toEqual(['playing', true]);
+				// Nobody is talked to on the way, and nothing he skipped is left in his way.
+				const at = play.hero.x;
+				for (const [index, person] of level.people.entries())
+					expect(play.met.has(index), `${name}: ${person.who}`).toBe(person.x < at);
+				for (const actor of play.actors.filter(isBoss))
+					expect(actor.mode === 'gone', `${name}: ${actor.kind}`).toBe(actor.home.x < at);
+			}
+	});
+
+	it('the roof can be finished from there: walk to the button, past Product, and it all goes off', () => {
+		let play = startOn(level3, 'roof');
+		if (!play) throw new Error('a roof');
+		for (let step = 0; step < 60 * 12 && play.state === 'playing'; step++) {
+			while (play.talk) play = readOn(play);
+			play = advance(play, right, level3);
+		}
+		expect(play.state).toBe('won');
+		// Management is still there for anyone who starts below him.
+		const below = startOn(level3, 'top');
+		expect(below?.actors.find((actor) => actor.kind === 'mgmt')?.mode).toBe('wait');
 	});
 });
 
@@ -3096,6 +3199,43 @@ describe('A broken block', () => {
 			expect(zoneAt(level2, col * TILE).theme).toBe('backend');
 			expect(level2.lava.has(col)).toBe(true);
 		}
+	});
+});
+
+describe('the flag near the end of level 1', () => {
+	const field = levelOf({
+		id: 'field',
+		rows: ['.'.repeat(12), '.'.repeat(12), '.'.repeat(12), '.@...$....F.', '#'.repeat(12)],
+	});
+
+	it('is in level 1, past the top of a stair and some way off it, and before the AI', () => {
+		expect(level1.poles).toHaveLength(1);
+		const pole = level1.poles[0] as { x: number; y: number };
+		const ai = level1.spawns.find((one) => one.kind === 'ai');
+		expect(pole.x).toBeLessThan(ai?.x ?? 0);
+		// The top of the stair: the highest ground in the last stretch before the pole.
+		const col = pole.x / TILE;
+		const tops = Array.from({ length: 12 }, (_, back) => col - back).map((c) => {
+			let row = 0;
+			while (row < level1.rows && tileAt(level1, c, row) === 'air') row++;
+			return { c, row };
+		});
+		const peak = tops.reduce((high, one) => (one.row < high.row ? one : high));
+		expect(peak.row).toBeLessThan(level1.rows - 6);
+		expect(col - peak.c).toBeGreaterThanOrEqual(5);
+		expect((ai?.x ?? 0) / TILE - col).toBeGreaterThan(15);
+		for (const { level } of levels) if (level !== level1) expect(level.poles).toHaveLength(0);
+	});
+
+	it('goes up its pole once he touches it, and that is all', () => {
+		let play = startPlay(field);
+		for (let step = 0; step < 60 * 3 && play.raised.size === 0; step++)
+			play = advance(play, right, field);
+		expect([...play.raised.keys()]).toEqual([0]);
+		expect(play.state).toBe('playing');
+		const at = play.raised.get(0);
+		play = advance(play, right, field);
+		expect(play.raised.get(0)).toBe(at);
 	});
 });
 

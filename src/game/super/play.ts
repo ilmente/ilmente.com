@@ -22,7 +22,7 @@ import {
 	stomp,
 	takes,
 } from './actors';
-import { BOX, DT, type Hero, heightOf, heroAt, type Input, move, TALL } from './hero';
+import { BOX, DT, type Hero, heightOf, heroAt, type Input, idle, move, TALL } from './hero';
 import {
 	indexOf,
 	type Kind,
@@ -37,8 +37,8 @@ import {
 } from './level';
 import { platformsAt, ride } from './lifts';
 
-/** Lives are LinkedIn connections: he starts with 3,000, and each death or 1kup is worth 1,000. */
 /**
+ * Lives are LinkedIn connections: he starts with 3,000, and each death or 1kup is worth 1,000.
  * `every`: this many story points picked up in a level is a 1kup, each time. What is taken off him
  * afterwards does not take it back, and does not let him earn the same one twice.
  */
@@ -61,13 +61,27 @@ export const RULES = {
 	bounce: 230,
 	/** How long a 1kup that jumped out of a sticky note stays in the air. */
 	pop: 0.8,
+	/** How long a flag takes to go all the way up its pole, once he has touched it. */
+	flag: 1.2,
 	/** How long an enemy he got rid of takes to drop out of the picture. */
 	tumble: 1.2,
 	/** How long everything hangs when Internet Explorer is stomped: its window, and nothing else. */
 	crash: 3,
+	/** How long the release takes to go off, once he has pressed the button: then the level is won. */
+	shutdown: 2.8,
 	/** How far into lava, or water, his feet can dip before it has him, in pixels. */
 	lavaDip: 5,
 } as const;
+
+/** How tall a flagpole is, from the floor it stands on, in pixels. */
+export const POLE = { height: 136 } as const;
+
+/** Whoever he got rid of, a step further out of the picture; gone once they have dropped out. */
+const aged = (fallen: Play['fallen']): Play['fallen'] =>
+	fallen.map((one) => ({ ...one, age: one.age + DT })).filter((one) => one.age < RULES.tumble);
+
+/** No key held. */
+const STILL: Input = idle();
 
 /** How fast a flood goes down once he is out of it, in px/s. */
 const FLOOD_DRAIN = 80;
@@ -85,7 +99,7 @@ const LAST_WORDS: Partial<Record<Kind, TalkKey>> = {
 	mgmt: 'mgmtDone',
 };
 
-/** The Deploy button's solid part, from its tile's left edge and floor. */
+/** The red button's solid part, from its tile's left edge and floor. */
 const BUTTON = { dx: -4, width: 24, height: 20 } as const;
 
 /** Who saves his place when talked to: he comes back beside them after a death. */
@@ -125,12 +139,12 @@ export function handOf(clock: Spot, time: number): Spot[] {
 }
 
 /**
- * The Gira board: carried along from the left by Product's aeroplane, so that nobody goes back
- * or stands about (owner). It is there on every floor that has a pace for it (`chase` on a
- * stretch), faster the higher he goes: as he steps out of the lift it is in the picture, `near`
- * behind him (owner: "I need the board to be right with me, at the beginning of every floor"),
- * and after `hold` seconds, a head start, it comes. It is never more than `far` behind, and it stops `short` of whoever waits
- * at the end of the floor, for good: nobody is rushed through a conversation.
+ * The Gira board: carried along from the left by Product's aeroplane, so that nobody goes back or
+ * stands about (owner). It is there on every floor that has a pace for it (`chase` on a stretch),
+ * faster the higher he goes: as he steps out of the lift it is in the picture, `near` behind him
+ * (owner: "I need the board to be right with me, at the beginning of every floor"), and after
+ * `hold` seconds, a head start, it comes. It is never more than `far` behind, and it stops `short`
+ * of whoever waits at the end of the floor, for good: nobody is rushed through a conversation.
  */
 export const CHASE = { far: 380, short: 190, near: 56, hold: 1 } as const;
 
@@ -213,14 +227,17 @@ export interface Play {
 	 * `over`: no connections left.
 	 */
 	state: 'playing' | 'fell' | 'won' | 'over';
-	/** Seconds played. The clock stops for a dialogue, and while he is dead. */
+	/**
+	 * Seconds played. The clock stops for a dialogue, while he is dead, while Internet Explorer's
+	 * window is up, and once he has pressed the button.
+	 */
 	time: number;
 	/** Seconds since he died, while `fell`. He stays down until `resume`. */
 	gone: number;
 	connections: number;
 	/**
 	 * LinkedIn Premium: connections only ever go up, so the game is never over. For playing a level
-	 * to its end however often he dies (`?premium` in the address).
+	 * to its end however often he dies. Chosen on the title, or with `?premium` in the address.
 	 */
 	premium: boolean;
 	/** Story points taken off him: iOS's cut. */
@@ -245,9 +262,8 @@ export interface Play {
 	/** People already talked to (by their place in the level's list) and bosses that have spoken. */
 	met: ReadonlySet<number | Kind>;
 	/**
-	 * The dialogue on screen, and which of its lines. The game waits while there is one. Only the
-	 * CTO at the start of a level, QA, Security and the bosses get one: a close-up stops the game,
-	 * and the owner found it stopped it too often.
+	 * The dialogue on screen, and which of its lines. The game waits while there is one: the CTO at
+	 * the start of a level, anyone with something to say, and the bosses.
 	 */
 	talk: { key: TalkKey; line: number } | null;
 	/**
@@ -268,6 +284,8 @@ export interface Play {
 	look: number;
 	/** How far the water has risen where there is a memory leak, in pixels. */
 	flood: number;
+	/** Flags he has sent up their poles, by the pole's place in the level's list: when (`time`). */
+	raised: ReadonlyMap<number, number>;
 	/**
 	 * Enemies he has just got rid of, as they were, and for how long: they hop up upside down and
 	 * drop out of the picture, as he does when he dies.
@@ -282,6 +300,11 @@ export interface Play {
 	crash: { left: number; nth: number } | null;
 	/** How many times Internet Explorer has gone down so far. */
 	crashes: number;
+	/**
+	 * Seconds since he pressed the button, or `null`. The clock has stopped and he does nothing: it
+	 * is for watching the release go off behind him (`RULES.shutdown`), and then the level is won.
+	 */
+	stopped: number | null;
 }
 
 /** Where the camera would settle with the hero standing where he is: his feet low in the picture. */
@@ -342,6 +365,8 @@ export const startPlay = (
 	remark: null,
 	look: lookFor(level, heroAt(level.start.x, level.start.y)),
 	flood: 0,
+	raised: new Map(),
+	stopped: null,
 	fallen: [],
 	cast: level.spawns,
 	crash: null,
@@ -349,28 +374,31 @@ export const startPlay = (
 });
 
 /**
- * A go that starts on a floor of the building, where its lift lets him out: as if he had come up
- * to it, with everyone below already talked to. For trying a floor out without playing up to it
- * (`?floor=` in the address). `null` if the level has no such floor.
+ * A go that starts at a cheat code's place (`?floor=` in the address, `level.floors`): as if he had
+ * got there, with nothing said on the way, everyone before it already talked to and every boss
+ * before it already beaten. `null` if the level has no place by that name.
  */
 export function startOn(
 	level: Level,
-	sign: string,
+	name: string,
 	connections: number = CONNECTIONS.start,
 	premium = false,
 ): Play | null {
-	const zone = level.zones.find((one) => one.sign === sign);
-	const out = zone && level.doors.find((door) => door.to.x >= zone.from && door.to.x < zone.to);
-	if (!zone || !out) return null;
-	const saved = { x: out.to.x + TILE / 2, y: out.to.y };
+	const spot = level.floors.get(name);
+	if (!spot) return null;
+	const saved = { x: spot.x + TILE / 2, y: spot.y };
 	const hero = heroAt(saved.x, saved.y);
-	const below = level.people.flatMap((person, index) => (person.x < zone.from ? [index] : []));
+	const before = level.people.flatMap((person, index) => (person.x < spot.x ? [index] : []));
+	const fresh = startPlay(level, connections, premium);
 	return {
-		...startPlay(level, connections, premium),
+		...fresh,
+		actors: fresh.actors.map((actor) =>
+			isBoss(actor) && actor.home.x < spot.x ? { ...actor, mode: 'gone' } : actor,
+		),
 		hero,
 		saved,
 		talk: null,
-		met: new Set(below),
+		met: new Set(before),
 		look: lookFor(level, hero),
 	};
 }
@@ -466,9 +494,13 @@ export function resume(play: Play): Play {
 	if (play.connections <= 0) return { ...play, state: 'over' };
 	const hero = heroAt(play.saved.x, play.saved.y);
 	// Everything starts over (owner: "it's a full reset"): everyone he got rid of is back where
-	// they were written, and a boss is asleep again with none of the stomps it took. What he
-	// picked up, and who he has talked to, he keeps.
-	const actors = play.cast.map(spawn);
+	// they were written, and a boss is asleep again with none of the stomps it took. A boss he
+	// has beaten stays beaten, though: it would stand between him and the button. What he picked
+	// up, and who he has talked to, he keeps.
+	const done = play.actors.filter((actor) => isBoss(actor) && beaten(actor));
+	const actors = play.cast.map(
+		(one) => done.find((boss) => boss.kind === one.kind && boss.home.x === one.x) ?? spawn(one),
+	);
 	// The board starts again too: if he comes back on its floor, it is behind him as at first.
 	return {
 		...play,
@@ -526,6 +558,20 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		return left > 0
 			? { ...play, crash: { ...play.crash, left } }
 			: { ...play, crash: null, shield: Math.max(play.shield, RULES.grace) };
+	}
+
+	// He has pressed the button: he stands there while the release goes off, and that is the level.
+	if (play.stopped !== null) {
+		const stopped = play.stopped + DT;
+		const { hero } = move(play.hero, STILL, level);
+		return {
+			...play,
+			hero,
+			stopped,
+			look: looked(play.look, hero, level),
+			fallen: aged(play.fallen),
+			state: stopped < RULES.shutdown ? 'playing' : 'won',
+		};
 	}
 
 	// Dead: nothing moves and the clock stops, until the player carries on (`resume`).
@@ -616,6 +662,13 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	const taken = pickUp(hero, level.points, play.taken);
 	const ups = pickUp(hero, level.ups, play.ups);
 	const mokas = pickUp(hero, level.mokas, play.mokas);
+	// A flagpole he touches, anywhere up it: its flag goes up. Nothing else happens.
+	let { raised } = play;
+	level.poles.forEach((pole, index) => {
+		if (raised.has(index)) return;
+		if (overlaps(hero, pole.x + 5, pole.y + TILE - POLE.height, 6, POLE.height))
+			raised = new Map(raised).set(index, time);
+	});
 	// Every fifteenth story point is a 1kup of its own.
 	const fifteens = (points: number) => Math.floor(points / CONNECTIONS.every);
 	const earned = fifteens(taken.size + done.size) - fifteens(play.taken.size + play.done.size);
@@ -683,9 +736,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		...play,
 		hero,
 		time,
-		fallen: play.fallen
-			.map((one) => ({ ...one, age: one.age + DT }))
-			.filter((one) => one.age < RULES.tumble),
+		raised,
+		fallen: aged(play.fallen),
 		shaken,
 		taken,
 		ups,
@@ -888,12 +940,15 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	if (!level.button)
 		return bosses.length > 0 && !blocked && !next.talk ? { ...next, state: 'won' } : next;
 	// Pressing the button: touching it, on its stand.
-	const won = overlaps(
+	const pressed = overlaps(
 		next.hero,
 		level.button.x + BUTTON.dx,
 		level.button.y + TILE - BUTTON.height,
 		BUTTON.width,
 		BUTTON.height,
 	);
-	return won && !blocked ? { ...next, state: 'won', talk: null } : next;
+	// Nothing left to blink or glow while the release goes off.
+	return pressed && !blocked
+		? { ...next, stopped: 0, talk: null, shots: [], shield: 0, sudo: 0 }
+		: next;
 }

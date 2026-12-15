@@ -52,7 +52,7 @@ The site should look like a Windows 95 desktop: raised and sunken grey edges, ti
 
 ## Addendum: the game's font (2026-12-13)
 
-Thrust Issues uses Press Start 2P, a free pixel arcade font under the SIL Open Font License, bundled through `@fontsource/press-start-2p` like the other fonts. It is loaded only when the game opens, and used only inside the game's window ([0009](0009-game-gravity-flyer.md), [0013](0013-one-design-system.md)).
+Thrust Issues uses Press Start 2P (and so does Super Ale, [0018](0018-game-super-ale.md)), a free pixel arcade font under the SIL Open Font License, bundled through `@fontsource/press-start-2p` like the other fonts. It is loaded only when the game opens, and used only inside the game's window ([0009](0009-game-gravity-flyer.md), [0013](0013-one-design-system.md)).
 
 ## Addendum: LinkedIn and GitHub marks (2026-12-13)
 
@@ -87,6 +87,16 @@ Recorded in [0018](0018-game-super-ale.md) as each was drawn, and gathered here.
   - The AI's body is a chrome skeleton with a red light in its chest: a type of machine everyone knows from films. No film is named, and no film's design is used.
   - "Gira" is our own word for the board, and our own drawing of one.
 - **Berlin's landmarks** on Release Island are a real city's buildings, drawn from scratch. They are not marks.
+
+## Addendum: Super Ale's marks and winks, as of 2026-12-16
+
+Where the game moved past the addendum above ([0018](0018-game-super-ale.md)). Still inside the game's window only, all our own drawings.
+
+- **Drawn after their marks, at the owner's choice (2026-12-15):** Chrome, Internet Explorer, Safari and Firefox. Kafka is a beetle now (after the story, not a mark), and Kubernetes's wheel is the pupil of a tower's eye, not a demon's head.
+- **The title's wink is one first name:** "His uncle Mario fixed pipes. He fixes pipelines." (owner's own words, 2026-12-16). Still no drawing, surname, character, level, tune or line of that game.
+- **The dark land's lines parody the fantasy books and films,** chosen line by line by the owner (2026-12-16): "You shall not deploy.", "Fly, you fools!", "One does not simply deploy a checkbox.", "My precious… cluster…". No name from them is used, and nothing is drawn from the films.
+- **Internet Explorer's window** borrows the shape of an old error ("This program has performed an illegal operation"). It names a browser, not the system, and only inside the game: the desktop's rule against real error text stands.
+- **Release Island is Release City** now.
 
 ## Addendum: two pointers, and why the drawn one stays (2026-12-14)
 

@@ -1,15 +1,12 @@
 // The map's pictures: the sea, the land, and the three places, each a small scene seen from
 // the front, above and a little to the left.
 // See docs/adr/0018-game-super-ale.md
-import { cloud, database, ENEMY, POSTGRES, type Rect, sprite } from './art';
+import { disc, ENEMY, BLACK as K, LIGHTS, POSTGRES, type Rect, sprite, WHITE as W } from './art';
 import type { Spot } from './level';
 import { PLACES, type Place, ROADS } from './map';
 
-const K = '#000000';
-const W = '#ffffff';
 const SAND = ['#ffcc99', '#cc9966', '#996633'] as const;
 const STEEL = ['#999999', '#cccccc', '#666666'] as const;
-const LIGHTS = { ok: '#66ff33', busy: '#ffcc00', down: '#ff3333' } as const;
 
 /** A block's three faces: front, top, side. */
 type Tones = readonly [front: string, top: string, side: string];
@@ -55,16 +52,8 @@ function blk(
 	return { x, y: y - h };
 }
 
-/** A filled circle, a row at a time. */
-function disc(r: Rect, cx: number, cy: number, radius: number, colour: string) {
-	for (let y = -radius; y <= radius; y++) {
-		const half = Math.floor(Math.sqrt(radius * radius - y * y));
-		r(cx - half, cy + y, half * 2 + 1, 1, colour);
-	}
-}
-
 // Code Town: a green pasture, and level 1's own things standing on the grass. Pipelines, clay
-// blocks, a sticky note, a database, trees and a hill with a circuit on it. The easy one.
+// blocks, a sticky note, trees and a hill with a circuit on it. The easy one.
 
 const PIPE: Tones = ['#339933', '#66cc33', '#006600'];
 const CLAY: Tones = ['#cc6633', '#ff9966', '#993300'];
@@ -136,15 +125,13 @@ function codeTown(s: Scene) {
 			r(front.x + 5, front.y, 1, 5, '#663300');
 		}
 	}
-	const drum = at(s, 32, 6);
-	database(r, drum.x, drum.y - 16);
 	sprite(r, ENEMY.python, at(s, 52, 4).x, at(s, 52, 4).y - 16);
 	pipe(s, 4, 4, 9);
 	tree(s, 80, 8);
 }
 
 // Stack Valley: the frontend on the near bank, which is ice; the backend on the far one, which
-// is a jungle; lava between them, and a pipeline across. Where the infrastructure lives is
+// is a jungle; lava between them, and a bridge of ice across. Where the infrastructure lives is
 // behind all that, on the map itself (`darkLand`).
 
 function phone(s: Scene, gx: number, gz: number, who: readonly string[], lift: number) {
@@ -311,7 +298,7 @@ function wall(s: Scene, gx: number, gz: number) {
 }
 
 /** What the city is for: the big red button. */
-function deployButton(s: Scene, gx: number, gz: number) {
+function mapButton(s: Scene, gx: number, gz: number) {
 	const { r } = s;
 	const plinth = blk(s, gx, gz, 16, 5, 4, ['#ffcc00', '#ffcc33', '#cc9900']);
 	for (let stripe = 0; stripe < 4; stripe++) r(plinth.x + 1 + stripe * 4, plinth.y, 2, 4, K);
@@ -329,7 +316,7 @@ function releaseCity(s: Scene) {
 	gate(s, 24, 8);
 	wall(s, 48, 1);
 	queue(s, 26, 3, 3);
-	deployButton(s, 3, 0);
+	mapButton(s, 3, 0);
 }
 
 /** Each place's scene, and where on the map its ground's front left corner is. */
@@ -629,7 +616,7 @@ function darkGate(r: Rect, x: number, foot: number, width: number) {
 	for (let bar = 0; bar < 4; bar++) r(middle - 4 + bar * 2, foot - 9, 1, 9, K);
 }
 
-/** A pipeline lying across something: over the lava at Stack Valley, and over the sea to the city. */
+/** A pipeline lying across the sea, to the city. */
 function pipeAcross(r: Rect, x: number, y: number, length: number) {
 	r(x, y, length, 9, K);
 	r(x + 1, y + 1, length - 2, 7, STEEL[0]);
@@ -640,6 +627,33 @@ function pipeAcross(r: Rect, x: number, y: number, length: number) {
 		r(middle + stage * 5, y + 3, 4, 3, K);
 		r(middle + 1 + stage * 5, y + 4, 2, 1, colour);
 	});
+}
+
+/**
+ * A bridge of ice, from the snow across the lava: a deck of blocks with a white top, rails on posts
+ * along its back, and icicles under it. `y` is the top of the deck.
+ */
+function iceBridge(r: Rect, x: number, y: number, length: number) {
+	const ICE = { lit: W, face: '#bfe6ff', shade: '#7cc4f5', deep: '#4d9fd9' } as const;
+	// The rail along its back, on posts.
+	r(x + 1, y - 6, length - 2, 3, K);
+	r(x + 2, y - 5, length - 4, 1, ICE.lit);
+	for (let post = x + 2; post < x + length - 2; post += 8) {
+		r(post - 1, y - 6, 4, 7, K);
+		r(post, y - 5, 2, 5, ICE.face);
+	}
+	// The deck.
+	r(x, y, length, 7, K);
+	r(x + 1, y + 1, length - 2, 5, ICE.face);
+	r(x + 1, y + 1, length - 2, 1, ICE.lit);
+	r(x + 1, y + 5, length - 2, 1, ICE.shade);
+	for (let joint = x + 6; joint < x + length - 2; joint += 6) r(joint, y + 2, 1, 3, ICE.shade);
+	// Icicles, longer and shorter.
+	for (let drip = x + 3; drip < x + length - 2; drip += 4) {
+		const long = (drip - x) % 8 === 3 ? 4 : 2;
+		r(drip - 1, y + 7, 3, long, K);
+		r(drip, y + 7, 1, long - 1, ICE.deep);
+	}
 }
 
 /** Where on the map nothing is scattered: each place's own scene, and the dark land's landmarks. */
@@ -752,10 +766,10 @@ export function mapGround(r: Rect) {
 			r(x - 1, y, 4, 3, '#806040');
 			r(x - 1, y - 1, 3, 3, ROAD);
 		});
-	// The pipelines: one over the lava, under Stack Valley's place, and one over the sea, from
+	// A bridge of ice over the lava, under Stack Valley's place; and a pipeline over the sea, from
 	// where the mainland stops to where the island starts.
 	const stack = PLACES[1] as Place;
-	pipeAcross(r, stack.x - 16, stack.y - 4, 34);
+	iceBridge(r, stack.x - 18, stack.y - 2, 38);
 	const city = PLACES[2] as Place;
 	let shore = 330;
 	while (shore < city.x && landAt(shore, city.y)) shore++;
@@ -865,9 +879,6 @@ export function smallCheck(r: Rect, x: number, foot: number, on: boolean) {
 	r(x + 6, foot - 15, 2, 3, green);
 	r(x + 7, foot - 17, 2, 3, green);
 }
-
-/** "The cloud", crossing the map. */
-export const mapCloud = cloud;
 
 /** A few stars, for the night the story starts in. */
 export function stars(r: Rect, width: number, height: number) {

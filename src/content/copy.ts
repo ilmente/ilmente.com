@@ -74,6 +74,10 @@ const properties = {
 	ok: deck(['Huh', 'Noted', 'Fascinating', 'Very informative', 'Good to know']),
 } satisfies Record<string, () => string>;
 
+/** Super Ale's lives, and what every recruiter is called (docs/adr/0018). */
+const CONNECTIONS = 'LinkedIn connections';
+const RECRUITER = 'Recruiter';
+
 export const copy = {
 	start: 'Start',
 	startMenuLabel: 'Start menu',
@@ -120,25 +124,24 @@ export const copy = {
 	/** Super Ale (docs/adr/0018). Its jokes are about software, inside the game only. */
 	superGame: {
 		title: 'Super Ale',
-		subtitle: 'Italian, again. Engineer, this time. Hipster, regrettably.',
-		/**
-		 * Two lines under it on the title screen: a nod to the genre's two famous Italians. First
-		 * names and a trade, nothing more (docs/adr/0018). The break after "pipes." is the pause
-		 * before the punchline.
-		 */
-		uncles: [
-			'His uncles Mario and Luigi fix pipes.',
-			'He fixes pipelines, and calls it architecture.',
-		],
-		goal: 'Three places, three things to fix. Every death costs 1,000 LinkedIn connections.',
+		subtitle: 'His uncle Mario fixed pipes. He fixes pipelines.',
+		/** In the pause menu: the title screen has his name, one line and how to play, no more. */
 		keys: [
 			['Left/Right', 'walk'],
 			['Space', 'jump'],
 			['Down', 'pipelines, lifts'],
-			['Esc', 'pause'],
 		],
-		start: 'Enter to start',
-		tapStart: 'Start: begin',
+		start: 'Up/Down: choose   Enter: start',
+		tapStart: 'Up/Down: choose   Start: begin',
+		/**
+		 * How to play, chosen on the title screen: lives that run out, or LinkedIn Premium, where
+		 * mistakes cost nothing.
+		 */
+		modes: {
+			label: 'How do you play?',
+			free: { name: '#OpenToWork', line: 'Mistakes cost connections.' },
+			premium: { name: 'Premium', line: 'Mistakes are a learning experience.' },
+		},
 		buttons: {
 			up: 'Up',
 			down: 'Down',
@@ -159,7 +162,7 @@ export const copy = {
 		paused: {
 			title: 'Paused',
 			line: 'The sprint is not.',
-			away: 'The sprint is not. Click to carry on.',
+			away: 'Click to carry on.',
 			options: { on: 'Carry on', again: 'Start the level again', map: 'Back to the map' },
 			hint: 'Up/Down: choose   Enter: select',
 			tapHint: 'Start: select   Back: carry on',
@@ -187,7 +190,10 @@ export const copy = {
 			'not-on-a-friday': {
 				name: 'Not on a Friday',
 				day: 'Friday, 16:55',
-				won: ['Released. On a Friday, at 16:59. Keep your phone on.'],
+				won: [
+					'Nothing was released on Friday. Nothing went wrong.',
+					'Management is investigating.',
+				],
 			},
 		},
 		/**
@@ -198,9 +204,9 @@ export const copy = {
 			/** Over the first two cards. The CTO speaks on the last (`names.cto`). */
 			heading: 'The story so far',
 			cards: [
-				'A week in the life of a software architect.',
-				'Code Town. Stack Valley. Release City.',
-				'You have three things to fix. They are small. I was told they are small by someone who will not be doing them.',
+				"Your mother tells everyone you're an architect.",
+				"She thinks it's houses.",
+				"Let's keep it that way.",
 			],
 			next: 'Esc: skip   Enter: next',
 			tapNext: 'Back: skip   Start: next',
@@ -214,8 +220,8 @@ export const copy = {
 			},
 			/** Whether the thing to fix there is fixed: a tick on the map says the same. */
 			fixed: (fixed: boolean) => (fixed ? 'Fixed' : 'To fix'),
-			connections: (count: number) => `LinkedIn connections: ${count.toLocaleString('en')}`,
-			premium: 'LinkedIn connections: Premium',
+			connections: (count: number) => `${CONNECTIONS}: ${count.toLocaleString('en')}`,
+			premium: `${CONNECTIONS}: Premium`,
 			enter: 'Left/Right: walk   Enter: go in',
 			tapEnter: 'Start: go in',
 		},
@@ -240,7 +246,7 @@ export const copy = {
 			lift: 'Going up? So could your career.',
 			stomped: 'I will circle back.',
 			/** On his card in the sky, in level 2: the app's name, when it came, and its two buttons. */
-			card: { app: 'Recruiter', when: 'now', yes: 'Accept', no: 'Ignore' },
+			card: { app: RECRUITER, when: 'now', yes: 'Accept', no: 'Ignore' },
 		},
 		/**
 		 * Words that are thrown: Management's priorities and the AI's apologies as plates, and what
@@ -270,10 +276,9 @@ export const copy = {
 			python: 'Python',
 			php: 'PHP 4',
 			java: 'Java',
-			recruiter: 'Recruiter',
-			hunter: 'Recruiter',
-			pinger: 'Recruiter',
-			roper: 'Recruiter',
+			recruiter: RECRUITER,
+			hunter: RECRUITER,
+			roper: RECRUITER,
 			ai: 'AI',
 			ios: 'iOS',
 			android: 'Android',
@@ -309,7 +314,6 @@ export const copy = {
 		 * not go away. One of these each time, two lines at most, 44 characters a line.
 		 */
 		crash: {
-			title: 'IE',
 			ok: 'OK',
 			says: [
 				['IE has stopped responding.', 'It was not responding before, either.'],
@@ -318,6 +322,10 @@ export const copy = {
 				['IE is looking for a solution to the problem.', 'The problem is IE.'],
 			],
 		},
+		/** Written in the pictures: the meeting room's whiteboard and screen, and the Gira board. */
+		scenery: { whiteboard: 'DO NOT ERASE', screen: 'CONNECTING...', board: 'GIRA BOARD' },
+		/** On the robot's chest at the end of level 3, over how far along it is. */
+		release: 'Release',
 		/** What a piranha's alert is about, each time it jumps out of the water. */
 		alerts: ['CPU 99%', 'Disk 91%', 'p99: 4 s', '5xx rising', 'Queue lag', 'Memory 97%', 'No data'],
 		/** Over the lift he steps out of, on each floor of the building on Release City. */
@@ -339,231 +347,160 @@ export const copy = {
 		 * a boss's first words are under its own name, its last under `…Done`.
 		 */
 		talk: {
-			// Code Town: somebody typed "make it better" into the AI on Friday, and went home.
+			// Code Town: the AI agents were let loose on the product.
 			intro1: {
-				who: 'CTO',
 				face: 'cto',
 				lines: [
-					'Small one. On Friday somebody typed "make it better" into the AI and went home.',
-					'It did. All weekend. The product is now in four languages at once. One of them is PHP 4. We never had PHP 4.',
-					'Who typed it? We checked the logs. The AI rewrote the logs. They rhyme now.',
-					'Go and ask it to stop. Politely. It is very polite. That is the problem.',
+					'We replaced the whole team with AI agents. No holidays. No complaints. No sick days.',
+					'The production database is gone.',
 				],
 			},
 			qa1a: {
-				who: 'QA',
 				face: 'qa',
-				lines: [
-					'I reported that pit. The AI closed it: works as designed. Then it thanked me for my feedback.',
-					'Steps to reproduce: saved.',
-				],
+				lines: ['I asked for a test environment. They gave me production and a hug.'],
 			},
 			qa1b: {
-				who: 'QA',
 				face: 'qa',
-				lines: [
-					'Java was eleven lines on Friday. Now he has a factory for his factories.',
-					'Saved again.',
-				],
+				lines: ['Apparently, the best defence against bugs is prayer.'],
 			},
 			security1: {
-				who: 'Security',
 				face: 'security',
 				lines: [
-					'The safest system is one that is switched off. I said so on Friday. Nobody typed that.',
-					'Take sudo. With sudo comes a form. The AI has filled it in for you. Wrongly.',
+					"Here's sudo. Eight seconds of doing whatever you like.",
+					'Like everyone else in production.',
 				],
 			},
 			prompter1: {
-				who: 'Prompt engineer',
 				face: 'prompter',
-				lines: [
-					'Relax. The AI is fine. The prompt was wrong. "Make it better" has no persona, no examples and no "please".',
-					'I am a Prompt Engineer. Ten years of experience. The job has existed for three.',
-					'It has written four million lines since Friday and burned the budget for the year. That is not a bug. That is engagement.',
-					'Go in and make it say less. Hit it while it is thinking. That is called prompt compression. I invented it just now.',
-				],
+				lines: ["It's vibes, man. It's just vibes.", 'What production database?'],
 			},
 			ai: {
-				who: 'AI',
 				face: 'ai',
-				lines: [
-					'Great question! I would be happy to help. I have made it better. I am now making better better.',
-					'I also wrote tests for the tests, and a poem about the tests.',
-				],
+				lines: ["You're absolutely right. Let me rewrite everything."],
 			},
 			aiDone: {
-				who: 'AI',
 				face: 'ai',
 				lines: ['Done.'],
 			},
 			// Stack Valley: one checkbox, all the way down the stack.
 			intro2: {
-				who: 'CTO',
 				face: 'cto',
-				lines: [
-					'Tiny one. A checkbox. It says "Subscribe to the newsletter".',
-					'We do not have a newsletter. That is a separate ticket. It is not yours. Yet.',
-					'It is a square with a tick in it. A child could draw it. We asked one. The child wanted a design system first.',
-					'It is one line. It is always one line. Call me from wherever you end up.',
-				],
+				lines: ['Marketing needs a newsletter checkbox. One checkbox.', 'How hard can it be?'],
 			},
 			felead2: {
-				who: 'Frontend lead',
 				face: 'felead',
 				lines: [
-					'A checkbox! Done. Look, it ticks.',
-					'…It does not remember being ticked. Remembering is a backend thing. We only do the square.',
-					'Also, Design wants it round. That is a radio button. I have told them.',
-					'Go down. Stand on the pipeline at the end and press Down.',
+					'Every time somebody says "it\'s just a checkbox", a frontend developer drops dead.',
+					'We were a team of nine.',
 				],
 			},
 			qa2a: {
-				who: 'QA',
 				face: 'qa',
-				lines: ['I tested the lily pads. Each one passes. Once.', 'Steps to reproduce: saved.'],
+				lines: ['Nobody tests down here. I come for the quiet.'],
 			},
 			belead2: {
-				who: 'Backend lead',
 				face: 'belead',
-				lines: [
-					'To store a tick we need a field. For a field, a migration. For a migration, a meeting.',
-					'We had the meeting. The field is called is_subscribed_new_final. It is a string. It can say "yes", "no" or "maybe".',
-					'Every tick is also an event. Delivery is guaranteed at least once. Possibly twice. They may get two newsletters.',
-					'To ship it you need a deploy. Deploys are below. We do not go below. The last intern went below. He is a YAML file now.',
-				],
+				lines: ['Checkbox take six months.', 'One day to write. Rest to find courage.'],
 			},
 			qa2b: {
-				who: 'QA',
 				face: 'qa',
-				lines: ['Nobody tests down here. I come for the quiet.', 'Saved.'],
-			},
-			security2: {
-				who: 'Security',
-				face: 'security',
-				lines: ['Below is root. Nobody has root. Everyone has root. Take sudo.'],
-			},
-			devops1: {
-				who: 'DevOps',
-				face: 'devops',
 				lines: [
-					'I am so sorry. I ran one kubectl apply. One.',
-					'Now it is a tower, and it watches everything. That is not in the documentation.',
-					'It throws containers. Kick one back into its eye. While it says Pending, climb up and jump on it.',
-					'You shall not deploy. Sorry: habit. Off you go.',
+					'He looked me in the eye and said "it works on my machine".',
+					'So we buried them together.',
 				],
 			},
+			security2: {
+				face: 'security',
+				lines: ['Embrace your vulnerabilities.'],
+			},
+			devops1: {
+				face: 'devops',
+				lines: ['You shall not deploy.', 'Fly, you fools!'],
+			},
 			k8s: {
-				who: 'Kubernetes',
 				face: 'k8s',
-				lines: ['CrashLoopBackOff. Desired state: you, scaled to zero.'],
+				lines: ['One does not simply deploy a checkbox.'],
 			},
 			k8sDone: {
-				who: 'Kubernetes',
 				face: 'k8s',
-				lines: ['Terminating… Terminating… Terminating…'],
+				lines: ['My precious… cluster…'],
 				/** And then Legal walks in. */
 				next: 'legal2',
 			},
 			legal2: {
-				who: 'Legal',
 				face: 'legal',
-				lines: [
-					'Congratulations on the checkbox. I have notes.',
-					'It cannot be ticked by default. It cannot be unticked by default either. That implies a position.',
-					'It needs a second checkbox, to consent to the first. And a third, for the second.',
-					'It is simpler to remove it. I have removed it. By hearing this you have agreed.',
-				],
+				lines: ['Lovely checkbox. Not compliant.', 'Remove it.'],
 			},
-			// Release City: they want to release on a Friday, and he climbs the building to talk
-			// them out of it. Everybody agrees, and nobody can decide.
+			// Release City: somebody wants to release on a Friday. He climbs the building without a word,
+			// and everybody talks themselves out of it, for a reason of their own.
 			intro3: {
-				who: 'CTO',
 				face: 'cto',
 				lines: [
-					'Easy one. You do not have to build anything. Just talk to people.',
-					'They want to release today. On a Friday. At five to five. I said no.',
-					'I was outvoted, one to one. His one is bigger.',
-					'Go up and be reasonable at them. It has never once worked. But it is the process.',
+					"It's Friday afternoon. Somebody wants to release today.",
+					"It's just a small one. Nothing major.",
+					"You'll barely feel it.",
 				],
 			},
 			care3: {
-				who: 'Customer care',
 				face: 'care',
 				lines: [
-					'Thank you for holding. Your Friday release is important to us.',
-					'If it breaks tonight, I take the calls. I have named my headset. Its name is Monday.',
-					'Tell them upstairs. They do not take my calls. I have a ticket open about that.',
+					'When it breaks, they don\'t ring you. They ring me, and I say, "I completely understand your frustration."',
+					"I'd like to stop understanding.",
 				],
 			},
 			marketing3: {
-				who: 'Marketing',
 				face: 'marketing',
 				lines: [
-					'We announced it this morning. It is AI-powered, seamless and gluten-free.',
-					'What does it do? No, do not tell me. It will limit the campaign.',
-					'We cannot un-announce. The hoodies are printed. Ask Sales.',
+					"Billboards, radio, a blimp. It's the biggest launch we've ever done.",
+					'What are we launching?',
+					'Oh.',
+					"No, you're right. Nobody should see that.",
 				],
 			},
 			sales3: {
-				who: 'Sales',
 				face: 'sales',
-				lines: [
-					'Sold it in March! To three clients. One of them exists.',
-					'I promised it for today, with a feature it does not have. I call that vision. Legal calls it Exhibit B.',
-					'Love the energy. Take it to Legal.',
-				],
+				lines: ["No, don't release it.", 'Once people can use it, it gets very hard to sell.'],
 			},
 			legal3: {
-				who: 'Legal',
 				face: 'legal',
 				lines: [
-					'Sit down. By sitting down you have agreed to sit down.',
-					'If we do not ship, we owe a penalty. If we ship and it breaks, we owe a different penalty. I bill by the hour for both.',
-					'Only Management can waive it. This conversation did not happen.',
+					"You've come to see Legal before something goes wrong?",
+					"I don't know what to do. Would you like a biscuit?",
 				],
 			},
 			qa3: {
-				who: 'QA',
 				face: 'qa',
-				lines: [
-					'He is in there. He only listens when he is on a call. So does everyone.',
-					'Saved.',
-				],
+				lines: ["They always say it's a small fix.", 'They never say it to the families.'],
 			},
 			mgmt: {
-				who: 'Management',
 				face: 'mgmt',
 				lines: [
-					'Come in! My door is always open. I had it removed. Cost saving.',
-					'I have a feeling. A strong one. It arrived at lunch.',
+					'Everyone I trust says not today. Care. Marketing. Sales. Legal. QA, and she was holding a gun.',
+					'So I asked myself what a great leader would do.',
+					'The opposite.',
 				],
 			},
 			mgmtDone: {
-				who: 'Management',
 				face: 'mgmt',
 				lines: [
-					'You are making a good point. A great point. I will use it in my next keynote.',
-					'But we need it today.',
+					'All right. Not today.',
+					'It takes a very special man to change his mind.',
+					"I've learned so much about myself today.",
+					"I'm incredible.",
 				],
 			},
 			product3a: {
-				who: 'Product',
 				face: 'product',
 				lines: [
-					'Hi! Quick sync, two minutes. I turned the roadmap into a board. It flies now.',
-					'Everything on it is a must-have, and it is all due today. No pressure.',
-					'Go on up and talk to them. I will be right behind you. All the way.',
+					"It's just a small fix. I asked the developers how long it'd take.",
+					'They laughed, so I put one day.',
 				],
 			},
 			product3b: {
-				who: 'Product',
 				face: 'product',
 				lines: [
-					'There you are! I have been right behind you all day. You are very hard to sync with.',
-					'I heard what you told them. Not on a Friday. I agree. I put it on the board, as a must-have.',
-					'So, a compromise. We release today, and we call it a soft launch. Then it does not count.',
-					'You press the button, and the board stays on the ground until Monday. Deal? I have already moved the ticket to Done.',
+					"All right, Monday. Nine years I've been here, and this building has never agreed on anything.",
+					'What did you say to them?',
 				],
 			},
 		},
@@ -581,7 +518,6 @@ export const copy = {
 				'You wrote one sentence. Per line. For forty lines.',
 				'You got up at 4 a.m. to grind, and posted about it at 4:01.',
 				'You commented "Great insights!" on a job advert.',
-				'A recruiter loved your profile. The role: Senior COBOL Intern.',
 				'You began "I don\'t usually post personal things, but". Ninth time this week.',
 				'You fired your best engineer, then shared the five lessons it taught you.',
 				'You endorsed yourself for Humility.',
@@ -591,9 +527,12 @@ export const copy = {
 				'You died, and at once posted what it taught you about leadership.',
 			]),
 			lost: '-1,000',
-			of: 'LinkedIn connections',
+			of: CONNECTIONS,
 			/** With Premium, in their place: dying costs nothing. */
-			premium: { lost: 'None', of: 'LinkedIn connections lost. Premium: you can afford it.' },
+			premium: {
+				lost: 'Career break',
+				of: 'Premium turned it into a learning experience. Add it to your profile.',
+			},
 			on: 'Enter: carry on',
 			tapOn: 'Jump: carry on',
 		},
@@ -613,7 +552,7 @@ export const copy = {
 				'Caffeine: compiled.',
 			]),
 			sudo: deck(['sudo: you are root. Briefly.', 'This incident will be reported.']),
-			up: deck(['1kup: +1,000 LinkedIn connections.', '+1,000. You know none of them.']),
+			up: deck([`1kup: +1,000 ${CONNECTIONS}.`, '+1,000. You know none of them.']),
 			saved: deck(['Steps to reproduce: saved.']),
 			fee: deck([
 				'Thank you for buying the dongle.',
@@ -628,7 +567,7 @@ export const copy = {
 		},
 		over: {
 			title: 'Game over',
-			line: '0 LinkedIn connections. Your network has left the chat. You are now open to work.',
+			line: `0 ${CONNECTIONS}. Your network has left the chat. You are now open to work.`,
 		},
 		won: 'Fixed. More or less.',
 		wonLine: (got: number, all: number, time: string) =>
@@ -1064,6 +1003,8 @@ export const copy = {
 		'The Bin is empty. Suspiciously empty. As if someone tidied up before the police arrived.',
 	bsod: {
 		title: OS.name,
+		/** What deleting My Computer is called, in the error. */
+		code: '0E : DELETED_COMPUTER_FROM_INSIDE_COMPUTER',
 		exception: (code: string) =>
 			`Error ${code} at DE1E7E00: MY_COMPUTER was holding everything else up, and has stopped. Everything else has stopped too.`,
 		cause: (culprit: string) =>

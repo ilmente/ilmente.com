@@ -1,5 +1,6 @@
 // Super Ale's pictures: the hero as pixel rows, and the world's pieces as small painters.
 // Look A1: an architect's things under a blue sky. See docs/adr/0018-game-super-ale.md
+import { copy } from '../../content/copy';
 import { icons } from '../../ui/icons';
 import { type PixelRows, palette } from '../../ui/pixels';
 import type { Lift } from './level';
@@ -556,92 +557,87 @@ export const EXTRAS: readonly ((rect: Rect, x: number, y: number) => void)[] = [
 	},
 ];
 
-/**
- * The DevOps guy, dressed for where he works now: a grey wizard. A pointed hat, a grey robe, a
- * long white beard, and a staff with a light on it. The same face under the hat.
- */
+/** The DevOps guy, a grey wizard: a big head under a pointed grey hat, a beard to his feet, a grey
+ * robe, and a staff taller than he is. */
 export const DEVOPS: PixelRows = [
-	'.........kk.....',
-	'........kdk.....',
-	'.......kddk.....',
-	'......kdddk...a.',
-	'.....kddddk..kak',
-	'...kkkkkkkkkk.c.',
-	'....kmkmmkmk..c.',
-	'....kmmmmmmk..c.',
-	'....kwwwwwwk..c.',
-	'...kdswwwwsdk.c.',
-	'..kddswwwwsddkc.',
-	'..kdddswwsdddkc.',
-	'..kddddwwddddk..',
-	'..kdddddddddddk.',
-	'..kdddddddddddk.',
-	'..kkkkkkkkkkkkk.',
+	'........kk......',
+	'.......kddk...k.',
+	'......kdddk..kck',
+	'.....kddddk...c.',
+	'..kkkkkkkkkkk.c.',
+	'...kppppppk...c.',
+	'...kpkppkpk...c.',
+	'...kssssssk...c.',
+	'..ksswwwwssk..c.',
+	'.kdswwwwwwsdk.c.',
+	'.kddswwwwsddkkck',
+	'.kdddswwsdddk.c.',
+	'.kddddswsdddk.c.',
+	'.kdddddwddddk.c.',
+	'.kdddddddddddkc.',
+	'.kkkkkkkkkkkkkc.',
 ];
 
 // People, each a type and nobody in particular: who he talks to, and Management.
 
-/**
- * The CTO: the one who hands out the assignments (owner). A Black woman with a big afro, a blue
- * blazer over a white shirt. A type, like everyone here, and nobody in particular.
- */
+/** The CTO: the same woman, the same afro, in black leather. Sunglasses, boots, a riding crop. */
 export const CTO: PixelRows = [
-	'....kkkkkkkk....',
-	'..kkcccccccckk..',
-	'.kcccccccccccck.',
-	'.kcccccccccccck.',
-	'.kcccmmmmmmccck.',
-	'.kccmkkmmkkmcck.',
-	'.kyccmmmmmmccyk.',
-	'..kkkmmrrmmkkk..',
-	'...kbbbwwbbbk...',
-	'..kbbbbywbbbbk..',
-	'..kbbkbbbbkbbk..',
-	'..kmmkbbbbkmmk..',
-	'...kkxxxxxxkk...',
-	'..kxxxxxxxxxxk..',
-	'..kkkmmkkmmkkk..',
-	'....kkk..kkk....',
+	'...kkkkkkkkk....',
+	'..kcccccccccck..',
+	'.kccccccccccck..',
+	'.kccmmmmmmmcck..',
+	'.kcmkkkmkkkmck..',
+	'.kccmmmmmmmcck..',
+	'..kckmmrrmmkck..',
+	'...kAkmmmmkAk...',
+	'..kAAAAQAAAAAk..',
+	'.kAQkAAAAAkQAk..',
+	'kmkAAkAAAAkAAkk.',
+	'k.kAAkQAAAkAAk.k',
+	'...kAAAAAAAAk...',
+	'...kAAk..kAAk...',
+	'...kAAk..kAAk...',
+	'..kkAAk..kAAkk..',
 ];
 
-/** The frontend lead: magenta hair, a pale yellow top, headphones round her neck. */
+/** The frontend lead: a big bearded man dressed as a fairy. Wings, a tiara, a pink tutu, a wand. */
 export const FE_LEAD: PixelRows = [
-	'................',
-	'....kkkkkkkk....',
-	'...kxxxxxxxxk...',
-	'..kxxppppppxxk..',
-	'..kxpkkppkkpxk..',
-	'..kxppppppppxk..',
-	'...kkpprrppkk...',
-	'...kdiiiiiidk...',
-	'..kiiiiiiiiiik..',
-	'..kiikiiiikiik..',
-	'..kiikiqqikiik..',
-	'..kppkiiiikppk..',
-	'...kkknnnnkkk...',
-	'....knnkknnk....',
-	'....knnkknnk....',
-	'...kkkk..kkkk...',
+	'.......kyk......',
+	'.WW...kyyyk..WW.',
+	'WwWk.kkkkkkkkWwW',
+	'WwWWkMMMMMMkWWwW',
+	'.WWkpppppppppkW.',
+	'y.Wkpkkppkkppk..',
+	'ykykpppppppppk..',
+	'.k.kMMMprrMMMk..',
+	'.k..kMMMMMMMk...',
+	'.kkkFFFFFFFFFk..',
+	'.kpkFFjFFjFFFk..',
+	'jjFFFFFFFFFFFFjj',
+	'.jFjFjFjFjFjFjj.',
+	'...kppk..kppk...',
+	'...kppk..kppk...',
+	'..kkFFk..kFFkk..',
 ];
 
-/** The backend lead: a navy beanie, a beard, a grey hoodie. */
+/** The backend lead, at home in the jungle: long hair, bare chest, a spotted loincloth. */
 export const BE_LEAD: PixelRows = [
-	'................',
-	'....kkkkkkkk....',
-	'...knnnnnnnnk...',
-	'...knnnnnnnnk...',
-	'...khkkhhkkhk...',
-	'...khhhhhhhhk...',
-	'...kcccccccck...',
-	'...kdcccccdk....',
-	'..kddddddddddk..',
-	'..kddkddddkddk..',
-	'..kddkdlldkddk..',
-	'..khhkddddkhhk..',
-	'...kkknnnnkkk...',
-	'....knnkknnk....',
-	'....knnkknnk....',
-	'...kkkk..kkkk...',
+	'....kkkkkkk.....',
+	'...kMMMMMMMk....',
+	'..kMMMMMMMMMk...',
+	'..kMMppppppMMk..',
+	'..kMpkppkppMMk..',
+	'..kMpppppppMMk..',
+	'..kMMpprrppMMk..',
+	'..kMMkppppkMMk..',
+	'.kpppppppppppk..',
+	'kppkpppppppkppk.',
+	'kppkppkkpppkppk.',
+	'.kkkppppppppkk..',
+	'...kLLVLLVLLk...',
+	'...kLVLLLVLLk...',
+	'....kppk.kppk...',
+	'...kkkkk.kkkkk..',
 ];
 
 /**
@@ -666,7 +662,7 @@ export function meetingRoom(rect: Rect, width: number, height: number, tick: num
 	rect(47, 45, 18, 7, WHITE);
 	rect(70, 24, 8, 8, '#ffcc33');
 	rect(72, 36, 8, 8, '#ff6666');
-	write(rect, 'DO NOT ERASE', 21, 58, '#cc0000');
+	write(rect, copy.superGame.scenery.whiteboard, 21, 58, '#cc0000');
 	rect(15, 67, 76, 2, '#999999');
 	// The window: the same sky as outside, and two towers.
 	rect(112, 18, 96, 50, BLACK);
@@ -690,7 +686,7 @@ export function meetingRoom(rect: Rect, width: number, height: number, tick: num
 			lit ? WHITE : '#336699',
 		);
 	}
-	write(rect, 'CONNECTING...', 242, 52, '#99ccff');
+	write(rect, copy.superGame.scenery.screen, 242, 52, '#99ccff');
 	rect(262, 62, 10, 6, BLACK);
 	// The carpet, and the table between them, with the thing everyone talks into.
 	rect(0, MEETING_FLOOR - 2, width, height - MEETING_FLOOR + 2, '#666699');
@@ -776,7 +772,7 @@ export function giraBoard(rect: Rect, edge: number, top: number, height: number,
 	rect(left, head, width, top + height - head, BLACK);
 	rect(left + 1, head + 1, width - 2, top + height - head - 1, '#003366');
 	rect(left + 1, head + 1, width - 2, 10, '#0066cc');
-	write(rect, 'GIRA BOARD', left + 11, head + 4, WHITE);
+	write(rect, copy.superGame.scenery.board, left + 11, head + 4, WHITE);
 	const cards = ['#ffcc33', '#ff6666', '#66cc33', '#3399ff', '#cc3399'];
 	const room = Math.floor((top + height - head - 16) / 12);
 	// To do is full, doing is half of it, done is two.
@@ -821,7 +817,7 @@ export function giraBoard(rect: Rect, edge: number, top: number, height: number,
 	rect(px + 38, py + 4 + (tick % 4 < 2 ? 0 : 3), 2, 9, BLACK);
 	sprite(rect, PRODUCT.slice(0, 9), px + 12, py - 4);
 	// The banner, streaming from the tail: his name, a letter at a time, on the wind.
-	const name = 'PRODUCT';
+	const name = copy.superGame.names.product.toUpperCase();
 	rect(px - 9, py + 4, 5, 1, BLACK);
 	[...name].forEach((letter, index) => {
 		const from = name.length - 1 - index;
@@ -933,7 +929,10 @@ export const CARE: PixelRows = [
 	'...kkkkkkkkkk...',
 ];
 
-/** Management, the boss: a big man on his feet, 30×40, in a navy suit and a gold tie. (He sat on a throne at first; the owner wanted him up and moving.) */
+/**
+ * Management, the boss: a big man on his feet, 30×40, in a navy suit and a gold tie. (He sat on a
+ * throne at first; the owner wanted him up and moving.)
+ */
 export const MANAGEMENT: PixelRows = [
 	'..............................',
 	'..........kkkkkkkkkk..........',
@@ -1193,56 +1192,61 @@ export const flat = (rows: PixelRows): PixelRows => [
 	...rows.filter((_, y) => y % 2 === 1),
 ];
 
-/**
- * QA, the defeated hero: a knight, a head taller than anyone, in a closed helmet with a faded
- * plume. A dented shield in front, and a sword resting point down: he no longer raises it.
- * 24×24, where everyone else is 16×16.
- */
+/** QA: a soldier. A long blonde braid down her back, camouflage, and a machine gun. Our own drawing. */
 export const QA: PixelRows = [
-	'...........rr...........',
-	'.........kkrrkk.........',
-	'........kddrrddk........',
-	'.......kdddssdddk.......',
-	'.......kddddddddk.......',
-	'.......kkkkkkkddk...k...',
-	'.......kddddddddk..kck..',
-	'.......kdkdkdkddk..kck..',
-	'........kddddddk.kkkkkkk',
-	'..kkkkkkkksssssskddksk..',
-	'.koooooooksssssskddksk..',
-	'.kooyyyooksdssdskkkksk..',
-	'.kooyyyooksssssskekksk..',
-	'.kooodoooksdssdskekksk..',
-	'..kooodooksssssskekksk..',
-	'..kooooookddddddkekksk..',
-	'...kooookksssksskekksk..',
-	'....kook.ksssksskekksk..',
-	'.....kk..kdddkddkkkksk..',
-	'.........kssskssk..ksk..',
-	'.........kssskssk..ksk..',
-	'........kdddkkdddk.ksk..',
-	'........kkkkkkkkkk..k...',
-	'........................',
+	'.....kkkkkk.....',
+	'....kyyyyyyk....',
+	'...kyyyyyyyyk...',
+	'...kypppyyyyk...',
+	'...kpkppkpyyk...',
+	'...kppppppyyk...',
+	'....kprrppkyk...',
+	'...kGGJGGGkyk...',
+	'..kGJGGHJGGkyk..',
+	'kkkkkkkkHJGkok..',
+	'kDDDDDDkJGGkyk..',
+	'.kkkpkkGGJGkyk..',
+	'...kJGHGGJGkok..',
+	'...kGGkkGHJk.k..',
+	'...kBBk.kBBk....',
+	'..kkkkk.kkkkk...',
 ];
 
-/** Security, the old wise man: a pointed hood, a long beard, and a staff with a padlock on it. */
+/**
+ * Security, the superuser, in the air: a mask, a purple suit with a padlock on it, yellow pants over
+ * the top and a green cape. Our own costume, no one else's. Wider than he is tall, as he flies.
+ */
+const SUPERUSER: PixelRows = [
+	'..kkwkkwkkpkkkkkkkkkkkkkkkkk..',
+	'..kpppppppkUUUUUUUUyyyUUUUfffk',
+	'..kkwwwwppkUUyyyUUUyyyyUUUfffk',
+	'...kpppppkUUykkkyUUyyyyyUIIkk.',
+	'kkkkkkkkkUUUyyyyyUUyyyykkkkkk.',
+	'kpppkUUUUUUUyykyyUUyyyyyUUfffk',
+	'kpppkUUUUUUUUUUUUIkyyykUUUfffk',
+	'kkkkkkkkkkkIIIIIkk.kkk.kkkkkk.',
+	'..........kkkkkk..............',
+];
+
 export const SECURITY: PixelRows = [
-	'.....kk.....kkk.',
-	'....knnk....kyk.',
-	'...knnnnk...kkk.',
-	'..knnnnnnk...k..',
-	'..kkkkkkkk...m..',
-	'..kppppppk...m..',
-	'..kpkppkpk...m..',
-	'..kwwwwwwk...m..',
-	'..kwwwwwwkk..m..',
-	'.knwwwwwwnnkkm..',
-	'.knnwwwwnnnppm..',
-	'.knnnwwnnnnkkm..',
-	'.knnnnnnnnnk.m..',
-	'.knnnnnnnnnk.m..',
-	'.knnnnnnnnnk.m..',
-	'.kkkkkkkkkkk.m..',
+	'...........kkkkkkkkk..........',
+	'....kkkkk.klllllllllkkkk......',
+	'...kMMMMMkkllllllllllllvkkk...',
+	'..kMMMMMMMklllllllllllllvvvkk.',
+	'..kMppppMMkllllllllllkkkkkkk..',
+	'..kkkkkkkkkklllllkkkk.........',
+	...SUPERUSER,
+];
+
+/** The same, the end of his cape blown up: the two take turns. */
+export const SECURITY_FLAP: PixelRows = [
+	'...........kkkkkkkk....kkkkk..',
+	'....kkkkk.klllllllkkkkkvvvk...',
+	'...kMMMMMkkllllllllllllvkk....',
+	'..kMMMMMMMkllllllllllllkk.....',
+	'..kMppppMMklllllllllkkkk......',
+	'..kkkkkkkkkklllllkkkk.........',
+	...SUPERUSER,
 ];
 
 /**
@@ -1429,6 +1433,28 @@ export const NOTE_DONE: PixelRows = NOTE.map((row, y) => {
 	return [...row].map((char, x) => (tick[y]?.includes(x) ? 'v' : char)).join('');
 });
 
+/**
+ * The shared palette, and a few colours of the game's own for its people: camouflage, a
+ * superhero's suit, a tutu and fairy wings, a spotted loincloth, black leather.
+ */
+export const COLOURS: Record<string, string> = {
+	...palette,
+	G: '#6b7a3a',
+	J: '#3b4a24',
+	H: '#9aa35c',
+	B: '#4d3319',
+	D: '#4d4d4d',
+	U: '#6a3fd0',
+	I: '#4a2a9a',
+	A: '#1a1a1a',
+	Q: '#4a4a4a',
+	F: '#ff88c4',
+	W: '#c4f0ff',
+	M: '#4d2b14',
+	L: '#e6a040',
+	V: '#1a0d00',
+};
+
 export function sprite(
 	rect: Rect,
 	rows: PixelRows,
@@ -1436,7 +1462,7 @@ export function sprite(
 	y: number,
 	flip = false,
 	scale = 1,
-	colours: Record<string, string> = palette,
+	colours: Record<string, string> = COLOURS,
 ) {
 	rows.forEach((row, dy) => {
 		for (let dx = 0; dx < row.length; dx++) {
@@ -1446,48 +1472,70 @@ export function sprite(
 	});
 }
 
-const BLACK = '#000000';
-const WHITE = '#ffffff';
-const LIGHTS = { ok: '#66ff33', busy: '#ffcc00', down: '#ff3333' } as const;
+export const BLACK = '#000000';
+export const WHITE = '#ffffff';
+export const LIGHTS = { ok: '#66ff33', busy: '#ffcc00', down: '#ff3333' } as const;
 
-/** One tile of server rack. The top one sits under a raised floor. `seed` picks its lights. */
-export function rack(rect: Rect, x: number, y: number, top: boolean, seed: number) {
-	rect(x, y, 16, 16, BLACK);
-	rect(x + 1, y + 1, 14, 14, '#666666');
-	let first = y + 2;
-	if (top) {
-		rect(x, y, 16, 3, '#cccccc');
-		rect(x, y, 16, 1, WHITE);
-		rect(x, y + 3, 16, 1, BLACK);
-		first = y + 5;
+/**
+ * Level 1's block: a brick, red-brown, in two courses with dark mortar between, lit along the
+ * top. The genre's oldest block, laid our own way.
+ */
+function brick(rect: Rect, x: number, y: number) {
+	rect(x, y, 16, 16, '#4d1f0d');
+	for (const [row, from, wide] of [
+		[1, 1, 14],
+		[9, 1, 6],
+		[9, 8, 7],
+	] as const) {
+		rect(x + from, y + row, wide, 6, '#b5502a');
+		rect(x + from, y + row, wide, 1, '#d9713f');
 	}
-	for (let unit = 0; first + unit * 4 + 3 <= y + 15; unit++) {
-		const uy = first + unit * 4;
-		rect(x + 2, uy, 9, 3, '#333333');
-		rect(x + 2, uy, 9, 1, '#999999');
-		const state = (seed * 7 + unit * 3) % 9;
-		rect(x + 12, uy + 1, 2, 1, state === 0 ? LIGHTS.down : state === 4 ? LIGHTS.busy : LIGHTS.ok);
-	}
+	rect(x, y, 16, 1, '#e08050');
 }
 
-/** An orange shipping container, ribbed. */
-export function container(rect: Rect, x: number, y: number) {
-	rect(x, y, 16, 16, BLACK);
-	rect(x + 1, y + 1, 14, 14, '#ff9900');
-	rect(x + 1, y + 1, 14, 2, '#ffcc66');
-	rect(x + 1, y + 13, 14, 2, '#cc6600');
-	for (let rib = 3; rib < 14; rib += 3) rect(x + rib, y + 3, 1, 10, '#cc6600');
+/**
+ * Over whoever has something to say and has not said it yet: a yellow exclamation mark, bobbing.
+ * `cx` is its middle, `y` its top.
+ */
+export function talkMark(rect: Rect, cx: number, y: number) {
+	rect(cx - 3, y, 6, 11, BLACK);
+	rect(cx - 2, y + 1, 4, 6, '#ffcc33');
+	rect(cx - 2, y + 8, 4, 2, '#ffcc33');
 }
 
-/** A database: a grey drum with three bands. */
-export function database(rect: Rect, x: number, y: number) {
-	rect(x + 1, y, 14, 16, BLACK);
-	rect(x, y + 2, 16, 12, BLACK);
-	rect(x + 2, y + 1, 12, 14, '#cccccc');
-	rect(x + 1, y + 3, 14, 10, '#cccccc');
-	rect(x + 2, y + 1, 12, 2, WHITE);
-	rect(x + 12, y + 3, 3, 10, '#999999');
-	for (const band of [5, 9, 13]) rect(x + 1, y + band, 14, 1, '#666666');
+/**
+ * The flag near the end of level 1, before the AI: a pole `height` tall from `foot`, a ball on top, and a
+ * triangular green flag with a white tick on it, `part` of the way up (0 at the bottom, 1 at the top).
+ */
+export function flagPole(rect: Rect, x: number, foot: number, height: number, part: number) {
+	rect(x + 6, foot - height, 4, height, BLACK);
+	rect(x + 7, foot - height, 2, height, '#99cc99');
+	for (let row = -4; row <= 4; row++) {
+		const half = Math.floor(Math.sqrt(16 - row * row));
+		rect(x + 8 - half - 1, foot - height - 4 + row, half * 2 + 2, 1, BLACK);
+	}
+	for (let row = -3; row <= 3; row++) {
+		const half = Math.floor(Math.sqrt(9 - row * row));
+		rect(x + 8 - half, foot - height - 4 + row, half * 2, 1, '#66cc33');
+	}
+	const top = Math.round(foot - 22 - part * (height - 30));
+	for (let row = 0; row < 16; row++) {
+		const reach = Math.round(28 * (1 - Math.abs(row - 7.5) / 8));
+		rect(x + 6 - reach - 1, top + row, reach + 1, 1, BLACK);
+		rect(x + 6 - reach + 1, top + row, reach - 2, 1, '#339933');
+	}
+	// A tick on it, in white.
+	for (const [dx, dy, tall] of [
+		[-17, 7, 2],
+		[-16, 8, 2],
+		[-15, 9, 2],
+		[-14, 8, 2],
+		[-13, 7, 2],
+		[-12, 6, 2],
+		[-11, 5, 2],
+		[-10, 4, 2],
+	] as const)
+		rect(x + 6 + dx, top + dy, 1, tall, WHITE);
 }
 
 const PIPE = {
@@ -1595,7 +1643,7 @@ export function cloud(rect: Rect, x: number, y: number) {
 }
 
 const SKY_COLOUR = '#3399ff';
-/** The sparks round a hero with sudo, and the dots over Java while he warms up. */
+/** The sparks round a hero with sudo. */
 export const SUDO_COLOUR = '#ffcc00';
 
 const mixed = (colour: string, tint: string, part: number): string => {
@@ -2325,8 +2373,29 @@ const DUSK = {
 	brick: '#993333',
 } as const;
 
+/**
+ * A sky in bands of `colours`, top to bottom, each `band` tall and the last down to the bottom,
+ * with one dithered row where two meet.
+ */
+function bandedSky(
+	rect: Rect,
+	colours: readonly string[],
+	band: number,
+	width: number,
+	height: number,
+) {
+	colours.forEach((colour, index) => {
+		rect(0, index * band, width, index === colours.length - 1 ? height : band, colour);
+		if (index === 0) return;
+		for (let x = 0; x < width; x += 2) {
+			rect(x, index * band, 1, 1, colours[index - 1] ?? colour);
+			rect(x + 1, index * band - 1, 1, 1, colour);
+		}
+	});
+}
+
 /** A filled circle, a row at a time. */
-function disc(rect: Rect, cx: number, cy: number, radius: number, colour: string) {
+export function disc(rect: Rect, cx: number, cy: number, radius: number, colour: string) {
 	for (let y = -radius; y <= radius; y++) {
 		const half = Math.floor(Math.sqrt(radius * radius - y * y));
 		rect(cx - half, cy + y, half * 2 + 1, 1, colour);
@@ -2337,7 +2406,7 @@ function disc(rect: Rect, cx: number, cy: number, radius: number, colour: string
  * Berlin's ground: paving stones (owner: "just stone... it's less distracting"). Two courses to a
  * tile, grey on grey, a paler edge along the top. Racks with red lights were the first version.
  */
-export const paving: Ground = (rect, x, y, top, seed) => {
+const paving: Ground = (rect, x, y, top, seed) => {
 	rect(x, y, 16, 16, '#666666');
 	for (const course of [0, 8]) {
 		const shift = course ? 4 : 0;
@@ -2364,8 +2433,11 @@ export function flames(rect: Rect, x: number, y: number, lit: number, tick: numb
 	rect(x + 7, y + 11, 2, 3, WHITE);
 }
 
-/** The red Deploy button, on its striped stand: where level 3 ends. `base` is the floor. */
-export function deployButton(rect: Rect, x: number, base: number, pressed: boolean) {
+/**
+ * The red button on the roof, on its striped stand: where level 3 ends. Nothing on it says what it
+ * does. `base` is the floor.
+ */
+export function redButton(rect: Rect, x: number, base: number, pressed: boolean) {
 	rect(x - 8, base - 10, 30, 10, BLACK);
 	for (let stripe = 0; stripe < 28; stripe += 4)
 		rect(x - 7 + stripe, base - 9, 4, 8, (stripe / 4) % 2 ? BLACK : '#ffcc00');
@@ -2373,7 +2445,268 @@ export function deployButton(rect: Rect, x: number, base: number, pressed: boole
 	rect(x - 5, top, 24, base - 10 - top, BLACK);
 	rect(x - 4, top + 1, 22, base - 11 - top, pressed ? '#990000' : '#cc0000');
 	rect(x - 3, top + 1, 20, 2, pressed ? '#cc0000' : '#ff6666');
-	write(rect, 'DEPLOY', x - 4, base - 28 - (pressed ? 0 : 6), WHITE);
+}
+
+/** A filled polygon, a row at a time. */
+function polygon(rect: Rect, points: readonly (readonly [number, number])[], colour: string) {
+	const ys = points.map(([, y]) => y);
+	for (let y = Math.floor(Math.min(...ys)); y < Math.max(...ys); y++) {
+		const middle = y + 0.5;
+		const cuts: number[] = [];
+		points.forEach(([x1, y1], index) => {
+			const [x2, y2] = points[(index + 1) % points.length] ?? [x1, y1];
+			if (y1 <= middle !== y2 <= middle)
+				cuts.push(Math.round(x1 + ((middle - y1) / (y2 - y1)) * (x2 - x1)));
+		});
+		cuts.sort((a, b) => a - b);
+		for (let cut = 0; cut + 1 < cuts.length; cut += 2) {
+			const from = cuts[cut] ?? 0;
+			rect(from, y, (cuts[cut + 1] ?? from) - from, 1, colour);
+		}
+	}
+}
+
+const ROBOT = {
+	line: '#12052b',
+	steel: '#5a5796',
+	shine: '#7f7cc0',
+	dark: '#3b3a6b',
+	hand: '#6d6aa8',
+	red: '#a3172e',
+	light: '#d8475a',
+	horn: '#c9a227',
+} as const;
+
+/**
+ * The release: a robot as tall as the sky, standing in the middle of Berlin. Our own drawing of an old kind
+ * of thing, horns and fists and all. In parts, each painted once by render.ts, which moves them: its
+ * middle is at `ROBOT_SIZE.middle`, its feet behind the houses. What is lit (`robotEyes`,
+ * `robotChest`) is drawn over them.
+ */
+export const ROBOT_SIZE = { width: 160, height: 180, middle: 80 } as const;
+
+/** Draws a shape with a dark line round it, and the same on the other side of the robot's middle. */
+const robotPaint = (rect: Rect) => {
+	const X = ROBOT_SIZE.middle;
+	const shape = (points: readonly (readonly [number, number])[], colour: string) => {
+		for (const [dx, dy] of [
+			[-1, 0],
+			[1, 0],
+			[0, -1],
+			[0, 1],
+		] as const)
+			polygon(
+				rect,
+				points.map(([x, y]) => [x + dx, y + dy] as const),
+				ROBOT.line,
+			);
+		polygon(rect, points, colour);
+	};
+	const at = (side: 1 | -1, points: readonly (readonly [number, number])[]) =>
+		points.map(([x, y]) => [X + side * x, y] as const);
+	return {
+		/** In the middle. */
+		one: (points: readonly (readonly [number, number])[], colour: string) =>
+			shape(at(1, points), colour),
+		/** No line round it. */
+		flat: (points: readonly (readonly [number, number])[], colour: string) =>
+			polygon(rect, at(1, points), colour),
+		both: (points: readonly (readonly [number, number])[], colour: string) => {
+			shape(at(-1, points), colour);
+			shape(at(1, points), colour);
+		},
+		side: (side: 1 | -1, points: readonly (readonly [number, number])[], colour: string) =>
+			shape(at(side, points), colour),
+		bar: (
+			side: 1 | -1,
+			x: number,
+			y: number,
+			width: number,
+			height: number,
+			colour: string = ROBOT.line,
+		) => rect(side < 0 ? X - x - width : X + x, y, width, height, colour),
+	};
+};
+
+/** One of its arms, from under the shoulder to the fist. `side`: -1 on the left, 1 on the right. */
+export function robotArm(rect: Rect, side: 1 | -1) {
+	const draw = robotPaint(rect);
+	draw.side(
+		side,
+		[
+			[40, 58],
+			[58, 54],
+			[64, 96],
+			[48, 98],
+		],
+		ROBOT.dark,
+	);
+	draw.side(
+		side,
+		[
+			[46, 92],
+			[70, 88],
+			[74, 128],
+			[50, 132],
+		],
+		ROBOT.red,
+	);
+	draw.bar(side, 50, 96, 3, 30, ROBOT.light);
+	draw.side(
+		side,
+		[
+			[50, 130],
+			[74, 127],
+			[72, 148],
+			[54, 150],
+		],
+		ROBOT.hand,
+	);
+	draw.bar(side, 56, 134, 2, 13);
+	draw.bar(side, 62, 133, 2, 13);
+}
+
+/** Its legs, its body and its shoulders. */
+export function robotBody(rect: Rect) {
+	const draw = robotPaint(rect);
+	draw.both(
+		[
+			[4, 118],
+			[26, 118],
+			[30, 180],
+			[6, 180],
+		],
+		ROBOT.dark,
+	);
+	draw.one(
+		[
+			[-22, 105],
+			[22, 105],
+			[16, 124],
+			[-16, 124],
+		],
+		ROBOT.horn,
+	);
+	draw.one(
+		[
+			[-44, 54],
+			[44, 54],
+			[24, 106],
+			[-24, 106],
+		],
+		ROBOT.steel,
+	);
+	draw.flat(
+		[
+			[-40, 56],
+			[-30, 56],
+			[-18, 104],
+			[-22, 104],
+		],
+		ROBOT.shine,
+	);
+	draw.both(
+		[
+			[36, 46],
+			[60, 36],
+			[72, 52],
+			[66, 66],
+			[40, 62],
+		],
+		ROBOT.red,
+	);
+	draw.both(
+		[
+			[58, 38],
+			[70, 18],
+			[70, 50],
+		],
+		ROBOT.horn,
+	);
+	draw.bar(-1, 42, 48, 14, 2, ROBOT.light);
+	draw.bar(1, 42, 48, 14, 2, ROBOT.light);
+}
+
+/** Its head, with nothing in its eyes. */
+export function robotHead(rect: Rect) {
+	const draw = robotPaint(rect);
+	draw.both(
+		[
+			[9, 28],
+			[16, 22],
+			[34, 2],
+			[30, 20],
+			[17, 34],
+		],
+		ROBOT.horn,
+	);
+	draw.one(
+		[
+			[-16, 24],
+			[-8, 16],
+			[8, 16],
+			[16, 24],
+			[15, 44],
+			[7, 54],
+			[-7, 54],
+			[-15, 44],
+		],
+		ROBOT.steel,
+	);
+	draw.flat(
+		[
+			[-3, 12],
+			[3, 12],
+			[2, 32],
+			[-2, 32],
+		],
+		ROBOT.red,
+	);
+	for (const side of [-1, 1])
+		draw.flat(
+			[
+				[side * 14, 30],
+				[side * 3, 36],
+				[side * 3, 40],
+				[side * 13, 38],
+			],
+			ROBOT.line,
+		);
+	draw.bar(1, -7, 44, 14, 8);
+	for (let tooth = 0; tooth < 4; tooth++) draw.bar(1, -6 + tooth * 3.4, 45, 2, 6, '#8d8ac8');
+}
+
+/** Its eyes: burning, flaring, and out. */
+export const ROBOT_EYES = { lit: '#ff2a2a', flare: '#ff9a6a', off: '#2b2140' } as const;
+
+/** What its eyes are lit with, in the head's place. */
+export function robotEyes(rect: Rect, colour: string) {
+	const draw = robotPaint(rect);
+	for (const side of [-1, 1])
+		draw.flat(
+			[
+				[side * 13, 31.4],
+				[side * 4, 36.4],
+				[side * 4, 39],
+				[side * 12, 37],
+			],
+			colour,
+		);
+}
+
+/** The screen on its chest: how far along the release is, or nothing once it is off (`null`). */
+export function robotChest(rect: Rect, words: string, percent: number | null) {
+	const X = ROBOT_SIZE.middle;
+	rect(X - 23, 59, 46, 30, ROBOT.line);
+	rect(X - 21, 61, 42, 26, percent === null ? '#1a1030' : '#2a0614');
+	rect(X - 18, 82, 36, 3, percent === null ? ROBOT_EYES.off : '#4a1020');
+	if (percent === null) return;
+	write(rect, words, X - Math.floor(widthOf(words) / 2), 63, ROBOT_EYES.flare);
+	const digits = `${percent}%`;
+	const double: Rect = (x, y, width, height, colour) =>
+		rect(X - widthOf(digits) + x * 2, 70 + y * 2, width * 2, height * 2, colour);
+	write(double, digits, 0, 0, '#ff5a4a');
+	rect(X - 18, 82, Math.round((36 * percent) / 100), 3, '#ff3030');
 }
 
 /**
@@ -2533,27 +2866,41 @@ export const AI_THINKING: PixelRows = AI.map((row, y) => {
 });
 
 /**
- * The prompt engineer, who sends him in to the AI: a red cap on backwards, sunglasses indoors, a
- * spark on his shirt. Ten years of experience in a job that has existed for three.
+ * The prompt engineer, who sends him in to the AI: dreadlocks, a hat in red, yellow and green, and
+ * something lit (`puffs` draws its smoke).
  */
 export const PROMPTER: PixelRows = [
-	'................',
+	'.....kkkkkk.....',
 	'....krrrrrrk....',
-	'...krrrrrrrrkkk.',
-	'...khhhhhhhhk...',
-	'...kkkkkkkkkk...',
-	'...khkkhhkkhk...',
-	'....khhwwhhk....',
-	'...knnnnnnnnk...',
-	'..knnnnnnnnnnk..',
-	'..knnknnynknnk..',
-	'..knnkyyynknnk..',
-	'..khhknnnnkhhk..',
-	'...kkkbbbbkkk...',
-	'....kbbkkbbk....',
-	'....kbbkkbbk....',
-	'...kwwkkkkwwk...',
+	'...kyyyyyyyyk...',
+	'...kvvvvvvvvk...',
+	'..kMkkkkkkkkMk..',
+	'..kMkmmmmmmkMk..',
+	'..kMmkkmkkmmMk..',
+	'..kMmmmmmmmmMk.d',
+	'..kMMmmrmwwwwfd.',
+	'..kMkMMMMMkMk...',
+	'..kM.kvvvvk.Mk..',
+	'..kMkvyyyyvkMk..',
+	'...kmkrrrrkmk...',
+	'....kcccccck....',
+	'....kcckkcck....',
+	'...kkkk..kkkk...',
 ];
+
+/**
+ * Smoke off the end of what he holds, at `scale`, with the sprite's corner at `x`, `y`: three puffs,
+ * one after another, up and to the side, smaller as they go.
+ */
+export function puffs(rect: Rect, x: number, y: number, scale: number, tick: number) {
+	for (let puff = 0; puff < 3; puff++) {
+		const age = (tick / 90 + puff / 3) % 1;
+		const size = age < 0.6 ? 2 : 1;
+		const sway = Math.round(Math.sin(age * 7 + puff) * 1.2);
+		rect(x + (14 + sway) * scale, y + Math.round(6 - age * 12) * scale, size * scale, scale, SMOKE);
+	}
+}
+const SMOKE = '#c0c0c0';
 
 /** A wall of text, as the AI sends it along the floor: a page of lines, to be jumped. */
 export function textWall(rect: Rect, x: number, y: number) {
@@ -3003,7 +3350,7 @@ export const SCENERY = {
 			cableBush(rect, 24, ground);
 		},
 		ground: clay,
-		block: container,
+		block: brick,
 	},
 	// Level 2, the surface: the frontend is ice, white and glossy, under a pastel sky. Mountains,
 	// and stuck in them at an angle, in the fog, the things a frontend is made of.
@@ -3118,16 +3465,7 @@ export const SCENERY = {
 	// Level 3: Berlin at dusk, standing on production.
 	berlin: {
 		sky: (rect, width, height) => {
-			const band = 28;
-			DUSK.sky.forEach((colour, index) => {
-				rect(0, index * band, width, index === DUSK.sky.length - 1 ? height : band, colour);
-				if (index === 0) return;
-				// One dithered row where two bands meet.
-				for (let x = 0; x < width; x += 2) {
-					rect(x, index * band, 1, 1, DUSK.sky[index - 1] ?? colour);
-					rect(x + 1, index * band - 1, 1, 1, colour);
-				}
-			});
+			bandedSky(rect, DUSK.sky, 28, width, height);
 			disc(rect, 196, 152, 20, DUSK.sun);
 		},
 		far: (rect) => skyline(rect, 168),
@@ -3138,15 +3476,7 @@ export const SCENERY = {
 	// Level 2, all the way down: where the infrastructure lives. Dirt, rock and fire.
 	hell: {
 		sky: (rect, width, height) => {
-			const band = 34;
-			HELL.sky.forEach((colour, index) => {
-				rect(0, index * band, width, index === HELL.sky.length - 1 ? height : band, colour);
-				if (index === 0) return;
-				for (let x = 0; x < width; x += 2) {
-					rect(x, index * band, 1, 1, HELL.sky[index - 1] ?? colour);
-					rect(x + 1, index * band - 1, 1, 1, colour);
-				}
-			});
+			bandedSky(rect, HELL.sky, 34, width, height);
 		},
 		// Far off: the mountain of fire, its lava, its smoke, and on the path up it two small
 		// travellers in cloaks, going the wrong way for anyone sensible.

@@ -1,7 +1,7 @@
 # 0018. Game: Super Ale, a platformer about software
 
 - **Status:** Proposed (built with the owner, review by review; not yet played through)
-- **Date:** 2026-12-13, updated 2026-12-14
+- **Date:** 2026-12-13, updated 2026-12-16
 
 ## Context
 
@@ -11,7 +11,7 @@ The owner wants a second game on the desktop: _Super Ale, the adventures of a so
 
 - **An original game in the platformer genre:**
   - The genre's mechanics (run, jump, stomp, hit blocks from below, collect, reach the end), with our own name, art, levels, characters and text.
-  - It is not a copy of any existing game. No character, sprite, level, tune or line from one ([0007](0007-styling-vanilla-css-and-original-assets.md)). The one wink is the uncles' first names on the title screen (below).
+  - It is not a copy of any existing game. No character, sprite, level, tune or line from one ([0007](0007-styling-vanilla-css-and-original-assets.md)). The one wink at that game is the uncle's first name on the title screen (see "Every conversation written again"); the dark land's lines parody the fantasy books ([0007](0007-styling-vanilla-css-and-original-assets.md)).
 - **Built like Thrust Issues** ([0009](0009-game-gravity-flyer.md)):
   - Plain TypeScript and `<canvas>`, 320×200, fixed steps of 1/60 s, no game engine.
   - Press Start 2P and the game's tokens. The sideways-phone gamepad.
@@ -34,6 +34,8 @@ The owner wants a second game on the desktop: _Super Ale, the adventures of a so
 | Lives             | LinkedIn connections: 3,000 to start, 1,000 lost per death, a 1kup gives 1,000 |
 | Timer             | The sprint                                                                     |
 | Level end         | A feature flag you raise                                                       |
+
+> Superseded by the dated sections below. As built: **Make It Better** (Code Town; ends at the AI), **One Checkbox** (Stack Valley: ice, jungle, hell; ends at Kubernetes, then Legal), **Not on a Friday** (Release City: a building's floors, then the roof; ends at the red button).
 
 ## The three levels
 
@@ -75,6 +77,8 @@ The owner picked from three looks and three heroes drawn as a scene:
   | Backdrop    | Architecture diagrams: boxes, arrows, a database      |
   | Level end   | The feature flag: a toggle switch on a pole           |
 
+  > Superseded below: each scenery has its own ground and blocks (level 1's are clay bricks), pipelines are green, and level 1's flag is a green triangle with a tick, not its end.
+
 - **Backdrop A1, blue sky** (owner, 2026-12-13): pale diagrams, and clouds holding a small server ("the cloud"). Not picked: A2, blueprint paper with a grid and the diagrams in white line.
 - Not picked: B, arcade sunset (Thrust Issues' colours); C, Doors 95 (grey bevels on teal).
 - The four languages are first drafts: one design each, to be refined when they are built.
@@ -101,6 +105,8 @@ The owner expects the three levels to be very different in design, and liked the
 | Backdrop      | Architecture diagrams               | Above: browser windows. Below: a black wall of green code, pipes, cables                      | Marketing's billboard with a hockey-stick chart               |
 | Things to use | Containers, a database, a pipeline  | Above: a button that will not sit on its centre line. Below: database stacks, a message queue | A bar chart as stairs; "coming soon" platforms, outlines only |
 | Ends with     | The feature flag                    | The feature flag, after coming back up                                                        | The red Deploy button                                         |
+
+> Superseded by the dated sections below. As built: **Make It Better** (Code Town; ends at the AI), **One Checkbox** (Stack Valley: ice, jungle, hell; ends at Kubernetes, then Legal), **Not on a Friday** (Release City: a building's floors, then the roof; ends at the red button).
 
 Level 2 is two sceneries, so it is about as much drawing as the other two together.
 
@@ -159,7 +165,9 @@ The owner asked for both in the story: QA as a defeated hero, Security as a cons
   - Level 3, before the Deploy button: "Have you done the threat model? …It is Friday. I will allow it. I have logged that I allowed it."
   - Ending: "I told no one I told you so. It is in the log."
 
-## Subtitle (2026-12-13)
+## Subtitle (2026-12-13; superseded 2026-12-16)
+
+> The title now has one line: "His uncle Mario fixed pipes. He fixes pipelines." (see "Every conversation written again").
 
 **"Italian, again. Engineer, this time. Hipster, regrettably."** Under it on the title screen: **"His uncles Mario and Luigi fix pipes. He fixes pipelines, and calls it architecture."**
 
@@ -187,7 +195,7 @@ The game jokes about technologies, platforms and departments, as characters. The
 Step 3 of the build order: running and jumping, in one room called `localhost`. No enemies, no dialogue and no real level yet.
 
 - **Code:** `src/game/super/`. Each part is a separate file:
-  - `art.ts`: the hero's pixels and the painters for racks, containers, databases, pipelines, the flag and the backdrop.
+  - `art.ts`: the hero's pixels and the painters for the ground, the blocks, pipelines, the flag and the backdrop.
   - `level.ts`: a level from text. `rooms.ts`: the test room.
   - Later: `actors.ts` the enemies, `map.ts` the map's rules, `atlas.ts` the map's pictures.
   - `hero.ts`: walking, jumping and bumping. `play.ts`: story points, notes, pits, the flag.
@@ -252,7 +260,7 @@ The owner played the draft room and found the enemies hard to tell apart, whatev
   - The reasons rotate (`superGame.died.cause`). After a first set the owner asked for funnier ones, about LinkedIn's own behaviours and types: the humble-bragger, the thought leader, the 4 a.m. grinder, the crying founder, the recruiter. For example: "You became a Thought Leader. The thought is still pending."
 - **The hero:** bald, with a fuller beard, and no glasses: they did not read at this size (owner: "glasses are hard to draw, so just bald").
 - **The moka pot** is the eight-sided kind: pointed lid with a knob, a waist, a wide base, an angular black handle.
-- **QA** is a knight, and bigger than anyone: 24×24 where the rest are 16×16. A closed helmet with a faded plume (no face), plate armour, a dented shield in front, and a sword resting point down. Standing now, not sitting. In the close-up he is shown three times bigger, not four, so he still fits.
+- **QA** was a knight, and bigger than anyone: 24×24 where the rest are 16×16 (until 2026-12-16). A closed helmet with a faded plume (no face), plate armour, a dented shield in front, and a sword resting point down. Standing now, not sitting. In the close-up he is shown three times bigger, not four, so he still fits.
 - **Node's line** was weak. Now: "Please don't hit me. I have 1,204 dependencies to feed." and "One of them just pads strings on the left. I cannot live without it."
 
 ## Level 1 at full length (2026-12-13)
@@ -819,7 +827,7 @@ The owner played all three and asked for these. He chose every new drawing from 
     - On Legal: the first two steps up from the floor. Every other block there is one he gets onto or off a thing that moves at, so it stays.
   - **The strategy, for both climbs** (owner, 2026-12-14): "If you need to move among slides, stuff that moves left and right or up and down, you need to slow. If in front of you have just jumps with static things, whether they fall or not doesn't matter, then you can go full speed." So Legal eases too: 95 px/s over its first blocks, 48 from the block he waits for the first light on to the ledge at the top. (48 on both floors is mine: one pace among things that move.)
   - **Legal's clock by the ledge that slides hangs over the middle of its track, three tiles up.** It was over the jump onto the ledge, and the owner could hardly get on (2026-12-14: "either you put it above… or you put it in the middle of the slide"). Both, then: whoever stands on the ledge rides under it untouched, every time, because the hand and the ledge keep the same time (4 s); a jump under it is what gets burnt. (The owner's other idea, a clock low enough that he has to jump it, I tried by playing every timing through the rules: it left about 0.15 s to press the button in. Mine to have dropped.)
-  - **`?floor=legal` in the address starts on that floor,** straight from the title (`startOn`; any floor's name: `lobby`, `marketing`, `sales`, `legal`, `top`, `roof`). For trying a floor while it is being built; the owner: "this is not a fix". `?premium` is the one that stays.
+  - **`?floor=legal` in the address starts on that floor,** straight from the title (`startOn`; any floor's name: `lobby`, `marketing`, `sales`, `legal`, `top`, `roof`). For trying a floor while it is being built; the owner: "this is not a fix". `?premium` is the one that stays. (2026-12-16: it stays after all, as cheat codes for every level; see the last sections.)
   - **On the map it says "LinkedIn connections",** not just "connections" (owner: "otherwise it's not understandable"), and so do the 1kup's remark and game over. The score bar in a level keeps "x3,000" and "Premium": LinkedIn's mark is right beside it (owner: "I don't need in and LinkedIn connection at the same time"). With Premium a death costs "None", not "-0".
   - **Every 15 story points picked up in a level is a 1kup** (owner, 2026-12-14; `CONNECTIONS.every`). It counts what he has picked up, coins and notes: what iOS takes off him afterwards does not take a 1kup back, nor let him earn the same one twice. It starts from nothing in each level.
   - **Each floor is a course, harder than the last:** holes, lights that swing on a chain to stand on (`g`), deadline clocks with a hand of fire that turns (`c`), ledges that move, bridges that are "coming soon".
@@ -841,7 +849,7 @@ The owner played all three and asked for these. He chose every new drawing from 
   - **Legal** has no ground between its two lifts: twenty tiles up and ninety across on blocks one to three wide, two swinging lights, a ledge that slides, a lift, a wheel, a bridge that comes and goes, and four clocks. Every kind of thing that moves is on it.
   - **They climb to the right, not straight up:** the board comes from the left, so the way has to keep going right for it to stay a race.
   - **What vouches for them:** the map of what can be reached (every foothold within three tiles up and four across of another, every lift and person on one). The walk-through test cannot climb, and is skipped for this level. Neither says a floor is fair at speed: whether a lift or a swing is where he needs it with the board behind him is for playing.
-- **LinkedIn Premium, for trying the game out** (owner: "so at least I can test the game till the very end"). `/programs/super-ale?premium`: he dies as usual and comes back as usual, but a death costs no connections, so the game is never over. Connections can still go up. The counter says "Premium" where the number was, beside LinkedIn's mark, on the map too; the death screen says "-0" and "LinkedIn Premium. You can afford it." Like `?open` in Thrust Issues ([0009](0009-game-gravity-flyer.md)): nothing in the game leads to it.
+- **LinkedIn Premium, for trying the game out** (owner: "so at least I can test the game till the very end"). `/programs/super-ale?premium`: he dies as usual and comes back as usual, but a death costs no connections, so the game is never over. Connections can still go up. The counter says "Premium" where the number was, beside LinkedIn's mark, on the map too; the death screen says "-0" and "LinkedIn Premium. You can afford it." Like `?open` in Thrust Issues ([0009](0009-game-gravity-flyer.md)): nothing in the game leads to it. (2026-12-16: it is also chosen on the title.)
 - **Not played.** The walk-through test crosses every floor with the gaps under the lights filled in; it says nothing about whether a floor can be crossed at speed with the board behind. The speeds, the swings and the clocks are first guesses for the owner to tune.
 
 ### Seen, and not
@@ -920,7 +928,7 @@ The owner found the frontend "too plain" and asked for it white and icy under a 
 
 The owner wanted the map to show what is in each place now, in the look it already had: the sea, the land in blobs, each place a small scene seen from the front and above. A first sketch that changed that look he called "horrible"; this keeps it.
 
-- **Code Town** is a green pasture with no desk: level 1's own things stand on the grass. Pipelines with their stage lights, clay blocks and a sticky note in the air, a database, Python, round trees, and two hills with a gold trace on them. More trees and pipelines are dotted over its part of the mainland.
+- **Code Town** is a green pasture with no desk: level 1's own things stand on the grass. Pipelines with their stage lights, clay blocks and a sticky note in the air, Python, round trees, and two hills with a gold trace on them. More trees and pipelines are dotted over its part of the mainland.
 - **Stack Valley's land is in three.** Left of a river of lava, snow and small mountains: the frontend. Right of it, jungle and palms, with no mountains: the backend. The place's own scene stands across the river: phones and a browser on ice on the near bank; the monolith, palms, Kafka and Postgres on the far one; lava between them and a pipeline over it.
 - **Over both, the dark land,** where the infrastructure lives (owner: "make it look like Mordor"): black mountains, a mountain of fire the lava comes down from, smoke, a wall with a gate, and a tower with a great eye of flame between two horns. What looks out of the eye is Kubernetes's wheel. It is our own drawing of an old kind of place, a dark lord's land, and copies nobody's ([0007](0007-styling-vanilla-css-and-original-assets.md)).
 - **Release Island is Release City:** still an island of its own, reached by the pipeline, but paved from shore to shore, with blocks of flats at dusk all round the city where the firs and the lake were. The name changes everywhere, and the place's id with it (`release-city`); the level's id does not.
@@ -941,7 +949,7 @@ The owner liked the idea and asked for more: the land in the same perspective as
 
 ## Hell is a dark lord's land, and Kubernetes is its tower (2026-12-15)
 
-The owner wanted the DevOps world to look like the dark land on the map, in his words Mordor, and drew the parallels himself: Kubernetes as the tower with the eye, the DevOps guy as the grey wizard, the third parties as big goblins. He picked the fight from three ("Whales, then stomp"). Everything is our own drawing of old, generic kinds of thing (a dark tower with an eye, a grey wizard, goblins, two small travellers), and no name from the books or the films is in the game ([0007](0007-styling-vanilla-css-and-original-assets.md)). This replaces the demon, its rounds and its places, in the sections above.
+The owner wanted the DevOps world to look like the dark land on the map, in his words Mordor, and drew the parallels himself: Kubernetes as the tower with the eye, the DevOps guy as the grey wizard, the third parties as big goblins. He picked the fight from three ("Whales, then stomp"). Everything is our own drawing of old, generic kinds of thing (a dark tower with an eye, a grey wizard, goblins, two small travellers), and no name from the books or the films is in the game ([0007](0007-styling-vanilla-css-and-original-assets.md)); the lines that parody them, chosen by the owner, are recorded there. This replaces the demon, its rounds and its places, in the sections above.
 
 - **The backdrop:** a mountain of fire with its lava and smoke, and on the path up it two small travellers in cloaks; nearer, a black wall across the land, towers with fire in their windows, and a gate.
 - **The third party is a big goblin in armour,** drawn twice its size, and turns to the way it runs. It runs on the lava as before, and its back is still the way across.
@@ -957,13 +965,76 @@ The owner wanted the DevOps world to look like the dark land on the map, in his 
 - **Got rid of, an enemy tumbles:** it hops up upside down and drops off the bottom of the picture, exactly as he does when he dies, with no name plate (`fallen` on a go at a level, `RULES.tumble`). Asked to choose between that and a puff of dust, I chose the tumble: it is the game's own way of saying someone is done for, and the owner had already liked it on the hero. It is for anything gone by a stomp or by sudo; not for a container kicked back at the tower (it flies), a boss, or whoever only goes down for a moment (PHP, a recruiter).
 - **"(v0.1)" is gone** from Super Ale's name in the Start menu, My Computer, its title bar and its taskbar button.
 
+## A new cast, a talk marker, a flag, and Premium on the title (2026-12-16)
+
+The owner asked for drawings and copy first, saw them, and said "your picks, build it", with one note on the flag. All drawings are our own ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+
+- **New looks for the people he talks to,** all 16×16 now (Security later became wider, flying; see below) (`COLOURS` adds the colours they need to the shared palette):
+  - **QA** is a soldier, not a knight: a long blonde braid down her back, camouflage, a machine gun. The 24×24 knight is gone.
+  - **Security** is in a yellow hazmat suit, hood, visor and gas mask: yellow, so it shows.
+  - **The frontend lead** is a big bearded man dressed as a fairy: wings, tiara, pink tutu, wand.
+  - **The backend lead** is at home in the jungle: long hair, bare chest, a spotted loincloth.
+  - **The DevOps guy** is still the grey wizard, with a bigger head, a beard to his feet and a staff taller than he is.
+  - **The CTO** is the same woman with the same afro, in black leather: sunglasses, boots, a riding crop.
+- **A talk marker:** over anyone with something to say who has not said it yet, a yellow exclamation mark above the name plate, bobbing.
+- **Level 1's blocks are bricks,** red-brown with dark mortar: the genre's oldest block, laid our own way. Sticky notes are still the blocks to hit from below.
+- **Near the end of level 1, a stair and a flag** (`$` in a level; `poles`, `raised`): a stair five high, and some way past its top a flagpole (owner: "it does not have to be that close… it's distant"). Touching the pole anywhere sends its triangular green flag (with "LGTM" on it, a tick since) up the pole, and that is all: on he walks a long way to the prompt engineer and the AI.
+- **How to play is chosen on the title screen:** "#OpenToWork: every death costs 1,000 connections" or "Premium: die as often as you like. It's billed." Up and Down choose. `?premium` in the address still chooses Premium already. The line under the title no longer says what a death costs.
+- **Dying with Premium** says "Career break: Premium turned it into a learning experience. Add it to your profile." instead of "None".
+- **Seen** in a browser: the title with both choices, the stair and the flag before and on its way up, the talk marker, and the meeting room with QA, Security, the frontend lead, the CTO and the DevOps guy. **Not seen:** any of it played through.
+
+## Every conversation written again, and a title with one line (2026-12-16)
+
+The owner turned down several rounds of words: flat, all in one voice, explaining themselves, and telling the player what comes next. He then chose the new ones line by line.
+
+- **The rules for what anybody says** (owner): nobody hints, instructs or says what comes next, since finding out is the fun; nothing explains a joke or follows its last word; one to three lines each, four where it is worth it. Each speaks from inside their own costume: QA is back from a war, the frontend lead believes in fairies, the backend lead was raised in the jungle, Kubernetes and the DevOps guy talk like the dark land they stand in.
+- **Three separate stories.** Code Town: a team replaced by AI agents, and the production database gone. Stack Valley: a checkbox for the newsletter. Release City: somebody wants to release on a Friday, and everybody he visits talks themselves out of it, Management last. He never says a word himself. The CTO opens all three, in three lines at most.
+- **Nothing is released any more:** Release City's last screen says "Nothing was released on Friday. Nothing went wrong." Its new ending is in the next section.
+- **The story's three cards:** "Your mother tells everyone you're an architect." "She thinks it's houses." (over the whole map), and the CTO: "Let's keep it that way."
+- **The title screen** has his name, one line (now "His uncle Mario fixed pipes. He fixes pipelines.", the owner's own, 2026-12-16), and how to play: "#OpenToWork: Mistakes cost connections" or "Premium: Mistakes are a learning experience". The two uncles and the goal are gone; which key does what is in the pause menu.
+- **The prompt engineer** has dreadlocks, a hat in red, yellow and green, and something lit, with smoke going up from it (`puffs`): a type, not a likeness of anyone. The smoke stays still for anyone who asked for less motion.
+- **Not yet written again:** what dying says, the remarks, the recruiters' offers, the alerts, Internet Explorer's window, the first two levels' last screens, the ending.
+- **Seen** in a browser: the title, the story's cards, the CTO's first lines in Code Town, the pause menu, and the prompt engineer in the level and in the meeting room. **Not seen:** the other conversations in place, or any of it played through.
+
+## The release is a robot, and the red button switches it off; Security flies (2026-12-16)
+
+The owner chose both from drawings (six for Security, three for the robot), and asked for a red button where he had once said green.
+
+- **The release is a robot** as tall as the sky, standing in the middle of Berlin behind the roof of Release City: horns, shoulders, fists, red eyes, and a screen on its chest that says "Release" and how far along it is. Our own drawing of an old kind of thing ([0007](0007-styling-vanilla-css-and-original-assets.md)). It is in front of the far houses and behind the landmarks, so the disco ball and the balloons are behind it, and low enough for its horns to clear the score's band.
+- **It gets angrier as he comes** (owner: "it started acting aggressively"): from 90% where the lift lets him out to 99% at the button, its fists go up and down harder, its eyes burn faster, and the whole of it shakes as a fist lands. It goes by where he stands, not by a clock: it never gets to 100%, and there is nothing to lose there. It stands still for anyone who asked for less motion.
+- **The red button** stands where the Deploy button did, and nothing on it says what it does (owner: no hints). Pressing it does not end the level at once any more: the clock stops, he stands there and nothing can hurt him for 2.8 seconds (`stopped` on a go at a level, `RULES.shutdown`), while the eyes flicker and go out, the screen goes dark, the arms drop and the head hangs. Then the last screen.
+- **Security is a superhero, always in the air:** mask, purple suit with a padlock on the chest, yellow pants over the top, a green cape that never settles. He gives out sudo, so he is the superuser. He is wider than he is tall, the only one who is. The hazmat suit is gone.
+- **`?floor=roof` can be finished:** starting on a floor counts every boss below it as beaten. Before, the button did nothing there, as Management was still standing.
+- **Seen** in a browser: the roof played live from the lift to the last screen, the robot switching off, and Security in both levels and in the meeting room. **Not seen:** the whole of Release City played up to it.
+- **Tests:** the button, the wait and the clock; nobody getting at him during it; the roof walked to the end; the robot's parts inside their picture; Security's two drawings the same size.
+
+## Bricks for databases, a tick on the flag, and an ice bridge (2026-12-16)
+
+- **Level 1 has no databases:** each is a step of the same ground the stair near its end is made of (owner: "the same rocks"). No level had another, so the database tile is gone, and the map's Code Town no longer shows one.
+- **The flag has a white tick on it,** not "LGTM": the owner did not want a word on it that players may not know.
+- **On the map, Stack Valley's place stands on a bridge of ice** over the lava, with a rail on posts and icicles under it, in place of the grey pipeline (owner: it looked like a metal pad). The pipeline over the sea to the island is as it was.
+
+## Cheat codes for every level, and a check of the whole (2026-12-16)
+
+- **Cheat codes** (owner: "a param… floor, and then you give it a name, and then you can basically start the game and go directly to that floor… in conjunction with premium"). `?floor=NAME` in the address, then Enter on the title: he starts at that place as if he had got there, with nothing said on the way, everyone before it already talked to and every boss before it beaten (`floors` on a level's map, `level.floors`, `startOn`). After a death he comes back there.
+  - Code Town: `code-town`, `java`, `security`, `flag`, `ai`. Stack Valley: `stack-valley`, `jungle`, `memory-leak`, `hell`, `kubernetes`. Release City: `release-city`, and each floor by its sign (`lobby`, `marketing`, `sales`, `legal`, `top`, `roof`).
+  - With `&premium`, or Premium chosen on the title, mistakes cost nothing.
+  - All are written in `src/game/super/cheat-codes.txt`, which C: shows ([0017](0017-my-computer-c-drive.md)): there to be found, not linked from anywhere. A test keeps the file and the codes the same, and every code must stand on ground, out of harm. A code with no ground under it stops the build.
+- **Fixed in a check of the whole** ([consistency check](../../.claude/skills/consistency-check/SKILL.md)):
+  - Once the button is down, nothing else can be pressed: no pause, so the win cannot be thrown away; and he neither blinks nor glows while the release goes off.
+  - A beaten boss stays beaten after a death. Before, Management came back asleep and the button did nothing.
+  - Holding Up or Down on the title no longer flips the mode back and forth.
+  - Gone: the rack, container and database painters, the database tile, the unused recruiter name for the card, and each conversation's own copy of the speaker's name (the name plates are the one list). The words drawn in the pictures (whiteboard, screen, Gira board, Product's banner) are in copy too.
+  - One list of who looks how, for the level and the meeting room; one striped sky for Berlin and hell; one circle, black, white and light colours for the game and the map.
+  - Each game's description in the Start menu and search results starts with its title line.
+
 ## Planned next
 
 1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.
-2. The lava level, hell: the owner wants it reworked next, and the third party there renamed or replaced by something from the DevOps world.
-3. Still open: whether the third party can be killed.
+2. Still open: whether the goblin's plate should still say "3rd party".
+3. The rest of the game's text in the new voice: what dying says, the remarks, the recruiters' offers, the alerts, Internet Explorer's window, the first two levels' last screens, the ending.
 
-## Build order
+## Build order (done)
 
 1. This ADR, and the humour addendum.
 2. Sprite options for the owner to pick from: the hero, the four languages and the tiles.
