@@ -1,6 +1,7 @@
 // The ship and how it flies: push, turn, fall, land, crash. Pure functions, one fixed step at a time.
 // See docs/adr/0009-game-gravity-flyer.md
 import { AIR, type Cave, cellAt, inRect, PAD, type Rect, ROCK } from './cave';
+import type { Feel } from './themes';
 
 /** Ship B, the arrowhead: nose up, in ship units (a little bigger than its pixels). */
 const BODY = [
@@ -71,20 +72,57 @@ export const sprites: readonly SpritePixel[][] = Array.from({ length: STEPS }, (
 /** Units: cave pixels and seconds. */
 export const PHYSICS = {
 	gravity: 55,
-	/** Strong enough to stop a fall almost at once: short taps make small, exact corrections. */
-	thrust: 210,
-	/** Radians per second while ← or → is held. */
-	turn: 4.2,
-	drag: 0.15,
-	maxSpeed: 260,
 	fuel: 100,
-	/** Fuel per second of pushing, and per second back on a pad. */
-	burn: 7,
+	/** Fuel per second of pushing, and per second back on a pad. A tank goes as far as it did
+	 * when the push was 210 and the burn 7: the burn shrank with the push. */
+	burn: 4.7,
 	refuel: 50,
 	/** The softest a landing has to be: speeds, and how far from upright (in steps). */
 	land: { across: 40, down: 75, tilt: 2 },
 	bullet: { speed: 200, life: 1.6, every: 0.18 },
 } as const;
+
+/**
+ * How the ship flies: preset E, "your mix" (owner, 2026-12-15). A gentle start that keeps building,
+ * grip that kills a sideways slide when slow, calm turns. Each world then bends it (FEELS).
+ */
+export const HANDLING = {
+	/** px/s² of push at full power. Gravity is 55. */
+	thrust: 140,
+	/** Seconds from a fresh press to full power; a tap starts at a third. */
+	spool: 0.3,
+	/** Held on past full power, up to this much more push, built over a second. */
+	surge: 0.35,
+	/** Share of the push lost when already moving forward at cruising speed. */
+	taper: 0.15,
+	/** px/s. Above cruise the air thickens; top is the ceiling. */
+	cruise: 165,
+	top: 225,
+	/** Radians per second once a turn is held, reached over `ramp` seconds from 40%. */
+	turn: 3.4,
+	ramp: 0.2,
+	/** A tap turns exactly one step; held longer than this, the ship keeps turning. */
+	tap: 0.16,
+	/** How fast a sideways slide dies while pushing, per second when slow; half that at `fade` px/s. */
+	grip: 6,
+	fade: 110,
+	/** Share of the slide grip removes that comes back as forward speed. */
+	carry: 0.5,
+	drag: 0.15,
+} as const;
+
+/** How each kind of world bends the handling: multipliers. */
+export const FEELS: Record<Feel, { thrust: number; grip: number; cruise: number; top: number }> = {
+	rock: { thrust: 1, grip: 1, cruise: 1, top: 1 },
+	/** Tighter still, for squeezing through a station's ducts. */
+	station: { thrust: 1, grip: 1.3, cruise: 0.9, top: 0.9 },
+	/** Slides more, and goes faster. */
+	ice: { thrust: 1, grip: 0.4, cruise: 1.4, top: 1.35 },
+	/** Thick and slow (with the theme's drag). */
+	water: { thrust: 0.85, grip: 0.7, cruise: 0.6, top: 0.6 },
+	/** The extreme one: no grip at all, nearly twice the speed. */
+	space: { thrust: 0.9, grip: 0, cruise: 2.2, top: 1.8 },
+};
 
 export const DT = 1 / 60;
 
@@ -92,10 +130,10 @@ export const DT = 1 / 60;
 export const gravity = (cave: Cave): number => PHYSICS.gravity * cave.physics.gravity;
 
 /** Which way is down in this cave: 1 normally, -1 where gravity pulls up. */
-export const down = (cave: Cave): 1 | -1 => (cave.physics.gravity < 0 ? -1 : 1);
+const down = (cave: Cave): 1 | -1 => (cave.physics.gravity < 0 ? -1 : 1);
 
 /** The angle step a landed ship sits at: nose up, or nose down where gravity pulls up. */
-export const upright = (cave: Cave): number => (down(cave) === 1 ? 0 : STEPS / 2);
+const upright = (cave: Cave): number => (down(cave) === 1 ? 0 : STEPS / 2);
 
 export interface Input {
 	thrust: boolean;
@@ -114,6 +152,12 @@ export interface Ship {
 	fuel: number;
 	state: 'landed' | 'flying' | 'crashed';
 	thrusting: boolean;
+	/** Seconds the turn key has been held (0 when not), and which way: -1, 0, 1. */
+	turning: number;
+	turnDir: number;
+	/** The engine's power, 0 to 1, and seconds the push has been held. */
+	power: number;
+	pushed: number;
 }
 
 export const step = (ship: Ship): number =>
@@ -160,43 +204,141 @@ export const parked = (x: number, y: number, angle = 0): Ship => ({
 	fuel: PHYSICS.fuel,
 	state: 'landed',
 	thrusting: false,
+	turning: 0,
+	turnDir: 0,
+	power: 0,
+	pushed: 0,
 });
 
-/** One fixed step of flight. Returns a new ship; a crashed ship stays where it hit. */
-export function fly(ship: Ship, input: Input, cave: Cave, solid: readonly Rect[] = []): Ship {
+const TAU = Math.PI * 2;
+const STEP_ANGLE = TAU / STEPS;
+
+/** How much speed a ship keeps when it bounces off rock in god mode (cheats.ts). */
+const BOUNCE = 0.5;
+
+/**
+ * God mode: instead of blowing up, the ship bounces. A turn into the rock is undone. A move into it
+ * is undone on the axis that hit, whose speed turns round and halves; the other axis carries on, so
+ * the ship slides along a wall or a floor.
+ */
+function bounce(ship: Ship, next: Ship, cave: Cave, solid: readonly Rect[]): Ship {
+	const hits = (x: number, y: number, at: number) => touching(cave, x, y, at, solid).length > 0;
+	const turned = hits(ship.x, ship.y, step(next));
+	const angle = turned ? ship.angle : next.angle;
+	const at = turned ? step(ship) : step(next);
+	if (!hits(next.x, next.y, at)) return { ...next, angle };
+	const across = hits(next.x, ship.y, at);
+	const along = hits(ship.x, next.y, at);
+	// Neither on its own: it hit a corner, so both turn round.
+	const corner = !across && !along;
+	const x = across || corner ? ship.x : next.x;
+	const y = along || corner ? ship.y : next.y;
+	const clear = !hits(x, y, at);
+	return {
+		...next,
+		angle,
+		x: clear ? x : ship.x,
+		y: clear ? y : ship.y,
+		vx: across || corner ? -next.vx * BOUNCE : next.vx,
+		vy: along || corner ? -next.vy * BOUNCE : next.vy,
+		state: 'flying',
+	};
+}
+
+/**
+ * One fixed step of flight. Returns a new ship; a crashed ship stays where it hit. With `god`
+ * (cheats.ts), it bounces instead of crashing.
+ */
+export function fly(
+	ship: Ship,
+	input: Input,
+	cave: Cave,
+	solid: readonly Rect[] = [],
+	god = false,
+): Ship {
 	if (ship.state === 'crashed') return ship;
-	const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+	const h = HANDLING;
+	const feel = FEELS[cave.physics.feel];
+	const way = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 	const landed = ship.state === 'landed';
+
+	// Turning: a fresh press turns exactly one step; held on, it keeps turning, slow at first.
 	// On a pad the ship can't turn: it would dig into the floor.
-	const angle = landed ? ship.angle : ship.angle + turn * PHYSICS.turn * DT;
+	let angle = ship.angle;
+	let turning = 0;
+	if (!landed && way !== 0) {
+		if (way !== ship.turnDir || ship.turning === 0) {
+			angle = (Math.round(angle / STEP_ANGLE) + way) * STEP_ANGLE;
+			turning = DT;
+		} else {
+			turning = ship.turning + DT;
+			if (turning > h.tap)
+				angle += way * h.turn * Math.min(1, 0.4 + (0.6 * (turning - h.tap)) / h.ramp) * DT;
+		}
+	}
+
+	// The engine spools up, then surges while held.
 	const thrusting = input.thrust && ship.fuel > 0;
+	const power = thrusting ? Math.min(1, Math.max(ship.power, 1 / 3) + DT / h.spool) : 0;
+	const pushed = thrusting ? ship.pushed + DT : 0;
 	const fuel = thrusting
 		? Math.max(0, ship.fuel - PHYSICS.burn * DT)
 		: landed
 			? Math.min(PHYSICS.fuel, ship.fuel + PHYSICS.refuel * DT)
 			: ship.fuel;
-	if (landed && !thrusting) return { ...ship, fuel, thrusting: false };
+	const controls = { angle, fuel, thrusting, turning, turnDir: way, power, pushed };
+	if (landed && !thrusting) return { ...ship, ...controls };
 
-	const pushAngle = (step({ ...ship, angle }) * Math.PI * 2) / STEPS;
-	const ax = thrusting ? Math.sin(pushAngle) * PHYSICS.thrust : 0;
-	const ay = (thrusting ? -Math.cos(pushAngle) * PHYSICS.thrust : 0) + gravity(cave);
-	const damp = 1 - PHYSICS.drag * cave.physics.drag * DT;
-	let vx = (ship.vx + ax * DT) * damp;
-	let vy = (ship.vy + ay * DT) * damp;
+	const pushAngle = (step({ ...ship, angle }) * TAU) / STEPS;
+	const nx = Math.sin(pushAngle);
+	const ny = -Math.cos(pushAngle);
+	const cruise = h.cruise * feel.cruise;
+	const top = h.top * feel.top;
+	// The acceleration curve: a little less push the faster you already go that way.
+	const forward = Math.max(0, ship.vx * nx + ship.vy * ny);
+	const surge = 1 + h.surge * Math.min(1, Math.max(0, pushed - h.spool));
+	const push = thrusting
+		? h.thrust * feel.thrust * power * surge * (1 - h.taper * Math.min(1, forward / cruise))
+		: 0;
+	const g = gravity(cave);
+	let vx = ship.vx + nx * push * DT;
+	let vy = ship.vy + (ny * push + g) * DT;
+
+	// Grip: while pushing, a slide across the nose dies away, fast when slow, hardly at all when
+	// fast, and some of it becomes forward speed. It never fights a fall: a slide the way gravity
+	// pulls is (mostly) left alone.
+	const grip = h.grip * feel.grip;
+	if (thrusting && grip > 0) {
+		const lx = -ny;
+		const ly = nx;
+		const along = vx * nx + vy * ny;
+		const across = vx * lx + vy * ly;
+		const k = grip / (1 + (Math.hypot(vx, vy) / h.fade) ** 2);
+		const falling = ly * Math.sign(g) * Math.sign(across) > 0 ? Math.abs(ly) : 0;
+		const lost = across * (1 - Math.exp(-k * (1 - 0.85 * falling) * DT));
+		const gain = along > 0 ? Math.abs(lost) * h.carry : 0;
+		vx += -lx * lost + nx * gain;
+		vy += -ly * lost + ny * gain;
+	}
+
+	// Drag: a little always, much more above cruising speed; and never past the top.
+	const over = Math.max(0, Math.hypot(vx, vy) - cruise) / (top - cruise);
+	const damp = 1 - (h.drag * cave.physics.drag + over * 3) * DT;
+	vx *= damp;
+	vy *= damp;
 	const speed = Math.hypot(vx, vy);
-	if (speed > PHYSICS.maxSpeed) {
-		vx = (vx / speed) * PHYSICS.maxSpeed;
-		vy = (vy / speed) * PHYSICS.maxSpeed;
+	if (speed > top) {
+		vx = (vx / speed) * top;
+		vy = (vy / speed) * top;
 	}
 	const next: Ship = {
+		...ship,
+		...controls,
 		x: ship.x + vx * DT,
 		y: ship.y + vy * DT,
 		vx,
 		vy,
-		angle,
-		fuel,
 		state: 'flying',
-		thrusting,
 	};
 	const hits = touching(cave, next.x, next.y, step(next), solid);
 	if (hits.length === 0) return next;
@@ -212,7 +354,7 @@ export function fly(ship: Ship, input: Input, cave: Cave, solid: readonly Rect[]
 		Math.abs(vx) <= PHYSICS.land.across &&
 		falling >= 0 &&
 		falling <= PHYSICS.land.down;
-	if (!soft) return { ...next, state: 'crashed' };
+	if (!soft) return god ? bounce(ship, next, cave, solid) : { ...next, state: 'crashed' };
 	// Settle on the pad: back to the last clear spot, then on towards it until the feet touch.
 	let y = ship.y;
 	for (let k = 0; k < Math.abs(next.y - ship.y) + 2; k++) {

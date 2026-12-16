@@ -1,6 +1,6 @@
 # 0011. Hosting: Netlify or the owner's Hetzner server
 
-- **Status:** Proposed
+- **Status:** Accepted (every record approved by the owner, 2026-12-16)
 - **Date:** 2026-12-12
 
 ## Context
@@ -57,7 +57,9 @@ Netlify serves the static site and pull-request previews. Hetzner runs only the 
 
 ## Decision
 
-Pending the owner's choice.
+**C, as recommended** (approved by the owner with every ADR, 2026-12-16): the site stays on Netlify, and the Hetzner server is kept for backend features when one is needed, such as the game nights' room server ([0009](0009-game-gravity-flyer.md)).
+
+**Later:** moving everything to B stays open.
 
 ## Addendum: caching and new versions (2026-12-13)
 

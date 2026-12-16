@@ -34,7 +34,7 @@ for (const url of routes) {
 }
 await writePage('/404', join(dist, '404.html'));
 
-// The plain files next to the pages: robots.txt, the sitemap, llms.txt, icons, the share card, the CV archive.
+// The plain files next to the pages: robots.txt, the sitemap, llms.txt, icons, the share card, the archive.
 const files = await entry.files();
 for (const [name, content] of Object.entries(files)) {
 	await writeFile(join(dist, name), content);

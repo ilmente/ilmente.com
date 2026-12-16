@@ -28,7 +28,7 @@ export function center(rows: PixelRows): PixelRows {
 	);
 }
 
-export interface Strip {
+interface Strip {
 	x: number;
 	y: number;
 	width: number;

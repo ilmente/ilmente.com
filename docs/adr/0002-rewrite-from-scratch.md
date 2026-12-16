@@ -15,6 +15,8 @@ We start a new codebase in the same repository. From the current site we keep on
 - **The assets:** the favicons, `site.webmanifest` and `static/_redirects`.
 - **Public URLs that already work:** `/` and `/resume`, including `/resume?phone=…&email=…`.
 
+Since then (2026-12-13): the favicons and the web manifest are drawn at build time ([0016](0016-icons-and-share-card.md)), and `/resume` redirects to LinkedIn ([0008](0008-cv-single-source-ai-and-print.md)). `static/` holds only `_redirects`.
+
 Everything else is removed: SvelteKit, Svelte, Yarn and its files (`.yarn/`, `.yarnrc.yml`, `yarn.lock`), and the old CSS.
 
 ## Consequences

@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 import { copy, OS } from '../content/copy';
 import { byId, type FsNode, folderItems } from '../os/fs';
 import { useOs, useWm } from '../os/os';
@@ -125,7 +125,6 @@ export function Taskbar() {
 	const os = useOs();
 	const windows = useWm((state) => state.windows);
 	const focus = useWm((state) => state.focus);
-	const bar = useRef<HTMLElement>(null);
 	const [menu, setMenu] = useState<{ x: number; y: number; id: string; name: string } | null>(null);
 
 	/** Right-click a running program: Close, the same as its window's ×. */
@@ -135,7 +134,7 @@ export function Taskbar() {
 	};
 
 	return (
-		<section ref={bar} className="taskbar" aria-label={copy.taskbarLabel}>
+		<section className="taskbar" aria-label={copy.taskbarLabel}>
 			<StartMenu />
 			<ul className="taskbar__tasks">
 				{windows.map((win) => (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { byId, type FsNode } from './fs';
-import { createStore, initialState, reducer } from './wm';
+import { byId, type FsNode, notFound } from './fs';
+import { createStore, initialState, reducer, urlWindow } from './wm';
 
 const node = (id: string): FsNode => {
 	const found = byId(id);
@@ -60,6 +60,23 @@ describe('window manager', () => {
 	it('opens a window at a given position', () => {
 		const state = reducer(initialState, { type: 'open', node: hello, at: { x: 40, y: 60 } });
 		expect(state.windows[0]).toMatchObject({ x: 40, y: 60 });
+	});
+
+	it('back on the bare desktop, no window owns the address, though they stay open', () => {
+		let state = reducer(initialState, { type: 'open', node: hello });
+		expect(urlWindow(state)?.id).toBe('hello');
+		state = reducer(state, { type: 'blur' });
+		expect(state.windows).toHaveLength(1);
+		expect(urlWindow(state)).toBeUndefined();
+		state = reducer(state, { type: 'focus', id: 'hello' });
+		expect(urlWindow(state)?.id).toBe('hello');
+	});
+
+	it('re-opening "File not found" for another address shows that address', () => {
+		let state = reducer(initialState, { type: 'open', node: notFound('/one') });
+		state = reducer(state, { type: 'open', node: notFound('/two') });
+		expect(state.windows).toHaveLength(1);
+		expect(state.windows[0]?.node.path).toBe('/two');
 	});
 
 	it('the store only notifies on real changes', () => {

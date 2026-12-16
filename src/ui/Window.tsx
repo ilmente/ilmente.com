@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, useRef } from 'react';
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from 'react';
 import { AppHost } from '../apps/AppHost';
 import { copy } from '../content/copy';
 import { useOs } from '../os/os';
@@ -74,6 +74,13 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 		});
 	};
 
+	// The window in front takes the keyboard when nothing else has it (after another window closed
+	// or was minimized), so focus never drops to the page. A game focuses its own screen first.
+	useEffect(() => {
+		if (focused && (!document.activeElement || document.activeElement === document.body))
+			ref.current?.focus({ preventScroll: true });
+	}, [focused]);
+
 	const classes = [
 		'window panel stack',
 		isDialog && 'is-dialog',
@@ -90,7 +97,15 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 			className={classes}
 			role="dialog"
 			aria-labelledby={titleId}
+			tabIndex={-1}
 			hidden={win.minimized}
+			onKeyDown={(event) => {
+				// Escape closes a dialog box, as Cancel does.
+				if (isDialog && event.key === 'Escape') {
+					event.preventDefault();
+					os.close(win.id);
+				}
+			}}
 			style={{
 				zIndex: win.z,
 				...(win.maximized ? {} : { width: win.width, height: win.height ?? 'fit-content' }),
@@ -143,7 +158,7 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 					</Button>
 				</div>
 			</header>
-			<div className="window__body fill stack">
+			<div className="fill stack">
 				<AppHost win={win} />
 			</div>
 			{!win.maximized && !isDialog && (

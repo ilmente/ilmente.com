@@ -5,7 +5,7 @@
 
 ## Context
 
-My Computer was an empty window. The owner wanted it to hold a C: drive with "the actual files from the website", which people can open and move through, and a Programs folder holding the programs (for now, the game). Asked what "the files" should be, the owner chose both options: the site's own files, and its source code.
+My Computer was an empty window. The owner wanted it to hold a C: drive with "the actual files from the website", which people can open and move through, and a Programs folder holding the programs (the games). Asked what "the files" should be, the owner chose both options: the site's own files, and its source code.
 
 ## Decision
 

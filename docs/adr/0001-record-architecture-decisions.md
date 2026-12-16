@@ -18,4 +18,4 @@ We keep Architecture Decision Records (ADRs) in `docs/adr/`, one file per decisi
 
 ## Consequences
 
-Every non-trivial change refers to an ADR. Open questions live in Proposed ADRs rather than in chat history.
+Every non-trivial change refers to an ADR. Open questions live in the ADRs, in a "Later" list, rather than in chat history.

@@ -26,7 +26,7 @@ The power state lives outside the window manager because it covers the whole mac
 
 ### Blue screen of death (built)
 
-- **Trigger:** only trying to delete **My Computer**. Every other deletion gets a funny dialog box instead (owner feedback, 2026-12-12): the Bin and about.txt have their own "Cannot delete" text; the rest get "Access denied", a different one each time ([0012](0012-humour.md)).
+- **Trigger:** only trying to delete **My Computer**. Every other deletion gets a funny dialog box instead (owner feedback, 2026-12-12): the Bin and hello.txt have their own "Cannot delete" text; the rest get "Access denied", a different one each time ([0012](0012-humour.md)).
 - **Deleting the LinkedIn shortcut sets off an error storm**, like the error cascades of old Windows machines. It started on resume.doc as an HR storm (2026-12-12). When the CV left the site, the owner moved it to LinkedIn (2026-12-13).
   - The first dialog, a pause, then more and more, faster and faster.
   - They stack diagonally across the screen, wrapping around when they reach the edge.
@@ -56,7 +56,7 @@ The power state lives outside the window manager because it covers the whole mac
 - **Off survives reloads** (owner feedback, 2026-12-12):
   - Once shut down, the machine stays off, even after a reload or a new visit, until someone presses the power button. It is saved in `localStorage` (`finestre.power.v1`, a key name kept from the machine's first name so saved state survives) through the shared helper `src/os/storage.ts`.
   - A tiny inline script in `index.html` reads the same key before the page draws and marks it `is-off`, so the desktop never flashes before the off screen.
-  - A page that loads already off keeps its window: a link to `/about` opens about.txt as soon as the power comes back.
+  - A page that loads already off keeps its window: a link to `/hello` opens hello.txt as soon as the power comes back.
   - Search engines and visitors without storage always see the site on.
 - **Normal visits never get these screens**; the site opens straight away.
 - **The blue screen's "press any key"** runs the same Restart.

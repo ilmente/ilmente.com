@@ -8,7 +8,7 @@ import {
 	useState,
 } from 'react';
 import { copy, SITE } from '../content/copy';
-import { byId, childrenOf, dialogNode, type FsNode, kindOf, welcomeNode } from '../os/fs';
+import { byId, byName, childrenOf, type FsNode, kindOf, welcomeNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power, usePower } from '../os/power';
 import { wantsWelcome } from '../os/welcome';
@@ -47,11 +47,9 @@ const gridStyle = {
 	'--cell-pad-y': `${GRID.padY}px`,
 } as CSSProperties;
 
-const byName = () => [...icons].sort((a, b) => a.name.localeCompare(b.name)).map((n) => n.id);
-const byType = () =>
-	[...icons]
-		.sort((a, b) => kindOf(a).localeCompare(kindOf(b)) || a.name.localeCompare(b.name))
-		.map((n) => n.id);
+const sortedByName = () => [...icons].sort(byName).map((n) => n.id);
+const sortedByType = () =>
+	[...icons].sort((a, b) => kindOf(a).localeCompare(kindOf(b)) || byName(a, b)).map((n) => n.id);
 
 /**
  * Icons sit on a grid of cells. The pre-built page uses the plain CSS grid; once the browser
@@ -155,7 +153,7 @@ function useLinkedinStorm(surface: React.RefObject<HTMLElement | null>) {
 				return;
 			}
 			const offset = index * STORM.step;
-			os.open(dialogNode(`linkedin-${storm}-${index}`, dialog), {
+			os.alert(`linkedin-${storm}-${index}`, dialog, undefined, {
 				x: 24 + (offset % span.x),
 				y: 16 + (offset % span.y),
 			});
@@ -246,8 +244,10 @@ export function Desktop() {
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key !== 'Delete' && event.key !== 'Backspace') return;
-			// Typing or playing in a window, or using a menu, never deletes the icon selected behind it.
-			if ((document.activeElement as HTMLElement | null)?.closest('.window, .context-menu')) return;
+			// Only on the desktop itself: typing or playing in a window, or using a menu, the taskbar or
+			// the Start menu, never deletes the icon selected behind it.
+			const active = document.activeElement as HTMLElement | null;
+			if (active && active !== document.body && !active.closest('.file-icon--desktop')) return;
 			const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
 				'.file-icon--desktop',
 			)?.dataset.id;
@@ -283,8 +283,12 @@ export function Desktop() {
 						label: copy.menu.arrange,
 						icon: 'arrange',
 						items: [
-							{ label: copy.menu.byName, icon: 'text', onSelect: () => rearrange(byName()) },
-							{ label: copy.menu.byType, icon: 'folder', onSelect: () => rearrange(byType()) },
+							{ label: copy.menu.byName, icon: 'text', onSelect: () => rearrange(sortedByName()) },
+							{
+								label: copy.menu.byType,
+								icon: 'folder',
+								onSelect: () => rearrange(sortedByType()),
+							},
 							'separator',
 							{ label: copy.menu.factory, icon: 'restart', onSelect: () => rearrange(null) },
 						],
