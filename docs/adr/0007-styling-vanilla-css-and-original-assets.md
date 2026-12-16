@@ -106,3 +106,13 @@ The owner saw the system pointer beside the drawn one. Three causes were found.
 - **A window that is not the active one** cannot hide the system pointer, but the page is still told where the mouse is. The drawn pointer now shows only in the active window (`document.hasFocus()`).
 - **The owner's own machine** (Brave on macOS 14) does not hide the pointer at all at the moment: a bare page that only says `cursor: none` shows it too. That is outside the site.
 - **Decision (owner): keep the drawn pointer.** A real browser cursor could never be doubled, but it is limited to 32 pixels near the window's edge and would not grow with the desktop's zoom. A visitor whose browser will not hide the pointer sees two; everyone else sees one, at its full size.
+
+## Addendum: phones, upright and sideways (2026-12-16)
+
+- **Upright, the tray is just "ilmente"** (owner, 2026-12-16): no clock on a phone. Tapping the name still opens its speech bubble.
+- **Sideways, the desktop is a small screen** (owner, 2026-12-16: "like a mini desktop… really squared"). A phone on its side is wide but very short, and windows and the Welcome window's tips ran off the bottom. There the desktop is a fixed 800 × 600 screen, the size Windows 95 started at, shrunk to fit and centred on black, instead of the layout stretching to the screen.
+  - It applies to any landscape screen at most 500px tall and wider than the 640px phone breakpoint, so a short browser window gets it too.
+  - The shrink is worked out by a small script in `index.html` before the page draws (`--mini-zoom`), from the area inside the notch and the home bar. It is the same CSS `zoom` as the desktop's steps, so dragging and menus already account for it.
+  - On a phone everything shows at 0.6 to 0.7 of its size. That is the trade-off for seeing the whole desktop.
+  - The games still leave their window and fill the screen sideways ([0009](0009-game-gravity-flyer.md)): the gamepad sits outside the desktop.
+- **Window contents scroll** when they are taller than their window, on a short phone upright or a window resized small, instead of running off its edge.

@@ -12,6 +12,27 @@
 				}
 			} catch {}
 		</script>
+		<!--
+			A phone held sideways shows the desktop as a small 800 × 600 screen (src/styles/tokens.css):
+			how far to shrink it to fit between the notch and the home bar. Set on every screen; only that
+			layout uses it.
+		-->
+		<script>
+			(() => {
+				const root = document.documentElement;
+				const safe = document.createElement('div');
+				safe.style.cssText =
+					'position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden;pointer-events:none';
+				root.append(safe);
+				const fit = () =>
+					root.style.setProperty(
+						'--mini-zoom',
+						String(Math.min(safe.clientWidth / 800, safe.clientHeight / 600)),
+					);
+				fit();
+				new ResizeObserver(fit).observe(safe);
+			})();
+		</script>
 		<!--app-head-->
 		<link rel="icon" href="/favicon.ico" sizes="any" />
 		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
