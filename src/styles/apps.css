@@ -18,6 +18,25 @@
 	tab-size: 2;
 }
 
+/* Cheat codes (Documents › Cheat codes): each link on a line of its own, what it does under it,
+   set in a little so the links stand out down the left. Notepad's font is not monospaced, so
+   nothing is lined up in columns */
+.cheats {
+	margin: 0;
+}
+
+.cheats__code {
+	margin-bottom: var(--space-2);
+}
+
+.cheats dt {
+	overflow-wrap: anywhere;
+}
+
+.cheats dd {
+	margin: 0 0 0 var(--space-4);
+}
+
 /* Code colours, like old editors: one class per kind of word (src/os/highlight.ts) */
 .code--comment {
 	color: var(--c-code-comment);

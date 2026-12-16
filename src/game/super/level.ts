@@ -102,7 +102,7 @@ export interface LevelMap {
 	/**
 	 * Cheat codes: places he can be started at by name (`?floor=` in the address), by the column
 	 * he stands in, on the ground there. A floor of the building is one already, by its sign. Every
-	 * name is in cheat-codes.txt, on C:.
+	 * name has a line in `copy.cheatCodes`, and a link in Documents › Cheat codes.
 	 */
 	floors?: Readonly<Record<string, number>>;
 }

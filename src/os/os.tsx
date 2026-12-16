@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { type DialogCopy, SITE } from '../content/copy';
 import { dialogNode, type FsNode, type IconId } from './fs';
-import { resolve } from './router';
+import { resolve, splitUrl } from './router';
 import { type Store, urlWindow, type WmState } from './wm';
 
 const StoreContext = createContext<Store | null>(null);
@@ -73,6 +73,20 @@ export function useOs() {
 				}
 				store.dispatch(at ? { type: 'open', node, at } : { type: 'open', node });
 				if (node.kind !== 'dialog') syncUrl(store, 'push');
+			},
+			/**
+			 * Follows a link to one of the site's own addresses, as typed in the address bar: its
+			 * window opens with what the address asks for (`?floor=roof`). A program already open is
+			 * started again, so that it does.
+			 */
+			visit(url: string) {
+				const { pathname, search } = splitUrl(url);
+				const node = resolve(pathname);
+				if (!node) return;
+				if (store.getState().windows.some((win) => win.id === node.id))
+					store.dispatch({ type: 'close', id: node.id });
+				store.dispatch({ type: 'open', node, search });
+				syncUrl(store, 'push');
 			},
 			/**
 			 * Shows a dialog box. Pass a function for text that changes every time: when the same box

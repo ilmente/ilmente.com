@@ -1,5 +1,5 @@
-// Cheat codes for Thrust Issues: typed, letter by letter, on the title screen or the cave list.
-// Each one switches on, or off again. See docs/adr/0009-game-gravity-flyer.md
+// Cheat codes for Thrust Issues: typed, letter by letter, on the title screen or the cave list,
+// or in the address. Each one switches on, or off again. See docs/adr/0009-game-gravity-flyer.md
 //
 // - god: the ship never blows up. It bounces off rock, doors and turrets, and turret shots
 //   pass through it. Best times aren't saved while it is on.
@@ -9,8 +9,6 @@ export type Cheat = 'god' | 'open';
 
 export type Cheats = Record<Cheat, boolean>;
 
-export const NO_CHEATS: Cheats = { god: false, open: false };
-
 /** The codes, typed in a row, in any case. */
 export const CODES: Record<Cheat, string> = {
 	/** Go to therapy, and nothing can hurt you any more. */
@@ -18,6 +16,12 @@ export const CODES: Record<Cheat, string> = {
 	/** No cave has to be the only one, or come before another. */
 	open: 'POLYAMORY',
 };
+
+/**
+ * Each cheat in the address too: `/programs/thrust-issues?therapy` starts with it on. The links
+ * in Documents › Cheat codes open the game with these.
+ */
+export const ADDRESS: Record<Cheat, string> = { god: 'therapy', open: 'open' };
 
 const codes = Object.keys(CODES) as Cheat[];
 

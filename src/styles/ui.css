@@ -573,6 +573,12 @@
 	cursor: text !important;
 }
 
+/* A link in the text is something to click: the drawn pointer, not the text cursor */
+.has-soft-cursor .notepad a,
+.has-soft-cursor .notepad a * {
+	cursor: none !important;
+}
+
 .has-soft-cursor .window__resize {
 	cursor: nwse-resize !important;
 }

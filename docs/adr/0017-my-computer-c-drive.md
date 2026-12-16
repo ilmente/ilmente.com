@@ -24,7 +24,7 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
 - **The source on C:** (`/c/…`) mirrors the project folder by folder: `src`, `docs`, `scripts` and the root configuration files.
   - The build lists them with Vite's `import.meta.glob`. Each file's text is its own small download, fetched only when its window opens, so the first load only grows by the list of names (about 6 KB compressed).
   - Lockfiles, images and dotfiles are left out. No source file holds an email address or a phone number; the CV keeps them out on purpose ([0008](0008-cv-single-source-ai-and-print.md)).
-- **Plain `.txt` files under `src`** are on C: too (2026-12-16): Super Ale's cheat codes are one, there to be found ([0018](0018-game-super-ale.md)).
+- **Plain `.txt` files under `src`** are on C: too (2026-12-16): Super Ale's cheat codes were one, there to be found ([0018](0018-game-super-ale.md)). Later that day they moved to Documents › Cheat codes, as links, and the file was taken out of `src`; any plain `.txt` there still shows.
 - **Plain text in Notepad** (site files, code) keeps its line breaks, and wraps at the window's edge, like Word Wrap switched on (owner, 2026-12-13; `textFile`, `.notepad__plain`).
   - It uses Notepad's own Comic font and file size, like hello.txt: one Notepad, one look (owner, 2026-12-13).
   - Code is coloured like an old editor: comments green, strings maroon, keywords bold navy, numbers purple (`--c-code-*`).

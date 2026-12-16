@@ -32,7 +32,7 @@ const llmsTxt = (): string =>
 		'## Pages',
 		'',
 		`- [Hello](${SITE.url}/hello): a short personal introduction`,
-		`- [Readme](${SITE.url}/readme): why the site looks like 1996, and how it was built`,
+		`- [Readme](${SITE.url}/readme): why the site looks like 1997, and how it was built`,
 		`- [My Computer](${SITE.url}/my-computer): a C: drive holding this site's source code, and Documents`,
 		'',
 		'## Elsewhere',

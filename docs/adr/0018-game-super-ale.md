@@ -1056,10 +1056,21 @@ After playing it, the owner wanted enough lives to finish the game, fewer deaths
 - **In hell, a recruiter rides a winged beast over the Docker pen** (`D` in a level, kind `rider`), where Security has just handed over sudo (owner: "that's where it's better to have the power of the security"). The owner picked the grey wings of two drawings; it is our own dark beast, long neck, horns, a red eye, lit grey along its top so it shows on hell's sky, and no name or design from the books or films ([0007](0007-styling-vanilla-css-and-original-assets.md)).
   - While he is over the pen, it makes a pass every 1.4 s: in from one side, a dive in an arc down to just over his head and up again out of the picture, in 3.4 s, the next from the other side. It throws two offers at him on each pass, and says one in a bubble, as any recruiter does.
   - It is a recruiter like the others: touching him is nothing; a stomp sends him up and away ("I will circle back") and he comes round again; with sudo, touching him is the end of him and his beast.
+  - **A second one over Terraform's bridge,** the one that comes and goes after the goblins (owner: "not on the goblins, but right after. As soon as I get there"). Each comes from when he is six tiles short of where it is written to when he is twelve past it, so this one waits until he is off the goblins' backs, and leaves him be by the DevOps guy; the pen's starts as he gets into the pen.
 - **Docker's whales have a name plate,** "Docker", like everyone else (owner: "it's quite obvious, but I would add it anyway… it's a lot of Dockers, but it's fine"): the ten in the pen and the ones Kubernetes drops in its fight. Only the AI's sub-agents go unnamed.
 - **Internet Explorer's window waits for OK** (owner: "being able to click OK, to press enter… and then you unlock"). It no longer goes by itself after three seconds: everything hangs until OK is pressed, with Enter, as in a dialogue, or Jump on a phone (`pressOk`). For the first 0.6 s the button is greyed out and does nothing, so a key held as IE went down cannot close it unseen; then it is the default button, black with a thick border. As after a conversation, the press does not make him jump, and he gets a moment. This replaces "for three seconds… then it goes by itself" above.
 - **The frontend's moka pot is on Chrome's terrace,** at the start, beside him (owner: "I need it there, 100%"), where it was up on the shelves of ice.
 - **Tests:** the passes, both ways, from out of the picture to where he is written; two offers a pass; low enough to land on; touching, stomping and sudo; the drawing; one recruiter of each kind in each stretch of level 2; the moka pot by Chrome.
+
+## Cheat codes in Documents, as links (2026-12-16)
+
+The owner: "rather than you need to copy, make them links… so I can click on them, and automatically it launches the game", for both games, and "put them in documents… they don't have to be so hidden".
+
+- **Documents › Cheat codes** holds a file for each game, `super-ale.txt` and `thrust-issues.txt` (`copy.cheatCodes`; `src/content/cheatCodes.tsx`). Like Documents' other files, they share its page (`/documents/cheat-codes/super-ale.txt`). `src/game/super/cheat-codes.txt` is gone from C:.
+- **Every code is a link,** written as its address from the site's root (`/programs/super-ale?floor=roof`), since the site cannot know which root it is served from. A link opens the game in its window with that address; a game already open is started again, so that the code takes hold (`visit` in `src/os/os.tsx`). With Ctrl, Shift or the middle button it is an ordinary link.
+- **Laid out for a font that is not monospaced:** the link on a line of its own, what it does under it and set in a little, by level, left to right. Each of Super Ale's places also has a "with Premium" link, and Premium has one of its own. The list comes from `level.floors`, so a new place cannot be left out; a test keeps its lines and the codes the same.
+- **A link in Notepad's text gets the drawn pointer,** not the text cursor: it is something to click.
+- Thrust Issues' cheats are in its file too, each with a link ([0009](0009-game-gravity-flyer.md)).
 
 ## Planned next
 

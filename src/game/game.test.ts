@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { copy } from '../content/copy';
 import { center } from '../ui/iconArt';
 import { icons } from '../ui/icons';
 import { AIR, buildCave, type CaveMap, cellAt, crosses, PAD, ROCK } from './cave';
-import { CODES, typeKey } from './cheats';
+import { ADDRESS, CODES, typeKey } from './cheats';
 import { advance, startRace } from './race';
 import {
 	DT,
@@ -373,6 +374,16 @@ describe('cheat codes', () => {
 		expect(typeAll(`xx${CODES.open.toLowerCase()}`)).toEqual(['open']);
 		expect(typeAll(`${CODES.god}${CODES.god}`)).toEqual(['god', 'god']);
 		expect(typeAll(CODES.god.slice(0, -1))).toEqual([]);
+	});
+
+	it('gives every cheat a word to type, a name in the address, and a line in Documents', () => {
+		const cheats = Object.keys(CODES).sort();
+		expect(Object.keys(ADDRESS).sort()).toEqual(cheats);
+		expect(Object.keys(copy.cheatCodes.thrustIssues.cheats).sort()).toEqual(cheats);
+		// Each name in the address is its own, and none is the theme gallery's.
+		const names = Object.values(ADDRESS);
+		expect(new Set(names).size).toBe(names.length);
+		expect(names).not.toContain('themes');
 	});
 
 	it('lets a letter that starts no code through, for the menus', () => {

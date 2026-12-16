@@ -7,7 +7,7 @@ import type { ContentProps } from '../os/fs';
 import { useOs } from '../os/os';
 import { KEYS, load, save } from '../os/storage';
 import { type Cave, caveOf } from './cave';
-import { type Cheat, type Cheats, NO_CHEATS, typeKey } from './cheats';
+import { ADDRESS, type Cheat, type Cheats, typeKey } from './cheats';
 import { ThemeGallery } from './Gallery';
 import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, type Race, startRace } from './race';
@@ -74,19 +74,17 @@ const sceneOf = (track: Track): { cave: Cave; picture: HTMLCanvasElement } => {
 };
 
 /**
- * `?themes` shows every cave theme side by side, for choosing and tuning them. `?open` opens
- * every cave in the list, finished or not, for trying them out.
+ * `?themes` shows every cave theme side by side, for choosing and tuning them. A cheat's name in
+ * the address starts the game with it on (`ADDRESS` in cheats.ts): `?open` opens every cave in the
+ * list, finished or not, and `?therapy` means nothing can hurt the ship.
  */
 export default function ThrustIssues({ node, search }: ContentProps) {
 	const params = new URLSearchParams(search);
-	return params.has('themes') ? (
-		<ThemeGallery />
-	) : (
-		<RaceGame id={node.id} all={params.has('open')} />
-	);
+	const from: Cheats = { god: params.has(ADDRESS.god), open: params.has(ADDRESS.open) };
+	return params.has('themes') ? <ThemeGallery /> : <RaceGame id={node.id} from={from} />;
 }
 
-function RaceGame({ id, all }: { id: string; all: boolean }) {
+function RaceGame({ id, from }: { id: string; from: Cheats }) {
 	const os = useOs();
 	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
 		id,
@@ -109,13 +107,13 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 	const [result, setResult] = useState<{ time: number; best: boolean } | null>(null);
 	const [pick, setPick] = useState(0);
 	/** Cheat codes (cheats.ts): what is on, what has been typed so far, and the line saying so. */
-	const [cheats, setCheats] = useState<Cheats>(NO_CHEATS);
-	const cheatsRef = useRef<Cheats>(NO_CHEATS);
+	const [cheats, setCheats] = useState<Cheats>(from);
+	const cheatsRef = useRef<Cheats>(from);
 	const typed = useRef('');
 	const [note, setNote] = useState<string | null>(null);
 	const noteTimer = useRef(0);
-	/** Every cave open: from `?open`, or from the cheat. */
-	const anyOrder = all || cheats.open;
+	/** Every cave open: from the cheat, typed or in the address. */
+	const anyOrder = cheats.open;
 	const track = tracks[index] ?? FIRST;
 	const best = bests[track.id];
 

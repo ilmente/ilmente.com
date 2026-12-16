@@ -108,7 +108,7 @@ export const nodes: readonly FsNode[] = [
 		app: 'notepad',
 		parent: 'desktop',
 		title: `Readme · ${SITE.title}`,
-		description: 'Why this website looks like 1996, and how it was built.',
+		description: 'Why this website looks like 1997, and how it was built.',
 		size: { width: 600, height: 480 },
 		content: () => import('../content/readme'),
 	},
@@ -182,7 +182,8 @@ export const nodes: readonly FsNode[] = [
 		app: 'explorer',
 		parent: 'my-computer',
 		title: `Documents · ${SITE.title}`,
-		description: "The site's own files: hello.txt, readme.txt, and what it tells machines.",
+		description:
+			"The site's own files: hello.txt, readme.txt, what it tells machines, and the games' cheat codes.",
 		size: { width: 560, height: 360 },
 		links: ['hello', 'readme'],
 	},
@@ -216,6 +217,44 @@ export const nodes: readonly FsNode[] = [
 			content: textFile(file.name, () => file.text(pagePaths())),
 		}),
 	),
+	// The games' cheat codes, each a link that opens the game with it (docs/adr/0018). In Documents,
+	// sharing its page, and not hidden: anyone can use them.
+	{
+		id: 'documents:cheat-codes',
+		path: '/documents/cheat-codes',
+		name: copy.cheatCodes.folder,
+		icon: 'folder',
+		kind: 'folder',
+		app: 'explorer',
+		parent: 'documents',
+		title: `${copy.cheatCodes.folder} · ${SITE.title}`,
+		description: copy.cheatCodes.about,
+		size: { width: 480, height: 320 },
+		page: false,
+	},
+	...(
+		[
+			['superAle', 'SuperAleCheats'],
+			['thrustIssues', 'ThrustIssuesCheats'],
+		] as const
+	).map(([game, component]): FsNode => {
+		const { file, about } = copy.cheatCodes[game];
+		return {
+			id: `documents:cheat-codes/${file}`,
+			path: `/documents/cheat-codes/${file}`,
+			name: file,
+			icon: 'text',
+			kind: 'file',
+			app: 'notepad',
+			parent: 'documents:cheat-codes',
+			title: `${file} · ${copy.cheatCodes.folder} · ${SITE.title}`,
+			description: about,
+			size: { width: 560, height: 480 },
+			page: false,
+			content: () =>
+				import('../content/cheatCodes').then((module) => ({ default: module[component] })),
+		};
+	}),
 	// What's in the Bin: plain text, sharing the Bin's page like the files in Documents.
 	...copy.binFiles.map(
 		(file): FsNode => ({

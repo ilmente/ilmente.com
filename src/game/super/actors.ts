@@ -253,14 +253,17 @@ export const PACE = {
 	roperMove: 1.1,
 	cardUp: 62,
 	/**
-	 * A recruiter on a winged beast, over the Docker pen in hell (owner). While the hero is within
-	 * `reach` of where it is written, it makes a pass every `rest` seconds: in from one side,
+	 * A recruiter on a winged beast, in hell: over the Docker pen, and over Terraform's bridge
+	 * (owner). From when the hero is `ahead` short of where it is written to when he is `behind`
+	 * past it, so that it comes as he gets there and not before, it makes a pass every `rest`
+	 * seconds: in from one side,
 	 * `span` out, a dive down to where it is written and up again out of the picture, `high` over
 	 * it, in `pass` seconds; the next from the other side. It throws an offer at him at each of
 	 * `throws`, parts of the way through a pass. Stomped, it is off up and away for `away`.
 	 */
 	rider: {
-		reach: 15 * 16,
+		ahead: 6 * 16,
+		behind: 12 * 16,
 		span: 13 * 16,
 		high: 11 * 16,
 		pass: 3.4,
@@ -644,11 +647,12 @@ const still = (actor: Actor): Acted => ({ actor, shot: null });
 
 /**
  * A recruiter on a winged beast: waits out of the picture, then makes a pass while the hero is
- * near where it is written, and another from the other side, throwing at him on the way.
+ * about where it is written (`ahead`, `behind`), and another from the other side, throwing at him
+ * on the way.
  * `step` counts the passes (each has a new offer), `cool` the offers thrown in this one.
  */
 function ride(actor: Actor, hero: Spot): Acted {
-	const { reach, span, high, pass, rest, throws, away, climb } = PACE.rider;
+	const { ahead, behind, span, high, pass, rest, throws, away, climb } = PACE.rider;
 	const middle = actor.home.x + bodyOf(actor).dx + bodyOf(actor).width / 2;
 	if (actor.mode === 'sinking') {
 		// Stomped: up and away, and he will circle back.
@@ -658,7 +662,7 @@ function ride(actor: Actor, hero: Spot): Acted {
 			: still(gone);
 	}
 	if (actor.mode === 'hidden') {
-		const near = Math.abs(hero.x - middle) <= reach;
+		const near = hero.x >= middle - ahead && hero.x <= middle + behind;
 		if (actor.clock < rest || !near) return still({ ...actor, y: actor.home.y - high });
 		return still({ ...actor, mode: 'charge', clock: 0, cool: 0 });
 	}

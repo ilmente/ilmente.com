@@ -60,7 +60,6 @@ import {
 	SECURITY_FLAP,
 	SENIOR,
 } from './art';
-import cheats from './cheat-codes.txt?raw';
 import { BOX, DT, type Hero, heroAt, ICE, type Input, MOVE, move, TALL } from './hero';
 import { type Level, levelOf, paceAt, TILE, tileAt, zoneAt } from './level';
 import { filled, LIFT, platformsAt, stopsOf } from './lifts';
@@ -107,8 +106,6 @@ import {
 	total,
 } from './play';
 import { level1, level3, levels } from './rooms';
-
-const CHEATS: string = cheats;
 
 import { widthOf, write } from './tiny';
 
@@ -2873,13 +2870,37 @@ describe('Recruiters, everywhere', () => {
 		expect(found).toEqual([
 			['frontend', 1, 3, 0],
 			['backend', 0, 2, 0],
-			['hell', 0, 0, 1],
+			['hell', 0, 0, 2],
 		]);
-		// Over the Docker pen, between its two walls.
-		const rider = level2.spawns.find((one) => one.kind === 'rider') as { x: number };
+		// One over the Docker pen, between its two walls; one over Terraform's bridge.
+		const [overPen, overBridge] = level2.spawns
+			.filter((one) => one.kind === 'rider')
+			.sort((a, b) => a.x - b.x) as { x: number; y: number }[];
 		const pen = level2.spawns.filter((one) => one.kind === 'docker').map((one) => one.x);
-		expect(rider.x).toBeGreaterThan(Math.min(...pen));
-		expect(rider.x).toBeLessThan(Math.max(...pen));
+		expect(overPen?.x).toBeGreaterThan(Math.min(...pen));
+		expect(overPen?.x).toBeLessThan(Math.max(...pen));
+		const bridge = level2.lifts.find(
+			(lift) => lift.kind === 'progress' && lift.x > (overPen?.x ?? 0),
+		);
+		const middle =
+			(overBridge?.x ?? 0) + bodyOf({ kind: 'rider' }).dx + bodyOf({ kind: 'rider' }).width / 2;
+		expect(middle).toBeGreaterThan(bridge?.x ?? 0);
+		expect(middle).toBeLessThan(
+			(bridge?.x ?? 0) + ('length' in (bridge ?? {}) ? (bridge as { length: number }).length : 0),
+		);
+		// It comes as he gets to the bridge: not while he is still on the goblins' backs, and not
+		// as far on as the DevOps guy.
+		const goblins = level2.spawns.filter((one) => one.kind === 'third').map((one) => one.x);
+		const devops = level2.people.find((one) => one.who === 'devops') as { x: number };
+		const comes = (x: number) => {
+			let actor = spawn({ kind: 'rider', x: overBridge?.x ?? 0, y: overBridge?.y ?? 0 });
+			for (let t = 0; t < PACE.rider.rest + 0.5; t += DT)
+				actor = act(actor, { x, y: 16 * TILE }, level2).actor;
+			return actor.mode === 'charge';
+		};
+		expect(comes(Math.max(...goblins) + PACE.thirdReach + TILE)).toBe(false);
+		expect(comes(bridge?.x ?? 0)).toBe(true);
+		expect(comes(devops.x)).toBe(false);
 		for (const kind of ['recruiter', 'hunter'] as const)
 			expect(kindsIn(level2).has(kind), kind).toBe(false);
 		// Level 3: out of a lift and down a rope, on every floor with a board.
@@ -3325,11 +3346,11 @@ describe('Cheat codes', () => {
 		expect(startOn(level1, 'legal')).toBeNull();
 	});
 
-	it('every cheat code is in cheat-codes.txt, once, and nothing else is', () => {
+	it('every cheat code has its line in Documents › Cheat codes, once, and nothing else has', () => {
 		const names = levels.flatMap(({ level }) => [...level.floors.keys()]);
 		expect(new Set(names).size).toBe(names.length);
-		const written = [...CHEATS.matchAll(/\?floor=([a-z-]+)\s/g)].map((found) => found[1]);
-		expect([...new Set(written)].sort()).toEqual([...names].sort());
+		const written = Object.keys(copy.cheatCodes.superAle.places);
+		expect([...written].sort()).toEqual([...names].sort());
 		// Each level's own start, and every floor of the building.
 		for (const place of PLACES) expect(names).toContain(place.id);
 		for (const zone of level3.zones) if (zone.sign) expect(names).toContain(zone.sign);

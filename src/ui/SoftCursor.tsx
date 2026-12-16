@@ -6,7 +6,10 @@ import { Pixels } from './pixels';
 /** Each pixel of the 11×16 arrow is drawn as a 3×3 block, before the desktop zoom. */
 const SCALE = 3;
 
-/** Where the system cursor stays (see ui.css): selectable text and resize corners. */
+/**
+ * Where the system cursor stays (see ui.css): selectable text and resize corners. Not over a link
+ * in the text: that is something to click, so it gets this pointer.
+ */
 const NATIVE_CURSOR = '.notepad, .window__resize';
 
 /**
@@ -36,7 +39,8 @@ export function SoftCursor() {
 			// Read the desktop's zoom: a hidden element always reports 1.
 			const zoom = el.parentElement?.currentCSSZoom || 1;
 			el.style.transform = `translate(${event.clientX / zoom}px, ${event.clientY / zoom}px)`;
-			el.hidden = Boolean((event.target as Element | null)?.closest?.(NATIVE_CURSOR));
+			const over = event.target as Element | null;
+			el.hidden = Boolean(over?.closest?.(NATIVE_CURSOR) && !over.closest('a'));
 		};
 		const hide = () => {
 			el.hidden = true;

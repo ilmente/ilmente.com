@@ -360,6 +360,7 @@ The owner asked for two cheats (`src/game/cheats.ts`), and named them. They are 
   - Soft landings on pads work as before.
   - Times don't count: the best time isn't saved, and the score bar says "In therapy" where the best time goes.
 - **POLYAMORY, every cave open:** no cave has to be the only one. Any cave can be flown in any order, as `?open` does.
+- **In the address too** (2026-12-16): `?therapy` starts with THERAPY on and `?open` with POLYAMORY (`ADDRESS` in `cheats.ts`), and typing the word still switches either off. That is so each can be a link in Documents › Cheat codes › `thrust-issues.txt` (owner: "make them links… for both the cheat codes"; [0018](0018-game-super-ale.md)), where both are written down for anyone to find.
 
 ## The title says nothing of the goal (2026-12-16)
 

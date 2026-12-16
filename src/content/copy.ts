@@ -983,6 +983,60 @@ export const copy = {
 		],
 		ok: properties.ok(),
 	}),
+	/**
+	 * Documents › Cheat codes: a file for each game, every code in it a link that opens the game with
+	 * it (owner: "make them links so I can click on them"). Where to start Super Ale, by the name of
+	 * each place a level has (`level.floors`); a test keeps the two lists the same.
+	 */
+	cheatCodes: {
+		folder: 'Cheat codes',
+		about: "The games' cheat codes, a file for each: click one, and the game opens with it.",
+		superAle: {
+			file: 'super-ale.txt',
+			about: "Super Ale's cheat codes: start anywhere in any level, with Premium or without.",
+			intro: 'You found this, so you may as well use it. Nobody else reads the docs.',
+			how: "Click one, press Enter on the title, and you start right there: no story, no map, nobody's lines on the way.",
+			premium: 'with Premium',
+			premiumHeading: 'Premium',
+			premiumLine: 'Mistakes cost nothing, wherever you start.',
+			places: {
+				'code-town': 'The start',
+				java: "Before Java's arena",
+				security: 'Before Security, and sudo',
+				flag: 'The flag',
+				ai: 'Before the prompt engineer, and the AI',
+				'stack-valley': 'The start, on the ice',
+				jungle: 'The jungle, out of the first pipeline',
+				'memory-leak': 'Before the water rises',
+				hell: 'Hell, out of the second pipeline',
+				kubernetes: 'Before the wizard, and the tower',
+				'release-city': 'The street',
+				lobby: 'The lobby',
+				marketing: 'Marketing',
+				sales: 'Sales',
+				legal: 'Legal',
+				top: 'The top floor, and Management',
+				roof: 'The roof, and the release',
+			},
+			outro: [
+				'If you die, you come back where the code put you.',
+				'If you tell anyone, it was always like this.',
+			],
+		},
+		thrustIssues: {
+			file: 'thrust-issues.txt',
+			about: "Thrust Issues' cheat codes: nothing can hurt you, and every cave is open.",
+			intro:
+				'Click one, and the game opens with it. Or type its word on the title or the cave list: the same word switches it off again.',
+			cheats: {
+				god: "Go to therapy, and nothing can hurt you any more. Best times don't count.",
+				open: 'No cave has to be the only one: every cave is open, in any order.',
+			},
+			bothHeading: 'Both',
+			both: 'Therapy, and every cave.',
+			outro: ['They last until the window closes.'],
+		},
+	},
 	/** What's in the Bin: files abandoned mid-rename. They open in Notepad. */
 	binFiles: [
 		{

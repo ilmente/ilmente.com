@@ -28,6 +28,7 @@ describe('file system', () => {
 
 	it("keeps the site's files in Documents, with hello.txt and readme.txt as shortcuts, and no CV", () => {
 		expect(names('documents')).toEqual([
+			'Cheat codes',
 			'hello.txt',
 			'llms.txt',
 			'readme.txt',
@@ -39,6 +40,16 @@ describe('file system', () => {
 		expect(byId('hello')?.path).toBe('/hello');
 		expect(byId('readme')?.path).toBe('/readme');
 		expect(resolve('/documents/robots.txt')?.app).toBe('notepad');
+	});
+
+	it("keeps each game's cheat codes in Documents › Cheat codes, readable, with no page of their own", () => {
+		expect(names('documents:cheat-codes')).toEqual(['super-ale.txt', 'thrust-issues.txt']);
+		for (const file of ['super-ale.txt', 'thrust-issues.txt']) {
+			const node = resolve(`/documents/cheat-codes/${file}`);
+			expect([node?.app, node?.page]).toEqual(['notepad', false]);
+		}
+		expect(byId('documents:cheat-codes')?.page).toBe(false);
+		expect(pagePaths().some((path) => path.includes('cheat'))).toBe(false);
 	});
 
 	it('shows the source code straight on C:, folders and files at their own addresses', () => {

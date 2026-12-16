@@ -94,7 +94,7 @@ What the game about software became, where it moved past the addendum above ([00
 about.txt became two files on the desktop, one under the other (owner, 2026-12-15).
 
 - **hello.txt** (`/hello`) is the old about.txt: who the owner is, in his own words. It now tells his trade as a list of names it went through, from frontending to orchestrating.
-- **readme.txt** (`/readme`) is the more serious one: why the site looks like 1996 (an answer to an industry, and a LinkedIn, that is all polish) and how it was made (vibe coding, orchestrating agents, ADRs, to get back the fun of making something yourself). Still in his voice, still with a joke or two.
+- **readme.txt** (`/readme`) is the more serious one: why the site looks like 1997 (an answer to an industry, and a LinkedIn, that is all polish) and how it was made (vibe coding, orchestrating agents, ADRs, to get back the fun of making something yourself). Still in his voice, still with a joke or two.
 - Both are the owner's own words, so the biography may appear in them, as in about.txt before. The rule above, no jokes about it, still holds.
 - `/about` is gone. Old links to it get the 404.
 
