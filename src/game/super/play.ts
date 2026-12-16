@@ -432,7 +432,7 @@ const paid = (play: Play, fee: number) =>
  * Coins he has paid with, bursting out of him in a fan and falling away: `up` and `spread` px/s,
  * `gravity` px/s². They are only to be seen: none of them can be picked up again.
  */
-export const SPILL = { up: 210, spread: 80, gravity: 700 } as const;
+const SPILL = { up: 210, spread: 80, gravity: 700 } as const;
 
 /** `count` coins out of the top of his head, fanned out from left to right. */
 const spilled = (hero: Hero, count: number): Play['spill'] =>

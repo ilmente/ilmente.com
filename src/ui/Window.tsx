@@ -158,7 +158,7 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 					</Button>
 				</div>
 			</header>
-			<div className="fill stack">
+			<div className="window__body fill stack">
 				<AppHost win={win} />
 			</div>
 			{!win.maximized && !isDialog && (

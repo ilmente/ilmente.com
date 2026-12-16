@@ -177,7 +177,7 @@
 	color: var(--c-game-accent);
 }
 
-/* Hints keep the gaps between their parts ("Up/Down: choose   Enter: start") */
+/* Hints keep the gaps between their parts ("Up/Down: choose   Enter: select") */
 .game__hint {
 	white-space: pre-wrap;
 }
@@ -185,11 +185,6 @@
 .game__keys {
 	text-transform: uppercase;
 	white-space: pre;
-}
-
-.game__note {
-	color: var(--c-face);
-	font-size: var(--game-small);
 }
 
 .game__tracks {

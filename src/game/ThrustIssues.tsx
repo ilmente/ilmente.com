@@ -376,7 +376,6 @@ function RaceGame({ id, all }: { id: string; all: boolean }) {
 							{copy.game.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
 						</p>
 					)}
-					<p className="game__note">{copy.game.goal}</p>
 				</div>
 			)}
 			{phase === 'caves' && (

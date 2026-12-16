@@ -602,7 +602,6 @@ export const copy = {
 			/** On the score bar, where the best time goes: times don't count in therapy. */
 			hud: 'In therapy',
 		},
-		goal: 'Fly through the numbered gates in order, as fast as you can. Land softly on a striped pad to refuel.',
 		/** Spelled out: the pixel font has no arrows, and old games said it in words anyway. */
 		keys: [
 			['Up', 'push'],

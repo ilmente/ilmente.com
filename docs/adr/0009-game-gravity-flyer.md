@@ -361,6 +361,10 @@ The owner asked for two cheats (`src/game/cheats.ts`), and named them. They are 
   - Times don't count: the best time isn't saved, and the score bar says "In therapy" where the best time goes.
 - **POLYAMORY, every cave open:** no cave has to be the only one. Any cave can be flown in any order, as `?open` does.
 
+## The title says nothing of the goal (2026-12-16)
+
+The line under the keys on the title ("Fly through the numbered gates in order…") is gone (owner: "it's useless. People will find out"). The title has the name, its line, the modes and the keys; the Start menu and search results still describe the game.
+
 ## Later
 
 Not built yet. The controls, fuel, crashing on rock, falling bullets and racing above are all built.
