@@ -3037,41 +3037,28 @@ export const AI_THINKING: PixelRows = AI.map((row, y) => {
 });
 
 /**
- * The prompt engineer, who sends him in to the AI: dreadlocks, a hat in red, yellow and green, and
- * something lit (`puffs` draws its smoke).
+ * The prompt engineer, who sends him in to the AI: out on the dance floor (owner: "very
+ * easygoing"). Big hair, black sunglasses, a grin, a white suit with the shirt open, one hand
+ * pointing up, and trousers that flare. Our own disco dancer, an old type, nobody's likeness.
  */
 export const PROMPTER: PixelRows = [
-	'.....kkkkkk.....',
-	'....krrrrrrk....',
-	'...kyyyyyyyyk...',
-	'...kvvvvvvvvk...',
-	'..kMkkkkkkkkMk..',
-	'..kMkmmmmmmkMk..',
-	'..kMmkkmkkmmMk..',
-	'..kMmmmmmmmmMk.d',
-	'..kMMmmrmwwwwfd.',
-	'..kMkMMMMMkMk...',
-	'..kM.kvvvvk.Mk..',
-	'..kMkvyyyyvkMk..',
-	'...kmkrrrrkmk...',
-	'....kcccccck....',
-	'....kcckkcck....',
-	'...kkkk..kkkk...',
+	'..kkkkkkk.....k.',
+	'.kMMMMMMMkk..kpk',
+	'kMMMMMMMMMMk.kpk',
+	'.kMMMMMMMMMMkkwk',
+	'.kMMppppppMMkkwk',
+	'.kMkkkkpkkkkMkwk',
+	'.kMppppppppMkkwk',
+	'..kppwwwwppk.kwk',
+	'...kkppppkk..kwk',
+	'..kwwkppkwwwwkwk',
+	'.kwwwwkpkwwwwk..',
+	'.kwkwwwkwwwwk...',
+	'.kpkwwwwwwwwk...',
+	'...kwwwkkwwwk...',
+	'..kwwwwkkwwwwk..',
+	'.kkkkkk..kkkkkk.',
 ];
-
-/**
- * Smoke off the end of what he holds, at `scale`, with the sprite's corner at `x`, `y`: three puffs,
- * one after another, up and to the side, smaller as they go.
- */
-export function puffs(rect: Rect, x: number, y: number, scale: number, tick: number) {
-	for (let puff = 0; puff < 3; puff++) {
-		const age = (tick / 90 + puff / 3) % 1;
-		const size = age < 0.6 ? 2 : 1;
-		const sway = Math.round(Math.sin(age * 7 + puff) * 1.2);
-		rect(x + (14 + sway) * scale, y + Math.round(6 - age * 12) * scale, size * scale, scale, SMOKE);
-	}
-}
-const SMOKE = '#c0c0c0';
 
 /** A wall of text, as the AI sends it along the floor: a page of lines, to be jumped. */
 export function textWall(rect: Rect, x: number, y: number) {

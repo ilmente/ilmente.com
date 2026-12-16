@@ -372,7 +372,7 @@ export const copy = {
 			},
 			prompter1: {
 				face: 'prompter',
-				lines: ["It's vibes, man. It's just vibes.", 'What production database?'],
+				lines: ["It's just vibes. Hee!", 'What production database?'],
 			},
 			ai: {
 				face: 'ai',
@@ -409,13 +409,17 @@ export const copy = {
 					'So we buried them together.',
 				],
 			},
-			security2: {
+			security2a: {
+				face: 'security',
+				lines: ['Two-factor? I have six.', "I haven't been home since March."],
+			},
+			security2b: {
 				face: 'security',
 				lines: ['Embrace your vulnerabilities.'],
 			},
 			devops1: {
 				face: 'devops',
-				lines: ['You shall not deploy.', 'Fly, you fools!'],
+				lines: ['You shall not deploy!', 'Fly, you fools!'],
 			},
 			k8s: {
 				face: 'k8s',
@@ -460,6 +464,14 @@ export const copy = {
 			sales3: {
 				face: 'sales',
 				lines: ["No, don't release it.", 'Once people can use it, it gets very hard to sell.'],
+			},
+			security3a: {
+				face: 'security',
+				lines: ['Release today? The pen test is booked.', 'For next Monday.'],
+			},
+			security3b: {
+				face: 'security',
+				lines: ['Badge, please.', "That's a sticky note with 'admin' on it."],
 			},
 			legal3: {
 				face: 'legal',

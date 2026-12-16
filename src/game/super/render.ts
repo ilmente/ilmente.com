@@ -99,7 +99,6 @@ import {
 	PROMPTER,
 	pipeline,
 	pips,
-	puffs,
 	QA,
 	type Rect,
 	RIDER,
@@ -752,7 +751,6 @@ export function drawFrame(
 		const rows = sitter.flies ? flying(tick) : sitter.rows;
 		const top = person.y + TILE - rows.length - (sitter.flies ? hover(tick) : 0);
 		sprite(rect, rows, person.x + (TILE - (rows[0]?.length ?? TILE)) / 2, top);
-		if (sitter.smoking) puffs(rect, person.x, top, 1, STILL ? 0 : tick);
 		label(rect, names[person.who], person.x + TILE / 2, top - LABEL_GAP, 'friend');
 		// Something to say, and not said yet: an exclamation mark over the name, bobbing.
 		if (person.talk && !play.met.has(index))
@@ -918,10 +916,9 @@ export function drawCounter(ctx: CanvasRenderingContext2D) {
 type Face = (typeof copy.superGame.talk)[keyof typeof copy.superGame.talk]['face'];
 
 /**
- * `painted`: not drawn from rows. `smoking`: with smoke going up from what he holds. `flies`: in
- * the air, whatever the room.
+ * `painted`: not drawn from rows. `flies`: in the air, whatever the room.
  */
-type Sitter = { rows: readonly string[]; painted?: true; smoking?: true; flies?: true };
+type Sitter = { rows: readonly string[]; painted?: true; flies?: true };
 
 /**
  * Who sits on the other side of the meeting room's table. Kubernetes is painted, not drawn from
@@ -930,7 +927,7 @@ type Sitter = { rows: readonly string[]; painted?: true; smoking?: true; flies?:
 const FACES: Record<Face, Sitter> = {
 	cto: { rows: CTO },
 	ai: { rows: AI },
-	prompter: { rows: PROMPTER, smoking: true },
+	prompter: { rows: PROMPTER },
 	felead: { rows: FE_LEAD },
 	belead: { rows: BE_LEAD },
 	k8s: { rows: ENEMY.k8s, painted: true },
@@ -961,7 +958,6 @@ function meeting(rect: Rect, tick: number, other: Sitter, hero: readonly string[
 		const left = 250 - wide / 2;
 		const top = MEETING_FLOOR - other.rows.length * scale - (other.flies ? hover(tick) * scale : 0);
 		sprite(rect, other.flies ? flying(tick) : other.rows, left, top, false, scale);
-		if (other.smoking) puffs(rect, left, top, scale, STILL ? 0 : tick);
 	}
 	sprite(rect, hero, 44, MEETING_FLOOR - hero.length * 4, false, 4);
 }
