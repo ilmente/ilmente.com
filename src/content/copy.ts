@@ -308,8 +308,8 @@ export const copy = {
 			cto: 'CTO',
 		},
 		/**
-		 * Stomped, Internet Explorer takes everything down with it for a moment: a window that will
-		 * not go away. One of these each time, two lines at most, 44 characters a line.
+		 * Stomped, Internet Explorer takes everything down with it: a window that will not go away
+		 * until OK is pressed. One of these each time, two lines at most, 44 characters a line.
 		 */
 		crash: {
 			ok: 'OK',

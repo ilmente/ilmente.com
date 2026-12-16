@@ -68,8 +68,11 @@ export const RULES = {
 	spill: 1,
 	/** How long an enemy he got rid of takes to drop out of the picture. */
 	tumble: 1.2,
-	/** How long everything hangs when Internet Explorer is stomped: its window, and nothing else. */
-	crash: 3,
+	/**
+	 * Internet Explorer's window stays until OK is pressed; this long first, so that a key held as
+	 * it went down does not close it before it has been seen.
+	 */
+	crash: 0.6,
 	/** How long the release takes to go off, once he has pressed the button: then the level is won. */
 	shutdown: 2.8,
 	/** How far into lava, or water, his feet can dip before it has him, in pixels. */
@@ -304,10 +307,10 @@ export interface Play {
 	/** Everyone the level started with, as written: after a death they are all back. */
 	cast: Level['spawns'];
 	/**
-	 * Internet Explorer's window, while it is up: how long it has left, and which of its lines it
-	 * shows. Nothing moves and the clock stops, as for a dialogue; then the game carries on.
+	 * Internet Explorer's window, while it is up: how long it has been, and which of its lines it
+	 * shows. Nothing moves and the clock stops, as for a dialogue, until OK is pressed (`pressOk`).
 	 */
-	crash: { left: number; nth: number } | null;
+	crash: { age: number; nth: number } | null;
 	/** How many times Internet Explorer has gone down so far. */
 	crashes: number;
 	/**
@@ -594,6 +597,24 @@ export function readOn(play: Play): Play {
 	};
 }
 
+/** Whether Internet Explorer's window is up and its OK button can be pressed yet. */
+export const okReady = (play: Play): boolean =>
+	play.crash !== null && play.crash.age >= RULES.crash;
+
+/**
+ * OK pressed on Internet Explorer's window: it goes, and the game carries on. As after a
+ * conversation, the press must not also make him jump, and he gets a moment.
+ */
+export function pressOk(play: Play): Play {
+	if (!okReady(play)) return play;
+	return {
+		...play,
+		crash: null,
+		hero: { ...play.hero, jumpHeld: true },
+		shield: Math.max(play.shield, RULES.grace),
+	};
+}
+
 /** The line before, if there is one. */
 export function readBack(play: Play): Play {
 	if (!play.talk || play.talk.line === 0) return play;
@@ -607,14 +628,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	// A dialogue holds everything still, until it is read to its end (`readOn`).
 	if (play.talk) return play;
 
-	// Internet Explorer's window: everything hangs until it goes away by itself. Then he gets a
-	// moment, as after a conversation.
-	if (play.crash) {
-		const left = play.crash.left - DT;
-		return left > 0
-			? { ...play, crash: { ...play.crash, left } }
-			: { ...play, crash: null, shield: Math.max(play.shield, RULES.grace) };
-	}
+	// Internet Explorer's window: everything hangs until OK is pressed (`pressOk`).
+	if (play.crash) return { ...play, crash: { ...play.crash, age: play.crash.age + DT } };
 
 	// He has pressed the button: he stands there while the release goes off, and that is the level.
 	if (play.stopped !== null) {
@@ -865,7 +880,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				shots: kickedBack(next, actor),
 				// Internet Explorer goes down, and takes everything with it for a moment.
 				...(actor.kind === 'explorer'
-					? { crash: { left: RULES.crash, nth: next.crashes }, crashes: next.crashes + 1 }
+					? { crash: { age: 0, nth: next.crashes }, crashes: next.crashes + 1 }
 					: {}),
 			};
 			// The last stomp on a boss: everything it threw is gone, and it has a last word.

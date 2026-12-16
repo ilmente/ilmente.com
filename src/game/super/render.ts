@@ -146,6 +146,7 @@ import {
 	CLOCK,
 	guarded,
 	handOf,
+	okReady,
 	type Play,
 	POLE,
 	pieceAt,
@@ -853,7 +854,7 @@ export function drawFrame(
 		const { ok, says } = copy.superGame.crash;
 		const title = copy.superGame.names.explorer;
 		const lines = says[play.crash.nth % says.length] ?? [];
-		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines });
+		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines, ready: okReady(play) });
 	}
 
 	// A memory leak: the water, as high as it has come, over the stretch it is rising in.

@@ -93,8 +93,10 @@ import {
 	FIRE,
 	guarded,
 	handOf,
+	okReady,
 	type Play,
 	pieceAt,
+	pressOk,
 	RULES,
 	readBack,
 	readOn,
@@ -1293,19 +1295,27 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		expect(resume({ ...down, state: 'fell', gone: 5 }).fallen).toEqual([]);
 	});
 
-	it('hangs everything for a moment when Internet Explorer is stomped, and then carries on', () => {
+	it('hangs everything when Internet Explorer is stomped, until OK is pressed', () => {
 		const site = arena(['.........', '.........', '.@..I..F.', '#########']);
 		const down = stompOnce(startPlay(site), site);
 		expect(down.actors.find((actor) => actor.kind === 'explorer')?.mode).toBe('gone');
-		expect(down.crash).toEqual({ left: RULES.crash, nth: 0 });
-		// While its window is up nothing moves, the clock stops, and nothing can get him.
-		const hung = go(down, right, RULES.crash - 0.5, site);
+		expect(down.crash).toEqual({ age: 0, nth: 0 });
+		// OK does nothing until the window has been up a moment.
+		expect(okReady(down)).toBe(false);
+		expect(pressOk(down).crash).not.toBeNull();
+		// While its window is up nothing moves, the clock stops, and nothing can get him: however
+		// long it takes, it does not go by itself.
+		const hung = go(down, right, RULES.crash + 5, site);
 		expect(hung.crash).not.toBeNull();
 		expect([hung.time, hung.hero.x, hung.hero.y]).toEqual([down.time, down.hero.x, down.hero.y]);
 		expect(hung.actors).toEqual(down.actors);
-		// Then it is gone by itself, he has a moment, and the game goes on.
-		const after = go(hung, none, 0.6, site);
-		expect(after.crash).toBeNull();
+		expect(okReady(hung)).toBe(true);
+		// OK: it is gone, the press does not make him jump, he has a moment, and the game goes on.
+		const ok = pressOk(hung);
+		expect(ok.crash).toBeNull();
+		expect(ok.hero.jumpHeld).toBe(true);
+		expect(ok.shield).toBeGreaterThanOrEqual(RULES.grace);
+		const after = go(ok, none, 0.5, site);
 		expect(after.time).toBeGreaterThan(down.time);
 		// The next one says something else; and a death takes the window with it.
 		expect(after.crashes).toBe(1);

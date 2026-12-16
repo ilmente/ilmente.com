@@ -30,6 +30,7 @@ import {
 	CONNECTIONS,
 	canResume,
 	type Play,
+	pressOk,
 	readBack,
 	readOn,
 	resume,
@@ -510,6 +511,13 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (key === 'Enter' && !event.repeat) play.current = resume(play.current);
 			return;
 		}
+		// Internet Explorer's window: Enter presses OK, as in any dialogue box. Space is left out: it
+		// is held while jumping, and would close the window before it has been read.
+		if (play.current.crash) {
+			if (control || key === 'Enter') used();
+			if (key === 'Enter' && !event.repeat) play.current = pressOk(play.current);
+			return;
+		}
 		// In a dialogue a press turns the page, there and then: even one too quick for the game loop.
 		if (play.current.talk) {
 			const turn = PAGE[key];
@@ -554,6 +562,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 			}
 			if (play.current.talk) {
 				if (down && action === 'push') play.current = readOn(play.current);
+				return;
+			}
+			// And presses OK on Internet Explorer's window.
+			if (play.current.crash) {
+				if (down && action === 'push') play.current = pressOk(play.current);
 				return;
 			}
 			if (action === 'left' || action === 'right') input.current[action] = down;

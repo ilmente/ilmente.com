@@ -1310,14 +1310,16 @@ const REORG: PixelRows = [
 ];
 
 /**
- * A window that will not go away: grey, a navy title bar, a red mark, what it has to say and a
- * button nobody can press. Drawn in the middle of a picture `width` by `height`.
+ * A window that will not go away until OK is pressed: grey, a navy title bar, a red mark, what it
+ * has to say and its OK button, greyed out until it can be pressed (`ready`), then the default
+ * button, with the thick border of the one Enter presses. Drawn in the middle of a picture `width`
+ * by `height`.
  */
 export function crashWindow(
 	rect: Rect,
 	width: number,
 	height: number,
-	words: { title: string; lines: readonly string[]; ok: string },
+	words: { title: string; lines: readonly string[]; ok: string; ready: boolean },
 ) {
 	const wide = 204;
 	const tall = 40 + words.lines.length * 8;
@@ -1344,11 +1346,13 @@ export function crashWindow(
 		write(rect, line.toUpperCase(), x + 28, y + 20 + index * 8, BLACK);
 	});
 	const button = { x: x + wide / 2 - 20, y: y + tall - 16 };
+	if (words.ready) rect(button.x - 1, button.y - 1, 42, 13, BLACK);
 	rect(button.x, button.y, 40, 11, BLACK);
 	rect(button.x, button.y, 39, 10, WHITE);
 	rect(button.x + 1, button.y + 1, 38, 9, '#808080');
 	rect(button.x + 1, button.y + 1, 37, 8, '#c0c0c0');
-	write(rect, words.ok, button.x + 20 - Math.round(widthOf(words.ok) / 2), button.y + 3, '#808080');
+	const label = words.ready ? BLACK : '#808080';
+	write(rect, words.ok, button.x + 20 - Math.round(widthOf(words.ok) / 2), button.y + 3, label);
 }
 
 /** Knocked flat: every other row, on the floor. */
