@@ -3038,26 +3038,30 @@ export const AI_THINKING: PixelRows = AI.map((row, y) => {
 
 /**
  * The prompt engineer, who sends him in to the AI: out on the dance floor (owner: "very
- * easygoing"). Big hair, black sunglasses, a grin, a white suit with the shirt open, one hand
- * pointing up, and trousers that flare. Our own disco dancer, an old type, nobody's likeness.
+ * easygoing", "take inspiration from Elvis"). A big quiff that ends in a point, sideburns, black
+ * sunglasses, a grin, a white suit with the shirt open to a V, one hand pointing up, trousers
+ * that flare, and black shoes under them. A little taller than the others, and wider for the
+ * point of his hair. Our own disco dancer, an old type, nobody's likeness.
  */
 export const PROMPTER: PixelRows = [
-	'..kkkkkkk.....k.',
-	'.kMMMMMMMkk..kpk',
-	'kMMMMMMMMMMk.kpk',
-	'.kMMMMMMMMMMkkwk',
-	'.kMMppppppMMkkwk',
-	'.kMkkkkpkkkkMkwk',
-	'.kMppppppppMkkwk',
-	'..kppwwwwppk.kwk',
-	'...kkppppkk..kwk',
-	'..kwwkppkwwwwkwk',
-	'.kwwwwkpkwwwwk..',
-	'.kwkwwwkwwwwk...',
-	'.kpkwwwwwwwwk...',
-	'...kwwwkkwwwk...',
-	'..kwwwwkkwwwwk..',
-	'.kkkkkk..kkkkkk.',
+	'k...kkkkkkk.....k.',
+	'kMk.kMMMMMMkk..kpk',
+	'.kMMMMMMMMMMMk.kpk',
+	'..kMMMMMMMMMMMkkwk',
+	'...kMMppppppMMkkwk',
+	'...kMkkkkkkkkkMkwk',
+	'...kMpkkkpkkkpMkwk',
+	'....kppwwwwppk.kwk',
+	'...kwwkppppkwwwkwk',
+	'...kwwwkppkwwwwk..',
+	'...kwkwwkkwwwwk...',
+	'...kpkwwwwwwwwk...',
+	'.....kwwwkkwwwk...',
+	'.....kwwwkkwwwk...',
+	'....kwwwwkkwwwwk..',
+	'...kwwwwwkkwwwwwk.',
+	'...kkkkkkkkkkkkkk.',
+	'....kkkkk..kkkkk..',
 ];
 
 /** A wall of text, as the AI sends it along the floor: a page of lines, to be jumped. */

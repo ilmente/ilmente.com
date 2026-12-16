@@ -951,8 +951,8 @@ function meeting(rect: Rect, tick: number, other: Sitter, hero: readonly string[
 	meetingRoom(rect, VIEW.width, VIEW.height, tick);
 	if (other.painted) eyeTower(rect, 250 - 40, MEETING_FLOOR - 118, MEETING_FLOOR, 2, true, tick);
 	else {
-		// Four times bigger; Management, a head taller than anyone, two.
-		const scale = other.rows.length > TILE ? 2 : 4;
+		// Four times bigger; Management, twice as tall as anyone, two.
+		const scale = other.rows.length > 2 * TILE ? 2 : 4;
 		const wide = (other.rows[0]?.length ?? TILE) * scale;
 		// Whoever it is looks at him: everyone is drawn facing left.
 		const left = 250 - wide / 2;
