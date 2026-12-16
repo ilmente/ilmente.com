@@ -69,6 +69,7 @@
 	--text-ui: 0.9375rem;
 
 	/* Safe areas on phones with notches and home indicators */
+	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
 	--safe-left: env(safe-area-inset-left, 0px);
 	--safe-right: env(safe-area-inset-right, 0px);
@@ -156,4 +157,15 @@
 	:root {
 		--ui-zoom: 3;
 	}
+}
+
+/*
+ * A phone held sideways is too short for the desktop. There it becomes a small screen of
+ * 800 × 600, the size Windows 95 started at, shrunk to fit and centred on black (src/styles/ui.css).
+ * index.html works out --mini-zoom from the same two numbers, before the page draws.
+ */
+:root {
+	--mini-width: 800px;
+	--mini-height: 600px;
+	--mini-zoom: 0.6;
 }

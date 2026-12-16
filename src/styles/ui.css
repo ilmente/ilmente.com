@@ -133,6 +133,11 @@
 	margin-left: var(--space-1);
 }
 
+/* Content taller than its window (a short phone, a window resized small) scrolls, never spills */
+.window__body {
+	overflow: auto;
+}
+
 .window__resize {
 	position: absolute;
 	right: var(--space-1);
@@ -622,6 +627,35 @@
 	}
 }
 
+/*
+ * Short and wide, like a phone held sideways (tokens.css): the desktop as a small screen, centred
+ * on black. A sideways phone narrower than 641px keeps the phone layout below.
+ */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 641px) {
+	body {
+		background: var(--c-dark);
+	}
+
+	/* A zoomed element's own lengths are zoomed too: the safe areas are divided back */
+	.desktop {
+		inset: calc(var(--safe-top) / var(--mini-zoom)) calc(var(--safe-right) / var(--mini-zoom))
+			calc(var(--safe-bottom) / var(--mini-zoom)) calc(var(--safe-left) / var(--mini-zoom));
+		width: var(--mini-width);
+		height: var(--mini-height);
+		margin: auto;
+		background: var(--c-desktop);
+		zoom: var(--mini-zoom);
+	}
+
+	/* The notch and the home bar are outside the small screen */
+	.desktop__surface,
+	.taskbar {
+		--safe-bottom: 0px;
+		--safe-left: 0px;
+		--safe-right: 0px;
+	}
+}
+
 /* Touch screens (TOUCH_QUERY in src/ui/media.ts): taller title bars, so the buttons' tap areas fit */
 @media (pointer: coarse) {
 	.window__titlebar {
@@ -662,9 +696,11 @@
 		margin: auto;
 	}
 
+	/* No clock either: the tray keeps just the ilmente button and its balloon */
 	.window__resize,
 	.window__control--maximize,
-	.task__label {
+	.task__label,
+	.tray__clock {
 		display: none;
 	}
 
