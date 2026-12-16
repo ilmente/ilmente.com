@@ -308,6 +308,26 @@
 	color: var(--c-game-title);
 }
 
+/* Super Ale's connections: lit as they go up, with "1kup" under them for a moment (the loop fades it) */
+.game__lives {
+	position: relative;
+
+	.is-up {
+		color: var(--c-game-title);
+	}
+}
+
+.game__up {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	margin-top: calc(var(--game-px) * 2);
+	color: var(--c-game-title);
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+}
+
 /* On a phone held upright: please turn it, in the game's own look, over the whole window */
 .game__screen {
 	position: relative;

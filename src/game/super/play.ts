@@ -8,6 +8,7 @@ import {
 	bodyOf,
 	calmed,
 	chamberOf,
+	crownOf,
 	fly,
 	headOf,
 	isBoss,
@@ -39,8 +40,8 @@ import { platformsAt, ride } from './lifts';
 
 /**
  * Lives are LinkedIn connections: he starts with 3,000, and each death or 1kup is worth 1,000.
- * `every`: this many story points picked up in a level is a 1kup, each time. What is taken off him
- * afterwards does not take it back, and does not let him earn the same one twice.
+ * `every`: story points count up to this many, and then they are a 1kup and count from none again
+ * (`purse`). What is taken off him comes out of what he has counted since, never out of a 1kup.
  */
 export const CONNECTIONS = { start: 3000, step: 1000, every: 15 } as const;
 
@@ -63,6 +64,8 @@ export const RULES = {
 	pop: 0.8,
 	/** How long a flag takes to go all the way up its pole, once he has touched it. */
 	flag: 1.2,
+	/** How long the coins he pays with are to be seen, bursting out of him. */
+	spill: 1,
 	/** How long an enemy he got rid of takes to drop out of the picture. */
 	tumble: 1.2,
 	/** How long everything hangs when Internet Explorer is stomped: its window, and nothing else. */
@@ -237,11 +240,18 @@ export interface Play {
 	connections: number;
 	/**
 	 * LinkedIn Premium: connections only ever go up, so the game is never over. For playing a level
-	 * to its end however often he dies. Chosen on the title, or with `?premium` in the address.
+	 * to its end however often he dies. A cheat code: `?premium` in the address.
 	 */
 	premium: boolean;
 	/** Story points taken off him: iOS's cut. */
 	lost: number;
+	/**
+	 * Story points towards the next 1kup, as the score bar shows them: up to `CONNECTIONS.every`,
+	 * which is a 1kup, and back to none. What iOS takes comes out of these.
+	 */
+	purse: number;
+	/** The coins he has just paid with, on their way out of the picture: where, and how fast. */
+	spill: readonly { x: number; y: number; vx: number; vy: number; age: number }[];
 	/** Story points picked up, by their place in the level's list. */
 	taken: ReadonlySet<number>;
 	/** 1kups picked up, by their place in the level's list. */
@@ -346,6 +356,8 @@ export const startPlay = (
 	gone: 0,
 	connections,
 	lost: 0,
+	purse: 0,
+	spill: [],
 	taken: new Set(),
 	ups: new Set(),
 	mokas: new Set(),
@@ -402,6 +414,50 @@ export function startOn(
 		look: lookFor(level, hero),
 	};
 }
+
+/**
+ * A purchase: story points out of those he has counted towards the next 1kup, and as many coins
+ * bursting out of him. With none counted, it costs nothing.
+ */
+const paid = (play: Play, fee: number) =>
+	fee === 0
+		? {}
+		: {
+				lost: play.lost + fee,
+				purse: play.purse - fee,
+				spill: [...play.spill, ...spilled(play.hero, fee)],
+			};
+
+/**
+ * Coins he has paid with, bursting out of him in a fan and falling away: `up` and `spread` px/s,
+ * `gravity` px/s². They are only to be seen: none of them can be picked up again.
+ */
+export const SPILL = { up: 210, spread: 80, gravity: 700 } as const;
+
+/** `count` coins out of the top of his head, fanned out from left to right. */
+const spilled = (hero: Hero, count: number): Play['spill'] =>
+	Array.from({ length: count }, (_, coin) => {
+		const side = count === 1 ? 0 : (coin / (count - 1)) * 2 - 1;
+		return {
+			x: hero.x + BOX.width / 2 - TILE / 2,
+			y: hero.y - TILE / 2,
+			vx: side * SPILL.spread,
+			vy: -SPILL.up + Math.abs(side) * 50,
+			age: 0,
+		};
+	});
+
+/** The coins he paid with, a step further on; gone once they have had their moment. */
+const scattered = (spill: Play['spill']): Play['spill'] =>
+	spill
+		.map((coin) => ({
+			x: coin.x + coin.vx * DT,
+			y: coin.y + coin.vy * DT,
+			vx: coin.vx,
+			vy: coin.vy + SPILL.gravity * DT,
+			age: coin.age + DT,
+		}))
+		.filter((coin) => coin.age < RULES.spill);
 
 /** Story points so far: one per coin, one per note ticked, less whatever was taken off him. */
 export const score = (play: Play) => Math.max(play.taken.size + play.done.size - play.lost, 0);
@@ -669,9 +725,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		if (overlaps(hero, pole.x + 5, pole.y + TILE - POLE.height, 6, POLE.height))
 			raised = new Map(raised).set(index, time);
 	});
-	// Every fifteenth story point is a 1kup of its own.
-	const fifteens = (points: number) => Math.floor(points / CONNECTIONS.every);
-	const earned = fifteens(taken.size + done.size) - fifteens(play.taken.size + play.done.size);
+	// Fifteen story points are a 1kup of their own, and the count starts again from none.
+	const counted = play.purse + taken.size + done.size - play.taken.size - play.done.size;
+	const earned = Math.floor(counted / CONNECTIONS.every);
+	const purse = counted % CONNECTIONS.every;
 	const gained = ups.size - play.ups.size + found + earned;
 	const connections = play.connections + gained * CONNECTIONS.step;
 	if (gained > 0) remark = remarked({ ...play, remark }, 'up');
@@ -738,11 +795,13 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		time,
 		raised,
 		fallen: aged(play.fallen),
+		spill: scattered(play.spill),
 		shaken,
 		taken,
 		ups,
 		mokas,
 		done,
+		purse,
 		connections,
 		actors,
 		shots,
@@ -778,12 +837,15 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		}
 		const from = next.hero.y + heightOf(next.hero) - next.hero.vy * DT;
 		// A boss's head is forgiving: touching it anywhere is a bounce, from above or from the
-		// side. Everyone else has to be landed on.
+		// side. Everyone else has to be landed on, though coming down a little from the side will do:
+		// where his feet were a moment ago, inside the top of the body (`crownOf`).
 		const onHead = next.hero.y + heightOf(next.hero) <= top + headOf(actor);
-		if (onHead || (next.hero.vy > 0 && from <= top + 6)) {
+		if (onHead || (next.hero.vy > 0 && from <= top + crownOf(actor))) {
+			// Stomping iOS, or anything sold separately, is a purchase: a screen repair, a dongle.
+			const fee = takes(actor, next.purse);
 			next = {
 				...next,
-				// iOS breaks open, and even that is a purchase: a screen repair, if he can pay.
+				// iOS breaks open into what it sells separately.
 				actors: becomes(actor.kind === 'ios' ? split(actor) : [stomp(actor)]),
 				// Got rid of, it goes the way he does when he dies. Not a container kicked back at the
 				// tower: that one flies.
@@ -797,8 +859,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 					vy: -(actor.kind === 'third' ? PACE.thirdBounce : RULES.bounce),
 					y: top - heightOf(next.hero),
 				},
-				lost: next.lost + (actor.kind === 'ios' ? takes(actor, score(next)) : 0),
-				remark: remarked(next, actor.kind === 'ios' ? 'fee' : 'stomp'),
+				...paid(next, fee),
+				remark: remarked(next, fee > 0 ? 'fee' : 'stomp'),
 				// A container stomped while the tower is awake goes back where it came from.
 				shots: kickedBack(next, actor),
 				// Internet Explorer goes down, and takes everything with it for a moment.
@@ -823,17 +885,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		// A recruiter is only in the way, whichever way he turns up: walking into him is nothing.
 		// What he throws is what hurts.
 		if (isRecruiter(actor)) continue;
-		// iOS, and anything sold separately, sells him something: story points, if he has any, and
-		// then it leaves him be for a moment. With none, it costs him what a hit does.
-		const fee = takes(actor, score(next));
-		if (fee === 0) next = hurt(next);
-		else if (next.shield === 0)
-			next = {
-				...next,
-				lost: next.lost + fee,
-				shield: RULES.shield,
-				remark: remarked(next, 'fee'),
-			};
+		// Anyone else, iOS and what it sells included, is a hit: best gone round.
+		next = hurt(next);
 	}
 	if (next.state !== 'playing') return next;
 

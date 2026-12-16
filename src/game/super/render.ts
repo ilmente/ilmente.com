@@ -520,7 +520,11 @@ function drawActor(
 	const bob = moving && !flies && !hops && Math.floor(tick / 10) % 2 === 0 ? 1 : 0;
 	// Postgres rears before it charges: that is the warning.
 	const rear = actor.kind === 'postgres' && actor.mode === 'warm' ? 3 : 0;
-	sprite(rect, rows, actor.x, actor.y - bob - rear, actor.dir > 0, scale);
+	// A picture bigger than a tile, drawn as it is (iOS and Android): over the middle of where it
+	// stands, its feet on the same floor, the extra going up.
+	const rise = scale === 1 ? (rows.length || TILE) - TILE : 0;
+	const aside = scale === 1 ? ((rows[0]?.length ?? TILE) - TILE) / 2 : 0;
+	sprite(rect, rows, actor.x - aside, actor.y - rise - bob - rear, actor.dir > 0, scale);
 	const body = bodyOf(actor);
 	const middle = actor.x + body.dx + body.width / 2;
 	// Java warming up: three dots over his head, one after the other.
@@ -529,7 +533,7 @@ function drawActor(
 			rect(actor.x + 4 + dot * 4, actor.y - LABEL_GAP - 5, 2, 2, WARMING_COLOUR);
 	// Android building up to a shot: its eyes glow redder and bigger until it fires.
 	if (actor.kind === 'android' && actor.mode === 'warm')
-		glow(rect, actor.x, actor.y, Math.min(actor.clock / PACE.androidWarn, 1));
+		glow(rect, actor.x - aside, actor.y - rise - bob, Math.min(actor.clock / PACE.androidWarn, 1));
 	// The third party: a spinner while it is tired, lines behind it when it runs.
 	if (actor.kind === 'third') {
 		if (actor.mode === 'wait') spinner(rect, middle, actor.y - LABEL_GAP - 8, tick);
@@ -539,7 +543,7 @@ function drawActor(
 	// down with him.
 	if (actor.kind === 'whale' || actor.kind === 'agent' || actor.kind === 'docker') return;
 	const drop = actor.mode === 'down' ? TILE / 2 : 0;
-	plate(rect, nameOf(actor), middle, actor.y - LABEL_GAP + drop, 'enemy');
+	plate(rect, nameOf(actor), middle, actor.y - rise - LABEL_GAP + drop, 'enemy');
 	// Over the boss, once it is awake: how many stomps it still needs.
 	if (isBoss(actor) && actor.mode !== 'wait' && !beaten(actor))
 		tally(rect, middle, actor.y - LABEL_GAP - 7, stompsOf(actor) - actor.stomps, stompsOf(actor));
@@ -800,6 +804,16 @@ export function drawFrame(
 			rect(x, 2 * middle - y - height + fall, width, height, colour);
 		drawActor(flipped, actor, tick, zoneAt(level, actor.home.x).theme, view, 0, false);
 	}
+	// What he has just paid with: coins bursting out of him, spinning as they fall away. Nothing
+	// for anyone who asked for less motion: the remark says it.
+	if (!STILL)
+		for (const coin of play.spill) {
+			const middle = coin.x + TILE / 2;
+			const turn = Math.max(Math.abs(Math.cos(coin.age * 14)), 0.25);
+			const spun: Rect = (x, y, width, height, colour) =>
+				rect(middle + (x - middle) * turn, y, width * turn, height, colour);
+			sprite(spun, POINT, coin.x, coin.y);
+		}
 	// The Gira board, over everything it has reached.
 	if (play.board !== null) giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick);
 	for (const shot of play.shots) {

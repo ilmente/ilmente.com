@@ -133,17 +133,8 @@ export const copy = {
 			['Space', 'jump'],
 			['Down', 'pipelines, lifts'],
 		],
-		start: 'Up/Down: choose   Enter: start',
-		tapStart: 'Up/Down: choose   Start: begin',
-		/**
-		 * How to play, chosen on the title screen: lives that run out, or LinkedIn Premium, where
-		 * mistakes cost nothing.
-		 */
-		modes: {
-			label: 'How do you play?',
-			free: { name: '#OpenToWork', line: 'Mistakes cost connections.' },
-			premium: { name: 'Premium', line: 'Mistakes are a learning experience.' },
-		},
+		start: 'Enter: start',
+		tapStart: 'Start: begin',
 		buttons: {
 			up: 'Up',
 			down: 'Down',
@@ -272,6 +263,8 @@ export const copy = {
 		connections: (count: number) => `x${count.toLocaleString('en')}`,
 		/** In its place with LinkedIn Premium (`?premium`): lives that never run out. */
 		premium: 'Premium',
+		/** Beside the counter for a moment, as it goes up by a thousand. */
+		oneUp: '1kup',
 		/** Name plates: over heads and doors in the level, and across the table in the meeting room. */
 		names: {
 			node: 'Node',
@@ -288,6 +281,7 @@ export const copy = {
 			explorer: 'IE',
 			safari: 'Safari',
 			firefox: 'Firefox',
+			nokia: 'Nokia 3310',
 			endpoint: 'Endpoint',
 			kafka: 'Kafka',
 			postgres: 'Postgres',

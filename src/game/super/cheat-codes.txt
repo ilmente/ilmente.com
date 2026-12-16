@@ -8,8 +8,7 @@ and you start right there: no story, no map, nobody's lines on the way.
 
     ilmente.com/programs/super-ale?floor=roof
 
-Add &premium as well, or choose Premium on the title, and mistakes
-cost nothing:
+Add &premium as well, and mistakes cost nothing:
 
     ilmente.com/programs/super-ale?floor=roof&premium
 

@@ -59,7 +59,8 @@ export interface LevelMap {
 	 * half of a pipeline: `r` a recruiter, `v` a way down it, `^` where a way down comes out. The
 	 * first `v` leads to the first `^`, and so on, left to right. Level 1's enemies: `y` Python (on
 	 * the floor), `n` Node (in the air), `h` PHP, `j` Java. Level 2's: `i` iOS, `a` Android, the four
-	 * browsers (`w` Chrome, `I` Internet Explorer, `Z` Safari, `G` Firefox), and `K` Kubernetes, the
+	 * browsers (`w` Chrome, `I` Internet Explorer, `Z` Safari, `G` Firefox), `3` the Nokia 3310
+	 * (written on the floor), and `K` Kubernetes, the
 	 * boss (written on the floor, in the middle of its arena). In its jungle: `z` an endpoint (a
 	 * flytrap, rooted where it is written), `k` Kafka (in the air), `e` Postgres (on the floor), `s`
 	 * a microservice (in the air: several make a flock), `q` a queue (on the floor), `b` a batch job
@@ -186,6 +187,7 @@ export type Kind =
 	| 'explorer'
 	| 'safari'
 	| 'firefox'
+	| 'nokia'
 	| 'endpoint'
 	| 'kafka'
 	| 'postgres'
@@ -216,6 +218,7 @@ const KINDS: Record<string, Kind> = {
 	I: 'explorer',
 	Z: 'safari',
 	G: 'firefox',
+	'3': 'nokia',
 	z: 'endpoint',
 	k: 'kafka',
 	e: 'postgres',

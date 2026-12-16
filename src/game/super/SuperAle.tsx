@@ -6,6 +6,7 @@ import { copy } from '../../content/copy';
 import type { ContentProps } from '../../os/fs';
 import { useOs } from '../../os/os';
 import { KEYS, load, save } from '../../os/storage';
+import { isStill } from '../../ui/media';
 import { formatTime, useGameStage } from '../stage';
 import { type Action, Gamepad, TurnSideways } from '../Touch';
 import { DT, type Input, idle } from './hero';
@@ -114,24 +115,33 @@ const mapOf = () => {
 };
 
 /** The level behind a place on the map, by where it comes in `levels`. */
+/**
+ * A 1kup beside the counter, in ticks: how long it is shown, how long it takes to fade in and out,
+ * and how often the number flashes meanwhile.
+ */
+const UP = { shown: 120, fadeIn: 12, fadeOut: 30, flash: 6 } as const;
+
+/** Asked for less motion: the 1kup is simply there, and the number stays lit, not flashing. */
+const STILL = isStill();
+
 const levelAt = (place: number) =>
 	levels.findIndex((entry) => entry.level.id === PLACES[place]?.level);
 
 /**
  * LinkedIn Premium: dying costs no connections, so a level can be played to its end however
- * often he dies. Chosen on the title screen; `?premium` in the address chooses it already.
+ * often he dies. A cheat code: `?premium` in the address, and nothing in the game leads to it.
  */
 const premiumAsked = (search: string) => new URLSearchParams(search).has('premium');
 
 /**
  * A cheat code: `?floor=legal` in the address starts the level that has a place by that name, right
- * there, straight from the title (`level.floors`). With `&premium` too, or Premium chosen on the
- * title, mistakes cost nothing. The codes are in cheat-codes.txt, on C:.
+ * there, straight from the title (`level.floors`). With `&premium` too, mistakes cost nothing.
+ * The codes are in cheat-codes.txt, on C:.
  */
 const floorAsked = (search: string) => new URLSearchParams(search).get('floor');
 
 export default function SuperAle({ node, search }: ContentProps) {
-	const [premium, setPremium] = useState(() => premiumAsked(search));
+	const premium = premiumAsked(search);
 	const id = node.id;
 	const os = useOs();
 	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
@@ -140,6 +150,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 	);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const status = useRef<HTMLSpanElement>(null);
+	const livesEl = useRef<HTMLSpanElement>(null);
+	const upEl = useRef<HTMLSpanElement>(null);
 	/** The level being played. */
 	const levelRef = useRef<Level>(FIRST);
 	const [index, setIndex] = useState(0);
@@ -300,6 +312,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 		let dead = false;
 		let remarks = 0;
 		let remarkUntil = 0;
+		// Connections going up: when, and how many he had, for the 1kup beside the counter.
+		let upAt = -UP.shown;
+		let had = -1;
 		let headed = 0;
 		const loop = (now: number) => {
 			frame = requestAnimationFrame(loop);
@@ -349,6 +364,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 				else if (showing === 'ending') drawEnding(ctx);
 				else drawMap(ctx, mapOf(), trip.current, fixedRef.current, tick);
 				if (showing === 'title' || showing === 'ending') dim(ctx);
+				had = -1;
 				return;
 			}
 			const { picture, backdrops } = sceneOf(level);
@@ -382,13 +398,30 @@ export default function SuperAle({ node, search }: ContentProps) {
 			const lives = play.current.premium
 				? text.premium
 				: text.connections(play.current.connections);
-			const line = `${lives} · ${text.points(score(play.current), total(level))} · ${formatTime(play.current.time)}`;
+			const rest = ` · ${text.points(play.current.purse, CONNECTIONS.every)} · ${formatTime(play.current.time)}`;
+			const line = lives + rest;
 			// The score bar comes and goes with the screens: write into each new one too.
-			if (status.current && (line !== shown || status.current !== shownIn)) {
+			if (status.current && livesEl.current && (line !== shown || status.current !== shownIn)) {
 				shown = line;
 				shownIn = status.current;
-				status.current.textContent = line;
+				livesEl.current.textContent = lives;
+				status.current.textContent = rest;
 			}
+			// A 1kup: the counter flashes, and "1kup" fades in under it and out again. With Premium
+			// there is no number to go up. Only while he plays: a new go starts from a new count.
+			const count = play.current.connections;
+			if (had >= 0 && count > had && !play.current.premium) upAt = tick;
+			had = showing === 'playing' ? count : -1;
+			const age = tick - upAt;
+			const up = age < UP.shown;
+			livesEl.current?.classList.toggle(
+				'is-up',
+				up && (STILL || Math.floor(age / UP.flash) % 2 === 0),
+			);
+			if (upEl.current)
+				upEl.current.style.opacity = String(
+					!up ? 0 : STILL ? 1 : Math.min(age / UP.fadeIn, 1, (UP.shown - age) / UP.fadeOut),
+				);
 		};
 		frame = requestAnimationFrame(loop);
 		return () => cancelAnimationFrame(frame);
@@ -399,11 +432,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		const yes = (key === 'Enter' || key === 'Space') && !event.repeat;
 		const used = () => event.preventDefault();
 		if (phase === 'title') {
-			const control = CONTROLS[key];
-			if ((control === 'down' || control === 'jump') && key !== 'Space') {
-				used();
-				if (!event.repeat) setPremium(!premium);
-			} else if (yes) {
+			if (yes) {
 				used();
 				toStory();
 			}
@@ -543,7 +572,6 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (action === 'fly') choose(PAUSE[pick] ?? 'on');
 			if (action === 'back') pause(false);
 		} else if (phase === 'title') {
-			if (action === 'up' || action === 'down') setPremium(!premium);
 			if (action === 'fly') toStory();
 			if (action === 'back') os.minimize(id);
 		} else if (phase === 'story') {
@@ -576,23 +604,6 @@ export default function SuperAle({ node, search }: ContentProps) {
 				<div className="game__menu">
 					<h3 className="game__title">{text.title}</h3>
 					<p className="game__subtitle">{text.subtitle}</p>
-					<ol className="game__tracks game__tracks--short" aria-label={text.modes.label}>
-						{([false, true] as const).map((paid) => {
-							const mode = paid ? text.modes.premium : text.modes.free;
-							return (
-								<li
-									key={mode.name}
-									className={`game__track${paid === premium ? ' is-selected' : ''}`}
-									aria-current={paid === premium}
-								>
-									<span>{paid === premium ? '>' : ''}</span>
-									<span>
-										{mode.name}: {mode.line}
-									</span>
-								</li>
-							);
-						})}
-					</ol>
 					<p className="game__hint">{touch ? text.tapStart : text.start}</p>
 				</div>
 			)}
@@ -703,7 +714,15 @@ export default function SuperAle({ node, search }: ContentProps) {
 				!(phase === 'playing' && talk && !paused) && (
 					<p className="game__hud game__hud--top">
 						{/* Written by the game loop, not by React: it changes every tenth of a second. */}
-						<span ref={status} />
+						<span>
+							<span className="game__lives">
+								<span ref={livesEl} />
+								<span ref={upEl} className="game__up" aria-hidden="true">
+									{text.oneUp}
+								</span>
+							</span>
+							<span ref={status} />
+						</span>
 						<span ref={remarkEl} className="game__best" />
 					</p>
 				)}

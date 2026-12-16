@@ -191,41 +191,51 @@ export const ENEMY = {
 		'.kppkbbbbbbkppk.',
 		'.kkkkkkkkkkkkkk.',
 	],
+	// A size up from everyone else (owner: "slightly bigger"): 20×20, standing on the same floor.
 	ios: [
-		'.........kk.....',
-		'........kvk.....',
-		'.......kvk......',
-		'....kkk.kkkk....',
-		'...klllkllllkk..',
-		'..klllllllllk...',
-		'.kyyyyyyyyyyk...',
-		'.kyywkyywkyk....',
-		'.kffffffffffk...',
-		'.kfffffffffffk..',
-		'.krrrkkkkrrrrk..',
-		'..krrrrrrrrrrk..',
-		'..kxxxxxxxxxk...',
-		'...kaakkkaaak...',
-		'....kk...kkk....',
-		'................',
+		'.............kk.....',
+		'............kvk.....',
+		'...........kvvk.....',
+		'..........kvk.......',
+		'.....kkkk..kkkkk....',
+		'....kllllkklllllkk..',
+		'...kllllllllllllk...',
+		'..kllllllllllllk....',
+		'..kyyyyyyyyyyyyk....',
+		'..kyywkyyyyywkyk....',
+		'..kffffffffffffk....',
+		'..kfffffffffffffk...',
+		'..krrrrrrrrrrrrrk...',
+		'..krrrrkkkkkrrrrk...',
+		'...kxxxxxxxxxxxk....',
+		'...kxxxxxxxxxxxk....',
+		'....kaaaaaaaaak.....',
+		'.....kaakkkaak......',
+		'.....kkkk.kkkk......',
+		'....................',
 	],
+	// A size up too: 18×20.
 	android: [
-		'..k..........k..',
-		'...k........k...',
-		'....kkkkkkkk....',
-		'...kllllllllk...',
-		'..kllwkllwkllk..',
-		'..kllllllllllk..',
-		'..kkkkkkkkkkkk..',
-		'.kkkllllllllkkk.',
-		'klkkllllllllkklk',
-		'klkkllllllllkklk',
-		'kkkkllllllllkkkk',
-		'...kllllllllk...',
-		'...kkkkkkkkkk...',
-		'....kll..llk....',
-		'....kkk..kkk....',
-		'................',
+		'..k............k..',
+		'...k..........k...',
+		'....kkkkkkkkkk....',
+		'...kllllllllllk...',
+		'..kllllllllllllk..',
+		'..kllwkllllwkllk..',
+		'..kllllllllllllk..',
+		'..kkkkkkkkkkkkkk..',
+		'.kkkllllllllllkkk.',
+		'klkkllllllllllkklk',
+		'klkkllllllllllkklk',
+		'klkkllllllllllkklk',
+		'kkkkllllllllllkkkk',
+		'...kllllllllllk...',
+		'...kllllllllllk...',
+		'...kkkkkkkkkkkk...',
+		'....kllk..kllk....',
+		'....kllk..kllk....',
+		'....kkkk..kkkk....',
+		'..................',
 	],
 	// Chrome, as its mark (owner: "it needs to be that one"): red over green and yellow, a blue
 	// middle in a white ring. On two legs.
@@ -285,6 +295,43 @@ export const ENEMY = {
 		'....kk....kk....',
 		'...kkk...kkk....',
 		'................',
+	],
+	// The Nokia 3310 (owner's pick, the classic blue of three): drawn at its size, 22×32, as big
+	// again as he is. A rounded top with the logo strip, the grey-green screen with signal and
+	// battery down its sides and a face in it, the curved navi key, the keypad, on two legs.
+	nokia: [
+		'.......kkkkkkkk.......',
+		'.....kkaaaaaaaakk.....',
+		'....kaaabbbbbbaaak....',
+		'...kabbbbbbbbbbbbak...',
+		'..kbbbbwswswswsbbbbk..',
+		'..kbnnnnnnnnnnnnnnbk..',
+		'..kbnHHHHHHHHHHHHnbk..',
+		'..kbnJHHHHHHHHHHJnbk..',
+		'..kbnJJHHHHHHHHJJnbk..',
+		'..kbnJJHJJHHJJHJJnbk..',
+		'..kbnJJHJJHHJJHJJnbk..',
+		'..kbnJJHHHHHHHHJJnbk..',
+		'..kbnJJHHHJJHHHJJnbk..',
+		'..kbnHHHHHHHHHHHHnbk..',
+		'..kbnnnnnnnnnnnnnnbk..',
+		'..kbbbbbbbbbbbbbbbbk..',
+		'..kbkkkkkkkkkkkkkkbk..',
+		'..kbkWWWWWWWWWWWWkbk..',
+		'..kbbkWWWWWWWWWWkbbk..',
+		'..kbbbbkkkkkkkkbbbbk..',
+		'..kbWWWWbWWWWbWWWWbk..',
+		'..kbbbbbbbbbbbbbbbbk..',
+		'..kbWWWWbWWWWbWWWWbk..',
+		'..kbbbbbbbbbbbbbbbbk..',
+		'..kbWWWWbWWWWbWWWWbk..',
+		'..kbbbbbbbbbbbbbbbbk..',
+		'..kbWWWWbWWWWbWWWWbk..',
+		'...kbbbbbbbbbbbbbbk...',
+		'....kkkkkkkkkkkkkk....',
+		'......kbbk..kbbk......',
+		'.....kkkkk..kkkkk.....',
+		'......................',
 	],
 	// Firefox: a fox, and really on fire (owner).
 	firefox: [
@@ -365,10 +412,56 @@ export const ENEMY = {
 
 const BLANK = '................';
 
+/** Where Android's eyes are in its picture: the row, and the column of each one's white. */
+export const ANDROID_EYES = { row: 5, cols: [5, 11] } as const;
+
 /** Android about to fire, and firing: the same robot, eyes red. */
 export const ANDROID_HOT: PixelRows = ENEMY.android.map((row, y) =>
-	y === 4 ? row.replaceAll('w', 'r') : row,
+	y === ANDROID_EYES.row ? row.replaceAll('w', 'r') : row,
 );
+
+/**
+ * iOS and Android as they were, 16×16: on the map they are only pictures on two phones, whose
+ * screens they fit.
+ */
+export const PHONE_FACES = {
+	ios: [
+		'.........kk.....',
+		'........kvk.....',
+		'.......kvk......',
+		'....kkk.kkkk....',
+		'...klllkllllkk..',
+		'..klllllllllk...',
+		'.kyyyyyyyyyyk...',
+		'.kyywkyywkyk....',
+		'.kffffffffffk...',
+		'.kfffffffffffk..',
+		'.krrrkkkkrrrrk..',
+		'..krrrrrrrrrrk..',
+		'..kxxxxxxxxxk...',
+		'...kaakkkaaak...',
+		'....kk...kkk....',
+		'................',
+	],
+	android: [
+		'..k..........k..',
+		'...k........k...',
+		'....kkkkkkkk....',
+		'...kllllllllk...',
+		'..kllwkllwkllk..',
+		'..kllllllllllk..',
+		'..kkkkkkkkkkkk..',
+		'.kkkllllllllkkk.',
+		'klkkllllllllkklk',
+		'klkkllllllllkklk',
+		'kkkkllllllllkkkk',
+		'...kllllllllk...',
+		'...kkkkkkkkkk...',
+		'....kll..llk....',
+		'....kkk..kkk....',
+		'................',
+	],
+} as const satisfies Record<string, PixelRows>;
 
 /** An endpoint's head, shut: a flytrap's two jaws, teeth locked. Its stem is painted (`flytrapRoot`). */
 export const ENDPOINT: PixelRows = [
@@ -1325,9 +1418,11 @@ export function reorgBall(rect: Rect, x: number, y: number) {
  */
 export function glow(rect: Rect, x: number, y: number, charge: number) {
 	const reach = Math.round(charge * 3);
-	for (const eye of [6, 10]) {
-		rect(x + eye - reach, y + 5 - reach, reach * 2, reach * 2, '#cc0000');
-		if (reach > 1) rect(x + eye - 1, y + 4, 2, 2, '#ff9999');
+	const middle = y + ANDROID_EYES.row + 1;
+	for (const col of ANDROID_EYES.cols) {
+		const eye = x + col + 1;
+		rect(eye - reach, middle - reach, reach * 2, reach * 2, '#cc0000');
+		if (reach > 1) rect(eye - 1, middle - 1, 2, 2, '#ff9999');
 	}
 }
 

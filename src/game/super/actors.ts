@@ -36,6 +36,11 @@ const BODIES: Partial<
 	// Management is 30×40: his solid part is the man, from the top of his head to his shoes.
 	mgmt: { dx: 7, dy: 1, width: 16, height: 38 },
 	extra: { dx: 3, dy: 5, width: 10, height: 10 },
+	// The Nokia 3310, drawn 22×32 over its tile: all of it inside its outline, up to its top.
+	nokia: { dx: 0, dy: -14, width: 16, height: 30 },
+	// A size up from everyone else, and as much taller: their pictures go four pixels higher.
+	ios: { dx: 1, dy: 1, width: 14, height: 15 },
+	android: { dx: 2, dy: -1, width: 12, height: 16 },
 };
 
 /**
@@ -91,10 +96,11 @@ export const PACE = {
 	/** He stays down while the hero is this close to his pipeline: nobody is ambushed on top of it. */
 	recruiterShy: 26,
 	/**
-	 * Level 2. iOS follows the hero at this pace. A purchase costs this many story points; what
-	 * falls out of it when stomped runs off at these paces, and costs this many each.
+	 * Level 2. iOS follows the hero at this pace (owner: "it wants to be touched"). Stomping it
+	 * costs this many story points; what falls out of it runs off at these paces, and stomping
+	 * each of those costs this many.
 	 */
-	ios: 14,
+	ios: 32,
 	iosPrice: 3,
 	extras: [30, 42, 52, 36],
 	extraPrice: 1,
@@ -115,6 +121,11 @@ export const PACE = {
 	 * Explorer in none. One stomp each.
 	 */
 	browser: { chrome: 34, explorer: 10, safari: 22, firefox: 28 },
+	/**
+	 * The Nokia 3310 walks up and down at nearly his pace, and nothing gets rid of it: landing on
+	 * it is a bounce, and it walks on. It is jumped (owner).
+	 */
+	nokia: 100,
 	/**
 	 * An endpoint is a flytrap, rooted where it is written. It stays shut until the hero is
 	 * `endpointNear`, on the floor or over it; then it opens for `endpointWarn`, which is the
@@ -486,6 +497,19 @@ export const headOf = (actor: Pick<Actor, 'kind' | 'stomps' | 'mode'>): number =
 	return actor.kind === 'ai' ? 8 * aiScale(actor.stomps) : 0;
 };
 
+/**
+ * How far down anyone's body a stomp still lands, for a hero on his way down: two thirds of it,
+ * from 6 to 12 pixels. So coming down on someone a little from the side is a stomp, not a hit
+ * (owner: "every head should be sort of hit… even slightly from the side").
+ */
+export const crownOf = (actor: Pick<Actor, 'kind'> & { stomps?: number }): number =>
+	Math.min(Math.max(Math.round((bodyOf(actor).height * 2) / 3), 6), 12);
+
+/**
+ * How many tiles round someone to talk to, or a pipeline, a recruiter's card in the sky keeps away.
+ */
+export const CLEAR = 7;
+
 /** Where a card in the sky turns up, each time: this far to the side of the hero, and this much higher. */
 const SKY = [
 	{ dx: -90, dy: 0 },
@@ -619,9 +643,13 @@ function recruit(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 			if (actor.kind !== 'pinger')
 				return Math.abs(dx) > PACE.recruiterShy ? still(up) : still(here);
 			// A card only turns up in the stretch it is written in, while he is there, and never over
-			// someone he is about to talk to.
+			// someone he is about to talk to, or over a pipeline he is going down or coming out of
+			// (owner: "where the pipe is, no enemy there").
 			const zone = zoneAt(level, actor.home.x);
-			const busy = level.people.some((person) => Math.abs(person.x - hero.x) < 7 * TILE);
+			const near = (x: number) => Math.abs(x - hero.x) < CLEAR * TILE;
+			const busy =
+				level.people.some((person) => near(person.x)) ||
+				level.doors.some((door) => near(door.x) || near(door.to.x));
 			if (hero.x < zone.from || hero.x >= zone.to || busy) return still(here);
 			const spot = SKY[actor.step % SKY.length] ?? SKY[0];
 			const x = Math.min(Math.max(hero.x + spot.dx, zone.from + 56), zone.to - 72);
@@ -738,6 +766,9 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 		case 'safari':
 		case 'firefox':
 			return still(walk(actor, PACE.browser[actor.kind], level));
+		case 'nokia':
+			// Up and down its stretch of floor, fast, for ever.
+			return still(walk(actor, PACE.nokia, level));
 		case 'endpoint': {
 			const shut = { ...actor, ...actor.home } satisfies Actor;
 			// From the middle of its head to the middle of him.
@@ -1118,8 +1149,8 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
  * straight back up. (iOS breaks open: `split`.) A Docker whale goes with one.
  */
 export function stomp(actor: Actor): Actor {
-	// Nobody can kill a third party, or a database.
-	if (actor.kind === 'third' || actor.kind === 'postgres') return actor;
+	// Nobody can kill a third party, a database or a Nokia 3310.
+	if (lasting(actor)) return actor;
 	// First in, first out: what was at its head is gone, and the rest hurries up.
 	if (actor.kind === 'queue') {
 		const stomps = actor.stomps + 1;
@@ -1191,8 +1222,8 @@ export function split(actor: Actor): Actor[] {
 }
 
 /**
- * What touching it costs in story points, when it is a purchase and not a hit: iOS, and anything
- * sold separately. With no points to pay with, it costs connections, like a hit from anyone.
+ * What stomping it costs in story points: iOS, and anything sold separately. Never more than he
+ * has; with none, nothing. Touching either is a hit, like anyone else.
  */
 export const takes = (actor: Actor, points: number): number => {
 	const price = actor.kind === 'ios' ? PACE.iosPrice : actor.kind === 'extra' ? PACE.extraPrice : 0;
@@ -1228,6 +1259,6 @@ export const calmed = (actor: Actor): Actor => {
 	return actor;
 };
 
-/** What nothing gets rid of, sudo included: a third party, and a database. */
+/** What nothing gets rid of, sudo included: a third party, a database, and a Nokia 3310. */
 export const lasting = (actor: Pick<Actor, 'kind'>) =>
-	actor.kind === 'third' || actor.kind === 'postgres';
+	actor.kind === 'third' || actor.kind === 'postgres' || actor.kind === 'nokia';

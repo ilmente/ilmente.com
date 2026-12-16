@@ -1,7 +1,17 @@
 // The map's pictures: the sea, the land, and the three places, each a small scene seen from
 // the front, above and a little to the left.
 // See docs/adr/0018-game-super-ale.md
-import { disc, ENEMY, BLACK as K, LIGHTS, POSTGRES, type Rect, sprite, WHITE as W } from './art';
+import {
+	disc,
+	ENEMY,
+	BLACK as K,
+	LIGHTS,
+	PHONE_FACES,
+	POSTGRES,
+	type Rect,
+	sprite,
+	WHITE as W,
+} from './art';
 import type { Spot } from './level';
 import { PLACES, type Place, ROADS } from './map';
 
@@ -177,8 +187,8 @@ function stackValley(s: Scene) {
 	const { r } = s;
 	// Left of the lava, the frontend, on its snow: a browser, and a phone of each kind.
 	browser(s, -14, 23, 28, 24, 0);
-	phone(s, -4, 13, ENEMY.android, 0);
-	phone(s, -16, 4, ENEMY.ios, 0);
+	phone(s, -4, 13, PHONE_FACES.android, 0);
+	phone(s, -16, 4, PHONE_FACES.ios, 0);
 	// Right of it, the backend, in its jungle: the monolith, palms, Kafka over them and Postgres
 	// in front.
 	palm(s, 68, 26, 30, 0);
