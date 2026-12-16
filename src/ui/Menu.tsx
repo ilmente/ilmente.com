@@ -26,7 +26,7 @@ interface Props {
 	label: string;
 	/** Called after an item runs, or on Escape: whoever owns the menu closes it. */
 	onDone: () => void;
-	/** Focus the first item on mount (opened from the keyboard or by a click). */
+	/** Focus the first item on mount: a context menu, or a menu opened from the keyboard. */
 	autoFocus?: boolean;
 	/** Arrow Left inside a submenu: back to the parent item. */
 	onBack?: () => void;
@@ -154,7 +154,7 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack, backLabe
 						<button
 							type="button"
 							role="menuitem"
-							className="menu__item menu__back"
+							className="menu__item"
 							data-index={-1}
 							onClick={onBack}
 						>

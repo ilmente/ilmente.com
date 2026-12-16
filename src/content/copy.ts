@@ -1,11 +1,12 @@
-// All user-facing text lives here (docs/adr/0012-humour.md): general humour, never personal.
+// All user-facing text lives here (docs/adr/0012-humour.md), except the files' own names and page
+// descriptions, which live with the files (src/os/fs.ts). General humour, never personal.
 // Text that changes every time is a list of variants, dealt by a deck (vary.ts): `tip()`,
 // `accessDenied()` and `fileProperties()` hand out the next one.
 import { deck } from './vary';
 
 export const SITE = {
 	url: 'https://ilmente.com',
-	/** Elsewhere: one place for these addresses (the desktop shortcuts, the archived CV). */
+	/** Elsewhere: one place for these addresses (the desktop shortcuts, the archive files). */
 	links: {
 		linkedin: 'https://www.linkedin.com/in/ilmente',
 		github: 'https://github.com/ilmente',
@@ -15,8 +16,6 @@ export const SITE = {
 	title: 'ilmente.com',
 	/** Whose website this is: for llms.txt and anywhere the site introduces itself. */
 	owner: 'Alessandro Bellini',
-	description:
-		'Alessandro Bellini, frontend architect. A personal website, served on a desktop that time forgot.',
 } as const;
 
 export const OS = {
@@ -586,9 +585,23 @@ export const copy = {
 	},
 	game: {
 		title: 'Thrust Issues',
-		/** A first beta: shown after the name wherever the program is listed, not inside the game. */
-		version: 'v0.1',
 		subtitle: 'I need space. Gravity disagrees.',
+		/** The title screen's menu. Multiplayer is shown, but not open yet. */
+		modes: {
+			label: 'Mode',
+			single: 'Single player',
+			multi: 'Multiplayer',
+			notYet: 'Not yet. It needs someone you can trust.',
+		},
+		/** Cheat codes (src/game/cheats.ts): what the hint line says when one is typed. */
+		cheats: {
+			god: (on: boolean) =>
+				on ? 'Therapy. Nothing can hurt you now.' : 'Therapy over. Walls hurt again.',
+			open: (on: boolean) =>
+				on ? 'Polyamory. Every cave, any order.' : 'Back to one cave at a time.',
+			/** On the score bar, where the best time goes: times don't count in therapy. */
+			hud: 'In therapy',
+		},
 		goal: 'Fly through the numbered gates in order, as fast as you can. Land softly on a striped pad to refuel.',
 		/** Spelled out: the pixel font has no arrows, and old games said it in words anyway. */
 		keys: [
@@ -629,13 +642,12 @@ export const copy = {
 			hint: 'Up/Down to choose, Enter to confirm',
 			tapHint: 'Tap one, or use the buttons',
 		},
-		/** The caves' names: a relationship, from first date to head over heels. */
+		/** The caves' names: a relationship, from a first date to closure. */
 		tracks: {
 			'first-date': 'First Date',
 			'taking-it-slow': 'Taking It Slow',
 			'long-distance': 'Long Distance',
 			'cold-feet': 'Cold Feet',
-			'open-relationship': 'Open Relationship',
 			'mixed-signals': 'Mixed Signals',
 			'heated-argument': 'Heated Argument',
 			'rock-bottom': 'Rock Bottom',
@@ -647,7 +659,6 @@ export const copy = {
 		themes: {
 			bedrock: 'Bedrock',
 			nightShift: 'Night Shift',
-			doors: 'Doors 95',
 			permafrost: 'Permafrost',
 			deepSpace: 'Deep Space',
 			theDeep: 'The Deep',
@@ -655,6 +666,20 @@ export const copy = {
 			geode: 'Geode',
 			overgrown: 'Overgrown',
 			drySpell: 'Dry Spell',
+			heavyMetal: 'Heavy Metal',
+		},
+		/** The worlds behind the rock, as the theme gallery names them. */
+		backdrops: {
+			moonlit: 'Moonlit ridges',
+			deepSea: 'Deep sea',
+			gasGiant: 'Gas giant',
+			aurora: 'Aurora over frozen peaks',
+			volcanoes: 'Volcanoes',
+			neonCity: 'Neon city in the rain',
+			crystals: 'Crystal hollow',
+			jungle: 'Jungle ruins',
+			orbital: 'Orbit',
+			mesas: 'Mesas at sunset',
 		},
 		gate: (next: number, total: number) =>
 			next > total ? 'All gates passed' : `Gate ${next} of ${total}`,
@@ -678,11 +703,11 @@ export const copy = {
 	} satisfies DialogCopy,
 	/** Link previews: what a chat or a social site shows when someone shares the site (docs/adr/0016). */
 	share: {
-		title: 'ilmente.com · Alessandro Bellini, running on Doors 95',
-		description: "Alessandro Bellini's personal website, on a desktop that time forgot.",
+		title: `${SITE.title} · ${SITE.owner}, running on ${OS.name} ${OS.version}`,
+		description: `${SITE.owner}'s personal website, on a desktop that time forgot.`,
 		/** The share card's three lines, in its own 5×7 pixel capitals (src/build/images.ts). */
-		card: ['ilmente.com', "Alessandro Bellini's website", 'Running on Doors 95'],
-		alt: "A Doors 95 desktop with a Welcome window: ilmente.com, Alessandro Bellini's website, running on Doors 95.",
+		card: [SITE.title, `${SITE.owner}'s website`, `Running on ${OS.name} ${OS.version}`],
+		alt: `A ${OS.name} ${OS.version} desktop with a Welcome window: ${SITE.title}, ${SITE.owner}'s website, running on ${OS.name} ${OS.version}.`,
 	},
 	/** The Welcome window on a first visit (docs/adr/0015). Tips: general jokes, never personal. */
 	welcome: {
@@ -691,7 +716,7 @@ export const copy = {
 		name: 'ilmente',
 		domain: '.com',
 		didYouKnow: 'Did you know…',
-		intro: 'This is the personal website of Alessandro Bellini. Make yourself at home.',
+		intro: `This is the personal website of ${SITE.owner}. Make yourself at home.`,
 		hello: 'Read hello.txt',
 		nextTip: 'Next Tip',
 		close: 'Close',

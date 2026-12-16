@@ -1,13 +1,13 @@
 # 0018. Game: Super Ale, a platformer about software
 
-- **Status:** Proposed (built with the owner, review by review; not yet played through)
+- **Status:** Accepted (every record approved by the owner, 2026-12-16)
 - **Date:** 2026-12-13, updated 2026-12-16
 
 ## Context
 
 The owner wants a second game on the desktop: _Super Ale, the adventures of a software architect_. It is a side-scrolling platformer in the style of the 8-bit classics, with only three levels, and it is full of puns about software engineering: languages that fight, frontend against backend, the platform wars, web services, production against engineering, and marketing as an enemy to face. It can have dialogue and short scenes, not only running and jumping.
 
-## Decision (draft)
+## Decision
 
 - **An original game in the platformer genre:**
   - The genre's mechanics (run, jump, stomp, hit blocks from below, collect, reach the end), with our own name, art, levels, characters and text.

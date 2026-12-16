@@ -1,11 +1,15 @@
 https://ilmente.it/*            https://ilmente.com/:splat    301
 https://ilmente.netlify.com/*   https://ilmente.com/:splat    301
+https://ilmente.netlify.app/*   https://ilmente.com/:splat    301
 
 # Files on C:, in Documents and in the Bin have no page of their own: serve their top folder's page,
 # and the browser opens the right file from the address (docs/adr/0017). 200 = same address.
 /c/*                            /c.html                       200
 /documents/*                    /documents.html               200
 /bin/*                          /bin.html                     200
+
+# about.txt became hello.txt: old links to it still arrive.
+/about                          /hello                        301
 
 # The CV page is gone (docs/adr/0008): old links to it go to LinkedIn instead.
 /resume                         https://www.linkedin.com/in/ilmente    301

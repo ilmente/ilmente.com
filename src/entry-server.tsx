@@ -16,7 +16,7 @@ const card = shareCard();
 const cardUrl = `${SITE.url}/share.png?v=${createHash('sha256').update(card).digest('hex').slice(0, 8)}`;
 
 /**
- * Extra files next to the pages: robots.txt, the sitemap, llms.txt, the archived CV (docs/adr/0008),
+ * Extra files next to the pages: robots.txt, the sitemap, llms.txt, the archive files (docs/adr/0008),
  * and the door icons and the share card, drawn from the site's own pixel art (docs/adr/0016).
  */
 export async function files(): Promise<Record<string, string | Uint8Array>> {

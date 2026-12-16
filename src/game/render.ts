@@ -2,8 +2,9 @@
 // The cave itself is painted by paint.ts, in its theme (docs/adr/0009-game-gravity-flyer.md).
 
 import { palette } from '../ui/pixels';
+import { drawBackdrop } from './backdrops';
 import type { Cave, Door, Gate, Turret } from './cave';
-import { drawAmbience } from './paint';
+import { drawAmbience, paintMinimap } from './paint';
 import type { Race } from './race';
 import { nose, PHYSICS, type SpritePixel, sprites, step } from './ship';
 
@@ -147,6 +148,48 @@ function drawTurret(
 		);
 }
 
+const minimaps = new WeakMap<Cave, ReturnType<typeof paintMinimap>>();
+
+/**
+ * The minimap, top right: the whole cave, its pads in yellow, the next gate blinking, the ship
+ * as a white dot (docs/adr/0009-game-gravity-flyer.md).
+ */
+function drawMinimap(ctx: CanvasRenderingContext2D, cave: Cave, race: Race, tick: number) {
+	let map = minimaps.get(cave);
+	if (!map) {
+		map = paintMinimap(cave);
+		minimaps.set(cave, map);
+	}
+	const { picture, scale } = map;
+	const x0 = VIEW.width - picture.width - 5;
+	const y0 = 5;
+	const at = (x: number, y: number) => ({
+		x: x0 + Math.round(x * scale),
+		y: y0 + Math.round(y * scale),
+	});
+	px(ctx, x0 - 1, y0 - 1, C.black, picture.width + 2, picture.height + 2);
+	ctx.drawImage(picture, x0, y0);
+	for (const pad of cave.pads) {
+		const p = at(pad.x0, pad.y);
+		px(ctx, p.x, p.y, C.yellow, Math.max(2, Math.round((pad.x1 - pad.x0) * scale)), 1);
+	}
+	const next = cave.gates[race.passed];
+	if (next && !race.finished && (tick >> 4) & 1) {
+		const g = at((next.a.x + next.b.x) / 2, (next.a.y + next.b.y) / 2);
+		px(ctx, g.x - 1, g.y - 1, C.yellow, 3, 3);
+	}
+	if (race.ship.state !== 'crashed') {
+		const s = at(race.ship.x, race.ship.y);
+		px(ctx, s.x - 1, s.y - 1, C.white, 2, 2);
+	}
+}
+
+/** Where the camera sits for a ship at (x, y): on the ship, kept inside the cave. */
+export const camera = (cave: Cave, x: number, y: number): { x: number; y: number } => ({
+	x: Math.round(Math.min(Math.max(x - VIEW.width / 2, 0), cave.width - VIEW.width)),
+	y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
+});
+
 /** Draws one frame. `tick` only animates things (blinking, marching dots, flicker). */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
@@ -156,10 +199,8 @@ export function drawFrame(
 	tick: number,
 ) {
 	const { ship } = race;
-	const camX = Math.round(Math.min(Math.max(ship.x - VIEW.width / 2, 0), cave.width - VIEW.width));
-	const camY = Math.round(
-		Math.min(Math.max(ship.y - VIEW.height / 2, 0), cave.height - VIEW.height),
-	);
+	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
+	drawBackdrop(ctx, cave.theme.backdrop, { x: camX, y: camY }, cave, VIEW, tick);
 	ctx.drawImage(cavePicture, -camX, -camY);
 	drawAmbience(ctx, cave, { x: camX, y: camY, ...VIEW }, tick);
 	ctx.save();
@@ -220,6 +261,8 @@ export function drawFrame(
 	const fuel = Math.round((ship.fuel / PHYSICS.fuel) * 40);
 	px(ctx, 5, 5, C.black, 42, 5);
 	px(ctx, 6, 6, ship.fuel < PHYSICS.fuel / 4 ? C.red : C.yellow, fuel, 3);
+
+	drawMinimap(ctx, cave, race, tick);
 
 	// The next gate's tag sits on the edge of the screen while the gate is off it.
 	const next = cave.gates[race.passed];

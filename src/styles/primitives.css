@@ -81,8 +81,6 @@
 	box-shadow: var(--bevel-field);
 }
 
-/* The grey desk a document sits on */
-
 /* Thin sunken strip: status bars, the tray */
 .status {
 	padding: var(--space-1) var(--space-2);

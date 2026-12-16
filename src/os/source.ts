@@ -1,5 +1,6 @@
 // The website's own source code, as the folders and files of C: (docs/adr/0017). The build lists
 // the files; each one's text loads only when its window opens.
+import { SITE } from '../content/copy';
 import type { FsNode } from './fs';
 import { textFile } from './textFile';
 
@@ -33,7 +34,7 @@ function folder(path: string): FsNode {
 		kind: 'folder',
 		app: 'explorer',
 		parent: idOf(parentOf(path)),
-		title: `${name} · C: · ilmente.com`,
+		title: `${name} · C: · ${SITE.title}`,
 		description: `${path.slice(1)}, a folder of this website's source code.`,
 		size: { width: 560, height: 360 },
 		page: false,
@@ -50,7 +51,7 @@ function file(path: string, load: () => Promise<string>): FsNode {
 		kind: 'file',
 		app: 'notepad',
 		parent: idOf(parentOf(path)),
-		title: `${name} · C: · ilmente.com`,
+		title: `${name} · C: · ${SITE.title}`,
 		description: `${path.slice(1)}, from the source code of this website.`,
 		size: { width: 760, height: 520 },
 		page: false,

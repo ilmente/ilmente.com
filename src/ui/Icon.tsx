@@ -18,7 +18,7 @@ export const ICON_SIZE = { small: 24, large: 64 } as const;
  * line gives up one screen pixel: 3px, outlines and inner lines alike (docs/adr/0007).
  */
 const THIN = { small: 0, large: 1 / 4 } as const;
-export type IconSize = keyof typeof ICON_SIZE;
+type IconSize = keyof typeof ICON_SIZE;
 
 export function Icon({
 	id,

@@ -176,7 +176,7 @@
 	/* Embossed grey text, the old way of saying "not now" */
 	&:disabled {
 		color: var(--c-shadow);
-		text-shadow: 1px 1px 0 var(--c-light);
+		text-shadow: var(--edge) var(--edge) 0 var(--c-light);
 	}
 }
 
@@ -285,15 +285,21 @@
 	span {
 		writing-mode: vertical-rl;
 		transform: rotate(180deg);
-		font-size: 1.125rem;
+		font-size: var(--text-start);
 		font-weight: 700;
-		letter-spacing: 0.05em;
 		white-space: nowrap;
 	}
+}
 
-	b {
-		color: var(--c-balloon);
-	}
+/* The system's name, on the Start band and the startup screen: spaced out, "95" in yellow */
+.start-menu__band span,
+.startup__name {
+	letter-spacing: 0.05em;
+}
+
+.start-menu__band b,
+.startup__name b {
+	color: var(--c-balloon);
 }
 
 .taskbar__tasks {
@@ -427,11 +433,6 @@
 
 .startup__name {
 	font-size: var(--text-band);
-	letter-spacing: 0.05em;
-
-	b {
-		color: var(--c-balloon);
-	}
 }
 
 .startup__progress {
@@ -544,7 +545,8 @@
 	min-height: 1.3em;
 }
 
-.dos__cursor {
+.dos__cursor,
+.bsod__cursor {
 	animation: blink 1s steps(1) infinite;
 }
 
@@ -612,10 +614,6 @@
 
 .bsod__prompt {
 	text-align: center;
-}
-
-.bsod__cursor {
-	animation: blink 1s steps(1) infinite;
 }
 
 @keyframes blink {

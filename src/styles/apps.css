@@ -120,6 +120,7 @@
  * picture; everything on it is measured in game pixels (--px), in an arcade pixel font.
  */
 .game__screen {
+	position: relative;
 	display: grid;
 	place-items: center;
 	overflow: hidden;
@@ -129,6 +130,9 @@
 
 .game__stage {
 	--game-px: calc(var(--px) * 1px);
+	/* Fine print on the picture, and a hard black pixel under every letter */
+	--game-small: max(calc(var(--game-px) * 4), var(--text-game-min));
+	--game-shadow: var(--game-px) var(--game-px) 0 var(--c-dark);
 	position: relative;
 	color: var(--c-game-text);
 	font-family: var(--font-game);
@@ -157,7 +161,7 @@
 	overflow: auto;
 	text-align: center;
 	/* A hard black pixel under every letter keeps it readable on any sky or cave */
-	text-shadow: var(--game-px) var(--game-px) 0 var(--c-dark);
+	text-shadow: var(--game-shadow);
 }
 
 .game__title {
@@ -185,7 +189,7 @@
 
 .game__note {
 	color: var(--c-face);
-	font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
+	font-size: var(--game-small);
 }
 
 .game__tracks {
@@ -233,9 +237,9 @@
 	gap: 1em;
 	padding: calc(var(--game-px) * 3) calc(var(--game-px) * 5);
 	color: var(--c-game-accent);
-	font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
+	font-size: var(--game-small);
 	text-transform: uppercase;
-	text-shadow: var(--game-px) var(--game-px) 0 var(--c-dark);
+	text-shadow: var(--game-shadow);
 }
 
 /* Super Ale keeps its score in the sky: its ground is too busy to read on */
@@ -275,7 +279,7 @@
 		justify-content: space-between;
 		gap: 1em;
 		color: var(--c-game-accent);
-		font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
+		font-size: var(--game-small);
 		text-transform: uppercase;
 		white-space: pre;
 	}
@@ -298,7 +302,7 @@
 	small {
 		align-self: flex-end;
 		color: var(--c-game-accent);
-		font-size: max(calc(var(--game-px) * 4), var(--text-game-min));
+		font-size: var(--game-small);
 		text-transform: uppercase;
 		white-space: pre;
 	}
@@ -329,9 +333,6 @@
 }
 
 /* On a phone held upright: please turn it, in the game's own look, over the whole window */
-.game__screen {
-	position: relative;
-}
 
 .game__rotate {
 	position: absolute;

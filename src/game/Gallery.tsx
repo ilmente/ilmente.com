@@ -1,17 +1,18 @@
 // Every cave theme side by side, on the same stretch of the first race: for choosing and tuning
 // themes (src/game/themes.ts). Opened with /programs/thrust-issues?themes
 import { useEffect, useRef } from 'react';
-import { caveOf } from './cave';
+import { copy } from '../content/copy';
+import { buildCave } from './cave';
 import { paintCave } from './paint';
 import { startRace } from './race';
 import { drawFrame, VIEW } from './render';
-import { type Theme, themes } from './themes';
+import { type Theme, type ThemeId, themes } from './themes';
 import { tracks } from './tracks';
 
 const list: Theme[] = Object.values(themes);
 
 /** Gate 1's tunnel: floor, ceiling, a gate and a ship in one picture. */
-const SPOT = { x: 330, y: 470 };
+const SPOT = { x: 420, y: 520 };
 
 export function ThemeGallery() {
 	const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -19,9 +20,9 @@ export function ThemeGallery() {
 	useEffect(() => {
 		const first = tracks[0];
 		if (!first) return;
-		const base = caveOf(first.map);
 		const scenes = list.map((theme) => {
-			const cave = { ...base, theme };
+			// Each theme builds its own cave, so square themes get square walls.
+			const cave = buildCave({ ...first.map, theme: theme.id as ThemeId });
 			const race = startRace(cave);
 			return {
 				cave,
@@ -58,7 +59,7 @@ export function ThemeGallery() {
 						height={VIEW.height}
 					/>
 					<figcaption>
-						{theme.name} · {theme.rock.fill}, {theme.sky.fill} sky
+						{theme.name} · {theme.walls} {theme.rock.fill}, {copy.game.backdrops[theme.backdrop]}
 						{theme.decor.map((d) => `, ${d.kind}`).join('')}
 						{theme.ambience.kind === 'none' ? '' : `, ${theme.ambience.kind}`}
 						{theme.physics.gravity === 1 && theme.physics.drag === 1

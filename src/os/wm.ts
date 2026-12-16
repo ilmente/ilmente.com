@@ -24,7 +24,7 @@ export interface WmState {
 	z: number;
 }
 
-export type WmAction =
+type WmAction =
 	| { type: 'open'; node: FsNode; search?: string; at?: { x: number; y: number } }
 	| { type: 'focus'; id: string }
 	| { type: 'blur' }
@@ -37,10 +37,14 @@ export type WmAction =
 
 export const initialState: WmState = { windows: [], focus: null, z: 0 };
 
-const topmost = (windows: Win[]): string | null =>
+/** The highest window that passes `keep`. */
+const top = (windows: Win[], keep: (win: Win) => boolean): Win | undefined =>
 	windows
-		.filter((win) => !win.minimized)
-		.reduce<Win | null>((top, win) => (top && top.z > win.z ? top : win), null)?.id ?? null;
+		.filter(keep)
+		.reduce<Win | undefined>((best, win) => (best && best.z > win.z ? best : win), undefined);
+
+const topmost = (windows: Win[]): string | null =>
+	top(windows, (win) => !win.minimized)?.id ?? null;
 
 const update = (state: WmState, id: string, patch: Partial<Win>): Win[] =>
 	state.windows.map((win) => (win.id === id ? { ...win, ...patch } : win));
@@ -55,7 +59,9 @@ export function reducer(state: WmState, action: WmAction): WmState {
 		case 'open': {
 			const { node, search } = action;
 			const existing = state.windows.find((win) => win.id === node.id);
-			if (existing) return raise(state, node.id, search === undefined ? {} : { search });
+			// The node too: every unknown address shares the id 'not-found', each with its own path.
+			if (existing)
+				return raise(state, node.id, search === undefined ? { node } : { node, search });
 			const z = state.z + 1;
 			const win: Win = {
 				id: node.id,
@@ -104,11 +110,14 @@ export function reducer(state: WmState, action: WmAction): WmState {
 	}
 }
 
-/** The window whose URL is in the address bar: the top one that is not a dialog. */
+/**
+ * The window whose URL is in the address bar: the top one that is not a dialog. None while no window
+ * has focus: Back to `/` leaves the windows open but shows the bare desktop's address and title.
+ */
 export const urlWindow = (state: WmState): Win | undefined =>
-	state.windows
-		.filter((win) => !win.minimized && win.node.kind !== 'dialog')
-		.reduce<Win | undefined>((top, win) => (top && top.z > win.z ? top : win), undefined);
+	state.focus === null
+		? undefined
+		: top(state.windows, (win) => !win.minimized && win.node.kind !== 'dialog');
 
 export interface Store {
 	getState(): WmState;

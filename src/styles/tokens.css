@@ -85,7 +85,8 @@
 
 	/* Text sizes and rhythm */
 	--text-file: 1.0625rem; /* Notepad: text files and code */
-	--text-band: 1.5rem; /* Start menu band */
+	--text-band: 1.5rem; /* the name on the startup screen, the Welcome heading */
+	--text-start: 1.125rem; /* the Start menu's band */
 	--text-small: 0.75rem; /* fine print */
 	--text-game: 0.625rem; /* the games' own screens around the picture (phone prompt, gamepad) */
 	--text-game-min: 8px; /* the pixel font's smallest readable size, however small the picture */

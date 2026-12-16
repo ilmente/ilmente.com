@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { center } from '../ui/iconArt';
 import { icons } from '../ui/icons';
 import { AIR, buildCave, type CaveMap, cellAt, crosses, PAD, ROCK } from './cave';
+import { CODES, typeKey } from './cheats';
 import { advance, startRace } from './race';
 import {
 	DT,
+	FEELS,
 	fly,
+	HANDLING,
 	type Input,
 	PHYSICS,
 	parked,
@@ -95,17 +98,46 @@ describe('ship', () => {
 	});
 
 	it('pushes the way its nose points', () => {
-		const up = run(flying({}), hold({ thrust: true }), 0.25);
+		const up = run(flying({}), hold({ thrust: true }), 0.4);
 		expect(up.vy).toBeLessThan(0);
-		const right = run(flying({ angle: Math.PI / 2 }), hold({ thrust: true }), 0.25);
+		const right = run(flying({ angle: Math.PI / 2 }), hold({ thrust: true }), 0.4);
 		expect(right.vx).toBeGreaterThan(20);
 		expect(up.fuel).toBeLessThan(PHYSICS.fuel);
 	});
 
-	it('turns in fixed steps', () => {
-		const turned = run(flying({}), hold({ right: true }), 0.5);
-		expect(turned.angle).toBeCloseTo(PHYSICS.turn * 0.5, 1);
-		expect(step(turned)).toBe(Math.round(((PHYSICS.turn * 0.5) / (Math.PI * 2)) * STEPS));
+	it('spools up: a tap is a soft push, a hold reaches full power', () => {
+		expect(run(flying({}), hold({ thrust: true }), DT).power).toBeLessThan(0.5);
+		expect(run(flying({}), hold({ thrust: true }), HANDLING.spool + 0.05).power).toBe(1);
+		expect(run(flying({}), none, DT).power).toBe(0);
+	});
+
+	it('turns one step on a tap, and on from there when held, slowly at first', () => {
+		expect(step(run(flying({}), hold({ right: true }), DT))).toBe(1);
+		expect(step(run(flying({}), hold({ left: true }), DT))).toBe(STEPS - 1);
+		// Held for a moment, it is still on the first step: taps stay exact.
+		expect(step(run(flying({}), hold({ right: true }), HANDLING.tap))).toBe(1);
+		const held = run(flying({}), hold({ right: true }), 0.5);
+		expect(step(held)).toBeGreaterThan(2);
+		expect(held.angle).toBeLessThan(HANDLING.turn * 0.5);
+	});
+
+	it('lets go of a slide when slow, keeps most of it when fast', () => {
+		// Nose up and pushing, while sliding right.
+		const slow = run(flying({ vx: 60 }), hold({ thrust: true }), 0.4);
+		expect(Math.abs(slow.vx)).toBeLessThan(30);
+		const fast = run(flying({ vx: 200 }), hold({ thrust: true }), 0.1);
+		expect(fast.vx).toBeGreaterThan(150);
+	});
+
+	it('never lets grip hold the ship up: pushing sideways, it still falls', () => {
+		const sideways = run(flying({ angle: Math.PI / 2 }), hold({ thrust: true }), 0.4);
+		expect(sideways.vy).toBeGreaterThan(10);
+	});
+
+	it('never goes past its top speed', () => {
+		const top = HANDLING.top * FEELS[cave.physics.feel].top;
+		const ship = run(flying({ vx: 600 }), none, DT);
+		expect(Math.hypot(ship.vx, ship.vy)).toBeLessThanOrEqual(top + 0.001);
 	});
 
 	it('does nothing but refuel while parked', () => {
@@ -264,6 +296,17 @@ describe('doors and turrets', () => {
 		expect(hit).toBe(true);
 	});
 
+	it('in god mode, holds its course through turret fire', () => {
+		let race = { ...startRace(cave), started: true };
+		let shot = false;
+		for (let t = 0; t < 3 / DT; t++) {
+			race = advance(race, none, cave, true);
+			shot ||= race.shots.length > 0;
+			expect(race.ship.state).not.toBe('crashed');
+		}
+		expect(shot).toBe(true);
+	});
+
 	it("can't see through a closed door", () => {
 		const behind = flying({ x: door.a.x - 20, y: gun.muzzle.y - 4, vx: 0, vy: 0 });
 		let race = { ...startRace(cave), started: true, ship: behind };
@@ -298,7 +341,7 @@ describe('upside down', () => {
 			return s;
 		};
 		expect(runHere(none, 0.3).vy).toBeLessThan(0);
-		expect(runHere(hold({ thrust: true }), 0.25).vy).toBeGreaterThan(0);
+		expect(runHere(hold({ thrust: true }), 0.4).vy).toBeGreaterThan(0);
 	});
 
 	it('lands softly upwards on a ceiling pad, and crashes when too fast', () => {
@@ -310,5 +353,49 @@ describe('upside down', () => {
 		};
 		expect(flyUp(30)).toBe('landed');
 		expect(flyUp(200)).toBe('crashed');
+	});
+});
+
+describe('cheat codes', () => {
+	const typeAll = (text: string) => {
+		let typed = '';
+		const found: string[] = [];
+		for (const key of text) {
+			const next = typeKey(typed, key);
+			typed = next.typed;
+			if (next.cheat) found.push(next.cheat);
+		}
+		return found;
+	};
+
+	it('spots a code typed in a row, in any case, among other keys', () => {
+		expect(typeAll(CODES.god)).toEqual(['god']);
+		expect(typeAll(`xx${CODES.open.toLowerCase()}`)).toEqual(['open']);
+		expect(typeAll(`${CODES.god}${CODES.god}`)).toEqual(['god', 'god']);
+		expect(typeAll(CODES.god.slice(0, -1))).toEqual([]);
+	});
+
+	it('lets a letter that starts no code through, for the menus', () => {
+		// S moves a menu down: alone, it is not the start of a code.
+		expect(typeKey('', 'S')).toEqual({ typed: '', used: false });
+		expect(typeKey('THE', 'R')).toEqual({ typed: 'THER', used: true });
+	});
+
+	it('only counts letters', () => {
+		expect(typeKey('TRUST', 'Enter')).toEqual({ typed: 'TRUST', used: false });
+		expect(typeKey('TRUST', '1')).toEqual({ typed: 'TRUST', used: false });
+	});
+
+	it('in god mode, bounces off rock instead of blowing up', () => {
+		// Flying left, fast, into the wall.
+		let ship = flying({ x: 40, vx: -150 });
+		let bounced = false;
+		for (let t = 0; t < 1 / DT; t++) {
+			ship = fly(ship, none, cave, [], true);
+			expect(ship.state).not.toBe('crashed');
+			expect(touching(cave, ship.x, ship.y, step(ship))).toEqual([]);
+			bounced ||= ship.vx > 0;
+		}
+		expect(bounced).toBe(true);
 	});
 });

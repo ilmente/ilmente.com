@@ -78,13 +78,16 @@ export function useOs() {
 			 * Shows a dialog box. Pass a function for text that changes every time: when the same box
 			 * is already open it just comes forward, and no new joke is used up unseen.
 			 */
-			alert(id: string, dialog: DialogCopy | (() => DialogCopy), icon?: IconId) {
+			alert(
+				id: string,
+				dialog: DialogCopy | (() => DialogCopy),
+				icon?: IconId,
+				at?: { x: number; y: number },
+			) {
 				const open = store.getState().windows.find((win) => win.id === `dialog-${id}`);
 				if (open) return store.dispatch({ type: 'focus', id: open.id });
-				store.dispatch({
-					type: 'open',
-					node: dialogNode(id, typeof dialog === 'function' ? dialog() : dialog, icon),
-				});
+				const node = dialogNode(id, typeof dialog === 'function' ? dialog() : dialog, icon);
+				store.dispatch(at ? { type: 'open', node, at } : { type: 'open', node });
 			},
 			focus(id: string) {
 				store.dispatch({ type: 'focus', id });

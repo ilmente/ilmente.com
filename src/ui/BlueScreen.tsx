@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { copy } from '../content/copy';
 import { power } from '../os/power';
+import { onNextPress } from './nextPress';
 
 /** Any key or tap restarts the machine. */
 export function BlueScreen({ code, culprit }: { code: string; culprit: string }) {
@@ -8,17 +9,8 @@ export function BlueScreen({ code, culprit }: { code: string; culprit: string })
 
 	useEffect(() => {
 		ref.current?.focus();
-		const restart = () => power.restart();
 		// Ignore the key or click that caused the crash; react to the next one.
-		const timer = setTimeout(() => {
-			addEventListener('keydown', restart, { once: true });
-			addEventListener('pointerdown', restart, { once: true });
-		}, 400);
-		return () => {
-			clearTimeout(timer);
-			removeEventListener('keydown', restart);
-			removeEventListener('pointerdown', restart);
-		};
+		return onNextPress(400, () => power.restart());
 	}, []);
 
 	return (

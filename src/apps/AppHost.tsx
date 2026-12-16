@@ -74,7 +74,7 @@ function Explorer({ win }: { win: Win }) {
 					<p className="empty">{win.node.id === 'bin' ? copy.emptyBin : copy.emptyFolder}</p>
 				)}
 			</div>
-			<p className="explorer__status status">{copy.objects(items.length)}</p>
+			<p className="status">{copy.objects(items.length)}</p>
 			{menu && (
 				<ContextMenu
 					x={menu.x}

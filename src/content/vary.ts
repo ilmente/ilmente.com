@@ -3,7 +3,7 @@
 // comes up twice in a row.
 
 /** A list of interchangeable lines (or dialogs, or anything): never empty. */
-export type Variants<T = string> = readonly [T, ...T[]];
+type Variants<T = string> = readonly [T, ...T[]];
 
 /** A whole number from 0 up to, not including, `max`. */
 export const roll = (max: number): number => Math.floor(Math.random() * max);
