@@ -36,6 +36,8 @@ const BODIES: Partial<
 	// Management is 30×40: his solid part is the man, from the top of his head to his shoes.
 	mgmt: { dx: 7, dy: 1, width: 16, height: 38 },
 	extra: { dx: 3, dy: 5, width: 10, height: 10 },
+	// A recruiter on a winged beast, 44×30: him and the beast's body, not its wings or tail.
+	rider: { dx: 8, dy: 6, width: 28, height: 19 },
 	// The Nokia 3310, drawn 22×32 over its tile: all of it inside its outline, up to its top.
 	nokia: { dx: 0, dy: -14, width: 16, height: 30 },
 	// A size up from everyone else, and as much taller: their pictures go four pixels higher.
@@ -251,6 +253,23 @@ export const PACE = {
 	roperMove: 1.1,
 	cardUp: 62,
 	/**
+	 * A recruiter on a winged beast, over the Docker pen in hell (owner). While the hero is within
+	 * `reach` of where it is written, it makes a pass every `rest` seconds: in from one side,
+	 * `span` out, a dive down to where it is written and up again out of the picture, `high` over
+	 * it, in `pass` seconds; the next from the other side. It throws an offer at him at each of
+	 * `throws`, parts of the way through a pass. Stomped, it is off up and away for `away`.
+	 */
+	rider: {
+		reach: 15 * 16,
+		span: 13 * 16,
+		high: 11 * 16,
+		pass: 3.4,
+		rest: 1.4,
+		throws: [0.3, 0.62],
+		away: 0.8,
+		climb: 260,
+	},
+	/**
 	 * The third party runs on lava: `third` either way from where it is written, `thirdReach` each
 	 * side, with a rest of `thirdRest` at each end. It cannot be killed, only bounced off, and
 	 * the bounce is a high one (`thirdBounce`): the bodies are the only way across.
@@ -377,6 +396,7 @@ const FIRST_MODE: Partial<Record<Kind, Actor['mode']>> = {
 	hunter: 'hidden',
 	pinger: 'hidden',
 	roper: 'hidden',
+	rider: 'hidden',
 	third: 'charge',
 	ai: 'wait',
 	endpoint: 'wait',
@@ -464,16 +484,27 @@ const centreOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
 export const stompsOf = (actor: Pick<Actor, 'kind'>) =>
 	actor.kind === 'mgmt' ? PACE.mgmtStomps : actor.kind === 'ai' ? PACE.aiStomps : PACE.k8sStomps;
 
-/** The four ways a recruiter turns up: out of a pipeline, out of the floor, in a card, on a rope. */
+/**
+ * The five ways a recruiter turns up: out of a pipeline, out of the floor, in a card, on a rope,
+ * and on a winged beast.
+ */
 export const isRecruiter = (actor: Pick<Actor, 'kind'>) =>
 	actor.kind === 'recruiter' ||
 	actor.kind === 'hunter' ||
 	actor.kind === 'pinger' ||
-	actor.kind === 'roper';
+	actor.kind === 'roper' ||
+	actor.kind === 'rider';
 
 /** How far out a recruiter is: 0 hidden, 1 all the way. Everyone else: 1. */
 export function shown(actor: Actor): number {
 	if (!isRecruiter(actor)) return 1;
+	// On its beast he is out for a whole pass, and going while he flies off.
+	if (actor.kind === 'rider')
+		return actor.mode === 'charge'
+			? 1
+			: actor.mode === 'sinking'
+				? 1 - Math.min(actor.clock / PACE.rider.away, 1)
+				: 0;
 	const move = actor.kind === 'roper' ? PACE.roperMove : PACE.recruiterMove;
 	const part = Math.min(actor.clock / move, 1);
 	if (actor.mode === 'rising') return part;
@@ -612,6 +643,45 @@ export interface Acted {
 const still = (actor: Actor): Acted => ({ actor, shot: null });
 
 /**
+ * A recruiter on a winged beast: waits out of the picture, then makes a pass while the hero is
+ * near where it is written, and another from the other side, throwing at him on the way.
+ * `step` counts the passes (each has a new offer), `cool` the offers thrown in this one.
+ */
+function ride(actor: Actor, hero: Spot): Acted {
+	const { reach, span, high, pass, rest, throws, away, climb } = PACE.rider;
+	const middle = actor.home.x + bodyOf(actor).dx + bodyOf(actor).width / 2;
+	if (actor.mode === 'sinking') {
+		// Stomped: up and away, and he will circle back.
+		const gone = { ...actor, y: actor.y - climb * DT, x: actor.x + actor.dir * 60 * DT };
+		return actor.clock >= away
+			? still({ ...gone, mode: 'hidden', clock: 0, size: 0, step: actor.step + 1 })
+			: still(gone);
+	}
+	if (actor.mode === 'hidden') {
+		const near = Math.abs(hero.x - middle) <= reach;
+		if (actor.clock < rest || !near) return still({ ...actor, y: actor.home.y - high });
+		return still({ ...actor, mode: 'charge', clock: 0, cool: 0 });
+	}
+	// On a pass: from one side to the other, down to where it is written and up again.
+	const part = Math.min(actor.clock / pass, 1);
+	const from: 1 | -1 = actor.step % 2 === 0 ? 1 : -1;
+	const flying = {
+		...actor,
+		dir: (from > 0 ? -1 : 1) as 1 | -1,
+		x: actor.home.x + from * span * (1 - 2 * part),
+		y: actor.home.y - high * (1 - Math.sin(Math.PI * part)),
+	};
+	if (part >= 1)
+		return still({ ...flying, mode: 'hidden', clock: 0, cool: 0, step: actor.step + 1 });
+	const due = throws[flying.cool];
+	if (due === undefined || part < due) return still(flying);
+	return {
+		actor: { ...flying, cool: flying.cool + 1 },
+		shot: aimed('offer', flying.x + 24, flying.y + 16, hero),
+	};
+}
+
+/**
  * The recruiter's round: down the pipeline (or whatever he comes out of), up, one offer, down
  * again.
  */
@@ -718,6 +788,8 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 		case 'pinger':
 		case 'roper':
 			return recruit(actor, dx, hero, level);
+		case 'rider':
+			return ride(actor, hero);
 		case 'docker': {
 			// One of many, hopping about its pen. It never tires and never leaves.
 			const hopped = walk({ ...actor, y: actor.home.y }, PACE.whale, level);

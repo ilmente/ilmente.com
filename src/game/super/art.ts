@@ -1201,6 +1201,78 @@ export const MANAGEMENT_CALL: readonly PixelRows[] = [
 	],
 ];
 
+/**
+ * A recruiter on a winged beast, over the Docker pen in hell: our own dark beast, long neck,
+ * horns and red eye, lit grey along its top so it shows on hell's sky, its grey wing up and then
+ * down, and the recruiter on its back. Facing left, like everyone.
+ */
+export const RIDER: readonly [PixelRows, PixelRows] = [
+	[
+		'.........................kkkk...............',
+		'........................kddddkkkkkkkkk......',
+		'........................kddDDdddddddddkkkk..',
+		'.......................kDddDDDDDDDDDDDddddk.',
+		'.......................kdDddDDDDDDDDDDDDkk..',
+		'.......k..k..........kkkkkkDdDDDDDDDDDDDk...',
+		'......kDkkDk........kcccccckkDDDDDDDDDDk....',
+		'.....kDkkDk........kkppppppkdkDDDDDDDDDk....',
+		'...kkkDkDk.........kdpkppkpkdkdDDDDDDDDk....',
+		'.kkDDDADkk.........kppppppppkDdDDDDDDDk.....',
+		'kDDArAAADDk........kpwwwwwwpkdDdDDDDDDk.....',
+		'DAAAAAAAAAk.........kpwwwwpkdDDdDDDDDk......',
+		'AAAAAAAAAADkk......kkkpppkkkkDDDdDDDDk......',
+		'kekAAAAAAAADDk....kbbbwwwbbbbkDDDdDDk...kk..',
+		'.k.kkkkkAAAAADkk..kbbbwrwbbbbkDDDdDDk..kDDk.',
+		'........kAAAAADDkkbbbbwrwbbbbbkDDDdDk..kAADk',
+		'.........kkAAAAADDDDDDDDDDDDDDDDDDDkkkkkAAk.',
+		'...........kAAAAAAAAAAAAAAAAAAAkkkkkDDDDkk..',
+		'............kkAAAAAAAAAAAAAAAAADDkkDAAAk....',
+		'..............kAAAAAAAAAAAAAAAAAADDAAkk.....',
+		'.............kDAAAAAAAAAAAAAAAAAAAAAk.......',
+		'..............kAAAAAAAAAAAAAAAAAAAkk........',
+		'...............kAAAAAAAAAAAAAAAAAk..........',
+		'................kkAAAAAAAAAAAAAkk...........',
+		'.................kAAkAAAAAAAAkk.............',
+		'................kDAAkkkkkkkAADk.............',
+		'................kAAk.......kAAk.............',
+		'................kAAk.......kAAk.............',
+		'.................kk.........kk..............',
+		'............................................',
+	],
+	[
+		'............................................',
+		'............................................',
+		'............................................',
+		'............................................',
+		'............................................',
+		'.......k..k..........kkkkkk.................',
+		'......kDkkDk........kcccccckk...............',
+		'.....kDkkDk........kkppppppkdk..............',
+		'...kkkDkDk.........kdpkppkpkdk..............',
+		'.kkDDDADkk.........kppppppppk...............',
+		'kDDArAAADDk........kpwwwwwwpkd..............',
+		'DAAAAAAAAAk.........kpwwwwpk................',
+		'AAAAAAAAAADkk......kkkpppkkkk...............',
+		'kekAAAAAAAADDk....kbbbwwwbbbbk..........kk..',
+		'.k.kkkkkAAAAADkk..kbbbwrwbbbbk.........kDDk.',
+		'........kAAAAADDkkbbbbwrwbbbbbk........kAADk',
+		'.........kkAAAAADDDDDDDDDDDDDDDk....kkkkAAk.',
+		'...........kAAAAAAAAAAAAAAAAAAAkkkkkDDDDkk..',
+		'............kkAAAAAADDDDDDDDDDDDDDdDAAAk....',
+		'..............kAAAAAADDDDDDDDDDDDdddAkk.....',
+		'.............kDAAAAAAADDDDDDDDDDdDddk.......',
+		'..............kAAAAAAAADDDDDDDDDdDdDdk......',
+		'...............kAAAAAAADDDDDDDDdDDdDdk......',
+		'................kkAAAAAADDDDDDdDDDdDDdk.....',
+		'.................kAAkAAAADDDDdDDDdDDDdk.....',
+		'................kDAAkkkkkkDDDdDDDdDDDDdk....',
+		'................kAAk......kDdDDDDdDDDDdk....',
+		'................kAAk......kdAADDDdDDDDDdk...',
+		'.................kk........kkkkkkdkkkDDdk...',
+		'.................................k...kkkdk..',
+	],
+];
+
 /** The colours of a word thrown as a plate: Management's priorities, the AI's apologies. */
 export const PLATE = { priority: '#cc0000', sorry: '#9966cc' } as const;
 

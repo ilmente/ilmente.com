@@ -13,9 +13,11 @@ import {
 	crownOf,
 	fly,
 	isBoss,
+	isRecruiter,
 	PACE,
 	QUEUE,
 	reachOf,
+	type Shot,
 	spawn,
 	stomp,
 	takes,
@@ -45,6 +47,7 @@ import {
 	PROMPTER,
 	QA,
 	type Rect,
+	RIDER,
 	ROBOT_SIZE,
 	robotArm,
 	robotBody,
@@ -690,7 +693,7 @@ describe('friends and items', () => {
 });
 
 /** Everyone and everything that could be in the walker's way, as written in a level. */
-const SOMEBODY = /[nyhjriawzktesqbpIZGKBRANHdcOQSYEJCPWVXmf3]/g;
+const SOMEBODY = /[nyhjriawzktesqbpIZGKBRANHdcOQSYEJCPWVXmf3D]/g;
 
 /**
  * A level's rows with nobody in them. One that ends with its boss gets a button where the boss
@@ -1147,6 +1150,16 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			const onIt = { ...startPlay(yard), sudo: 5, hero: beside };
 			expect(first(advance(onIt, right, yard))?.mode).toBe('walk');
 			expect(advance({ ...startPlay(yard), hero: beside }, right, yard).state).toBe('fell');
+		});
+
+		it("leaves the frontend's moka pot on Chrome's terrace, at the start (owner)", () => {
+			const level2 = levels[1]?.level as Level;
+			const frontend = level2.zones[0] as (typeof level2.zones)[number];
+			const mokas = level2.mokas.filter((one) => one.x < frontend.to);
+			const chrome = level2.spawns.find((one) => one.kind === 'chrome') as { x: number; y: number };
+			expect(mokas).toHaveLength(1);
+			expect(Math.abs((mokas[0]?.x ?? 0) - chrome.x)).toBeLessThanOrEqual(TILE);
+			expect(mokas[0]?.y).toBe(chrome.y);
 		});
 
 		it("is in Stack Valley's frontend, between Android and Firefox", () => {
@@ -2837,21 +2850,26 @@ describe('A light on a chain, and a deadline clock', () => {
 describe('Recruiters, everywhere', () => {
 	const kindsIn = (level: Level) => new Set(level.spawns.map((one) => one.kind));
 
-	it('come each level their own way: pipes, cards in the sky, lifts and ropes', () => {
+	it('come each level their own way: pipes, cards in the sky, lifts, ropes and a winged beast', () => {
 		expect(kindsIn(level1).has('recruiter')).toBe(true);
 		const level2 = levels[1]?.level as Level;
-		// A card in the frontend and one in hell; in the jungle between them they come down vines,
-		// and over the frontend's climb down ropes.
+		// A card only in the frontend, and ropes over its climb; vines in the jungle; in hell, one on
+		// a winged beast.
 		const found = level2.zones.map((zone) => {
 			const here = level2.spawns.filter((one) => one.x >= zone.from && one.x < zone.to);
 			const count = (kind: string) => here.filter((one) => one.kind === kind).length;
-			return [zone.theme, count('pinger'), count('roper')];
+			return [zone.theme, count('pinger'), count('roper'), count('rider')];
 		});
 		expect(found).toEqual([
-			['frontend', 1, 3],
-			['backend', 0, 2],
-			['hell', 1, 0],
+			['frontend', 1, 3, 0],
+			['backend', 0, 2, 0],
+			['hell', 0, 0, 1],
 		]);
+		// Over the Docker pen, between its two walls.
+		const rider = level2.spawns.find((one) => one.kind === 'rider') as { x: number };
+		const pen = level2.spawns.filter((one) => one.kind === 'docker').map((one) => one.x);
+		expect(rider.x).toBeGreaterThan(Math.min(...pen));
+		expect(rider.x).toBeLessThan(Math.max(...pen));
 		for (const kind of ['recruiter', 'hunter'] as const)
 			expect(kindsIn(level2).has(kind), kind).toBe(false);
 		// Level 3: out of a lift and down a rope, on every floor with a board.
@@ -2930,6 +2948,85 @@ describe('Recruiters, everywhere', () => {
 		// Never further than the screen from him.
 		for (const place of places)
 			expect(Math.abs(Number(place.split(',')[0]) - hero.x)).toBeLessThan(160);
+	});
+
+	describe('on a winged beast', () => {
+		const pen = levelOf({
+			id: 'pen',
+			rows: [
+				'.'.repeat(60),
+				...Array.from({ length: 12 }, () => '.'.repeat(60)),
+				`${'.'.repeat(30)}D${'.'.repeat(29)}`,
+				'.'.repeat(60),
+				`.@${'.'.repeat(56)}F.`,
+				'#'.repeat(60),
+			],
+		});
+		const rider = () => spawn(pen.spawns[0] as { kind: 'rider'; x: number; y: number });
+		/** Its passes, with him standing at `x`: where it went and what it threw. */
+		const fly = (x: number, seconds: number, from: Actor = rider()) => {
+			let actor = from;
+			const path: { x: number; y: number; mode: string; dir: number }[] = [];
+			const shots: Shot[] = [];
+			for (let t = 0; t < seconds; t += DT) {
+				const acted = act(actor, { x, y: 16 * TILE }, pen);
+				actor = acted.actor;
+				path.push({ x: actor.x, y: actor.y, mode: actor.mode, dir: actor.dir });
+				if (acted.shot) shots.push(acted.shot);
+			}
+			return { actor, path, shots };
+		};
+
+		it('stays away until he is near, then dives at him, pass after pass, from either side', () => {
+			const home = rider().home;
+			expect(fly(0, 6).path.every((spot) => spot.mode === 'hidden')).toBe(true);
+			const { path, shots } = fly(home.x, 12);
+			const passes = path.filter(
+				(spot, i) => spot.mode === 'charge' && path[i - 1]?.mode !== 'charge',
+			);
+			expect(passes.length).toBeGreaterThan(1);
+			// Down to where it is written, and never lower; from out of the picture.
+			expect(Math.max(...path.map((spot) => spot.y))).toBeCloseTo(home.y, 0);
+			expect(Math.min(...path.map((spot) => spot.y))).toBeLessThan(home.y - 8 * TILE);
+			// One way, then the other.
+			expect(new Set(passes.map((spot) => spot.dir)).size).toBe(2);
+			// Two offers a pass, at him (the last pass may not have got to its first).
+			expect(shots.length).toBeGreaterThanOrEqual(2 * (passes.length - 1));
+			expect(shots.every((shot) => shot.kind === 'offer' && shot.vy > 0)).toBe(true);
+		});
+
+		it('low enough to land on, at the bottom of its dive', () => {
+			const home = rider().home;
+			const top = home.y + bodyOf({ kind: 'rider' }).dy;
+			// Standing, his feet are on the floor; jumping, they go 53 pixels up.
+			expect(16 * TILE - top).toBeLessThan(53);
+			expect(top + bodyOf({ kind: 'rider' }).height).toBeLessThan(16 * TILE - BOX.height);
+		});
+
+		it('is a recruiter: touching him is nothing, a stomp sends him off and he comes back, sudo is the end of him', () => {
+			expect(isRecruiter(rider())).toBe(true);
+			const low = { ...rider(), mode: 'charge' as const, clock: PACE.rider.pass / 2 };
+			const stomped = stomp(low);
+			expect([stomped.mode, stomped.size]).toEqual(['sinking', 1]);
+			const back = fly(low.home.x, PACE.rider.away + PACE.rider.rest + 0.5, stomped);
+			expect(back.path.some((spot) => spot.mode === 'hidden')).toBe(true);
+			expect(back.actor.mode).toBe('charge');
+			// Walked into: nothing. With sudo: gone.
+			const flying = fly(low.home.x, PACE.rider.rest + PACE.rider.pass / 2).actor;
+			const body = bodyOf(flying);
+			const into = heroAt(flying.x + body.dx, flying.y + body.dy + 4);
+			const play: Play = { ...startPlay(pen), actors: [flying], shield: 0, hero: into };
+			const touched = advance(play, none, pen);
+			expect([touched.state, touched.actors[0]?.mode]).toEqual(['playing', 'charge']);
+			expect(advance({ ...play, sudo: 5 }, none, pen).actors[0]?.mode).toBe('gone');
+		});
+
+		it('is drawn 44×30, wings up and down, facing left', () => {
+			for (const frame of RIDER) {
+				expect(frame).toHaveLength(30);
+				for (const row of frame) expect(row).toHaveLength(44);
+			}
+		});
 	});
 
 	it('a card never turns up by a pipeline he goes down or comes out of', () => {

@@ -1050,6 +1050,16 @@ After playing it, the owner wanted enough lives to finish the game, fewer deaths
 - **Nobody by a pipeline** (owner: "where the pipe is, no enemy there"). The recruiter's card in the sky, which turns up over his head wherever he is, no longer turns up within seven tiles of a pipeline or lift he goes down or comes out of (`CLEAR`), as it already would not over someone he is about to talk to. The recruiters down ropes over the climb hang among its first spinners, well before the pipeline. A test keeps every enemy written in a level seven tiles clear of both ends of every pipeline and lift.
 - **Tests:** the count to fifteen and back to none, and purchases out of it; iOS a hit to touch and three story points to stomp, only what he has, the coins bursting out and gone; what is sold separately a hit to touch and one to stomp; the card away from pipelines; nobody written by one; eight spinners in the frontend; thirty story points and two 1kups, one hidden, in every level; Stack Valley's fifteen, fifteen and none; story points on every stretch of Release City; a stomp coming down a little from the side.
 
+## A recruiter on a winged beast, and the coffee by Chrome (2026-12-16)
+
+- **The card in the sky is the frontend's alone** (owner: "that's something specifically for the front-end level only"). Hell's is gone.
+- **In hell, a recruiter rides a winged beast over the Docker pen** (`D` in a level, kind `rider`), where Security has just handed over sudo (owner: "that's where it's better to have the power of the security"). The owner picked the grey wings of two drawings; it is our own dark beast, long neck, horns, a red eye, lit grey along its top so it shows on hell's sky, and no name or design from the books or films ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+  - While he is over the pen, it makes a pass every 1.4 s: in from one side, a dive in an arc down to just over his head and up again out of the picture, in 3.4 s, the next from the other side. It throws two offers at him on each pass, and says one in a bubble, as any recruiter does.
+  - It is a recruiter like the others: touching him is nothing; a stomp sends him up and away ("I will circle back") and he comes round again; with sudo, touching him is the end of him and his beast.
+- **Docker's whales have a name plate,** "Docker", like everyone else (owner: "it's quite obvious, but I would add it anyway… it's a lot of Dockers, but it's fine"): the ten in the pen and the ones Kubernetes drops in its fight. Only the AI's sub-agents go unnamed.
+- **The frontend's moka pot is on Chrome's terrace,** at the start, beside him (owner: "I need it there, 100%"), where it was up on the shelves of ice.
+- **Tests:** the passes, both ways, from out of the picture to where he is written; two offers a pass; low enough to land on; touching, stomping and sudo; the drawing; one recruiter of each kind in each stretch of level 2; the moka pot by Chrome.
+
 ## Planned next
 
 1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.

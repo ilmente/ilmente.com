@@ -72,7 +72,7 @@ export interface LevelMap {
 	 * it. `A` is the AI, level 1's boss, written on the floor in the middle of its arena. Recruiters,
 	 * four ways: `r` out of the pipeline he is written above; `R` out of the floor he is written on;
 	 * `N` in a card that turns up in the sky of the stretch he is written in; `H` down a rope, to
-	 * where he is written. People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the
+	 * where he is written; `D` on a winged beast, diving down to where he is written and away. People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the
 	 * prompt engineer, `E` the frontend lead, `J` the backend lead, and the heads of department: `C`
 	 * customer care, `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no
 	 * pipeline under it is a lift: he stands in it and presses down, and steps out at the next `^`.
@@ -204,6 +204,7 @@ export type Kind =
 	| 'agent'
 	| 'pinger'
 	| 'roper'
+	| 'rider'
 	| 'docker';
 
 const KINDS: Record<string, Kind> = {
@@ -232,6 +233,7 @@ const KINDS: Record<string, Kind> = {
 	R: 'hunter',
 	N: 'pinger',
 	H: 'roper',
+	D: 'rider',
 	d: 'docker',
 	A: 'ai',
 };

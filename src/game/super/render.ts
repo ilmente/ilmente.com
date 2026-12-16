@@ -102,6 +102,7 @@ import {
 	puffs,
 	QA,
 	type Rect,
+	RIDER,
 	ROBOT_EYES,
 	ROBOT_SIZE,
 	redButton,
@@ -365,6 +366,9 @@ function rowsOf(actor: Exclude<Actor, { kind: 'extra' }>): readonly string[] {
 	return actor.mode === 'down' ? flat(rows) : rows;
 }
 
+/** How far down the rider's picture the top of the recruiter's head is. */
+const RIDER_HEAD = 5;
+
 /** What its name plate says: an endpoint's carries its status, Kubernetes's what it is doing. */
 function nameOf(actor: Actor): string {
 	if (actor.kind === 'endpoint') {
@@ -440,6 +444,19 @@ function drawActor(
 		plate(rect, names.roper, actor.x + TILE / 2, actor.y + TILE + 2, 'enemy');
 		const talks = actor.mode === 'up' || (actor.mode === 'sinking' && actor.size === 1);
 		if (talks && seen) say(rect, offerOf(actor, theme), actor.x + TILE / 2, actor.y - 4, view);
+		return;
+	}
+	// A recruiter on a winged beast, flapping (still for anyone who asked for less motion), his
+	// name over his head and his offer over that: under the beast it would land on the hero's.
+	if (actor.kind === 'rider') {
+		if (shown(actor) <= 0) return;
+		const frame = STILL ? 0 : Math.floor(tick / 8) % 2;
+		sprite(rect, RIDER[frame] ?? RIDER[0], actor.x, actor.y, actor.dir > 0);
+		const middle = actor.x + 24;
+		const head = actor.y + RIDER_HEAD;
+		plate(rect, names.rider, middle, head - LABEL_GAP, 'enemy');
+		const talks = actor.mode === 'charge' || (actor.mode === 'sinking' && actor.size === 1);
+		if (talks && seen) say(rect, offerOf(actor, theme), middle, head - LABEL_GAP - 3, view);
 		return;
 	}
 	// The recruiter comes up out of his pipeline: only the part above its rim is drawn.
@@ -539,9 +556,10 @@ function drawActor(
 		if (actor.mode === 'wait') spinner(rect, middle, actor.y - LABEL_GAP - 8, tick);
 		else speedLines(rect, actor.dir > 0 ? actor.x - 14 : actor.x + TILE * 2 + 2, actor.y);
 	}
-	// Whales, Kubernetes's or the pen's, and sub-agents go unnamed. Flat on the floor, PHP's name comes
-	// down with him.
-	if (actor.kind === 'whale' || actor.kind === 'agent' || actor.kind === 'docker') return;
+	// Sub-agents go unnamed. Docker's whales, the pen's and Kubernetes's, are named like everyone
+	// else (owner: "it's quite obvious, but I would add it anyway"). Flat on the floor, PHP's name
+	// comes down with him.
+	if (actor.kind === 'agent') return;
 	const drop = actor.mode === 'down' ? TILE / 2 : 0;
 	plate(rect, nameOf(actor), middle, actor.y - rise - LABEL_GAP + drop, 'enemy');
 	// Over the boss, once it is awake: how many stomps it still needs.
