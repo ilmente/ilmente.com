@@ -3,9 +3,18 @@
 
 import { palette } from '../ui/pixels';
 import { drawBackdrop } from './backdrops';
-import type { Cave, Door, Gate, Turret } from './cave';
+import {
+	AIR,
+	type Cave,
+	cellAt,
+	type Door,
+	type Gate,
+	inRect,
+	type Rect,
+	type Turret,
+} from './cave';
 import { drawAmbience, paintMinimap } from './paint';
-import type { Race } from './race';
+import { type Race, solidOf } from './race';
 import { nose, PHYSICS, type SpritePixel, sprites, step } from './ship';
 
 /** The screen: 320×200, like the old games. */
@@ -32,6 +41,83 @@ const SHIP: Record<SpritePixel['part'], string> = {
 	edge: palette.k ?? C.black,
 };
 const SPARKS = [C.white, C.yellow, C.orange, C.face] as const;
+
+/**
+ * The shield's aura (BUBBLE in ship.ts is the part that bounces; this is what you see): magenta
+ * rings round the ship, a little bigger than it, holding still, over a shimmer of pixels drifting
+ * across inside, as in a force field. A ripple rolls out each time
+ * it bounces. Drawn only on air, so against rock it flattens instead of sinking in.
+ */
+const AURA = {
+	/** Radius of the inner ring. */
+	radius: 9.5,
+	/** Inside: every third pixel on a diagonal, the diagonals moving on every `every` frames. */
+	fill: { colour: '#ff33aa', alpha: 0.22, every: 5 },
+	rings: [
+		{ colour: '#ff66dd', alpha: 0.9 },
+		{ colour: '#ff33aa', alpha: 0.45 },
+		{ colour: '#cc2288', alpha: 0.2 },
+	],
+	/** The ripple: how long it lasts, how fast it grows (px/s), and how strong it starts. */
+	ripple: { colour: '#ffaaee', life: 0.6, speed: 20, alpha: 0.7 },
+} as const;
+
+/** Every pixel within `r` of the middle, and the ones of those on the edge. Kept, by tenths. */
+const discs = new Map<number, { all: [number, number][]; rim: [number, number][] }>();
+function disc(r: number) {
+	const key = Math.round(r * 10);
+	const known = discs.get(key);
+	if (known) return known;
+	const within = (dx: number, dy: number) => Math.hypot(dx, dy) <= key / 10;
+	const all: [number, number][] = [];
+	const reach = Math.ceil(key / 10);
+	for (let dy = -reach; dy <= reach; dy++)
+		for (let dx = -reach; dx <= reach; dx++) if (within(dx, dy)) all.push([dx, dy]);
+	const rim = all.filter(
+		([dx, dy]) =>
+			!within(dx + 1, dy) || !within(dx - 1, dy) || !within(dx, dy + 1) || !within(dx, dy - 1),
+	);
+	const made = { all, rim };
+	discs.set(key, made);
+	return made;
+}
+
+/** Draws one layer of the aura round (x, y): the shimmer under the ship, or the rings over it. */
+function drawAura(
+	ctx: CanvasRenderingContext2D,
+	cave: Cave,
+	solid: readonly Rect[],
+	x: number,
+	y: number,
+	layer: 'fill' | 'rings',
+	bumped: number,
+	tick: number,
+) {
+	const air = (px: number, py: number) =>
+		cellAt(cave, px, py) === AIR && !solid.some((r) => inRect(r, px, py));
+	const dots = (cells: [number, number][], colour: string, alpha: number) => {
+		ctx.globalAlpha = alpha;
+		for (const [dx, dy] of cells) if (air(x + dx, y + dy)) px(ctx, x + dx, y + dy, colour);
+		ctx.globalAlpha = 1;
+	};
+	const r = AURA.radius;
+	if (layer === 'fill') {
+		const shift = Math.floor(tick / AURA.fill.every);
+		const shimmer = disc(r).all.filter(([dx, dy]) => (((dx + dy + shift) % 3) + 3) % 3 === 0);
+		dots(shimmer, AURA.fill.colour, AURA.fill.alpha);
+		return;
+	}
+	AURA.rings.forEach((ring, i) => {
+		dots(disc(r + i).rim, ring.colour, ring.alpha);
+	});
+	const { ripple } = AURA;
+	if (bumped < ripple.life)
+		dots(
+			disc(r + AURA.rings.length - 1 + bumped * ripple.speed).rim,
+			ripple.colour,
+			ripple.alpha * (1 - bumped / ripple.life),
+		);
+}
 
 /** 3×5 digits for the gate tags. */
 const DIGITS = [
@@ -190,13 +276,17 @@ export const camera = (cave: Cave, x: number, y: number): { x: number; y: number
 	y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
 });
 
-/** Draws one frame. `tick` only animates things (blinking, marching dots, flicker). */
+/**
+ * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
+ * (THERAPY, cheats.ts), the ship flies in its aura.
+ */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
 	cavePicture: HTMLCanvasElement,
 	cave: Cave,
 	race: Race,
 	tick: number,
+	shield = false,
 ) {
 	const { ship } = race;
 	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
@@ -238,6 +328,8 @@ export function drawFrame(
 	if (ship.state !== 'crashed') {
 		const x = Math.round(ship.x);
 		const y = Math.round(ship.y);
+		const solid = shield ? solidOf(cave, race) : [];
+		if (shield) drawAura(ctx, cave, solid, x, y, 'fill', ship.bumped, tick);
 		if (ship.thrusting) {
 			// The flame comes out of the notch at the back and flickers.
 			const n = nose(ship);
@@ -254,6 +346,7 @@ export function drawFrame(
 		}
 		for (const pixel of sprites[step(ship)] ?? [])
 			px(ctx, x + pixel.dx, y + pixel.dy, SHIP[pixel.part]);
+		if (shield) drawAura(ctx, cave, solid, x, y, 'rings', ship.bumped, tick);
 	}
 	ctx.restore();
 

@@ -11,6 +11,8 @@ export const KEYS = {
 	power: 'finestre.power.v1',
 	/** Thrust Issues: the best time on each track, in seconds, by track id (src/game). */
 	thrustIssues: 'finestre.thrust-issues.v2',
+	/** Thrust Issues: the ids of the tracks finished in THERAPY, which keeps no time but still opens the next. */
+	thrustIssuesTherapy: 'finestre.thrust-issues.therapy.v1',
 	/** Super Ale: which of its three things are fixed, by the id of each level finished (src/game/super). */
 	superAle: 'finestre.super-ale.v1',
 	/** "off" once the visitor unticks "Show this Welcome screen next time" (docs/adr/0015). */

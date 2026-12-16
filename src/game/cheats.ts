@@ -1,8 +1,9 @@
 // Cheat codes for Thrust Issues: typed, letter by letter, on the title screen or the cave list,
 // or in the address. Each one switches on, or off again. See docs/adr/0009-game-gravity-flyer.md
 //
-// - god: the ship never blows up. It bounces off rock, doors and turrets, and turret shots
-//   pass through it. Best times aren't saved while it is on.
+// - god: the ship never blows up. It flies in a bubble (BUBBLE in ship.ts) that bounces off rock,
+//   doors and turrets, and turret shots pass through it. The fuel never runs out. Best times
+//   aren't saved while it is on.
 // - open: every cave is open, in any order, not one after the other.
 
 export type Cheat = 'god' | 'open';
