@@ -1094,6 +1094,116 @@ The owner played all three and asked for the game to be "a little bit more going
 - **Seen** in a browser: the prompt engineer on his spot and in the meeting room; the whole map with its three names, and the arch; frames painted from the game's own code of the frontend's new stretch, the lobby's wall and Sales's start. **Not seen:** any of it played by hand.
 - **Tests:** the moka pots where the owner put them; the stretch with only Security, and its bump; Security after QA, before the flock; the pen after a moka pot and no Security in hell; the 1kups' count and places; the wall over Product; the names under the pads; the batch jobs never resting; Kubernetes's gaze reaching the wall, and a container dropping on him there.
 
+## Rebalanced from the whole map: an offer to land on, fewer cards, a pen that goes round (2026-12-17)
+
+The owner went through every level laid out end to end (a dev-only page, `src/game/super/overview.html` on the dev server, drawn from `rooms.ts` with the game's own art) and asked for these changes. Level 1 stays as it is ("very equilibrated"). This replaces what the sections above say where they differ.
+
+- **A recruiter's job offer can be landed on.** It is a plate with "JOB OFFER" on it, white on his letterhead's blue, with wind behind it: the flame's shape, in white (`WIND_TAIL`), so it does not read as fire. Landing on it gets rid of it and he bounces off, as off anyone; touched any other way it is still a hit. All of the plate can be touched (`shotBox`), not the 7×8 of other shots. Touching a recruiter himself is still nothing.
+- **Stack Valley's frontend:** the card in the sky turns up only while he is about where it is written, from six tiles short of it to twelve past it (`PACE.card`). Before, one card turned up all the way along, also after Security and over Safari. There are two now:
+  - **Over the slider** across the first pit, from as soon as he is down the slope from Chrome (owner: "that comes off, and you need to fight it back"). None by Chrome itself, and none before Security.
+  - **None by iOS** any more: there was one, and it went. Even moved into the dip it came too late, once he was past (owner: "just remove it from there… there are gonna be plenty of recruiters afterwards").
+  - **iOS is bigger and fast** instead (owner: "really fast… I don't want to be able to escape"): drawn 30×30, its picture half as big again with every other pixel doubled (`IOS`), the whole apple to touch, at 90 px/s, against his 110. It no longer follows him, which had it waiting for him at the near side of its dip: it **patrols its dip, up and down like the Nokia**, from its far side (owner). Stomped, it costs story points and breaks into the four things sold separately, as before. Its ramps still keep it in its dip.
+  - **On the climb,** between the two ropes, which stay: three recruiters among its spinners (owner: "the challenge is actually to move around among them"), with the moka pot before it.
+- **The jungle:**
+  - The recruiter down a vine after Kafka is gone. The other one is over the middle of the second tortoise, with a 1kup under him (owner: "if you want that, you need to fight for it").
+  - More Grafana alerts: one at the start of the first pond, one at the end of the last pond before QA (three in it), and in the second water one wherever there is no lily pad, the tortoise's two ends included. The ones in the same water jump one after another, left to right, each as the one before is at the top.
+  - Four more tiles of ground before QA, so that the new alert keeps seven tiles from him, and five more after him. Then, in turn: no Security in the jungle and a moka pot in his place; and then, **Security back** (owner: "it's nicer to actually have security once you get there"), seven tiles further on, with **a pond three tiles wide and one Grafana alert in it** between him and QA ("the simplest things ever"), seven tiles from each of them. Seven more tiles of ground before the step, the queue and the flock. The moka pot right after the flock stays.
+  - **The memory leak:** the water rises at 32 px/s, not 14, and all five clods of the stair drop a moment after he lands, like any broken block.
+- **Hell:**
+  - **The Docker pen goes round,** and the rider over it is a tile higher: superseded the same day by the stream below.
+  - **The lava field is four tiles wider,** twenty-four, so that every third party, the last included, runs over lava only, with a tile to spare at each end. The 1kup is still over its middle.
+- **Seen:** the levels in the overview page. **Not seen:** any of it played by hand. The leak's pace is a first guess: at 32 px/s a jump up every three quarters of a second keeps ahead of it.
+- **Tests:** the offer landed on and touched; the card only near where it is written, and over the slider, iOS and the climb but not Chrome or Safari; alerts in sequence; the lava under every third party's run; the 1kups' count; Security and the moka pots in the jungle.
+
+- **Security is there only while there is something to get from him** (owner: "it's nice to show something when there is something to get"): once he has handed over sudo he is gone from the level, in all three levels, after a death too, as a moka pot is once drunk.
+
+### Docker's whales: a stream out of a forge (2026-12-17)
+
+The owner wanted the whales to fall somewhere and keep coming, "never a hole in the chain", to be ridden, and the recruiter off them. He picked **the forge** from three sketches (a pale citadel, a portal, a forge).
+
+- **The stretch:** out of the pipeline, the moka pot, a pit two tiles wide with no bottom, then thirty tiles of lava, and the forge on the ground at the far end. Written as a run of `<` in the floor's row over lava (a lift of kind `stream`, `lifts.ts`).
+- **The whales swim at him,** out of the forge's mouth, left along the lava, one every 48 px, and over the pit's edge, where they fall out of the picture; then round again, never one missing. Between two of them is 28 px of lava: wider than he is, so he cannot walk from one to the next, only jump (owner: "I need to jump from one to another, and that's the only way to cross"; at 4 px apart, as first built, he walked across). They are **platforms now, not enemies**: he stands on their backs, the containers, and they carry him back towards the pit while he goes the other way. Standing still, he goes over the edge with them. A simulated player who picks a longer or shorter jump to land on a whale gets across in about six seconds and nine jumps.
+- **The forge** (`FORGE`, `forge` in `art.ts`): a furnace of dark stone in courses, a chimney with smoke, molten metal behind a window with a whale-shaped mould in it, and low on its left the mouth the whales come out of, glowing. A whale shows only as far as it has come out of the mouth. **Each whale has its plate, "Docker",** as Kubernetes's do; **the forge has none** (owner: "otherwise it seems like the factory is the enemy while it's not").
+- **The Docker pen and its whales as enemies are gone** (`d` in a level, kind `docker`), and with them the high bounce off them. Kubernetes's whales are as they were.
+- **The recruiter on the winged beast is over the first fire past the forge,** and comes as he lands off the whales, not while he is on them; the one over Terraform's bridge stays.
+- **Seen:** frames painted from the game's own code: the pit with a whale going over, the stream, the forge with whales coming out. A simulated run across, and one hopping. **Not seen:** played by hand.
+- **Tests:** lava under the whole stream, a pit before it and ground after it; a moka pot before it and nobody on it; the gaps all the same, too wide to walk and within a jump; crossed by jumping, from five different moments, and never by walking; standing still carries him into the pit; the whales clipped at the mouth; the rider over the first fire, coming only once he is off the whales; the iOS card not before the dip; the jungle's moka pots and no Security there.
+
+### After another go (2026-12-17)
+
+- **The moka pots come back after every death,** in all three levels (owner: "otherwise, on the first run it's easy; the other runs are complicated"). Who he has talked to he still keeps, and Security, once he has given sudo, stays gone.
+- **No recruiter in the jungle any more:** the last one, over the second tortoise, is gone; the 1kup over it stays.
+- **Two recruiters in hell, and two only** (owner: "2 only, not 3"): each rider makes one pass, when he gets to it, and is gone; stomped, he flies off and does not circle back, whatever he says. One over the first fire past the forge, one over Terraform's bridge. Before, each came round again for as long as he stayed near, and the first one, while he waited out the fires, looked like a third.
+
+### Senior, Principal, a new leap, and words over his head (2026-12-17)
+
+The owner chose each from sketches.
+
+- **The Senior is only taller,** eight pixels, and no wider than the Junior (owner: "no reference to fat"). Three rounder ones were drawn and turned down.
+- **A third size, the Principal:** a moka pot taken as a Senior. **Gold armour**, the owner's pick of ten (gold, silver, bronze, onyx, crimson, a knight, crystal, a robot, a power suit), from the spirit of the golden armours in an old anime, our own drawing ([0007](0007-styling-vanilla-css-and-original-assets.md)): a crown with a red stone over his beard, **shoulders flat on top and straight out, closing in a triangle to the arm** (owner: "not pointy… flat, triangular"), a breastplate, gauntlets, a belt, greaves. As tall as a Senior, 20 pixels wide, drawn over the middle of the same box: being bigger is no harder to play. A hit takes him out of the armour, a Senior again; another moka pot as a Principal does nothing more. No remark is said for either: the coffee's and the hit's lines are about Seniors and Juniors (`PRINCIPAL`, `principal` on the hero).
+- **A new leap, for all three** (owner's pick, "B", over legs apart): the front knee up to the waist, the back leg straight behind, the front arm forward to the elbow and up, a fist beside his face. The Principal's is a gold gauntlet; the gold bar past his crown that the owner could not read is gone.
+- **Words over his head** (owner: "so I can see it right away"): 1KUP, SENIOR, PRINCIPAL and SUDO float up from over his head and fade, in 1.4 s (`cheer`, `copy.superGame.cheers`). The remark in the score line stays as it was.
+- **Seen:** frames painted from the game's own code of each size standing and leaping, and each word. **Not seen:** played by hand.
+- **Tests:** the sizes of all three; the leap's feet; a moka pot making a Senior, a second a Principal, a hit a Senior again, a death a Junior; the words, and their going.
+
+### Debugging: becoming a Principal pauses everything (2026-12-18)
+
+The owner's idea ("you become principal. Boom, you unlock debugging"), from sketches he chose and corrected.
+
+- **For three seconds after he becomes a Principal, everything hostile stops** (`RULES.debug`, `debug` on the play): every enemy at a breakpoint, whatever is in the air hanging there, the Gira board, the fires, the deadline clocks, what moves and the memory leak. The world's clock stands still, sprint and all. He moves, nothing can hurt him, and **whatever he touches is gone on the spot, as with sudo** (owner: "just destroy it on the spot"), but for a third party, a database, the Nokia and a boss. After the three seconds he is a Principal as any other. The people on his side are not enemies, and are left as they are.
+- **How it looks:** an icy, "a little bit pyrotechnical" wave out from where he became one: a flash, three rings broken up so they sparkle, sparks white, pale blue and a little gold (`debugWave`), drawn under him, so it is plainly him changing, with PRINCIPAL rising over his head. As it passes, everything but him goes dim and cold; **a red breakpoint dot over every enemy's name plate** (owner: "above the label, not on the enemy") (`breakpoint`); and across the top a banner, **PAUSED IN DEBUGGER**, a dot more each second, three, and then everything goes again. No word over each enemy, and no stars round their heads: they were drawn, and left out.
+- **More coffee in the jungle,** so that it can happen: a moka pot on the bank after the second water, so the one right after the flock and this one, with the water between them, make a Principal of him if he gets across alive. Level 1 already has two near each other, by the start and a third of the way in.
+- **Seen:** frames painted from the game's own code of the flash, the wave and the pause. **Not seen:** played by hand. **Tests:** for three seconds nothing moves and nothing hurts him, and the clock stands still; after them, everything goes again.
+
+### No Security; coffee instead, and debugging that adds up (2026-12-18)
+
+The owner played the Principal and decided against a flying sudo (sketched: a cape, a badge, a suit), and against Security as he was: "we just have coffee machines".
+
+- **No Security in any level.** Where each stood (level 1 before the hard part; level 2 after the frontend's slider and before the jungle's flock; level 3 out of the lift on Sales and on Legal) there is a moka pot. His drawing, his lines and sudo are kept in the code, for a use still to be found (owner: "I will reuse it"); the cheat code `security` in level 1 still starts him there.
+- **Debugging lasts 5 seconds, and adds up:** every moka pot he drinks as a Senior or a Principal sets it off (a Senior becomes a Principal; a Principal stays one), with a new wave, and one while it lasts adds 5 more (owner: "it's cumulative").
+- **Only what hurts stops** (owner: "the turtle, the log, or the bridges should keep working… the falling blocks should still be able to fall"): every enemy, whatever is thrown, the fires and the deadline clocks' hands (they keep a clock of their own, `still`, that stands while he debugs), the Gira board and the leak. Lifts, sliders, logs, tortoises, spinners, lights, Terraform's bridge and broken blocks go on, by the level's clock, as does the sprint.
+- **The banner no longer counts dots:** under PAUSED IN DEBUGGER a red bar empties as the seconds go, "similar to the one that we use for notifications".
+- Superseded above: three seconds, and the world's clock standing still.
+
+### Lava as a hit, a recruiter at iOS, and how debugging looks (2026-12-18)
+
+- **Lava and water are a hit, not death** (owner: "I should not die regardless… the only place which I die directly is if I fall into a pit"): a Principal is a Senior again, a Senior a Junior, and he is thrown back up out of it and back the way he came (`scalded`); a Junior dies. Just hit, it only throws him out. The memory leak's water is the same. A pit with nothing at the bottom still kills him outright.
+- ~~Debugging, he walks on lava and water~~: taken back the same day, below.
+- **Debugging, only the sky and the enemies go dim** (owner: "so I can see what's still functioning"): the ground, the blocks, the lava and whatever moves keep their colours; the enemies are drawn apart and dimmed by themselves (`enemyLayer`). **He flashes** through the colours of sudo, nearly white and back, slower as it runs out, without sudo's sparks.
+- **A recruiter on a rope over iOS's dip,** ahead of him as he lands in it. Every recruiter on a rope now waits until he is within eight tiles before coming down (`PACE.roperNear`), so that he is there in front of him, not whenever.
+
+### Harder again: lava while debugging, a moka pot less, and whales out of a portal (2026-12-18)
+
+The owner found the jungle "way too easy".
+
+- **Debugging is no help with lava or water** (owner: "you still need to jump and be agile… you can only defeat enemies"): they are a hit as always, a size less and thrown back out. Walking on them is gone. The leak's water, standing still while he debugs, is water all the same.
+- **No moka pot right after the microservices:** the next is on the far bank of the second water.
+- **Kubernetes's containers come out of a portal** (owner: "they need to appear a little bit higher so I can see them… a small portal opening"): a small blue portal opens 112 px over the floor, where the container is to drop, and stays open 0.7 s before the whale drops out of it; till then nothing of it can be touched (`opening`, `portal`). Before, the whale appeared at the eye's height and was on the floor in half a second.
+
+### The frontend, to be faced (2026-12-18)
+
+The owner, from a drawing he approved: "I really want the user to face every enemy… otherwise, you just fly through".
+
+- **One moka pot in the frontend,** on Chrome's terrace: none where Security stood, none after iOS. No Principal, no debugging there.
+- **No bump of ice after the slider:** flat floor, so that Android and the Nokia can come up to its edge as he crosses.
+- **Three sticky notes over the slider,** to hit as he rides it; the 1kup is no longer over it.
+- **A climb from the top of the scroll bar:** three steps of ice up to a 1kup at the very top of the level, and two down to the shelf and the hill before Safari, so that it brings him back where he was (owner: "going up and going down brings you always back to Safari").
+- **A sticky note shows what it pays:** hit, its story point jumps out of it and fades, as a hidden 1kup does (`chime`). Notes always counted as story points; nothing showed it. With the three new ones level 2 has 33 story points; the others keep their 30.
+
+### Jumping with the button held (2026-12-18)
+
+With the jump button kept down he keeps jumping: up, down, and up again the moment he lands, until the button is let go. Before, a held button did nothing after the first jump. A press that closes a conversation or Internet Explorer's window still never makes him jump, even when it is kept down.
+
+## The title screen: him, peeking (2026-12-17)
+
+The owner wanted the first picture of the game to be his own, not the map: "my bald head… peeking from the border", in the game's pixel style, and sent three photographs of himself peeking over a cushion. He chose from three sketches (on a warm wall over the cushion; the grin over the map; under the stars over a wall) and then went round it four times.
+
+- **The picture** (`drawTitle` in `render.ts`, `peeking` in `art.ts`): night and stars, as on the story's first card; a wall of level 1's bricks along the bottom; a green pipeline on the right; and his head, a little left of the middle, peeking up over the wall, eyes up and to his left, at the pipeline (owner: "it gives the idea what I'm looking at"). Only his eyes and the top of his nose show over the wall.
+- **His head:** completely bald, and shining (a wide glow, a bright streak, a twinkle, light along the curve); thick brows; an ear each side; and **sideburns on the edge of his face, against each ear**, from the top of the ear down, about five pixels wide, speckled brown and brownish grey a little darker than his skin, not as dark as his brows (owner: "attached to the ear… on the border of the face"). No glasses: a version with his own (big, soft-oval, reddish tortoiseshell, silver rivets) was drawn, and he chose the one without.
+- **The words go over the sky at the top** (`game__menu--top`), not in the middle, and nothing dims the picture.
+- Painted once, the first time it is shown.
+- **Seen** in the running game, in a desktop-sized window and in a tall narrow one; Enter still goes on to the story. **Tests:** the drawing stays in its box, shines on top, and has its sideburns on both sides, on the edge of his face by the ears, none higher than the ears.
+
 ## Planned next
 
 1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.

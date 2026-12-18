@@ -252,10 +252,14 @@ export const copy = {
 			card: { app: RECRUITER, when: 'now', yes: 'Accept', no: 'Ignore' },
 		},
 		/**
-		 * Words that are thrown: Management's priorities and the AI's apologies as plates, and what
-		 * is written in Kubernetes's fireball.
+		 * Words that are thrown: Management's priorities, the AI's apologies and a recruiter's job
+		 * offer as plates, and what is written in Kubernetes's fireball.
 		 */
-		thrown: { p0: 'P0', urgent: 'URGENT', sorry: 'SORRY', oom: 'OOM' },
+		thrown: { p0: 'P0', urgent: 'URGENT', sorry: 'SORRY', oom: 'OOM', offer: 'JOB OFFER' },
+		/** Over his head, floating up, for what he has just got (owner's words). */
+		cheers: { up: '1KUP', senior: 'SENIOR', principal: 'PRINCIPAL', sudo: 'SUDO' },
+		/** Across the top while he debugs, a dot more each second (owner's words). */
+		debugging: 'PAUSED IN DEBUGGER',
 		/** Over Management while a point can be landed, and once he has given in. */
 		onCall: 'On a call',
 		givenIn: 'Fine',

@@ -183,6 +183,11 @@
 	text-shadow: var(--game-shadow);
 }
 
+/* Over a picture that leaves the sky for them: Super Ale's title screen */
+.game__menu--top {
+	justify-content: flex-start;
+}
+
 .game__title {
 	color: var(--c-game-title);
 	font-size: calc(var(--game-px) * 12);

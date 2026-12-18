@@ -62,8 +62,15 @@ export interface Hero {
 	/** Seconds since the jump button went down, while that press is still unused. */
 	wish: number | null;
 	jumpHeld: boolean;
+	/** Jumping with the button kept down since: each time he lands, he goes up again. */
+	hopping: boolean;
 	/** A Senior, after a moka pot: taller, and one hit only makes him a Junior again. */
 	tall: boolean;
+	/**
+	 * A Principal, after another moka pot as a Senior: the same size, in gold armour, and one hit
+	 * only makes him a Senior again. Never without `tall`.
+	 */
+	principal: boolean;
 	/** Which way the slope he is standing on goes down: -1 left, 1 right. 0 on anything else. */
 	slope: -1 | 0 | 1;
 }
@@ -81,7 +88,9 @@ export const heroAt = (x: number, y: number, tall = false): Hero => ({
 	airTime: 0,
 	wish: null,
 	jumpHeld: false,
+	hopping: false,
 	tall,
+	principal: false,
 	slope: 0,
 });
 
@@ -146,7 +155,9 @@ export function move(hero: Hero, input: Input, level: Level, gone?: ReadonlySet<
 	let vy = Math.min(hero.vy + MOVE.gravity * DT, MOVE.fall);
 
 	// The button: a new press is remembered for a moment, so jumping just before landing works.
-	let wish = input.jump && !hero.jumpHeld ? 0 : hero.wish === null ? null : hero.wish + DT;
+	// Kept down after a jump, it is pressed anew all the time: he lands and goes up again.
+	const pressed = input.jump && (!hero.jumpHeld || hero.hopping);
+	let wish = pressed ? 0 : hero.wish === null ? null : hero.wish + DT;
 	if (wish !== null && wish > MOVE.early) wish = null;
 	const jumped = wish !== null && hero.airTime <= MOVE.coyote;
 	if (jumped) {
@@ -236,7 +247,9 @@ export function move(hero: Hero, input: Input, level: Level, gone?: ReadonlySet<
 			airTime: grounded ? 0 : jumped ? MOVE.coyote + DT : hero.airTime + DT,
 			wish,
 			jumpHeld: input.jump,
+			hopping: input.jump && (jumped || hero.hopping),
 			tall: hero.tall,
+			principal: hero.principal,
 			slope,
 		},
 		bumped,

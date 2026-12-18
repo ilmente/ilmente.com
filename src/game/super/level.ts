@@ -65,13 +65,14 @@ export interface LevelMap {
 	 * flytrap, rooted where it is written), `k` Kafka (in the air), `e` Postgres (on the floor), `s`
 	 * a microservice (in the air: several make a flock), `q` a queue (on the floor), `b` a batch job
 	 * (hanging from where it is written), and `p` a piranha, written in the floor's row over water.
-	 * `d` is a Docker whale, one of many in hell. `t`, written over lava, is a third party running on
-	 * it. Level 3's: `B` Management, the boss, written on the floor in the middle of his arena. `f`
+	 * In hell, a run of `<` in the floor's row, over lava, is a stream of Docker whales: cast in a
+	 * forge at its right end, they swim left along it one after another and go over the edge at its
+	 * left end, and he rides their backs. `t`, written over lava, is a third party running on it. Level 3's: `B` Management, the boss, written on the floor in the middle of his arena. `f`
 	 * is a fire, on and off by the clock. `c` is a deadline clock: its middle, with a hand of fire
 	 * that turns. `g` is where a ceiling light hangs from on its chain: it swings, and he stands on
 	 * it. `A` is the AI, level 1's boss, written on the floor in the middle of its arena. Recruiters,
 	 * four ways: `r` out of the pipeline he is written above; `R` out of the floor he is written on;
-	 * `N` in a card that turns up in the sky of the stretch he is written in; `H` down a rope, to
+	 * `N` in a card that turns up in the sky while the hero is about where he is written; `H` down a rope, to
 	 * where he is written; `D` on a winged beast, diving down to where he is written and away. People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the
 	 * prompt engineer, `E` the frontend lead, `J` the backend lead, and the heads of department: `C`
 	 * customer care, `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no
@@ -153,7 +154,7 @@ export const paceAt = (zone: Zone, x: number): number =>
  */
 export type Lift = Spot &
 	(
-		| { kind: 'slider' | 'progress' | 'scroll' | 'tortoise'; length: number }
+		| { kind: 'slider' | 'progress' | 'scroll' | 'tortoise' | 'stream'; length: number }
 		| { kind: 'spinner' }
 		| { kind: 'swing' }
 	);
@@ -204,8 +205,7 @@ export type Kind =
 	| 'agent'
 	| 'pinger'
 	| 'roper'
-	| 'rider'
-	| 'docker';
+	| 'rider';
 
 const KINDS: Record<string, Kind> = {
 	n: 'node',
@@ -234,7 +234,6 @@ const KINDS: Record<string, Kind> = {
 	N: 'pinger',
 	H: 'roper',
 	D: 'rider',
-	d: 'docker',
 	A: 'ai',
 };
 
@@ -347,10 +346,17 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'c') clocks.push(spot);
 			if (char === '$') poles.push(spot);
 			// A track is written as a run: it starts where the same character is not before it.
-			if ((char === '-' || char === '_' || char === 'u') && at(r, c - 1) !== char) {
+			if ((char === '-' || char === '_' || char === 'u' || char === '<') && at(r, c - 1) !== char) {
 				let end = c;
 				while (at(r, end + 1) === char) end++;
-				const kind = char === '-' ? 'slider' : char === 'u' ? 'tortoise' : 'progress';
+				const kind =
+					char === '-'
+						? 'slider'
+						: char === 'u'
+							? 'tortoise'
+							: char === '<'
+								? 'stream'
+								: 'progress';
 				lifts.push({ kind, ...spot, length: (end - c + 1) * TILE });
 			}
 			if (char === ':' && at(r - 1, c) !== char) {

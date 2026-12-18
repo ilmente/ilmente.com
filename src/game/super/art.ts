@@ -26,69 +26,139 @@ const HEAD: PixelRows = [
 	'..kppkttttkppk..',
 ];
 
+/**
+ * Jumping, his front fist up beside his face: the arm forward to the elbow, then up (owner: "the
+ * arm goes 90 degrees and up").
+ */
+const LEAP_FIST: PixelRows = [
+	'...kpppkppkpkkk.',
+	'...kcccppccckppk',
+	'...kcccccccckppk',
+	'...kttccccttkttk',
+];
+
 /** Hero A, the hoodie, facing right: the head and body never change, only the legs. */
 export const HERO = {
 	stand: [...HEAD, '...kkknnnnkkk...', '....knnkknnk....', '...kmmkkkkmmk...'],
 	walk: [...HEAD, '...kkknnnnkkk...', '...knnkkkknnk...', '..kmmk....kmmk..'],
-	// Jumping, one fist goes up.
+	// Jumping, a running leap (owner's pick, "B"): his front knee up to his waist, the back leg
+	// straight behind, the front fist up beside his face, the back arm swung back.
 	jump: [
-		...HEAD.slice(0, 3),
-		'...kppppppwpkkk.',
-		'...kppppppppkppk',
-		'...kpppkppkpkppk',
-		'...kcccppccckttk',
-		'...kcccccccckttk',
-		'...kttccccttkttk',
-		'..ktttttttttttk.',
-		'..kttkttttttkk..',
-		'..kttkttttk.....',
-		'..kppkttttk.....',
-		'...kkknnnnkkk...',
-		'..kmmknnnnkmmk..',
-		'...kk.kkkk.kk...',
+		...HEAD.slice(0, 5),
+		...LEAP_FIST,
+		'..kttttttttttttk',
+		'.kkttttttttttkk.',
+		'kttkttttttttk...',
+		'kppkknnnnnnnnk..',
+		'.kk.knnkkkknnk..',
+		'...knnk....kmmk.',
+		'..kmmk..........',
 	],
 } as const satisfies Record<string, PixelRows>;
 
 export type Pose = keyof typeof HERO;
 
-/** The Senior: the same man, eight pixels taller. */
+/** The Senior: the same man, eight pixels taller, and no wider (owner: "just taller"). */
 export const SENIOR: Record<Pose, PixelRows> = (() => {
-	// The same man, eight pixels taller, and rounder all over: wider on both sides, not a bump in
-	// front (owner: "I want the guy to become round").
-	const tall = (legs: readonly string[]): PixelRows => [
-		...HEAD.slice(0, 12),
+	const body: PixelRows = [
+		'..kttttttttttk..',
 		'..kttkttttkttk..',
-		'.kttkttttttkttk.',
-		'.kttkttttttkttk.',
-		'.kttkttttttkttk.',
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
+		'..kttkttttkttk..',
 		'..kppkttttkppk..',
 		'...kkknnnnkkk...',
 		'....knnkknnk....',
 		'....knnkknnk....',
 		'....knnkknnk....',
 		'....knnkknnk....',
-		...legs,
 	];
-	// His own last two rows: the shins and the shoes of each pose.
 	return {
-		stand: tall(HERO.stand.slice(14)),
-		walk: tall(HERO.walk.slice(14)),
-		// Jumping, one fist goes up, as it does when he is small.
+		stand: [...HEAD.slice(0, 9), ...body, ...HERO.stand.slice(14)],
+		walk: [...HEAD.slice(0, 9), ...body, ...HERO.walk.slice(14)],
 		jump: [
-			...HERO.jump.slice(0, 12),
-			'..kttkttttk.....',
-			'.kttkttttttk....',
-			'.kttkttttttk....',
-			'.kttkttttttk....',
-			'..kppkttttk.....',
-			'...kkknnnnkkk...',
-			'....knnkknnk....',
-			'....knnkknnk....',
-			'....knnkknnk....',
-			'....knnkknnk....',
-			...HERO.jump.slice(14),
+			...HEAD.slice(0, 5),
+			...LEAP_FIST,
+			'..kttttttttttttk',
+			'..kttttttttttkk.',
+			'.kkttttttttttk..',
+			'kttkttttttttk...',
+			'kttkttttttttk...',
+			'kppkttttttttk...',
+			'.kk.kttttttk....',
+			'....kknnnnkk....',
+			'....knnnnnnnnnk.',
+			'...knnkkkkkknnk.',
+			'...knnk....knnk.',
+			'..knnk.....kmmk.',
+			'..knnk..........',
+			'.knnk...........',
+			'kmmk............',
 		],
 	};
+})();
+
+/** A row from its left half: the right half is the same, the other way round. */
+const mirrored = (half: string) => half + [...half].reverse().join('');
+
+/** How much wider than everyone else the Principal is drawn: two pixels each side. */
+export const PRINCIPAL_WIDE = 20;
+
+/**
+ * The Principal: a moka pot more than a Senior (the owner's pick of ten, from the spirit of the
+ * golden armours in an old anime, our own drawing). Gold armour: a crown with a red stone, his
+ * beard under it, shoulders flat on top and straight out from his neck, closing in a triangle to
+ * his arm, a breastplate, gauntlets, a belt and greaves. As tall as a Senior, and 20 wide.
+ */
+export const PRINCIPAL: Record<Pose, PixelRows> = (() => {
+	const crown = ['.....k..k.', '....kikkik', '....kyyyyy', '....koooor', '.....kpppp'].map(
+		mirrored,
+	);
+	const face = ['.....kpppkppkpk.....', '.....kcccppccck.....', '.....kcccccccck.....'];
+	const armour = [
+		'kkkkkkkkcc',
+		'kiiiiiikcc',
+		'.kyyyyykyc',
+		'..kyyyykyy',
+		'...koykyiy',
+		'...kkykyyy',
+		'...kykyooy',
+		'...kykyyyy',
+		'...kpkkooo',
+		'.....kkyyy',
+		'......knnk',
+	].map(mirrored);
+	const top = ['....................', ...crown, ...face, ...armour];
+	const stand = [...top, ...['......kyyk', '......kiyk', '......koyk', '.....kmmkk'].map(mirrored)];
+	const walk = [
+		...top,
+		'.....kyyk..kyyk.....',
+		'.....kiyk..kyik.....',
+		'....koyk....kyok....',
+		'....kmmk....kmmk....',
+	];
+	// Jumping: the front arm out under the shoulder to the elbow and up, a gold fist beside his
+	// face; the front knee up, the back leg straight behind.
+	const jump = stand.map((row) => [...row]);
+	const put = (r: number, c: number, text: string) =>
+		[...text].forEach((ch, i) => {
+			const line = jump[r];
+			if (line) line[c + i] = ch;
+		});
+	for (let r = 14; r <= 17; r++) put(r, 15, '..');
+	put(14, 14, 'yyyk');
+	for (let r = 9; r <= 13; r++) put(r, 16, 'kyyk');
+	put(6, 16, 'kkkk');
+	put(7, 16, 'kiik');
+	put(8, 16, 'kiyk');
+	put(19, 0, '......knnnnnnk......');
+	put(20, 0, '......kyykyyyyyyk...');
+	put(21, 0, '.....kyyk....kmmk...');
+	put(22, 0, '....kiyk............');
+	put(23, 0, '...kmmk.............');
+	return { stand, walk, jump: jump.map((row) => row.join('')) };
 })();
 
 /**
@@ -414,6 +484,21 @@ const BLANK = '................';
 
 /** Where Android's eyes are in its picture: the row, and the column of each one's white. */
 export const ANDROID_EYES = { row: 5, cols: [5, 11] } as const;
+
+/**
+ * Its picture half as big again, nearest pixel: every other pixel of it doubled, so it stays
+ * sharp.
+ */
+const halfAgain = (rows: PixelRows): PixelRows => {
+	const span = (index: number) => Math.floor((index + 1) * 1.5) - Math.floor(index * 1.5);
+	return rows.flatMap((row, index) => {
+		const line = [...row].map((pixel, col) => pixel.repeat(span(col))).join('');
+		return Array.from({ length: span(index) }, () => line);
+	});
+};
+
+/** iOS as it is drawn in the level: 30×30 (owner: "I would make it 30 by 30"). */
+export const IOS: PixelRows = halfAgain(ENEMY.ios);
 
 /** Android about to fire, and firing: the same robot, eyes red. */
 export const ANDROID_HOT: PixelRows = ENEMY.android.map((row, y) =>
@@ -794,27 +879,58 @@ export function meetingRoom(rect: Rect, width: number, height: number, tick: num
 	rect(167, MEETING_FLOOR - 29, 2, 1, LIGHTS.ok);
 }
 
+/** The colours of a tail: its ball, the ball's core, and the tail from near to far. */
+interface TailColours {
+	ball: string;
+	core: string;
+	tail: readonly [string, string, string];
+}
+
+const FIRE_TAIL: TailColours = {
+	ball: '#ff6600',
+	core: '#ffcc00',
+	tail: ['#ff6600', '#ff3300', '#cc3300'],
+};
+
+/**
+ * The wind behind a recruiter's job offer: the shape of a flame, in white. What has it can be
+ * landed on; what has a flame cannot.
+ */
+export const WIND_TAIL: TailColours = {
+	ball: '#ffffff',
+	core: '#e6eeff',
+	tail: ['#ffffff', '#cfdcf5', '#9fb3d9'],
+};
+
 /**
  * The flame behind anything thrown that hurts (owner: "everything that kills me should have a
  * flame behind"): a short tail of fire, away from the way it is going. `x`, `y` is the thing's
- * middle.
+ * middle. In other colours, the same shape is the wind behind a job offer.
  */
-export function fireTail(rect: Rect, x: number, y: number, vx: number, vy: number, tick: number) {
+export function fireTail(
+	rect: Rect,
+	x: number,
+	y: number,
+	vx: number,
+	vy: number,
+	tick: number,
+	colours: TailColours = FIRE_TAIL,
+) {
 	const pace = Math.hypot(vx, vy) || 1;
 	const flick = Math.floor(tick / 3) % 2;
 	// A ball of fire round the thing itself, then a tail that thins out behind it.
-	rect(Math.round(x) - 6, Math.round(y) - 6, 12, 12, '#ff6600');
-	rect(Math.round(x) - 7 + flick, Math.round(y) - 4, 14, 8, '#ff6600');
-	rect(Math.round(x) - 4, Math.round(y) - 7 + flick, 8, 14, '#ff6600');
-	rect(Math.round(x) - 5, Math.round(y) - 5, 10, 10, '#ffcc00');
+	rect(Math.round(x) - 6, Math.round(y) - 6, 12, 12, colours.ball);
+	rect(Math.round(x) - 7 + flick, Math.round(y) - 4, 14, 8, colours.ball);
+	rect(Math.round(x) - 4, Math.round(y) - 7 + flick, 8, 14, colours.ball);
+	rect(Math.round(x) - 5, Math.round(y) - 5, 10, 10, colours.core);
 	for (let step = 1; step <= 6; step++) {
 		const size = 10 - step;
 		const cx = x - (vx / pace) * step * 5;
 		const cy = y - (vy / pace) * step * 5 + (step % 2 ? flick * 2 : -flick * 2);
-		const colour = step < 3 ? '#ff6600' : step < 5 ? '#ff3300' : '#cc3300';
+		const colour = colours.tail[step < 3 ? 0 : step < 5 ? 1 : 2];
 		rect(Math.round(cx - size / 2), Math.round(cy - size / 2), size, size, colour);
 		if (step < 4)
-			rect(Math.round(cx - size / 4), Math.round(cy - size / 4), size / 2, size / 2, '#ffcc00');
+			rect(Math.round(cx - size / 4), Math.round(cy - size / 4), size / 2, size / 2, colours.core);
 	}
 }
 
@@ -1538,13 +1654,8 @@ export function pips(rect: Rect, cx: number, y: number, left: number, of: number
 	}
 }
 
-/** One of the recruiter's job offers, thrown: a sheet with a blue letterhead. */
-export function offer(rect: Rect, x: number, y: number) {
-	rect(x, y, 7, 8, BLACK);
-	rect(x + 1, y + 1, 5, 6, WHITE);
-	rect(x + 1, y + 1, 5, 2, '#0066cc');
-	rect(x + 2, y + 4, 3, 1, '#999999');
-}
+/** A recruiter's job offer, thrown: its words on his letterhead's blue. */
+export const OFFER_BLUE = '#0066cc';
 
 /** A story point: a coin with a 1 on it. */
 export const POINT: PixelRows = [
@@ -2269,8 +2380,58 @@ const TRACK = '#9999ff';
 /** How a moving platform is painted: `back` when it is on its way back to where it started. */
 type Mover = (rect: Rect, x: number, y: number, width: number, back?: boolean) => void;
 
+/**
+ * The forge Docker's whales are cast in, at the right end of their stream, on the ground. It goes
+ * unnamed: the whales are each a Docker, and it is not the enemy (owner).
+ */
+export const FORGE = { width: 52, height: 50 } as const;
+
+/**
+ * The forge (owner's pick of three): a furnace of dark stone with a chimney, molten metal behind a
+ * window with a whale-shaped mould in it, and low on its left the mouth the whales come out of,
+ * onto the lava. `x` is its left side, `base` the floor it stands on. `docker build`, the old way.
+ */
+function forge(rect: Rect, x: number, base: number) {
+	const { width, height } = FORGE;
+	const top = base - height;
+	// The chimney, with smoke that has stopped where it was.
+	rect(x + 32, top - 26, 12, 27, BLACK);
+	rect(x + 33, top - 25, 10, 26, '#2a2a30');
+	rect(x + 31, top - 28, 14, 3, BLACK);
+	rect(x + 32, top - 27, 12, 1, '#4a4a52');
+	rect(x + 34, top - 35, 7, 4, '#444444');
+	rect(x + 29, top - 43, 9, 5, '#3a3a3a');
+	rect(x + 33, top - 50, 6, 4, '#333333');
+	// The furnace, stone in courses.
+	rect(x, top, width, height, BLACK);
+	rect(x + 1, top + 1, width - 2, height - 1, '#3a3a40');
+	rect(x + 1, top + 1, width - 2, 2, '#55555e');
+	for (let course = top + 8; course < base - 2; course += 7) {
+		rect(x + 1, course, width - 2, 1, '#2e2e34');
+		const shift = ((course - top) / 7) % 2 ? 0 : 6;
+		for (let joint = x + 4 + shift; joint < x + width - 2; joint += 12)
+			rect(joint, course - 6, 1, 6, '#2e2e34');
+	}
+	// The window onto the molten metal, and the mould in it.
+	rect(x + 6, top + 8, 40, 20, BLACK);
+	rect(x + 7, top + 9, 38, 18, '#ff8a1a');
+	rect(x + 9, top + 11, 34, 14, '#ffd23f');
+	rect(x + 13, top + 15, 18, 6, '#ff6a00');
+	rect(x + 12, top + 16, 1, 4, '#ff6a00');
+	rect(x + 31, top + 13, 3, 3, '#ff6a00');
+	rect(x + 33, top + 12, 2, 2, '#ff6a00');
+	rect(x + 15, top + 20, 12, 2, '#ff8a1a');
+	// A ledge under it, and the mouth, low on the left, glowing.
+	rect(x, top + 30, width, 3, '#55555e');
+	rect(x, base - 15, 20, 15, BLACK);
+	rect(x + 1, base - 14, 18, 14, '#1a1a1e');
+	for (let line = base - 12; line < base; line += 3) rect(x + 2, line, 16, 1, '#ff6a00');
+}
+
 /** What a moving platform runs along, painted once with the level. */
 export const TRACKS = {
+	// Docker's whales swim: what they come out of is the forge, at the stream's right end.
+	stream: (rect: Rect, x: number, y: number, length: number) => forge(rect, x + length, y),
 	// A tortoise runs along nothing: it swims.
 	tortoise: () => {},
 	// Where a light's chain hangs from: a bracket on the ceiling.
@@ -2310,6 +2471,8 @@ export const TRACKS = {
 
 /** The moving platforms themselves: `x`, `y` is the top left of what he stands on. */
 export const PLATFORMS: Record<Lift['kind'], Mover> = {
+	// One of Docker's whales, swimming left, the containers on its back what he stands on.
+	stream: (rect, x, y) => sprite(rect, WHALE, x - 2, y - 4),
 	// A legacy system: a tortoise, its shell just out of the water, its head the way it is going.
 	tortoise: (rect, x, y, width, back) => {
 		const head = back ? x - 5 : x + width - 1;
@@ -3740,3 +3903,176 @@ export const SCENERY = {
 		block: cabinet,
 	},
 } as const satisfies Record<string, Scenery>;
+
+/** His skin on the title screen, lit from his left: light, middle, shade, and the deepest. */
+const FACE = { light: '#f4c3a6', mid: '#e6a184', shade: '#c97f68', deep: '#a8604f' } as const;
+
+/** Where his head is on the title screen: its middle, its top, how wide, and the eyes' height. */
+export const PEEK = { cx: 140, top: 78, width: 118 } as const;
+
+/**
+ * The owner, peeking up on the title screen (his pick of sketches, drawn from his photographs):
+ * bald, all of it, and shining; buzzed sideburns on the edge of his face against each ear, a little
+ * darker than his skin, not quite as dark as his brows; thick brows; eyes up and to his left. Drawn
+ * down to his cheeks: whatever he peeks over is drawn over the rest. `cx`, `top`, `width` as
+ * `PEEK`.
+ */
+export function peeking(rect: Rect, cx: number, top: number, width: number) {
+	const half = width / 2;
+	const height = width * 1.32;
+	const dome = top + half;
+	const eyeY = Math.round(top + height * 0.5);
+	const bottom = eyeY + 30;
+	const halfAt = (y: number) => {
+		if (y < dome) return half * Math.sqrt(Math.max(0, 1 - ((dome - y) / half) ** 2));
+		// Down from the temples his face narrows a little towards the jaw.
+		const below = (y - dome) / (height - half);
+		return half * (1 - 0.18 * below * below);
+	};
+	const inside = (x: number, y: number) =>
+		y >= top && y < bottom && Math.abs(x + 0.5 - cx) <= halfAt(y + 0.5);
+	// An ear each side, at his eyes.
+	const ear = (x: number, y: number) =>
+		y < bottom &&
+		[cx - half - 2, cx + half + 1].some(
+			(ex) => ((x - ex) / 7) ** 2 + ((y - eyeY - 6) / 13) ** 2 <= 1,
+		);
+	const solid = (x: number, y: number) => inside(x, y) || ear(x, y);
+	for (let y = top - 1; y <= bottom; y++)
+		for (let x = Math.floor(cx - half - 12); x < cx + half + 12; x++) {
+			if (!solid(x, y)) {
+				if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))
+					rect(x, y, 1, 1, BLACK);
+				continue;
+			}
+			const across = (x + 0.5 - cx) / Math.max(halfAt(y), 1);
+			const check = (x + y) % 2 === 0;
+			let colour: string = FACE.mid;
+			if (across < -0.45 || (across < -0.3 && check)) colour = FACE.light;
+			if (across > 0.62 || (across > 0.48 && check)) colour = FACE.shade;
+			if (across > 0.86) colour = FACE.deep;
+			if (ear(x, y) && !inside(x, y)) colour = (x + y) % 3 ? FACE.shade : FACE.deep;
+			// The sideburns: on the edge of his face where it meets each ear, from the top of the ear
+			// down, speckled brown and brownish grey with some skin through them.
+			const edge = halfAt(y + 0.5);
+			const near = Math.min(x + 0.5 - (cx - edge), cx + edge - (x + 0.5));
+			const speck = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 100;
+			if (inside(x, y) && y >= eyeY - 8 && near < 5)
+				colour = speck < 50 ? '#5c3f30' : speck < 88 ? '#6e6058' : colour;
+			rect(x, y, 1, 1, colour);
+		}
+	// The shine on top: a wide glow, a bright streak, and a twinkle.
+	const sx = cx - half * 0.3;
+	const sy = top + 16;
+	for (let y = -7; y <= 7; y++)
+		for (let x = -18; x <= 18; x++)
+			if ((x / 18) ** 2 + (y / 7) ** 2 <= 1) rect(sx + x, sy + y, 1, 1, '#fbd9c2');
+	for (let y = -4; y <= 4; y++)
+		for (let x = -12; x <= 12; x++)
+			if ((x / 12) ** 2 + (y / 4) ** 2 <= 1) rect(sx + x, sy + y, 1, 1, '#fff0e4');
+	rect(sx - 9, sy - 2, 13, 2, WHITE);
+	rect(sx + 6, sy, 3, 2, WHITE);
+	rect(sx + 22, sy - 3, 4, 2, '#fff0e4');
+	rect(sx - 17, sy - 8, 9, 1, WHITE);
+	rect(sx - 13, sy - 12, 1, 9, WHITE);
+	rect(sx - 14, sy - 9, 3, 3, WHITE);
+	// Light along the top of his head, on his left.
+	for (let y = top + 6; y < top + half * 0.9; y++)
+		rect(Math.ceil(cx - halfAt(y + 0.5)) + 1, y, 2, 1, '#fbd9c2');
+	// Brows, thick, raised in the middle.
+	for (const [from, to, rising] of [
+		[cx - 40, cx - 8, true],
+		[cx + 8, cx + 40, false],
+	] as const)
+		for (let x = from; x <= to; x++) {
+			const part = (x - from) / (to - from);
+			const lift = Math.round(
+				Math.sin(Math.PI * (rising ? part * 0.8 + 0.1 : 0.9 - part * 0.8)) * 4,
+			);
+			rect(x, eyeY - 13 - lift, 1, 4, '#3b2519');
+		}
+	// Eyes, up and to his left: the whites, a brown iris up in the corner, a glint, a fold under.
+	for (const ex of [cx - 24, cx + 24]) {
+		for (let y = -5; y <= 5; y++)
+			for (let x = -10; x <= 10; x++)
+				if ((x / 10) ** 2 + (y / 5) ** 2 <= 1) rect(ex + x, eyeY + y, 1, 1, WHITE);
+		for (let x = -10; x <= 10; x++) {
+			const y = Math.round(-5 * Math.sqrt(Math.max(0, 1 - (x / 10) ** 2)));
+			rect(ex + x, eyeY + y - 1, 1, 2, BLACK);
+		}
+		rect(ex - 9, eyeY + 4, 18, 1, FACE.deep);
+		rect(ex + 1, eyeY - 4, 7, 7, '#6b4426');
+		rect(ex + 3, eyeY - 3, 3, 4, '#1a0f08');
+		rect(ex + 4, eyeY - 4, 1, 1, WHITE);
+		rect(ex - 8, eyeY + 8, 15, 1, FACE.shade);
+	}
+	// The top of his nose, lit on its left.
+	for (let y = eyeY + 4; y < bottom; y++) {
+		const wide = 3 + Math.round(((y - eyeY) / 26) * 9);
+		rect(cx - wide + 2, y, 2, 1, FACE.light);
+		rect(cx + wide - 2, y, 2, 1, FACE.shade);
+	}
+}
+
+/**
+ * The wave that goes out from him as he becomes a Principal and everything stops (the owner's
+ * pick: icy, "a little bit pyrotechnical"): a flash where he stands, then three rings, broken up so
+ * they sparkle, and sparks flying out past them. `part` is how far it has gone, 0 to 1.
+ */
+export function debugWave(rect: Rect, cx: number, cy: number, part: number) {
+	const r = 12 + part * 150;
+	if (part < 0.3)
+		for (let y = -14; y <= 14; y++)
+			for (let x = -14; x <= 14; x++) {
+				const d = Math.hypot(x, y) / (14 * (1 - part * 2));
+				if (d <= 1) rect(cx + x, cy + y, 1, 1, d < 0.5 ? WHITE : '#bfefff');
+			}
+	for (const [k, colour, thick] of [
+		[1, WHITE, 3],
+		[0.92, '#9fe6ff', 2],
+		[0.7, '#4fa8d0', 1],
+	] as const)
+		for (let a = 0; a < 360; a += 1.5) {
+			if ((a * 7 + Math.round(part * 40)) % 11 === 0) continue;
+			const t = (a * Math.PI) / 180;
+			rect(cx + Math.cos(t) * r * k, cy + Math.sin(t) * r * k * 0.75, thick, thick, colour);
+		}
+	for (let spark = 0; spark < 28; spark++) {
+		const t = (spark / 28) * Math.PI * 2 + (spark % 3) * 0.05;
+		const from = r * (0.95 + (spark % 4) * 0.04);
+		const to = from + 8 + (spark % 5) * 3 * (1 - part);
+		const colour = spark % 3 === 0 ? '#ffee88' : spark % 3 === 1 ? WHITE : '#bfefff';
+		for (let d = from; d < to; d += 1.5)
+			rect(cx + Math.cos(t) * d, cy + Math.sin(t) * d * 0.75, 2, 1, colour);
+		rect(cx + Math.cos(t) * (to + 4), cy + Math.sin(t) * (to + 4) * 0.75, 1, 1, WHITE);
+	}
+}
+
+/** A breakpoint: a red dot, outlined, with a glint. Over an enemy's name while he debugs. */
+export function breakpoint(rect: Rect, cx: number, cy: number) {
+	for (let y = -5; y <= 5; y++)
+		for (let x = -5; x <= 5; x++) {
+			const d = Math.hypot(x, y);
+			if (d <= 5) rect(cx + x, cy + y, 1, 1, d > 4 ? BLACK : '#e02020');
+		}
+	rect(cx - 2, cy - 3, 2, 1, '#ff9999');
+}
+
+/**
+ * Where one of Kubernetes's containers is about to drop from: a small portal in the air, an oval
+ * in its blue, opening (`part` 0 to 1) with sparks going round it. `cx`, `cy` its middle.
+ */
+export function portal(rect: Rect, cx: number, cy: number, part: number, tick: number) {
+	const wide = 3 + Math.round(part * 11);
+	const high = 1 + Math.round(part * 4);
+	for (let y = -high; y <= high; y++)
+		for (let x = -wide; x <= wide; x++) {
+			const d = (x / wide) ** 2 + (y / high) ** 2;
+			if (d > 1) continue;
+			rect(cx + x, cy + y, 1, 1, d > 0.6 ? '#326ce5' : d > 0.25 ? '#9fc3ff' : '#0b1a3a');
+		}
+	for (let spark = 0; spark < 4; spark++) {
+		const angle = tick / 6 + (spark * Math.PI) / 2;
+		rect(cx + Math.cos(angle) * (wide + 2), cy + Math.sin(angle) * (high + 2), 1, 1, WHITE);
+	}
+}
