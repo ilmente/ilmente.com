@@ -647,8 +647,8 @@ export const copy = {
 			end: 'Enter: end the fight   Esc: leave',
 			tapEnd: 'Fly: end the fight   Back: leave',
 			/**
-			 * The lobby's choices, on the right: the type and the style of map (between chevrons),
-			 * another map, and the start (docs/adr/0019).
+			 * The lobby's choices, on the right: the type, the style and the edges of map (between
+			 * chevrons), another map, and the start (docs/adr/0019).
 			 */
 			choices: {
 				type: 'Type',
@@ -779,8 +779,8 @@ export const copy = {
 		resize: 'Resize window',
 	},
 	/**
-	 * Programs › Thrust Issues Host: the setup for the room app (docs/adr/0019). Not signed, so
-	 * each system asks once before opening it: the lines say how.
+	 * host.exe in Programs › Thrust Issues: the setup for the room app (docs/adr/0019). Not
+	 * signed, so each system asks once before opening it: the lines say how.
 	 */
 	hostSetup: {
 		title: 'Thrust Issues Host Setup',

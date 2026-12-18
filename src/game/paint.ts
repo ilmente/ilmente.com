@@ -3,7 +3,7 @@
 // See docs/adr/0009-game-gravity-flyer.md
 import { type Rgb, rgb } from '../ui/colour';
 import { ditherPick } from '../ui/dither';
-import { AIR, around, type Cave, cellAt, hash, PAD, ROCK } from './cave';
+import { AIR, around, type Cave, cellAt, hash, PAD, ROCK, turns } from './cave';
 
 const BLACK: Rgb = [0, 0, 0];
 
@@ -41,6 +41,22 @@ function depthMap(cave: Cave): Uint8Array {
 	return depth;
 }
 
+/**
+ * Strata: bands 7 pixels deep, waving across. On a map whose sides join, the waves and the bands
+ * fit a whole number of times across and down it (the bands a whole number of colour rounds), so
+ * the rock meets itself at the joins.
+ */
+function strataOf(cave: Cave, colours: number): { wave: number; wiggle: number; band: number } {
+	if (!cave.wraps) return { wave: 1 / 23, wiggle: 1 / 7.3, band: 7 };
+	const TAU = Math.PI * 2;
+	const bands = Math.max(1, Math.round(cave.height / 7 / colours)) * colours;
+	return {
+		wave: turns(1 / 23, TAU, cave.width),
+		wiggle: turns(1 / 7.3, TAU, cave.width),
+		band: cave.height / bands,
+	};
+}
+
 function rockColour(
 	cave: Cave,
 	depth: number,
@@ -58,8 +74,9 @@ function rockColour(
 			return depth === 1 ? edge : dithered(rock, (depth - 2) / 8, x, y);
 		case 'strata': {
 			if (depth === 1) return edge;
-			const band = Math.floor((y + 5 * Math.sin(x / 23) + 3 * Math.sin(x / 7.3)) / 7);
-			return pick(rock, ((band % rock.length) + rock.length) % rock.length);
+			const { wave, wiggle, band } = strataOf(cave, rock.length);
+			const k = Math.floor((y + 5 * Math.sin(x * wave) + 3 * Math.sin(x * wiggle)) / band);
+			return pick(rock, around(k, rock.length));
 		}
 		case 'plate': {
 			// Lit where it faces up or left, shaded where it faces down or right.
@@ -101,7 +118,10 @@ export function paintCave(cave: Cave): HTMLCanvasElement {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return canvas;
 	const image = ctx.createImageData(width, height);
-	const put = (x: number, y: number, colour: Rgb) => {
+	// Off the picture, nothing; on a map whose sides join, a vine hanging over a join carries on
+	// on the other side.
+	const put = (px: number, py: number, colour: Rgb) => {
+		const [x, y] = cave.wraps ? [around(px, width), around(py, height)] : [px, py];
 		if (x < 0 || y < 0 || x >= width || y >= height) return;
 		const i = (y * width + x) * 4;
 		image.data[i] = colour[0];
@@ -233,8 +253,6 @@ function paintDecor(
 	});
 }
 
-const wrap = (value: number, size: number) => ((value % size) + size) % size;
-
 /**
  * Things floating in the air: they scroll slower than the camera, so they feel far away, and
  * are only drawn over air.
@@ -251,9 +269,9 @@ export function drawAmbience(
 	const depth = kind === 'twinkle' ? 0.3 : 0.6;
 	// On a map whose sides join, the specks go round a whole number of screens in the map's width
 	// and height, so they don't jump at a join.
-	const drift = (span: number, size: number) =>
-		cave.wraps ? (Math.max(1, Math.round((size * depth) / span)) * span) / size : depth;
-	const [driftX, driftY] = [drift(view.width, cave.width), drift(view.height, cave.height)];
+	const [driftX, driftY] = cave.wraps
+		? [turns(depth, view.width, cave.width), turns(depth, view.height, cave.height)]
+		: [depth, depth];
 	for (let i = 0; i < count; i++) {
 		const bx = hash(i, 11) * view.width;
 		const by = hash(i, 23) * view.height;
@@ -292,8 +310,8 @@ export function drawAmbience(
 				break;
 		}
 		if (!visible) continue;
-		const sx = Math.round(wrap(bx + dx - view.x * driftX, view.width));
-		const sy = Math.round(wrap(by + dy - view.y * driftY, view.height));
+		const sx = Math.round(around(bx + dx - view.x * driftX, view.width));
+		const sy = Math.round(around(by + dy - view.y * driftY, view.height));
 		if (cellAt(cave, sx + view.x, sy + view.y) !== AIR) continue;
 		ctx.fillStyle =
 			colours[(i + (kind === 'embers' ? tick >> 2 : 0)) % colours.length] ?? '#ffffff';

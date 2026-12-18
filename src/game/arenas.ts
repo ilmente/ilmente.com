@@ -1,12 +1,12 @@
-// Dogfight maps, made new for every fight (docs/adr/0019, part 3): a type, a style, how many
-// players and a number always give the same map, so the captain's game only sends those four and
-// every game builds the map itself.
-import { type CaveMap, hash, valueNoise } from './cave';
+// Dogfight maps, made new for every fight (docs/adr/0019, part 3): a type, a style, the edges, how
+// many players and a number always give the same map, so the captain's game only sends those (the
+// players are the round's) and every game builds the map itself.
+import { apart, around, type CaveMap, hash, valueNoise } from './cave';
 import { type ThemeId, themes } from './themes';
 
 /**
  * Dogfight: one great hall, few obstacles. Battlefield: more rock, places to hide and go round.
- * (Dogfight was called Open until 2026-12-18: Open is to be the maps with no side walls.)
+ * (Dogfight was called Open until 2026-12-18: Open is now the maps with no wall anywhere.)
  */
 export const ARENA_TYPES = ['battlefield', 'dogfight'] as const;
 export type ArenaType = (typeof ARENA_TYPES)[number];
@@ -115,9 +115,6 @@ export function roomyCells(grid: Grid, radius: number, square = false): Uint8Arr
 	return roomy;
 }
 
-/** `n` brought round into 0 to `size`: a map open on all sides. */
-const around = (n: number, size: number) => ((n % size) + size) % size;
-
 /**
  * The pieces of `cells` that hang together (sideways and up and down), biggest first; joined round
  * the sides too, when they `wrap`.
@@ -179,26 +176,26 @@ function hallOf(
 	rows: number,
 	pattern: number,
 	blocky: boolean,
-	open: boolean,
+	wraps: boolean,
 ): number[] {
 	const { size, level, clear } = SHAPES[type];
-	const noise = new Grid(cols, rows, open);
+	const noise = new Grid(cols, rows, wraps);
 	const snap = (v: number) => (blocky ? Math.floor(v / BLOCK) * BLOCK : v);
-	const border = open ? 0 : 3;
-	const periods = open ? ([cols / size, rows / size] as const) : ([0, 0] as const);
+	const border = wraps ? 0 : 3;
+	const periods = wraps ? ([cols / size, rows / size] as const) : ([0, 0] as const);
 	for (let y = border; y < rows - border; y++)
 		for (let x = border; x < cols - border; x++)
 			noise.set(x, y, valueNoise(snap(x), snap(y), size, pattern, ...periods) < level);
-	return pieces(roomyCells(noise, clear, blocky), cols, open)[0] ?? [];
+	return pieces(roomyCells(noise, clear, blocky), cols, wraps)[0] ?? [];
 }
 
 /**
  * How big a map is, in tiles. A map with open edges is a whole number of noise cells (and blocks)
  * each way, so its noise joins up at the sides.
  */
-function sizeOf(type: ArenaType, players: number, blocky: boolean, open: boolean) {
+function sizeOf(type: ArenaType, players: number, blocky: boolean, wraps: boolean) {
 	const { cols, rows } = arenaSize(players);
-	if (!open) return { cols, rows };
+	if (!wraps) return { cols, rows };
 	const { size } = SHAPES[type];
 	const unit = blocky ? (size * BLOCK) / gcd(size, BLOCK) : size;
 	return { cols: Math.round(cols / unit) * unit, rows: Math.round(rows / unit) * unit };
@@ -215,8 +212,8 @@ const OFF_THE_JOIN = 5;
 export function arenaMap({ type, theme, edges, players, seed }: Arena): CaveMap {
 	const { clear } = SHAPES[type];
 	const blocky = isBlocky(theme);
-	const open = edges === 'open';
-	const { cols, rows } = sizeOf(type, players, blocky, open);
+	const wraps = edges === 'open';
+	const { cols, rows } = sizeOf(type, players, blocky, wraps);
 
 	// Where a ship has room all round it; only the biggest piece of that stays, and the air is
 	// what those circles (squares) cover. Anything narrower, and any pocket off it, is rock again.
@@ -225,19 +222,19 @@ export function arenaMap({ type, theme, edges, players, seed }: Arena): CaveMap 
 	// The style is part of the pattern too: another style, another map.
 	const style = Object.keys(themes).indexOf(theme) + 1;
 	for (let attempt = 0; attempt < 12; attempt++) {
-		const found = hallOf(type, cols, rows, (seed * 16 + attempt) * 11 + style, blocky, open);
+		const found = hallOf(type, cols, rows, (seed * 16 + attempt) * 11 + style, blocky, wraps);
 		if (found.length > hall.length) hall = found;
 		if (hall.length >= HALL_AT_LEAST[type] * cols * rows) break;
 	}
 	// A map with open edges has no true side: its joins go where there is most air, so they are
 	// crossed in open flight, and seldom cut through rock.
-	const shift = open ? airiest(hall, cols, rows) : { x: 0, y: 0 };
+	const shift = wraps ? airiest(hall, cols, rows) : { x: 0, y: 0 };
 	hall = hall.map((at) => {
 		const x = around((at % cols) - shift.x, cols);
 		const y = around(Math.floor(at / cols) - shift.y, rows);
 		return y * cols + x;
 	});
-	const grid = new Grid(cols, rows, open);
+	const grid = new Grid(cols, rows, wraps);
 	for (const at of hall) {
 		const x = at % cols;
 		const y = Math.floor(at / cols);
@@ -249,8 +246,8 @@ export function arenaMap({ type, theme, edges, players, seed }: Arena): CaveMap 
 	// edges, from the joins.
 	const kept = new Uint8Array(cols * rows);
 	for (const at of hall) kept[at] = 1;
-	const margin = open ? OFF_THE_JOIN : 3 * clear + 8;
-	const edge = open ? OFF_THE_JOIN : 3;
+	const margin = wraps ? OFF_THE_JOIN : 3 * clear + 8;
+	const edge = wraps ? OFF_THE_JOIN : 3;
 	const spots: { x: number; y: number; ledge: boolean }[] = [];
 	for (let y = Math.max(2, edge); y < rows - Math.max(2, edge); y++)
 		for (let x = edge; x < cols - edge; x++) {
@@ -268,17 +265,17 @@ export function arenaMap({ type, theme, edges, players, seed }: Arena): CaveMap 
 	// each in turn moves to wherever is farthest from all the others, twice over. With open edges,
 	// apart is measured the short way round.
 	type Spot = (typeof spots)[number];
-	const apart = (a: Spot, b: Spot) => {
-		const dx = Math.abs(a.x - b.x);
-		const dy = Math.abs(a.y - b.y);
-		return open ? Math.min(dx, cols - dx) ** 2 + Math.min(dy, rows - dy) ** 2 : dx ** 2 + dy ** 2;
+	const tiles = { width: cols, height: rows, wraps };
+	const distance = (a: Spot, b: Spot) => {
+		const { dx, dy } = apart(tiles, a, b);
+		return dx ** 2 + dy ** 2;
 	};
 	const farthestFrom = (taken: readonly Spot[]): Spot | undefined => {
 		let far: Spot | undefined;
 		let farthest = -1;
 		for (const spot of spots) {
 			let near = Number.POSITIVE_INFINITY;
-			for (const p of taken) near = Math.min(near, apart(p, spot));
+			for (const p of taken) near = Math.min(near, distance(p, spot));
 			if (near > farthest) {
 				farthest = near;
 				far = spot;
@@ -327,7 +324,7 @@ export function arenaMap({ type, theme, edges, players, seed }: Arena): CaveMap 
 		),
 		gates: [],
 		pads: pads.map(({ x, y }) => ({ x, y, width: 4 })),
-		...(open && { wraps: true }),
+		...(wraps && { wraps: true }),
 	};
 }
 

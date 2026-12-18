@@ -95,7 +95,7 @@ describe('a map with open edges', () => {
 		const trail = [heard(0, cave.width - 4), heard(100, 6)];
 		const halfway = whereAt(trail, 50, cave);
 		expect(halfway?.x).toBeCloseTo(cave.width + 1);
-		// Without the map, it would slide all the way back across it.
-		expect(whereAt(trail, 50)?.x).toBeCloseTo(cave.width / 2 + 1);
+		// On a map with walls, it would slide all the way back across it.
+		expect(whereAt(trail, 50, { ...cave, wraps: false })?.x).toBeCloseTo(cave.width / 2 + 1);
 	});
 });

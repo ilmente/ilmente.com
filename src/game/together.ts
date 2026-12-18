@@ -1,8 +1,9 @@
-// Flying together (docs/adr/0019): the captain picks a map (a type, a style and a number) and
-// starts a fight; everyone in the room flies it, each from their own pad, and sees the others.
+// Flying together (docs/adr/0019): the captain picks a map (a type, a style, the edges and a
+// number) and starts a fight; everyone in the room flies it, each from their own pad, and sees the
+// others.
 // What the games say to each other goes through the room as `say` messages, shaped here.
 import { ARENA_EDGES, ARENA_TYPES, type Arena, type ArenaEdges, type ArenaType } from './arenas';
-import { apart, type Cave } from './cave';
+import { apart, type Bounds } from './cave';
 import { type Box, PACKAGES, type Package } from './packages';
 import { type Ship, step } from './ship';
 import { type ThemeId, themes } from './themes';
@@ -195,7 +196,7 @@ export const hear = (trail: readonly Heard[], heard: Heard): Heard[] =>
  * when `time` is before the first or after the last (it isn't guessed ahead). In a `cave` whose
  * sides join, from one to the other the short way, across a join if that is the way it flew.
  */
-export function whereAt(trail: readonly Heard[], time: number, cave?: Cave): Heard | null {
+export function whereAt(trail: readonly Heard[], time: number, cave: Bounds): Heard | null {
 	const first = trail[0];
 	const last = trail[trail.length - 1];
 	if (!first || !last || time + BEHIND - last.at > QUIET) return null;
@@ -209,9 +210,7 @@ export function whereAt(trail: readonly Heard[], time: number, cave?: Cave): Hea
 		const near = k < 0.5 ? before : after;
 		// A crash or a ship back on its pad is a jump: never slid across.
 		if (before.c || after.c) return { ...near, at: time };
-		const { dx, dy } = cave
-			? apart(cave, before, after)
-			: { dx: after.x - before.x, dy: after.y - before.y };
+		const { dx, dy } = apart(cave, before, after);
 		return { ...near, at: time, x: before.x + dx * k, y: before.y + dy * k };
 	}
 	return first;

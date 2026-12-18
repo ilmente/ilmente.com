@@ -101,6 +101,9 @@ export interface CaveMap {
 	wraps?: boolean;
 }
 
+/** How big a map is, and whether its sides join: all that measuring across it needs. */
+export type Bounds = Pick<Cave, 'width' | 'height' | 'wraps'>;
+
 /** `n` brought round into 0 to `size`: on a map whose sides join. */
 export const around = (n: number, size: number): number => ((n % size) + size) % size;
 
@@ -112,6 +115,14 @@ export const cellAt = (cave: Cave, x: number, y: number): number => {
 	return cave.cells[y * cave.width + x] ?? ROCK;
 };
 
+/**
+ * A rate of drift (pixels per pixel the camera moves), nudged so that a pattern `period` pixels
+ * long goes round a whole number of times in a map `size` pixels across: crossing a join then
+ * doesn't make it jump.
+ */
+export const turns = (rate: number, period: number, size: number): number =>
+	(Math.max(1, Math.round((size * rate) / period)) * period) / size;
+
 /** A point brought back inside a map whose sides join; anywhere else, as it is. */
 export const inside = <T extends { x: number; y: number }>(cave: Cave, p: T): T =>
 	cave.wraps ? { ...p, x: around(p.x, cave.width), y: around(p.y, cave.height) } : p;
@@ -120,7 +131,7 @@ export const inside = <T extends { x: number; y: number }>(cave: Cave, p: T): T 
  * From `a` to `b`: on a map whose sides join, the short way round, across a join if that is
  * nearer. Every distance between two things in a fight is measured this way.
  */
-export function apart(cave: Cave, a: Point, b: Point): { dx: number; dy: number } {
+export function apart(cave: Bounds, a: Point, b: Point): { dx: number; dy: number } {
 	const dx = b.x - a.x;
 	const dy = b.y - a.y;
 	if (!cave.wraps) return { dx, dy };

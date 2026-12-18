@@ -612,7 +612,7 @@ mod tests {
 	}
 
 	#[tokio::test]
-	async fn the_ninth_hears_the_room_is_full() {
+	async fn the_thirteenth_hears_the_room_is_full() {
 		let (address, _stop) = open_room().await;
 		let mut inside = Vec::new();
 		for i in 0..MAX_PLAYERS {

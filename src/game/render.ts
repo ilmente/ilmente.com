@@ -435,30 +435,36 @@ function copiesOf(cave: Cave, cam: { x: number; y: number }): { x: number; y: nu
 	);
 }
 
+/** The joins' dots: how see-through, and how far apart. */
+const JOIN = { alpha: 0.45, every: 3 } as const;
+
 /**
  * The joins of a map whose sides join, as dotted lines, half see-through: so you see when you
  * cross to the other side, but nobody takes it for a gate (owner, 2026-12-18, "marker 1"). Each
- * copy of the map marks its own left and top edges; `cam` is where the camera is on that copy.
+ * copy of the map marks its own left and top edges, when they are on screen; `cam` is where the
+ * camera is on that copy.
  */
 function drawJoins(ctx: CanvasRenderingContext2D, cave: Cave, cam: { x: number; y: number }) {
+	const seen = (at: number, from: number, span: number) => at >= from && at < from + span;
 	ctx.save();
 	ctx.globalAlpha = JOIN.alpha;
 	ctx.fillStyle = C.white;
-	for (
-		let y = Math.max(0, cam.y - (cam.y % JOIN.every));
-		y < Math.min(cave.height, cam.y + VIEW.height);
-		y += JOIN.every
-	)
-		ctx.fillRect(0, y, 1, 1);
-	for (
-		let x = Math.max(0, cam.x - (cam.x % JOIN.every));
-		x < Math.min(cave.width, cam.x + VIEW.width);
-		x += JOIN.every
-	)
-		ctx.fillRect(x, 0, 1, 1);
+	if (seen(0, cam.x, VIEW.width))
+		for (
+			let y = Math.max(0, cam.y - (cam.y % JOIN.every));
+			y < Math.min(cave.height, cam.y + VIEW.height);
+			y += JOIN.every
+		)
+			ctx.fillRect(0, y, 1, 1);
+	if (seen(0, cam.y, VIEW.height))
+		for (
+			let x = Math.max(0, cam.x - (cam.x % JOIN.every));
+			x < Math.min(cave.width, cam.x + VIEW.width);
+			x += JOIN.every
+		)
+			ctx.fillRect(x, 0, 1, 1);
 	ctx.restore();
 }
-const JOIN = { alpha: 0.45, every: 3 } as const;
 
 /**
  * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
@@ -466,7 +472,8 @@ const JOIN = { alpha: 0.45, every: 3 } as const;
  * the other players' ships, drawn under yours, and `me` is your own name and colour: every ship
  * flies with its player's name under it. `shots` are a fight's shots: the others', and this
  * player's Spiral or Beam; `under` draws anything else of the map's (a fight's boxes), under the
- * ships, where the map is.
+ * ships, where the map is. On a map whose sides join, the map and all on it are drawn once more
+ * past each join on screen.
  */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,

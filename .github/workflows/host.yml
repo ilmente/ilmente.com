@@ -1,5 +1,5 @@
 # Builds the Thrust Issues room app for Mac and Windows, and puts both on a GitHub release, where
-# Programs › Thrust Issues Host on the site links to them (docs/adr/0019-multiplayer.md).
+# host.exe in Programs › Thrust Issues on the site links to them (docs/adr/0019-multiplayer.md).
 # A tag `host-v0.1.0` builds and releases; running it by hand only builds, to try a change.
 name: Host app
 

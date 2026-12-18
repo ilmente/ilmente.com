@@ -28,7 +28,10 @@ describe('the messages, as the room sends them (host/messages.json)', () => {
 			{ t: 'hello', v: PROTOCOL, name: 'ALE' },
 			{ t: 'say', d: { kind: 'ship', x: 120.5, y: 64, a: 3, f: true, c: false, p: false } },
 			{ t: 'say', d: null },
-			{ t: 'start', d: { arena: { type: 'battlefield', theme: 'theDeep', seed: 1234 } } },
+			{
+				t: 'start',
+				d: { arena: { type: 'battlefield', theme: 'theDeep', edges: 'open', seed: 1234 } },
+			},
 			{ t: 'end' },
 		];
 		expect(sent).toEqual(messages.fromPlayer);

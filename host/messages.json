@@ -8,7 +8,10 @@
 			"d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3, "f": true, "c": false, "p": false }
 		},
 		{ "t": "say", "d": null },
-		{ "t": "start", "d": { "arena": { "type": "battlefield", "theme": "theDeep", "seed": 1234 } } },
+		{
+			"t": "start",
+			"d": { "arena": { "type": "battlefield", "theme": "theDeep", "edges": "open", "seed": 1234 } }
+		},
 		{ "t": "end" }
 	],
 	"toPlayer": [
@@ -36,7 +39,9 @@
 			"round": {
 				"id": 1,
 				"players": [1, 2],
-				"d": { "arena": { "type": "battlefield", "theme": "theDeep", "seed": 1234 } }
+				"d": {
+					"arena": { "type": "battlefield", "theme": "theDeep", "edges": "open", "seed": 1234 }
+				}
 			}
 		},
 		{ "t": "joined", "player": { "id": 3, "name": "ALE2", "colour": 301, "shade": 1 } },
@@ -51,7 +56,9 @@
 			"round": {
 				"id": 2,
 				"players": [1, 2, 3],
-				"d": { "arena": { "type": "battlefield", "theme": "theDeep", "seed": 1234 } }
+				"d": {
+					"arena": { "type": "battlefield", "theme": "theDeep", "edges": "open", "seed": 1234 }
+				}
 			}
 		},
 		{ "t": "ended" },

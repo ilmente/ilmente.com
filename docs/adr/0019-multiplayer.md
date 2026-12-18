@@ -13,7 +13,7 @@ On 2026-12-16 the owner changed it:
 - **Cloudflare tunnelling** makes the laptop reachable, and gives **a link that is the room.** Whoever has the link clicks it and is in.
 - **Players say who they are** (a name) before playing, and each ship has its own colour.
 - **Maps for dogfights are generated, not hand-made.** The ten tracks are made for racing, and are not good for dogfights. A dogfight map comes from a template: pick one of the ten themes and a layout (open space, fast, labyrinth). It is sized for the number of players, and their start pads are spread out evenly. Every theme and layout can be seen beforehand.
-- **Six to eight players** at most.
+- **Six to eight players** at most. (Twelve since 2026-12-18; this context is kept as it was, the decisions below say what came of each point.)
 - **Dogfight first**, everyone against everyone. A race mode comes later.
 - **In order:** the room and everyone in it first, then names, then maps. Shooting and scores come after that.
 
@@ -77,7 +77,7 @@ The owner wants something visual that just runs, one and done, written once and 
 | Electron                  | About 120 MB, or more                      | TypeScript                                 | It carries a whole Chromium for one switch and one link.                                            |
 | Neutralino, Wails         | 5 to 30 MB                                 | A separate program, or Go                  | Neither does more than Tauri here, and both are less used.                                          |
 
-- **Tauri, with the relay in Rust.** Writing the relay "once" in TypeScript wouldn't save anything: the site and the server talk across the network either way, so what they share is the shape of the messages, not code. The relay is about 200 lines. In exchange, the app is the smallest, uses each system's own web view (WebKit on Mac, WebView2 on Windows 10 and 11), and Tauri's build for Windows and Mac on GitHub Actions is well trodden. `cloudflared` goes in as a sidecar, which Tauri supports as a built-in feature.
+- **Tauri, with the relay in Rust.** Writing the relay "once" in TypeScript wouldn't save anything: the site and the server talk across the network either way, so what they share is the shape of the messages, not code. The relay is a few hundred lines (about 460 with its rules, by 2026-12-18). In exchange, the app is the smallest, uses each system's own web view (WebKit on Mac, WebView2 on Windows 10 and 11), and Tauri's build for Windows and Mac on GitHub Actions is well trodden. `cloudflared` goes in as a sidecar, which Tauri supports as a built-in feature.
 - **One window, in the game's look** (owner, 2026-12-16, after a first plain draft: "put the shape or the colour scheme somewhere to remind it that that's the thing"): the game's dithered sunset behind, its ship, its name in Press Start 2P, "Room server" under it. 560×560.
   - **A switch,** square like the game's pixels. Off is grey. Switched on, green stripes march across it while the tunnel comes up (owner, 2026-12-18: "if it's possible to have it moving"), and it says what it is waiting for; then the green fills it.
   - **The room's name, and the link** (owner, 2026-12-18: "one field to copy the whole URL, and one field to copy just the name of the room"), each whole, in a box, in plain type so it can be read, and selectable, to copy by hand. A Copy button beside each (through the app, since the web view's own clipboard didn't work).
@@ -99,11 +99,13 @@ The owner wants something visual that just runs, one and done, written once and 
 
 - `host/`: the Tauri app, with its own `package.json`, so installing the site (and Netlify's builds) never downloads Tauri or needs Rust.
   - `src/room.rs`: the relay, with its tests.
-  - `src/main.rs`: the switch's work. Starts the relay on a free port on `127.0.0.1`, starts `cloudflared`, reads the tunnel's address from its output, and shows it.
+  - `src/main.rs`: the switch's work. Starts the relay on a free port on `127.0.0.1`, has the tunnel opened, and shows the room's name and link.
+  - `src/tunnel.rs`: starts `cloudflared`, reads the tunnel's address from its output, and waits until Cloudflare's DNS knows it.
   - `ui/`: the window (`index.html`, `style.css`, `app.js`) and the game's font.
   - `cloudflared.ts`: fetches `cloudflared` for each platform and checks it.
   - `messages.json`: an example of every message, in both directions. The relay's tests and the site's tests both read it, so the two sides can't drift apart.
 - `src/game/net.ts`: the game's side: the message types and their checks; connect, send, receive. A dropped connection shows "The room is closed", and Fly knocks again.
+- The rest of the game's side, as it grew: `together.ts` (what the games say to each other, and smoothing the others' ships), `colours.ts` (a colour from a name), `arenas.ts` (the maps), `Lobby.tsx` (the lobby's pictures and the score table), `fight.ts` (shots, hits and the score), `packages.ts` (the boxes and what they give).
 - `package.json` at the top gets one script: `npm run host`.
 
 ## Decision, part 2: who you are
@@ -120,7 +122,7 @@ The owner wants something visual that just runs, one and done, written once and 
 ### The colour, made from the name
 
 - **Nobody picks a colour** (owner, 2026-12-18: "the colour of the ship is designed by your name"). The room makes a hue from the name, so the same name starts from the same colour in any room.
-- **Never too dark or too pale to see:** only the hue varies. Every colour has the same strength, at one of two brightnesses (`src/game/colours.ts`, in OKLCH, where equal steps look equal to the eye).
+- **Never too dark or too pale to see:** only the hue varies. Every colour is in one of two shades, each with a set lightness and strength, a light one and a deeper, stronger one (`src/game/colours.ts`, in OKLCH, where equal steps look equal to the eye).
 - **Never the same as anyone else's:** the room moves a new hue round the wheel until it stands apart from the ones taken: 60° while there is room, then less as the room fills. Only then do the two brightnesses help: with twelve in, hues close on the wheel are given different brightnesses. (Tried with two players, a purple and a lavender came out, too alike: the brightnesses now wait for a crowded room.)
 - **Only the body changes** (already decided in [0009](0009-game-gravity-flyer.md)): the blue cockpit and the black edge stay.
 - **Single player keeps the grey ship.**
@@ -135,16 +137,16 @@ The owner wants something visual that just runs, one and done, written once and 
 
 ### Made new for every fight
 
-The ten tracks are made for racing. A dogfight map is made on the spot (`src/game/arenas.ts`), from four things (owner, 2026-12-18: "every map, every game is different"):
+The ten tracks are made for racing. A dogfight map is made on the spot (`src/game/arenas.ts`), from five things (owner, 2026-12-18: "every map, every game is different"):
 
-- **A type:** Battlefield, or Dogfight (below; Dogfight was called Open until stage 6 took that word for maps with no side walls).
+- **A type:** Battlefield, or Dogfight (below; Dogfight was called Open until stage 6 took that word for maps with no wall anywhere).
 - **A style:** one of the ten themes, with its look and its physics (water is floaty, ice slides, space has no grip). The style shapes the map too: another style, another map.
   - **Night Shift is buildings** (owner, 2026-12-18: "the night shift should be square… it's buildings"): its maps are blocky, every wall straight and every corner square. Its rock comes in blocks of 4 tiles, and room is measured in squares instead of circles. The other nine are rounded rock.
 - **How many players:** the map grows with them past four. Four or fewer get the map for four, with fewer pads (owner, 2026-12-18: "four and below, it should be like four, just with less players").
 - **Edges** (stage 6): Closed, rock all round; or Open, no wall anywhere, every side joining the opposite one.
 - **A number,** picked at random by the captain's game.
 
-The same four always give the same map, so the captain's game only sends them, and every game builds the map itself, in a fraction of a second. It is never sent over the network.
+The same five always give the same map, so the captain's game only sends them (the players are the round's), and every game builds the map itself, in a fraction of a second. It is never sent over the network.
 
 ### Two types
 
@@ -155,7 +157,7 @@ More types can be added later.
 
 ### How a map is made
 
-1. **Rock from noise:** smooth noise over the map (a finer pattern for Battlefield, a broader one for Dogfight); where it is above a level, there is rock. A border of rock all round.
+1. **Rock from noise:** smooth noise over the map (a finer pattern for Battlefield, a broader one for Dogfight); where it is above a level, there is rock. A border of rock all round (on a closed map; an open one has none, stage 6).
 2. **Only what is wide stays:** the air keeps only the places where a circle of the map's width fits, and only the biggest piece of those that hangs together. The air is what those circles cover; everything else, narrow passages and pockets, is rock again. If that hall takes up too little of the map (under 30% for Battlefield, 40% for Dogfight), the next pattern is tried.
 3. **Pads, spread out:** a pad can stand on a floor with room above it, or anywhere in the hall on a ledge of its own. The first is placed where the number says; each next one as far as possible from those already placed; then each in turn moves to wherever is farthest from all the others, twice over.
 4. **A ledge never narrows anything:** round each ledge a ring of air of the map's width is cleared, so the passages round it stay as wide as the rest.
@@ -169,9 +171,9 @@ The owner's rules (2026-12-18), which the tests check on every type, 2 to 12 pla
 - **Night Shift is square:** its walls run straight more than twice as far, on average, as a rounded style's before they step.
 - **One hall:** from every pad, every other can be reached with that much room round the ship.
 - **With open edges, all of that the short way round:** room, the hall and the distance between pads are measured across the joins too; the joins themselves run through the most open air the map has; no pad is within 5 tiles of one.
-- **Nobody starts on anyone else's screen:** no two pads closer than 320 pixels, a screen's width. Measured over 80 numbers for every size, the closest two were 336 pixels apart.
+- **Nobody starts on anyone else's screen:** no two pads closer than 320 pixels, a screen's width. Measured over 80 numbers for every size, the closest two were 336 pixels apart (closed maps, before stage 6; open maps are measured the short way round, and the tests check both).
 - **A pad for every player,** on rock, with air above it.
-- **The same four things give the same map;** another number or another style gives another.
+- **The same five things give the same map;** another number, style or edges gives another.
 
 ### Being born somewhere fair
 
@@ -188,12 +190,12 @@ As approved from mock-ups (owner, 2026-12-18):
   - **Style,** between two chevrons: Left and Right go through the ten.
   - **Edges** (stage 6), between two chevrons: Closed or Open.
   - **A picture of the style:** a wide piece of that world, at half size, to show what it looks like; as wide as the map.
-  - **The map,** whole, just made, each pad in its player's colour. It is made again whenever the type, the style or the number of players changes.
+  - **The map,** whole, just made, each pad in its player's colour. It is made again whenever the type, the style, the edges, the number or the number of players changes.
   - **Regenerate map:** another map with the same type and style.
   - **Fight!** starts it.
 - **Keys:** Up and Down move through the five; Left and Right change Type, Style and Edges; Enter regenerates or starts. On a phone: Up, Down and Fly, which also steps Type, Style and Edges on.
 - **Everyone sees it** (owner, 2026-12-18: "everyone should see the style, and everyone should see the map… so we can choose… on a conversation"): the others see Type, Style, Edges, the style's picture and the map as the captain changes them, without the chevrons and the two buttons. Checked in a room with a second player on 2026-12-18.
-- **As built:** the captain's game picks a random number on its own, and says its pick (type, style, number) to everyone whenever it changes or someone arrives; the map in everyone's lobby is made from it, for everyone in the room, so they all see the one the fight will be on. The style's picture is taken just above the first pad of the first cave, in that style. Both pictures are 112 game pixels wide, so the lobby fits the game's normal window. Fight! sends the pick in the round's start; every game makes the same map for those in the round, and each player starts on the pad of their place in arrival order (`startRace(cave, pad)`). Until stage 4, a fight ends when everyone has gone back to the lobby or the captain ends it.
+- **As built:** the captain's game picks a random number on its own, and says its pick (type, style, edges, number) to everyone whenever it changes or someone arrives; the map in everyone's lobby is made from it, for everyone in the room, so they all see the one the fight will be on. The style's picture is taken just above the first pad of the first cave, in that style. Both pictures are 112 game pixels wide, so the lobby fits the game's normal window. Fight! sends the pick in the round's start; every game makes the same map for those in the round, and each player starts on the pad of their place in arrival order (`startRace(cave, pad)`). Until stage 4, a fight ends when everyone has gone back to the lobby or the captain ends it.
 - **`?arenas`,** a gallery like `?themes` (`/programs/thrust-issues?arenas`): every style with both types, whole, each pad marked in a colour of its own, for the owner to review. Buttons made them for 2 to 12 players, and from another number. Taken out on 2026-12-18, with `?themes` (owner: "those are just pages… we will regenerate them, but differently"); the generator and its tests stay.
 
 ## Decision, part 4: flying together
@@ -210,14 +212,14 @@ Fights are played as rounds (owner, 2026-12-18: "the moment you say start, we al
 
 As already planned in [0009](0009-game-gravity-flyer.md):
 
-- **Each game decides where its own ship is,** with the same physics as single player, and sends it about 20 times a second: position, speed, angle, pushing or not, crashed or not.
-- **Other ships are drawn a tenth of a second late,** smoothly between the last two positions heard, so they don't jump. If a message is late, they carry on in a straight line for a moment.
+- **Each game decides where its own ship is,** with the same physics as single player, and sends it about 20 times a second: position, angle, pushing or not, crashed or not (and, since stage 4, just born or not).
+- **Other ships are drawn a tenth of a second late,** smoothly between the last two positions heard, so they don't jump. If a message is late, they wait where they were last heard: they aren't guessed ahead (the first plan had them carry on in a straight line).
 - **Ships pass through each other,** for now.
 - **A crash** is as in single player: 1.4 s later the ship is back on its own pad.
 - **Born safe** (owner, 2026-12-18: "2 or 3 seconds of invincibility once you're born… being blinking"): for 3 s after coming out on its pad, at the start of a fight and after every death, nothing can down a ship, and it blinks, on every screen. Its own game says so in its position notes (`p`), and ignores any hit meanwhile (`BORN_SAFE` in `together.ts`). It can still crash into rock, which costs a death as usual.
 - **A clean take-off:** the ship can't turn until it is 8 pixels off its pad (0009, "Handling"), so Up with Left or Right held at the start doesn't tip it back into the pad.
 - **No pausing,** since the others keep flying. Esc opens a small menu: back to the lobby, or leave the room.
-  - **As built:** Esc goes straight back to the lobby (Esc there leaves the room), with no menu in between. And a fight still pauses the way single player does when the window loses the keyboard (another window clicked): this ship stands still and the screen dims, while the others fly on and can still shoot it. Left for the owner to decide (2026-12-18).
+  - **As built:** Esc goes straight back to the lobby (Esc there leaves the room), with no menu in between. And a fight still pauses the way single player does when the window loses the keyboard (another window clicked): this ship stands still and the screen dims, while the others fly on and can still shoot it. Left for the owner to decide (2026-12-18): question 5 below.
 - **Someone arriving mid-round** waits in the lobby for the next one, since the map was made for the players at the start.
 - **Someone leaving** disappears from the map.
 - **The traffic:** 12 players × 20 messages a second, each a few dozen bytes. Any home connection can carry it.
@@ -244,7 +246,7 @@ Steps 1, 4 (in the caves) and 5 are built; steps 2 and 3 are not:
 - **Fallbacks tried, and set aside (owner: "wait for Cloudflare"):** both need no account and run over `ssh`, and both worked at once, WebSocket included.
   - **localhost.run:** a random address (`….app.lhr.life`), but slow that evening (3 to 5 s to connect), and it said its free tier was busy and deliberately slowing tunnels.
   - **Pinggy:** fast (under a second), but each tunnel ends after 60 minutes, and its address carries the host's home IP (`…-203-0-113-7.run.pinggy-free.link`, with the IP in place of these example digits), so every link would show it.
-- **Through the tunnel, on 2026-12-18:** Cloudflare's quick tunnels worked again (the address was in DNS within 9 s). With the app's switch on, the link came up in about 20 s, and two browser tabs joined through it: both saw each other in the lobby, the app counted "2 in the room", and when the captain left, the other player became captain. When the app quit, the remaining player saw "The room is closed" a few seconds later. Still to try: two different machines, as the step asks.
+- **Through the tunnel, on 2026-12-18:** Cloudflare's quick tunnels worked again (the address was in DNS within 9 s). With the app's switch on, the link came up in about 20 s, and two browser tabs joined through it: both saw each other in the lobby, the app counted "2 in the room", and when the captain left, the other player became captain. When the app quit, the remaining player saw "The room is closed" a few seconds later. Still to try: two different machines, as the step asks (in "Later").
 - **Fixed on the way:** the name field jumped while typing (it now keeps what is typed and shows capitals; the name joins in capitals); Copy did nothing; Copy showed while the room was closed.
 
 ## Stages
@@ -275,7 +277,8 @@ Approved by the owner on 2026-12-18. The room, the host app and its download are
    - **As built:**
      - **The map** (`arenas.ts`): its noise repeats both ways, so the rock carries on round every side; room and the hall are measured across the joins; then the map is turned so the joins go through the column and the row with the most room, and seldom cut rock. A map that wraps says so (`wraps`), and the game builds it so that past one side is the other (`cellAt`), the rock's wobble and edges joining up too.
      - **Flying:** after every step the ship, its bullets, the sparks and everyone's shots are brought back inside the map (`inside`, `cave.ts`). Anything measured between two things (a hit, a box reached, another ship smoothed between two positions) is measured the short way round (`apart`).
-     - **Drawing:** the camera never stops at an edge; the map is drawn once more past each join on screen (up to four times at a corner), with everything on it. The world behind never jumps at a join: sideways each layer goes round a whole number of times in the map's width, and up and down it slides to the middle of the map and back; snow, embers and the like drift the same way. The minimap shows the map once, without walls.
+     - **Drawing:** the camera never stops at an edge; the map is drawn once more past each join on screen (up to four times at a corner), with everything on it. The world behind never jumps at a join: sideways each layer goes round a whole number of times in the map's width, and up and down it slides to the middle of the map and back; snow, embers and the like drift the same way, and so do the things that move behind (fish, rain, hover cars, beacons). Rock decor hanging over a join carries on on the other side, and the strata of Overgrown and Dry Spell repeat across the map. The minimap, and the map in the lobby, show the map once, without walls.
+     - **Not seamless, and left so:** Night Shift's lit windows are 6 pixels apart, which doesn't always go into the map's width, so where a join cuts a building a window can be cut short. The joins go through open air, so it is rare.
      - **The lobby** has the third choice, Edges; the bottom bar says Open for an open map ("Bedrock · Battlefield · Open"). A pick from an older page, without edges, is closed.
      - **Tried** with the tests (a ship flying off one side and in at the other, a hit across a join, another ship smoothed across one, every map checked both ways) and in a room with two scripted players: the lobby, a fight starting next to a join, and a corner with both joins on screen.
    - **Done ahead:** the rename (Open is Dogfight, on screen and in the code) went in with the check of 2026-12-18, so that "Open" never means two things.
@@ -291,6 +294,7 @@ Answered on 2026-12-16: the framework was left to this record (Tauri, above); th
 2. ~~**The captain:** the first to arrive, or whoever runs the room?~~ The first to arrive, as built (approved with the record, 2026-12-18).
 3. ~~**How a fight ends** (stage 4): first to a number of kills, or a time limit?~~ First to 10 kills; deaths are counted too, as information (owner, 2026-12-18).
 4. ~~**The app's name,** and where it lives on the site.~~ Thrust Issues Host, as a setup file in Programs (owner, 2026-12-18).
+5. **Esc and pausing in a fight** (part 4): Esc goes straight back to the lobby, with no menu; and the fight pauses for whoever's window loses the keyboard, while the others fly on. Keep it so, or add the menu and never pause?
 
 ## Later
 
@@ -298,6 +302,8 @@ Answered on 2026-12-16: the framework was left to this record (Tauri, above); th
 - **More types of map.**
 - **A Players setting in the host app,** 2 to 12.
 - **Linux:** Tauri and `cloudflared` both run there, if anyone asks.
+- **Two machines on different connections** in one room, through the tunnel: so far tried from one computer.
+- **The first release of the host app:** the site's download links point at GitHub's newest release, which doesn't exist until a `host-v…` tag is pushed. They answer "not found" until then. If the repository ever has releases of its own besides the host app's, "newest" may stop being the host app's.
 
 ## Consequences
 

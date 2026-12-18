@@ -141,9 +141,9 @@ const MENUS: readonly Phase[] = ['title', 'caves', 'join', 'lobby'];
  * The lobby's choices on the right, for the captain (docs/adr/0019): the type, the style and the
  * edges, changed with Left and Right; another map; and the fight. Everyone sees them.
  */
-const LOBBY_ROWS = ['type', 'style', 'edges', 'regenerate', 'fight'] as const;
 /** The rows changed with Left and Right, and what each says for a pick. */
 const PICK_ROWS = ['type', 'style', 'edges'] as const;
+const LOBBY_ROWS = [...PICK_ROWS, 'regenerate', 'fight'] as const;
 const picked = (pick: Pick, row: (typeof PICK_ROWS)[number]): string =>
 	row === 'type'
 		? copy.game.room.types[pick.type]
@@ -852,8 +852,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		} else if (phase === 'lobby') {
 			// Turned away, or the room went: Fly knocks again, from the Multiplayer screen.
 			if (action === 'fly' && !inRoom && roomState.status !== 'connecting') go('join');
-			// The captain moves through the choices, changes the type and the style, makes another
-			// map, and starts the fight; or ends one nobody is flying any more.
+			// The captain moves through the choices, changes the type, the style and the edges, makes
+			// another map, and starts the fight; or ends one still going.
 			if (isCaptain && round && action === 'fly') connection.current?.end();
 			if (isCaptain && !round) {
 				if (step) setRow((row + step + LOBBY_ROWS.length) % LOBBY_ROWS.length);

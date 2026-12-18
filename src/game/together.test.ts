@@ -11,6 +11,9 @@ import {
 	whereAt,
 } from './together';
 
+/** Somewhere with walls, as every cave but an open map. */
+const FLAT = { width: 10_000, height: 10_000, wraps: false };
+
 describe('a round', () => {
 	it('names its map, and only maps this game can make', () => {
 		const pick = { type: 'dogfight', theme: 'theDeep', edges: 'open', seed: 42 } as const;
@@ -70,23 +73,23 @@ describe('the other ships', () => {
 
 	it('are drawn between the two positions heard around the moment drawn', () => {
 		const trail = [at(0, 0), at(50, 10), at(100, 30)];
-		expect(whereAt(trail, 25)?.x).toBe(5);
-		expect(whereAt(trail, 75)?.x).toBe(20);
+		expect(whereAt(trail, 25, FLAT)?.x).toBe(5);
+		expect(whereAt(trail, 75, FLAT)?.x).toBe(20);
 	});
 
 	it("aren't guessed ahead or behind what was heard", () => {
 		const trail = [at(0, 0), at(50, 10)];
-		expect(whereAt(trail, -10)?.x).toBe(0);
-		expect(whereAt(trail, 500)?.x).toBe(10);
+		expect(whereAt(trail, -10, FLAT)?.x).toBe(0);
+		expect(whereAt(trail, 500, FLAT)?.x).toBe(10);
 		// Gone quiet: not drawn at all.
-		expect(whereAt(trail, 50 + QUIET)).toBeNull();
-		expect(whereAt([], 0)).toBeNull();
+		expect(whereAt(trail, 50 + QUIET, FLAT)).toBeNull();
+		expect(whereAt([], 0, FLAT)).toBeNull();
 	});
 
 	it("aren't slid across a crash", () => {
 		const trail = [at(0, 100, true), at(50, 0)];
-		expect(whereAt(trail, 10)?.c).toBe(true);
-		expect(whereAt(trail, 40)?.x).toBe(0);
+		expect(whereAt(trail, 10, FLAT)?.c).toBe(true);
+		expect(whereAt(trail, 40, FLAT)?.x).toBe(0);
 	});
 
 	it('keep only the last few positions', () => {

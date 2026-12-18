@@ -2,7 +2,7 @@
 // a style, to see what its world looks like; the map just made, whole, every pad marked; and the
 // score table, shown when a fight is won.
 import { useEffect, useMemo, useRef } from 'react';
-import { arenaMap } from './arenas';
+import { arenaMap, gridOf } from './arenas';
 import { buildCave, type Cave } from './cave';
 import { paintCave } from './paint';
 import { startRace } from './race';
@@ -109,7 +109,9 @@ export function MapPicture({ pick, colours }: { pick: Pick; colours: readonly st
 		el.width = cols;
 		el.height = rows;
 		const { rock } = themes[pick.theme];
-		const air = (x: number, y: number) => map.tiles[y]?.[x] === '.';
+		// With open edges, rock facing air across a join has its edge too.
+		const grid = gridOf(map.tiles, map.wraps === true);
+		const air = (x: number, y: number) => grid.at(x, y);
 		ctx.fillStyle = C.black;
 		ctx.fillRect(0, 0, cols, rows);
 		for (let y = 0; y < rows; y++)

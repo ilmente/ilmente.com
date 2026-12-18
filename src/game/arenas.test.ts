@@ -40,7 +40,7 @@ const ALL: { arena: Arena; map: ReturnType<typeof arenaMap> }[] = STYLES.flatMap
 const gridFor = ({ arena, map }: (typeof ALL)[number]) => gridOf(map.tiles, arena.edges === 'open');
 
 describe('a dogfight map', () => {
-	it('is the same map from the same four things, and another from another number', () => {
+	it('is the same map from the same five things, and another from another number', () => {
 		const arena: Arena = {
 			type: 'battlefield',
 			theme: 'theDeep',
@@ -178,10 +178,10 @@ describe('a dogfight map', () => {
 				// any other, give or take the width of a circle of room.
 				const most = Math.max(...Array.from({ length: cols }, (_, x) => column(x)));
 				expect(column(0), JSON.stringify(arena)).toBeGreaterThan(most * 0.6);
-				// No pad is cut by a join.
+				// No pad is within 5 tiles of a join, either way.
 				for (const pad of map.pads) {
-					expect(pad.x - 3).toBeGreaterThanOrEqual(0);
-					expect(pad.x + 3).toBeLessThan(cols);
+					expect(Math.min(pad.x, cols - pad.x), JSON.stringify(arena)).toBeGreaterThanOrEqual(5);
+					expect(Math.min(pad.y, rows - pad.y), JSON.stringify(arena)).toBeGreaterThanOrEqual(5);
 				}
 			}
 		},

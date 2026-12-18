@@ -63,7 +63,8 @@ All styling comes from one small, named design system. New UI is built by combin
 - **The one place with its own look: inside the games' windows** (owner, 2026-12-13, look A in [0009](0009-game-gravity-flyer.md); Super Ale too, [0018](0018-game-super-ale.md)). Inside the window "everything needs to feel like a game":
   - an arcade pixel font and colours, kept as tokens like everything else (`--font-game`, `--c-game-*`);
   - hard pixel shadows under its text;
-  - cave art painted in its own colours ([0009](0009-game-gravity-flyer.md) themes).
+  - cave art painted in its own colours ([0009](0009-game-gravity-flyer.md) themes);
+  - in a multiplayer fight, each ship in a colour made from its player's name, and the joins of an open map as dotted lines half see-through, the one transparency inside a game (owner, 2026-12-18: "half opaque"; [0019](0019-multiplayer.md)).
 
   The window around it, its title bar, the taskbar button and the icon follow the rules above.
 
