@@ -103,9 +103,6 @@ export const SENIOR: Record<Pose, PixelRows> = (() => {
 /** A row from its left half: the right half is the same, the other way round. */
 const mirrored = (half: string) => half + [...half].reverse().join('');
 
-/** How much wider than everyone else the Principal is drawn: two pixels each side. */
-export const PRINCIPAL_WIDE = 20;
-
 /**
  * The Principal: a moka pot more than a Senior (the owner's pick of ten, from the spirit of the
  * golden armours in an old anime, our own drawing). Gold armour: a crown with a red stone, his
@@ -4047,6 +4044,32 @@ export function debugWave(rect: Rect, cx: number, cy: number, part: number) {
 		rect(cx + Math.cos(t) * (to + 4), cy + Math.sin(t) * (to + 4) * 0.75, 1, 1, WHITE);
 	}
 }
+
+/** What the sky and the enemies go while he debugs: cold, and dim. */
+export const DEBUG_DIM = '#1a2a55';
+
+/**
+ * The banner across the top while he debugs, in the middle of a picture `width` wide, and under its
+ * words a red bar, `part` of it left (owner: "a small bar, similar to the one that we use for
+ * notifications").
+ */
+export function debugBanner(rect: Rect, width: number, text: string, part: number) {
+	const full = widthOf(text);
+	const left = Math.round(width / 2 - full / 2);
+	rect(left - 7, 21, full + 14, 17, BLACK);
+	rect(left - 6, 22, full + 12, 15, '#ffffcc');
+	write(rect, text, left, 25, '#333333');
+	rect(left - 4, 32, full + 8, 3, '#d8d8b0');
+	rect(left - 4, 32, Math.round((full + 8) * part), 3, '#e02020');
+}
+
+/** The words that float up over his head, by what he has just got. */
+export const CHEER_COLOUR = {
+	up: '#99ccff',
+	senior: '#ffcc33',
+	principal: '#ffcc33',
+	sudo: WHITE,
+} as const;
 
 /** A breakpoint: a red dot, outlined, with a glint. Over an enemy's name while he debugs. */
 export function breakpoint(rect: Rect, cx: number, cy: number) {

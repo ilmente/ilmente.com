@@ -102,9 +102,8 @@ export const PACE = {
 	/**
 	 * Level 2. iOS patrols its dip, up and down like the Nokia (owner, 2026-12-17: it used to follow
 	 * him, and so waited for him), at nearly his own pace (owner: "really fast… I don't want to be
-	 * able to escape"). Stomping it costs this many story
-	 * points; what falls out of it runs off at these paces, and stomping each of those costs this
-	 * many.
+	 * able to escape"). Stomping it costs this many story points; what falls out of it runs off at
+	 * these paces, and stomping each of those costs this many.
 	 */
 	ios: 90,
 	iosPrice: 3,
@@ -219,25 +218,26 @@ export const PACE = {
 	kick: 260,
 	/** How much of the top of the eye is a head: touching it there is a bounce (`headOf`). */
 	k8sHead: 9,
-	/** A whale falls out of it at this pace, hops along at this one, this high, for this long. */
+	/**
+	 * A whale falls out of it at this pace, then hops along at this one, this high, to the left
+	 * and away out of the picture (owner: "just walk away on the left side of the screen"); at
+	 * the first wall or edge it meets, out of sight by then, it is gone.
+	 */
 	whaleFall: 140,
 	whale: 46,
 	whaleHop: 9,
-	whaleLife: 12,
 	/**
 	 * Where a container Kubernetes drops comes from: a portal that opens `whaleHigh` over the floor
 	 * and stays open for `whalePortal` before the whale drops out of it, so that he sees it coming
 	 * and gets out of the way (owner: "a small portal opening and they're just falling down").
 	 */
-	whaleHigh: 112,
+	whaleHigh: 96,
 	whalePortal: 0.7,
 	/**
-	 * Management has weight: he falls at `gravity`, no faster than `fall`, and jumps at `leap`,
-	 * the hero's own numbers.
+	 * Management has weight: he falls at `gravity`, no faster than `fall`, the hero's own numbers.
 	 */
 	gravity: 900,
 	fall: 360,
-	leap: 312,
 	/**
 	 * The AI, level 1's boss. It wakes when the hero is `aiNear`, and stands where it is. It talks
 	 * for `aiTalk` (by how many stomps it has taken), throwing something every `aiEvery`: a wall
@@ -260,9 +260,8 @@ export const PACE = {
 	agentLife: 9,
 	/**
 	 * A recruiter on a rope takes `roperMove` to come down from the ceiling, and to go back up. One
-	 * in a card in the sky appears `cardUp` over the hero's head, and to one side as `SKY` says,
-	 * only while the hero is about where it is written: from `ahead` short of it to `behind` past
-	 * it (owner: over Chrome, and by iOS; not all the way along).
+	 * in a card turns up where it is written, always there, never anywhere else (owner: "they need
+	 * to appear in a fixed position, not moving around").
 	 */
 	roperMove: 1.1,
 	/**
@@ -270,8 +269,11 @@ export const PACE = {
 	 * front of him as he gets there (owner: "it comes down in front of me"), and not whenever.
 	 */
 	roperNear: 8 * 16,
-	cardUp: 62,
-	card: { ahead: 6 * 16, behind: 12 * 16 },
+	/**
+	 * A card turns up while the hero is between `ahead` short of it and `behind` past it: on iOS's,
+	 * from the top of the ramp down into the dip (owner).
+	 */
+	card: { ahead: 10 * 16, behind: 12 * 16 },
 	/**
 	 * A recruiter on a winged beast, in hell: over the first fire past Docker's forge, and over
 	 * Terraform's bridge (owner). Once the hero is between `ahead` short of where it is written and
@@ -316,12 +318,12 @@ export const PACE = {
 	/** How long after waking before the first thing is thrown. */
 	mgmtFirst: 2,
 	/**
-	 * He runs at `mgmtPace` to one end of his arena, `mgmtReach` from the middle, and hops back
-	 * to the other at `mgmtHop`, a jump on every landing. His head is `mgmtHead` pixels of him:
-	 * landing anywhere on it is a bounce, never a hit.
+	 * He runs at `mgmtPace` to one end of his arena, `mgmtReach` from the middle, and walks back
+	 * to the other at `mgmtBack`, on the floor all the way (owner: no flying). His head is
+	 * `mgmtHead` pixels of him: landing anywhere on it is a bounce, never a hit.
 	 */
 	mgmtPace: 70,
-	mgmtHop: 60,
+	mgmtBack: 60,
 	mgmtReach: 100,
 	mgmtHead: 16,
 	urgent: 150,
@@ -380,6 +382,8 @@ export interface Actor {
 	step: number;
 	/** How fast it is falling, or rising: only Management has weight. */
 	vy: number;
+	/** A card that fades in from below (`U`), not one that slides down into place (`N`). */
+	rise?: boolean;
 }
 
 /** Something in the air that hurts. All of it flies straight: nothing follows him. */
@@ -460,8 +464,15 @@ function aiPlace(home: Spot, stomps: number): Spot {
 /** Whose home is where its picture starts, not the tile it is written in. */
 const AT_HOME: ReadonlySet<Kind> = new Set(['endpoint', 'third', 'postgres', 'queue']);
 
-export const spawn = ({ kind, x, y, size }: Spot & { kind: Kind; size?: number }): Actor => ({
+export const spawn = ({
 	kind,
+	x,
+	y,
+	size,
+	rise,
+}: Spot & { kind: Kind; size?: number; rise?: boolean }): Actor => ({
+	kind,
+	...(rise ? { rise } : {}),
 	...placed(kind, x, y),
 	home: AT_HOME.has(kind) ? placed(kind, x, y) : { x, y },
 	dir: -1,
@@ -568,16 +579,6 @@ export const crownOf = (actor: Pick<Actor, 'kind'> & { stomps?: number }): numbe
  */
 export const CLEAR = 7;
 
-/** Where a card in the sky turns up, each time: this far to the side of the hero, and this much higher. */
-const SKY = [
-	{ dx: -90, dy: 0 },
-	{ dx: 70, dy: -12 },
-	{ dx: -40, dy: -20 },
-	{ dx: 100, dy: -6 },
-	{ dx: 20, dy: -24 },
-	{ dx: -110, dy: -10 },
-] as const;
-
 const solid = (level: Level, col: number, row: number) => tileAt(level, col, row) !== 'air';
 
 /** A step along the floor: at a wall or an edge, turn round instead. */
@@ -626,14 +627,12 @@ function onFloor(actor: Actor, level: Level): boolean {
 }
 
 /**
- * A step for someone with weight: sideways at `vx` until a wall, then down (or up) until a floor
- * or a ceiling. With `jump`, and its feet on the floor, it leaves the ground. Off the bottom of
- * the level, it is gone.
+ * A step for someone with weight: sideways at `vx` until a wall, then down until a floor. Off the
+ * bottom of the level, it is gone.
  */
-function weighed(actor: Actor, vx: number, level: Level, jump: boolean): Actor {
+function weighed(actor: Actor, vx: number, level: Level): Actor {
 	const body = bodyOf(actor);
-	let vy =
-		jump && onFloor(actor, level) ? -PACE.leap : Math.min(actor.vy + PACE.gravity * DT, PACE.fall);
+	let vy = Math.min(actor.vy + PACE.gravity * DT, PACE.fall);
 	let x = actor.x + vx * DT;
 	const top = Math.floor((actor.y + body.dy) / TILE);
 	const bottom = Math.floor((actor.y + body.dy + body.height - 0.001) / TILE);
@@ -767,11 +766,8 @@ function recruit(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 				level.people.some((person) => near(person.x)) ||
 				level.doors.some((door) => near(door.x) || near(door.to.x));
 			if (!around || hero.x < zone.from || hero.x >= zone.to || busy) return still(here);
-			const spot = SKY[actor.step % SKY.length] ?? SKY[0];
-			const x = Math.min(Math.max(hero.x + spot.dx, zone.from + 56), zone.to - 72);
-			// Up in the sky over his head, wherever he is, so that it is in the picture.
-			const y = Math.max(hero.y - PACE.cardUp + spot.dy, TILE);
-			return still({ ...up, x, y });
+			// Where it is written, every time.
+			return still({ ...up, x: actor.home.x, y: actor.home.y });
 		}
 		case 'rising':
 			return actor.clock >= move ? to('up') : still(here);
@@ -1021,16 +1017,14 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 		case 'third':
 			return still(lavaRun(actor));
 		case 'whale': {
-			if (actor.clock >= PACE.whaleLife) return still({ ...actor, mode: 'gone' });
-			// Out of its portal, once it has opened; down to the floor, then off towards the hero.
+			// Out of its portal, once it has opened; down to the floor, then off to the left.
 			if (opening(actor)) return still(actor);
 			if (actor.mode === 'warm') {
 				const y = Math.min(actor.y + PACE.whaleFall * DT, actor.home.y);
-				return still(
-					y < actor.home.y ? { ...actor, y } : { ...actor, y, mode: 'walk', dir: towards },
-				);
+				return still(y < actor.home.y ? { ...actor, y } : { ...actor, y, mode: 'walk', dir: -1 });
 			}
 			const hopped = walk({ ...actor, y: actor.home.y }, PACE.whale, level);
+			if (hopped.dir !== actor.dir) return still({ ...actor, mode: 'gone' });
 			const hop = Math.abs(Math.sin(actor.clock * 7)) * PACE.whaleHop;
 			return still({ ...hopped, y: actor.home.y - hop });
 		}
@@ -1179,11 +1173,11 @@ function orchestrate(actor: Actor, hero: Spot): Acted {
 
 /**
  * Management: asleep on his feet until the hero comes. Then, round after round: he runs to one
- * end of his arena, hops all the way back, and his phone rings. He stops to take the call, which
+ * end of his arena, walks all the way back, and his phone rings. He stops to take the call, which
  * is the only time a stomp counts. He throws things all the while he is moving.
  */
 function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
-	if (actor.mode === 'down') return still(weighed(actor, 0, level, false));
+	if (actor.mode === 'down') return still(weighed(actor, 0, level));
 	const towards = dx < 0 ? -1 : 1;
 	if (actor.mode === 'wait')
 		return still(
@@ -1201,7 +1195,7 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 	const angry = actor.stomps >= PACE.mgmtAngry ? 1 : 0;
 	// On the phone: he stands where he is.
 	if (actor.mode === 'pending') {
-		const stood = weighed(actor, 0, level, false);
+		const stood = weighed(actor, 0, level);
 		return still(
 			actor.clock >= (PACE.mgmtCall[angry] ?? 3)
 				? {
@@ -1216,22 +1210,20 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 		);
 	}
 	// Always the same round, so that it can be learned (owner): he runs to one end of his arena,
-	// turns, hops all the way back to the other, and there his phone rings. `size` is which part
-	// he is at: 0 running, 1 hopping back.
+	// turns, walks all the way back to the other, and there his phone rings. `size` is which part
+	// he is at: 0 running, 1 walking back.
 	const middle = actor.x + 15;
 	const centre = actor.home.x + TILE / 2;
-	const hopping = actor.size === 1;
+	const back = actor.size === 1;
 	const atEnd =
 		actor.dir > 0 ? middle >= centre + PACE.mgmtReach : middle <= centre - PACE.mgmtReach;
 	const grounded = onFloor(actor, level);
 	if (atEnd && grounded) {
-		// The end of the run: round he turns. The end of the hops: the phone.
-		if (hopping) return still({ ...actor, mode: 'pending', clock: 0, size: 0 });
+		// The end of the run: round he turns. The end of the way back: the phone.
+		if (back) return still({ ...actor, mode: 'pending', clock: 0, size: 0 });
 		return still({ ...actor, dir: actor.dir > 0 ? -1 : 1, size: 1 });
 	}
-	const moved = hopping
-		? weighed(actor, actor.dir * PACE.mgmtHop, level, grounded)
-		: weighed(actor, actor.dir * PACE.mgmtPace, level, false);
+	const moved = weighed(actor, actor.dir * (back ? PACE.mgmtBack : PACE.mgmtPace), level);
 	const cooled = { ...moved, cool: actor.cool - DT } satisfies Actor;
 	if (cooled.cool > 0) return still(cooled);
 	const thrown = {

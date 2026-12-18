@@ -46,37 +46,40 @@ export interface Spot {
 export interface LevelMap {
 	id: string;
 	/**
-	 * The ground and what stands on it: `#` ground and `=` a block, each drawn as its scenery's own,
-	 * `?` sticky note, `!` a sticky note with a 1kup hidden in it, `|` pipeline (two side by side),
-	 * `T` a treetop to walk on, `x` a checkbox, `%` a broken block: it drops a moment after he lands
-	 * on it (in the jungle, a lily pad), `M` the monolith. `/` a slope up to the right and `L` a
-	 * slope down to the right, each over ground. What moves (lifts.ts): a run of `-` is a slider's
-	 * track (in the jungle, a log's stretch of water), a run of `u` a tortoise's, a run of `_` a
-	 * progress bar, a column of `:` a scroll bar's track, and `*` the middle of a spinner. `~` in the
-	 * floor is lava, or in the jungle water: a gap with no bottom to fall to, only that. Things: `o`
-	 * story point, `+` 1kup, `m` moka pot, `@` where the hero starts, `F` the button, `$` the foot of
-	 * a flagpole (its flag goes up when he touches it, and that is all). Written just above the left
-	 * half of a pipeline: `r` a recruiter, `v` a way down it, `^` where a way down comes out. The
-	 * first `v` leads to the first `^`, and so on, left to right. Level 1's enemies: `y` Python (on
-	 * the floor), `n` Node (in the air), `h` PHP, `j` Java. Level 2's: `i` iOS, `a` Android, the four
-	 * browsers (`w` Chrome, `I` Internet Explorer, `Z` Safari, `G` Firefox), `3` the Nokia 3310
-	 * (written on the floor), and `K` Kubernetes, the
-	 * boss (written on the floor, in the middle of its arena). In its jungle: `z` an endpoint (a
-	 * flytrap, rooted where it is written), `k` Kafka (in the air), `e` Postgres (on the floor), `s`
-	 * a microservice (in the air: several make a flock), `q` a queue (on the floor), `b` a batch job
-	 * (hanging from where it is written), and `p` a piranha, written in the floor's row over water.
-	 * In hell, a run of `<` in the floor's row, over lava, is a stream of Docker whales: cast in a
-	 * forge at its right end, they swim left along it one after another and go over the edge at its
-	 * left end, and he rides their backs. `t`, written over lava, is a third party running on it. Level 3's: `B` Management, the boss, written on the floor in the middle of his arena. `f`
-	 * is a fire, on and off by the clock. `c` is a deadline clock: its middle, with a hand of fire
-	 * that turns. `g` is where a ceiling light hangs from on its chain: it swings, and he stands on
-	 * it. `A` is the AI, level 1's boss, written on the floor in the middle of its arena. Recruiters,
-	 * four ways: `r` out of the pipeline he is written above; `R` out of the floor he is written on;
-	 * `N` in a card that turns up in the sky while the hero is about where he is written; `H` down a rope, to
-	 * where he is written; `D` on a winged beast, diving down to where he is written and away. People to talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the
-	 * prompt engineer, `E` the frontend lead, `J` the backend lead, and the heads of department: `C`
-	 * customer care, `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no
-	 * pipeline under it is a lift: he stands in it and presses down, and steps out at the next `^`.
+	 * The ground and what stands on it: `#` ground and `=` a block, each drawn as its scenery's
+	 * own, `?` sticky note, `!` a sticky note with a 1kup hidden in it, `|` pipeline (two side by
+	 * side), `T` a treetop to walk on, `x` a checkbox, `%` a broken block: it drops a moment after
+	 * he lands on it (in the jungle, a lily pad), `M` the monolith. `/` a slope up to the right and
+	 * `L` a slope down to the right, each over ground. What moves (lifts.ts): a run of `-` is a
+	 * slider's track (in the jungle, a log's stretch of water), a run of `u` a tortoise's, a run of
+	 * `_` a progress bar, a column of `:` a scroll bar's track, and `*` the middle of a spinner.
+	 * `~` in the floor is lava, or in the jungle water: a gap with no bottom to fall to, only that.
+	 * Things: `o` story point, `+` 1kup, `m` moka pot, `@` where the hero starts, `F` the button,
+	 * `$` the foot of a flagpole (its flag goes up when he touches it, and that is all). Written
+	 * just above the left half of a pipeline: `r` a recruiter, `v` a way down it, `^` where a way
+	 * down comes out. The first `v` leads to the first `^`, and so on, left to right. Level 1's
+	 * enemies: `y` Python (on the floor), `n` Node (in the air), `h` PHP, `j` Java. Level 2's: `i`
+	 * iOS, `a` Android, the four browsers (`w` Chrome, `I` Internet Explorer, `Z` Safari, `G`
+	 * Firefox), `3` the Nokia 3310 (written on the floor), and `K` Kubernetes, the boss (written on
+	 * the floor, in the middle of its arena). In its jungle: `z` an endpoint (a flytrap, rooted
+	 * where it is written), `k` Kafka (in the air), `e` Postgres (on the floor), `s` a microservice
+	 * (in the air: several make a flock), `q` a queue (on the floor), `b` a batch job (hanging from
+	 * where it is written), and `p` a piranha, written in the floor's row over water. In hell, a
+	 * run of `<` in the floor's row, over lava, is a stream of Docker whales: cast in a forge at
+	 * its right end, they swim left along it one after another and go over the edge at its left
+	 * end, and he rides their backs. `t`, written over lava, is a third party running on it. Level
+	 * 3's: `B` Management, the boss, written on the floor in the middle of his arena. `f` is a
+	 * fire, on and off by the clock. `c` is a deadline clock: its middle, with a hand of fire that
+	 * turns. `g` is where a ceiling light hangs from on its chain: it swings, and he stands on it.
+	 * `A` is the AI, level 1's boss, written on the floor in the middle of its arena. Recruiters,
+	 * five ways: `r` out of the pipeline he is written above; `R` out of the floor he is written
+	 * on; `N` in a card that turns up where he is written, sliding down into place, while the hero
+	 * is about there, and `U` the same, fading in from below (owner); `H` down a rope, to where he
+	 * is written; `D` on a winged beast, diving down to where he is written and away. People to
+	 * talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the prompt engineer, `E` the frontend
+	 * lead, `J` the backend lead, and the heads of department: `C` customer care, `P` Product, `W`
+	 * Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no pipeline under it is a lift:
+	 * he stands in it and presses down, and steps out at the next `^`.
 	 */
 	rows: readonly string[];
 	/**
@@ -101,9 +104,10 @@ export interface LevelMap {
 	/** What each kind of person says, in the order they stand in the level, left to right. */
 	says?: Partial<Record<Person['who'], readonly TalkKey[]>>;
 	/**
-	 * Cheat codes: places he can be started at by name (`?floor=` in the address), by the column
-	 * he stands in, on the ground there. A floor of the building is one already, by its sign. Every
-	 * name has a line in `copy.cheatCodes`, and a link in the game's cheat-codes.txt (Programs › Super Ale).
+	 * Cheat codes: places he can be started at by name (`?floor=` in the address), by the column he
+	 * stands in, on the ground there. A floor of the building is one already, by its sign. Every
+	 * name has a line in `copy.cheatCodes`, and a link in the game's cheat-codes.txt (Programs ›
+	 * Super Ale).
 	 */
 	floors?: Readonly<Record<string, number>>;
 }
@@ -237,6 +241,14 @@ const KINDS: Record<string, Kind> = {
 	A: 'ai',
 };
 
+/** What moves along a run of the same character. */
+const TRACKS: Record<string, 'slider' | 'tortoise' | 'stream' | 'progress'> = {
+	'-': 'slider',
+	u: 'tortoise',
+	'<': 'stream',
+	_: 'progress',
+};
+
 /** Someone to talk to, by the letter they are written as. */
 const PEOPLE = {
 	Q: 'qa',
@@ -285,7 +297,7 @@ export interface Level {
 	secrets: ReadonlySet<number>;
 	mokas: readonly Spot[];
 	/** Where each enemy starts. */
-	spawns: readonly (Spot & { kind: Kind; size?: number })[];
+	spawns: readonly (Spot & { kind: Kind; size?: number; rise?: boolean })[];
 	people: readonly Person[];
 	doors: readonly Door[];
 	zones: readonly Zone[];
@@ -313,7 +325,7 @@ export function levelOf(map: LevelMap): Level {
 	const ups: Spot[] = [];
 	const secrets = new Set<number>();
 	const mokas: Spot[] = [];
-	const spawns: (Spot & { kind: Kind; size?: number })[] = [];
+	const spawns: (Spot & { kind: Kind; size?: number; rise?: boolean })[] = [];
 	const people: Person[] = [];
 	const lava = new Set<number>();
 	const fires: Spot[] = [];
@@ -335,6 +347,7 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'm') mokas.push(spot);
 			const kind = KINDS[char];
 			if (kind) spawns.push({ ...spot, kind });
+			if (char === 'U') spawns.push({ ...spot, kind: 'pinger', rise: true });
 			const who = PEOPLE[char as keyof typeof PEOPLE];
 			if (who) people.push({ ...spot, who, talk: null });
 			if (char === 'f') fires.push(spot);
@@ -346,18 +359,11 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'c') clocks.push(spot);
 			if (char === '$') poles.push(spot);
 			// A track is written as a run: it starts where the same character is not before it.
-			if ((char === '-' || char === '_' || char === 'u' || char === '<') && at(r, c - 1) !== char) {
+			const track = TRACKS[char];
+			if (track && at(r, c - 1) !== char) {
 				let end = c;
 				while (at(r, end + 1) === char) end++;
-				const kind =
-					char === '-'
-						? 'slider'
-						: char === 'u'
-							? 'tortoise'
-							: char === '<'
-								? 'stream'
-								: 'progress';
-				lifts.push({ kind, ...spot, length: (end - c + 1) * TILE });
+				lifts.push({ kind: track, ...spot, length: (end - c + 1) * TILE });
 			}
 			if (char === ':' && at(r - 1, c) !== char) {
 				let end = r;

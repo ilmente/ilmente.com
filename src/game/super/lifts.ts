@@ -1,6 +1,6 @@
 // Things that move and can be stood on: sliders, scroll bars, spinners, progress bars, swinging
-// lights and Docker's whales, drawn as each scenery's own (the jungle's are logs and tortoises). Where each
-// one is depends only on the clock, so the rules stay pure.
+// lights and Docker's whales, drawn as each scenery's own (the jungle's are logs and tortoises).
+// Where each one is depends only on the clock, so the rules stay pure.
 // See docs/adr/0018-game-super-ale.md
 import { BOX, type Hero, heightOf } from './hero';
 import { type Level, type Lift, TILE } from './level';
@@ -9,9 +9,9 @@ import { type Level, type Lift, TILE } from './level';
 export const LIFT = {
 	/** A slider's thumb and a scroll bar's: two tiles wide. */
 	thumb: 32,
-	/** Seconds there and back. */
+	/** Seconds there and back. A scroll bar is the lift: "it needs to be faster" (owner). */
 	slider: 4,
-	scroll: 6,
+	scroll: 4,
 	/** A tortoise crosses its water and comes back in this long: nobody hurries a legacy system. */
 	tortoise: 9,
 	/** A spinner: this many dots, a tile wide each, this far from its middle, once round in… */

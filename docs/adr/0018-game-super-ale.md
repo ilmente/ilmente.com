@@ -1194,6 +1194,41 @@ The owner, from a drawing he approved: "I really want the user to face every ene
 
 With the jump button kept down he keeps jumping: up, down, and up again the moment he lands, until the button is let go. Before, a held button did nothing after the first jump. A press that closes a conversation or Internet Explorer's window still never makes him jump, even when it is kept down.
 
+### After a play-through (2026-12-18)
+
+- **Level 1:** no moka pot before the AI.
+- **Level 2's frontend:** the climb from the scroll bar is two steps, and the 1kup sits on the second, low enough to be seen from the top of the scroll bar. It was on the level's top row, under the score's band, where neither it nor he could be seen.
+- **Postgres's clearing:** an endpoint at its start, Postgres in the middle, and a recruiter down a rope at its end, before the step to QA (seven tiles clear of QA, as everyone he talks to is). Superseded: Kafka took his place, below.
+- **The lifts:** every scroll bar goes there and back in 4 seconds, not 6, so nobody waits long enough for the board to catch up.
+- **Legal:** the first recruiter comes down his rope as he steps out of the lift, so he meets him moving and can jump him; he hangs over the gap before the first broken block, seven tiles from the lift. The last clock moves from just after the last block to just before it: he waits for its hand, gets onto the block, and from there its hand never reaches him, nor on the ledge after it.
+- **The top floor:** no QA. Stepping out of the lift saves his place already.
+- **Management** walks back across his arena on the floor, at the same pace as before; he never leaves it.
+- **Debugging** stops as he comes into a boss's arena, awake or not: the colours come back, and the boss is fought. On the top floor the moka pot is inside Management's arena, so there it only makes him a Principal.
+- **Kubernetes's containers:** the portal opens a tile lower, six tiles up. Landed, a whale goes left whichever side he is on, out of the picture, and is gone at the first wall or edge it meets. They no longer run out of time where he can see them.
+- **Internet Explorer's window** is drawn over debugging's dots and wave, and the word over his head waits while it is up: nothing is written on its OK button any more.
+- **The frontend's first card is gone.** Over the slider it went from before it to after it; moved by the scroll bar it was no better (owner: "remove the first recruiter entirely"). The frontend's only card is the one on the climb. Superseded: four fixed ones, below.
+- **The bump after the slider is back,** right at the pit's far edge with no floor before it: a slope up, a tile of ground, a slope down, then flat floor to Android and the Nokia (owner: `\__ pit /|\__`).
+- **The map:** leaving the ending puts him back where the level he has just won is, as leaving any level already did.
+
+### Recruiters' cards, each in its place (2026-12-19)
+
+The owner: cards "can shift position, while the rope ones seem more fixed. I'd like to use only modal in the frontend, but they need to appear in a fixed position, not moving around."
+
+- **A card turns up where it is written, every time,** no longer to one side of him wherever he is. It still comes and goes while he is about there (`PACE.card`: from ten tiles short of it, so that the one over iOS's dip is there as he gets to the top of the ramp down into it, to twelve past it).
+- **Two ways in:** `N` slides down into its place, as before; `U` fades in from a little below it (owner: "a modal does not necessarily appear from the top, it can simply fade in even from below").
+- **The frontend has only cards, four, no ropes:** one over iOS's dip, high enough to react to (owner: "not too close to the ground"); one high over the start of the climb, clear of the spinners (owner: "above the carousel, with some distance"); and two under the line of four spinners at its top. The three on the climb fade in. The draft was approved before it was built.
+
+### The jungle's recruiters, high up (2026-12-19)
+
+- **Kafka at the end of Postgres's clearing,** where a recruiter came down a rope: he came too close to the ground (owner). It flies at the height of the other one.
+- **A recruiter on a rope high over the first three stones of the memory leak,** at its left end, and **another over the last of the long water,** before QA on its far bank (owner). Both hang nine tiles over the water.
+- **QA's save point between them stays safe.** Kafka flies a little nearer Postgres than the recruiter hung, and the recruiter over the leak is two tiles past its third stone: any closer, and both hit him as he stood where he comes back after a death. A test stands at both of the jungle's QAs for 30 seconds.
+
+### The check before the branch went up (2026-12-19)
+
+- **Colours back home:** the debugging banner, its dimming and the words over his head had theirs in `render.ts`; they are in `art.ts` with the rest ([0013](0013-one-design-system.md)).
+- **Leftovers out:** Management's jump, which nothing used once he walked, and QA's lines on the top floor, where she no longer stands. Security's drawing, lines and sudo stay, for the use still to be found.
+
 ## The title screen: him, peeking (2026-12-17)
 
 The owner wanted the first picture of the game to be his own, not the map: "my bald head… peeking from the border", in the game's pixel style, and sent three photographs of himself peeking over a cushion. He chose from three sketches (on a warm wall over the cushion; the grin over the map; under the stars over a wall) and then went round it four times.

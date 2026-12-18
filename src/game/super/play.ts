@@ -352,6 +352,15 @@ export interface Play {
 	stopped: number | null;
 }
 
+/** Whether he is in the arena of a boss not yet beaten, awake or not. */
+const inArena = (play: Pick<Play, 'actors'>, hero: Hero) =>
+	play.actors.some(
+		(actor) =>
+			isBoss(actor) &&
+			!beaten(actor) &&
+			Math.abs(hero.x + BOX.width / 2 - chamberOf(actor)) <= reachOf(actor) + TILE,
+	);
+
 /** Where the camera would settle with the hero standing where he is: his feet low in the picture. */
 const lookFor = (level: Level, hero: Hero) =>
 	Math.min(Math.max(hero.y + heightOf(hero) - LOOK.feet, 0), level.height - LOOK.view);
@@ -953,6 +962,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		shield: Math.max(play.shield - DT, 0),
 		look: looked(play.look, hero, level),
 	};
+
+	// Into a boss's arena, debugging stops: everything back as it was, and the boss to be fought
+	// (owner: "when you get to the chamber of the enemy, the debug mode ends").
+	if (next.debug && inArena(next, hero)) next = { ...next, debug: null };
 
 	// Touching an enemy: from above it is a stomp, with sudo it is gone, otherwise it hurts.
 	for (const actor of next.actors) {

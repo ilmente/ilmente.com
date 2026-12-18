@@ -50,7 +50,6 @@ import {
 	PHONE_FACES,
 	POINT,
 	PRINCIPAL,
-	PRINCIPAL_WIDE,
 	PRODUCT,
 	PROMPTER,
 	peeking,
@@ -231,7 +230,7 @@ describe('art', () => {
 	it('draws the Principal as tall as the Senior, 20 wide, in gold, standing, walking and leaping', () => {
 		for (const rows of Object.values(PRINCIPAL)) {
 			expect(rows).toHaveLength(16 + TALL - BOX.height);
-			for (const row of rows) expect(row).toHaveLength(PRINCIPAL_WIDE);
+			for (const row of rows) expect(row).toHaveLength(20);
 			expect(rows.join('')).toContain('y');
 		}
 	});
@@ -762,6 +761,53 @@ describe('friends and items', () => {
 		for (let t = 0; t < 0.3; t += DT) actor = act(actor, { x: 0, y: 0 }, room).actor;
 		expect(actor.y).toBeGreaterThan(whale.y);
 		expect(solidNow(actor)).toBe(true);
+	});
+
+	it("drops Kubernetes's containers out of a portal six tiles up (owner: a tile lower)", () => {
+		expect(PACE.whaleHigh).toBe(6 * TILE);
+	});
+
+	it('sends a container off to the left once it lands, whichever side he is, and it is gone at the first edge', () => {
+		const room = levelOf({
+			id: 'room',
+			rows: ['.'.repeat(16), `@${'.'.repeat(14)}F`, '#'.repeat(16)],
+		});
+		const landed: Actor = {
+			...spawn({ kind: 'whale', x: 10 * TILE, y: TILE }),
+			mode: 'warm',
+			clock: PACE.whalePortal,
+		};
+		let actor = landed;
+		const xs: number[] = [];
+		for (let t = 0; t < 10 && actor.mode !== 'gone'; t += DT) {
+			// He is to its right all the while: it goes left all the same (owner: "just walk away").
+			actor = act(actor, { x: 14 * TILE, y: TILE }, room).actor;
+			if (actor.mode === 'walk') xs.push(actor.x);
+		}
+		expect(actor.mode).toBe('gone');
+		expect(xs.length).toBeGreaterThan(10);
+		for (let index = 1; index < xs.length; index++)
+			expect(xs[index]).toBeLessThanOrEqual(xs[index - 1] ?? 0);
+		expect(Math.min(...xs)).toBeLessThan(2 * TILE);
+	});
+
+	it("stops debugging as he comes into a boss's arena (owner)", () => {
+		const hall = levelOf({
+			id: 'hall',
+			rows: ['.'.repeat(32), `.@${'.'.repeat(20)}A${'.'.repeat(8)}F`, '#'.repeat(32)],
+		});
+		const ai = hall.spawns.find((one) => one.kind === 'ai') as Spot;
+		const arena = ai.x + TILE / 2 - CHAMBER - TILE;
+		let play: Play = {
+			...startPlay(hall),
+			talk: null,
+			debug: { x: 0, y: 0, age: 1, left: RULES.debug, length: RULES.debug },
+		};
+		while (play.hero.x + BOX.width / 2 < arena - TILE && play.debug)
+			play = advance(play, right, hall);
+		expect(play.debug).not.toBeNull();
+		for (let t = 0; t < 1; t += DT) play = advance(play, right, hall);
+		expect(play.debug).toBeNull();
 	});
 
 	it('lava or water is a hit that throws him back out, not death, debugging or not', () => {
@@ -1415,8 +1461,8 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(mokas[0]?.y).toBe(chrome.y);
 		});
 
-		it('has the enemies right after the slider, on flat floor, and notes over the slider', () => {
-			// The owner, 2026-12-18: no bump, so that they can come up to the edge as he crosses.
+		it('has a bump right at the far edge of the slider, flat floor after it, and notes over the slider', () => {
+			// The owner, 2026-12-18: the bump back, with nothing between it and the pit ("\__ pit /|\__").
 			const level2 = levels[1]?.level as Level;
 			const slider = level2.lifts.find((lift) => lift.kind === 'slider') as Spot & {
 				length: number;
@@ -1428,7 +1474,8 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 				{ length: android.x / TILE - from },
 				(_, step) => level2.tiles[floor * level2.cols + from + step],
 			);
-			expect(cols.every((tile) => tile === 'air')).toBe(true);
+			expect(cols.slice(0, 3)).toEqual(['rise', 'rack', 'fall']);
+			expect(cols.slice(3).every((tile) => tile === 'air')).toBe(true);
 			expect(level2.ups.some((one) => one.x >= slider.x && one.x < slider.x + slider.length)).toBe(
 				false,
 			);
@@ -1439,13 +1486,15 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(notes).toHaveLength(3);
 		});
 
-		it('has a climb from the top of the scroll bar to a 1kup at the very top, and back down', () => {
+		it('has a climb from the top of the scroll bar to a 1kup, in sight from the scroll bar (owner)', () => {
 			const level2 = levels[1]?.level as Level;
 			const scroll = level2.lifts.find((lift) => lift.kind === 'scroll') as Spot;
-			const top = level2.ups.find((one) => one.y === 0) as Spot;
-			expect(top).toBeDefined();
-			expect(Math.abs(top.x - scroll.x)).toBeLessThan(6 * TILE);
-			expect(tileAt(level2, top.x / TILE, 1)).toBe('canopy');
+			const up = level2.ups.find((one) => Math.abs(one.x - scroll.x) < 6 * TILE) as Spot;
+			expect(up).toBeDefined();
+			// On a step of the climb, and under the score's band across the top of the picture,
+			// which is at the top of the level here: the camera goes no higher.
+			expect(tileAt(level2, up.x / TILE, up.y / TILE + 1)).toBe('canopy');
+			expect(up.y).toBeGreaterThanOrEqual(2 * TILE);
 		});
 
 		it("is in Stack Valley's frontend, between Android and Firefox", () => {
@@ -2613,7 +2662,7 @@ describe('Management', () => {
 		expect(watch(boss(), 0, 2).actor.mode).toBe('wait');
 	});
 
-	it('Management does the same round every time: a run to one end, hops all the way back, a call', () => {
+	it('Management does the same round every time: a run to one end, a walk all the way back, a call', () => {
 		const stood = boss();
 		expect(stood.y + bodyOf(stood).dy + bodyOf(stood).height).toBe(floor + TILE);
 		const middle = 12 * TILE + TILE / 2;
@@ -2632,17 +2681,17 @@ describe('Management', () => {
 				actor = acted.actor;
 				if (acted.shot) shots.push(acted.shot.kind);
 				expect(Math.abs(actor.x + 15 - middle)).toBeLessThan(PACE.mgmtReach + TILE);
-				const part = actor.mode === 'pending' ? 'call' : actor.size === 1 ? 'hop' : 'run';
+				const part = actor.mode === 'pending' ? 'call' : actor.size === 1 ? 'back' : 'run';
 				if (actor.mode !== 'wait' && parts[parts.length - 1] !== part) parts.push(part);
-				// He leaves the ground only while hopping.
-				if (part === 'run' || part === 'call') expect(actor.y).toBeGreaterThanOrEqual(stood.y - 1);
+				// He never leaves the floor (owner: "flying rather than walking on the floor").
+				expect(actor.y).toBe(stood.y);
 				highest = Math.min(highest, actor.y);
 			}
 			return { parts, highest, shots };
 		};
 		const first = round();
-		expect(first.parts).toEqual(['run', 'hop', 'call', 'run', 'hop', 'call']);
-		expect(first.highest).toBeLessThan(stood.y - 20);
+		expect(first.parts).toEqual(['run', 'back', 'call', 'run', 'back', 'call']);
+		expect(first.highest).toBe(stood.y);
 		// One thing after another, always in the same order.
 		expect(first.shots.slice(0, 4)).toEqual(['p0', 'urgent', 'money', 'reorg']);
 		expect(round()).toEqual(first);
@@ -2928,7 +2977,8 @@ describe('Level 3, whole: not on a Friday; fire; and the frame of the story', ()
 		expect(zoneOf(button.x)).toBe(6);
 		const roof = level3.people.filter((person) => zoneOf(person.x) === 6);
 		expect(roof.map((person) => person.who)).toEqual(['product']);
-		expect(level3.people.filter((person) => person.who === 'qa')).toHaveLength(1);
+		// No QA: stepping out of each lift saves his place already (owner).
+		expect(level3.people.filter((person) => person.who === 'qa')).toHaveLength(0);
 	});
 
 	it('everyone who speaks in it has a line', () => {
@@ -3252,17 +3302,18 @@ describe('Recruiters, everywhere', () => {
 	it('come each level their own way: pipes, cards in the sky, lifts, ropes and a winged beast', () => {
 		expect(kindsIn(level1).has('recruiter')).toBe(true);
 		const level2 = levels[1]?.level as Level;
-		// Cards only in the frontend: over the slider and on the climb (owner, 2026-12-17; the one by
-		// iOS came too late to matter, and is gone), and ropes over iOS's dip and its climb; none in
-		// the jungle any more; in hell, two on winged beasts, once each.
+		// In the frontend only cards, each in a place of its own: one over iOS's dip and three on
+		// the climb (owner, 2026-12-19), no ropes; in the jungle two, on ropes high
+		// over the water (owner, 2026-12-19); in hell, two
+		// on winged beasts, once each.
 		const found = level2.zones.map((zone) => {
 			const here = level2.spawns.filter((one) => one.x >= zone.from && one.x < zone.to);
 			const count = (kind: string) => here.filter((one) => one.kind === kind).length;
 			return [zone.theme, count('pinger'), count('roper'), count('rider')];
 		});
 		expect(found).toEqual([
-			['frontend', 2, 3, 0],
-			['backend', 0, 0, 0],
+			['frontend', 4, 0, 0],
+			['backend', 0, 2, 0],
 			['hell', 0, 0, 2],
 		]);
 		// One over the first fire after Docker's whales, not over them (owner, 2026-12-17); one
@@ -3355,7 +3406,7 @@ describe('Recruiters, everywhere', () => {
 		expect(shots[0]).toBe('offer');
 	});
 
-	it('one written as N turns up in a card in the sky near the hero, somewhere else each time', () => {
+	it('one written as N turns up in a card where it is written, every time (owner: a fixed position)', () => {
 		const sky = levelOf({
 			id: 'sky',
 			rows: [
@@ -3378,11 +3429,29 @@ describe('Recruiters, everywhere', () => {
 			if (acted.shot) shots.push(acted.shot.kind);
 		}
 		expect(places.length).toBeGreaterThan(2);
-		expect(new Set(places).size).toBe(places.length);
+		expect([...new Set(places)]).toEqual([`${24 * TILE},0`]);
 		expect(shots).toContain('offer');
-		// Never further than the screen from him.
-		for (const place of places)
-			expect(Math.abs(Number(place.split(',')[0]) - hero.x)).toBeLessThan(160);
+	});
+
+	it('one written as U is a card that fades in from below, where it is written', () => {
+		const sky = levelOf({
+			id: 'sky',
+			rows: [
+				`${'.'.repeat(24)}U${'.'.repeat(23)}`,
+				'.'.repeat(48),
+				`@${'.'.repeat(46)}F`,
+				'#'.repeat(48),
+			],
+		});
+		const [card] = sky.spawns;
+		expect(card).toEqual({ kind: 'pinger', x: 24 * TILE, y: 0, rise: true });
+		let actor = spawn(card as Spot & { kind: 'pinger'; rise: boolean });
+		expect(actor.rise).toBe(true);
+		for (let step = 0; step < 4 * 60 && actor.mode !== 'up'; step++)
+			actor = act(actor, { x: 20 * TILE, y: 2 * TILE }, sky).actor;
+		expect([actor.mode, actor.x, actor.y]).toEqual(['up', 24 * TILE, 0]);
+		// An N is not one.
+		expect(spawn({ kind: 'pinger', x: 0, y: 0 }).rise).toBeUndefined();
 	});
 
 	describe('on a winged beast', () => {
@@ -3522,8 +3591,9 @@ describe('Recruiters, everywhere', () => {
 		expect(comes(home + PACE.card.behind - TILE)).toBe(true);
 		expect(comes(home - PACE.card.ahead - TILE)).toBe(false);
 		expect(comes(home + PACE.card.behind + TILE)).toBe(false);
-		// In level 2: from the foot of the slope down from Chrome, over the slider; and among the
-		// spinners of the climb. None over Chrome, iOS or Safari.
+		// In level 2: one over iOS's dip, and the rest on the climb (owner, 2026-12-19). The one over
+		// the slider went from before it to after it, and is gone (owner, 2026-12-18). None over
+		// Chrome, the slider, the scroll bar or Safari.
 		const level2 = levels[1]?.level as Level;
 		const cards = level2.spawns.filter((one) => one.kind === 'pinger');
 		const at = (kind: string) => level2.spawns.find((one) => one.kind === kind) as Spot;
@@ -3534,39 +3604,51 @@ describe('Recruiters, everywhere', () => {
 					spot.x <= card.x + TILE / 2 + PACE.card.behind,
 			);
 		const slider = level2.lifts.find((lift) => lift.kind === 'slider') as Spot & { length: number };
-		const slope = { x: (slider.x / TILE - 3) * TILE, y: 0 };
+		const scroll = level2.lifts.find((lift) => lift.kind === 'scroll') as Spot;
 		expect([
 			over(at('chrome')),
-			over(slope),
 			over(slider),
+			over({ x: slider.x + slider.length - TILE, y: 0 }),
+			over(scroll),
 			over(at('ios')),
 			over(at('safari')),
-		]).toEqual([false, true, true, false, false]);
-		// The climb has three: the two ropes, and a card between them.
+		]).toEqual([false, false, false, false, true, false]);
+		// The climb has three, all cards: one high over its start, two under its top line.
 		const spinners = level2.lifts
 			.filter((lift) => lift.kind === 'spinner' && zoneAt(level2, lift.x).theme === 'frontend')
 			.filter((lift) => lift.x > at('ios').x)
 			.map((lift) => lift.x);
 		const climb = (x: number) => x >= Math.min(...spinners) && x <= Math.max(...spinners);
 		const up = level2.spawns.filter((one) => isRecruiter(one) && climb(one.x));
-		expect(up.map((one) => one.kind).sort()).toEqual(['pinger', 'roper', 'roper']);
+		expect(up.map((one) => one.kind)).toEqual(['pinger', 'pinger', 'pinger']);
+		expect(up.every((one) => level2.spawns.some((card) => card === one && 'rise' in card))).toBe(
+			true,
+		);
 	});
 
-	it("on a rope, comes down only once he is near, ahead of him: in iOS's dip as he lands in it", () => {
+	it("in a card over iOS's dip, high enough to react to, as he gets to the top of the ramp into it", () => {
 		const level2 = levels[1]?.level as Level;
 		const ios = level2.spawns.find((one) => one.kind === 'ios') as Spot;
-		const roper = level2.spawns.find(
-			(one) => one.kind === 'roper' && Math.abs(one.x - ios.x) < 6 * TILE,
-		) as { kind: 'roper'; x: number; y: number };
-		expect(roper).toBeDefined();
+		const card = level2.spawns.find(
+			(one) => one.kind === 'pinger' && Math.abs(one.x - ios.x) < 8 * TILE,
+		) as Spot & { kind: 'pinger' };
+		expect(card).toBeDefined();
+		expect('rise' in card).toBe(false);
+		// Its bottom edge (the card is 46 high, from 14 over where it is written) at least five
+		// tiles over the floor of the dip (owner: "not too close to the ground").
+		expect(ios.y + TILE - (card.y - 14 + 46)).toBeGreaterThanOrEqual(5 * TILE);
+		// The top of the ramp down into the dip: the last ground before it at the dip's floor.
+		const floor = ios.y / TILE;
+		let ramp = card.x / TILE;
+		while (tileAt(level2, ramp, floor - 1) === 'air') ramp--;
 		const comes = (x: number) => {
-			let actor = spawn(roper);
+			let actor = spawn(card);
 			for (let t = 0; t < PACE.recruiterDown + 0.5; t += DT)
 				actor = act(actor, { x, y: ios.y }, level2).actor;
 			return actor.mode !== 'hidden';
 		};
-		expect(comes(roper.x - 12 * TILE)).toBe(false);
-		expect(comes(roper.x - 6 * TILE)).toBe(true);
+		expect(comes(ramp * TILE)).toBe(true);
+		expect(comes((ramp - 3) * TILE)).toBe(false);
 	});
 
 	it('touching a recruiter is nothing, whichever way he turned up: only what he throws hurts', () => {
@@ -4375,5 +4457,114 @@ describe("A boss's chamber", () => {
 	it('outside it, with the boss asleep, he walks where he likes', () => {
 		const before = walkTo(startPlay(hall), { ...none, right: true }, 0.5);
 		expect(walkTo(before, { ...none, left: true }, 1).hero.x).toBeLessThan(before.hero.x);
+	});
+});
+
+describe('the levels, after the owner played them through (2026-12-18)', () => {
+	const level2 = levels[1]?.level as Level;
+
+	it('has no moka pot between the prompt engineer and the AI', () => {
+		const prompter = level1.people.find((person) => person.who === 'prompter') as Spot;
+		const ai = level1.spawns.find((one) => one.kind === 'ai') as Spot;
+		expect(level1.mokas.filter((moka) => moka.x > prompter.x && moka.x < ai.x)).toEqual([]);
+	});
+
+	it("has an endpoint, Postgres and Kafka overhead, in that order, in Postgres's clearing", () => {
+		const postgres = level2.spawns.find((one) => one.kind === 'postgres') as Spot;
+		const near = (kind: string) =>
+			level2.spawns.filter((one) => one.kind === kind && Math.abs(one.x - postgres.x) < 12 * TILE);
+		const [endpoint] = near('endpoint');
+		const [kafka] = near('kafka');
+		expect(near('roper')).toEqual([]);
+		expect(endpoint?.x).toBeLessThan(postgres.x);
+		expect(kafka?.x).toBeGreaterThan(postgres.x);
+		// At its lowest, still clear of his head as he walks under it.
+		const body = bodyOf({ kind: 'kafka' });
+		const lowest = (kafka?.y ?? 0) + PACE.kafkaBob + body.dy + body.height;
+		expect(lowest).toBeLessThan(postgres.y + TILE - TALL);
+	});
+
+	it("never hits him at the jungle's save points, however long he stands there", () => {
+		// He comes back there after a death, a Junior: Kafka and the recruiters stay out of reach.
+		for (const qa of level2.people.filter((person) => person.who === 'qa')) {
+			let play: Play = {
+				...startPlay(level2),
+				talk: null,
+				hero: heroAt(qa.x, qa.y),
+			};
+			for (let t = 0; t < 30 && play.state === 'playing'; t += DT) {
+				play = advance(play, none, level2);
+				if (play.talk) play = { ...play, talk: null };
+			}
+			expect(play.state, `QA at ${qa.x / TILE}`).toBe('playing');
+		}
+	});
+
+	it('has a recruiter high over the end of the long water, and another over the first stones of the leak', () => {
+		const backend = level2.zones.find(
+			(zone) => zone.theme === 'backend',
+		) as (typeof level2.zones)[number];
+		const ropers = level2.spawns
+			.filter((one) => one.kind === 'roper' && one.x >= backend.from && one.x < backend.to)
+			.sort((a, b) => a.x - b.x);
+		const qas = level2.people.filter((person) => person.who === 'qa').sort((a, b) => a.x - b.x);
+		const [long, leak] = ropers;
+		const floor = level2.rows - 2;
+		expect(ropers).toHaveLength(2);
+		// Over the last of the long water, before QA on its far bank.
+		expect(long?.x).toBeLessThan(qas[0]?.x ?? 0);
+		expect(level2.lava.has((long?.x ?? 0) / TILE)).toBe(true);
+		// Over the first stones of the stair, at its left end: as near them as QA's place allows.
+		const first = level2.tiles.findIndex(
+			(tile, index) =>
+				tile === 'broken' &&
+				index % level2.cols > (qas[1]?.x ?? 0) / TILE &&
+				Math.floor(index / level2.cols) === 15,
+		);
+		const stone = first % level2.cols;
+		expect((leak?.x ?? 0) / TILE).toBeGreaterThanOrEqual(stone);
+		expect((leak?.x ?? 0) / TILE).toBeLessThanOrEqual(stone + 4);
+		// Far up, both of them (owner): eight tiles or more over the water.
+		for (const one of ropers) expect(floor * TILE - one.y).toBeGreaterThanOrEqual(8 * TILE);
+	});
+
+	it("drops Legal's first recruiter down his rope as he steps out of the lift", () => {
+		const legal = level3.zones.find((zone) => zone.sign === 'legal');
+		const out = level3.doors
+			.map((door) => door.to)
+			.find((to) => legal && to.x >= legal.from && to.x < legal.to) as Spot;
+		const [first] = level3.spawns
+			.filter((one) => one.kind === 'roper' && legal && one.x >= legal.from && one.x < legal.to)
+			.sort((a, b) => a.x - b.x);
+		expect(Math.abs((first?.x ?? 0) - out.x)).toBeLessThan(PACE.roperNear);
+	});
+
+	it("keeps Legal's last clock before the last block: on it, and on the ledge after it, its hand never reaches him", () => {
+		const legal = level3.zones.find((zone) => zone.sign === 'legal');
+		const clocks = level3.clocks.filter(
+			(clock) => legal && clock.x >= legal.from && clock.x < legal.to,
+		);
+		const last = clocks.sort((a, b) => b.x - a.x)[0] as Spot;
+		// The last block: the one just before the ledge at the top.
+		const block = { x: 365 * TILE, y: 11 * TILE };
+		const ledge = { x: 368 * TILE, y: 10 * TILE };
+		expect(tileAt(level3, block.x / TILE, block.y / TILE)).toBe('container');
+		expect(tileAt(level3, ledge.x / TILE, ledge.y / TILE)).toBe('rack');
+		expect(last.x).toBeLessThan(block.x);
+		const half = CLOCK.size / 2;
+		const touches = (x: number, y: number) =>
+			Array.from({ length: Math.round(CLOCK.round / DT) }, (_, step) => step * DT).some((time) =>
+				handOf(last, time).some(
+					(ball) =>
+						ball.x + half > x &&
+						ball.x - half < x + BOX.width &&
+						ball.y + half > y - TALL &&
+						ball.y - half < y,
+				),
+			);
+		for (let x = block.x - BOX.width + 1; x < block.x + TILE; x += 2)
+			expect(touches(x, block.y), `on the block at ${x}`).toBe(false);
+		for (let x = ledge.x; x < ledge.x + 2 * TILE; x += 2)
+			expect(touches(x, ledge.y), `on the ledge at ${x}`).toBe(false);
 	});
 });

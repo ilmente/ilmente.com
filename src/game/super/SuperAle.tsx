@@ -230,7 +230,10 @@ export default function SuperAle({ node, search }: ContentProps) {
 		go('playing');
 	};
 
-	/** Onto the map, standing at `at`. */
+	/**
+	 * Onto the map, standing at `at`. Out of a level, won or left, or out of the ending after one,
+	 * he stands where that level is (owner: "you should be staying on that level").
+	 */
 	const toMap = (at: number) => {
 		trip.current = standingAt(at);
 		walk.current = { left: false, right: false };
@@ -469,7 +472,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		if (phase === 'ending') {
 			if (yes || key === 'Escape') {
 				used();
-				toMap(0);
+				toMap(placeOf(levelRef.current.id));
 			}
 			return;
 		}
@@ -597,7 +600,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (action === 'fly') enter();
 			if (action === 'back') go('title');
 		} else if (phase === 'ending') {
-			if (action === 'fly' || action === 'back') toMap(0);
+			if (action === 'fly' || action === 'back') toMap(placeOf(levelRef.current.id));
 		} else {
 			if (performance.now() - wonAt.current < WON_PAUSE) return;
 			if (action === 'fly' && phase === 'over') again();

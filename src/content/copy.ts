@@ -258,7 +258,7 @@ export const copy = {
 		thrown: { p0: 'P0', urgent: 'URGENT', sorry: 'SORRY', oom: 'OOM', offer: 'JOB OFFER' },
 		/** Over his head, floating up, for what he has just got (owner's words). */
 		cheers: { up: '1KUP', senior: 'SENIOR', principal: 'PRINCIPAL', sudo: 'SUDO' },
-		/** Across the top while he debugs, a dot more each second (owner's words). */
+		/** Across the top while he debugs, over the bar that counts it down (owner's words). */
 		debugging: 'PAUSED IN DEBUGGER',
 		/** Over Management while a point can be landed, and once he has given in. */
 		onCall: 'On a call',
@@ -494,10 +494,6 @@ export const copy = {
 					"You've come to see Legal before something goes wrong?",
 					"I don't know what to do. Would you like a biscuit?",
 				],
-			},
-			qa3: {
-				face: 'qa',
-				lines: ["They always say it's a small fix.", 'They never say it to the families.'],
 			},
 			mgmt: {
 				face: 'mgmt',

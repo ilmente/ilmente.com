@@ -34,6 +34,7 @@ import {
 	breakpoint,
 	bug,
 	CARE,
+	CHEER_COLOUR,
 	CTO,
 	canopy,
 	centipede,
@@ -44,8 +45,10 @@ import {
 	crack,
 	crashWindow,
 	curled,
+	DEBUG_DIM,
 	DEVOPS,
 	DIAGRAM_WIDTH,
+	debugBanner,
 	debugWave,
 	ENDPOINT,
 	ENDPOINT_OPEN,
@@ -139,7 +142,6 @@ import {
 	textWall,
 	WARMING_COLOUR,
 	WHALE,
-	WHITE,
 	WIND_TAIL,
 	wayDown,
 	wordBall,
@@ -153,7 +155,6 @@ import { type Fixed, isFixedAt, PLACES, type Trip, walking, whereOn } from './ma
 import {
 	BROKEN,
 	burning,
-	type Cheer,
 	CLOCK,
 	guarded,
 	handOf,
@@ -434,14 +435,15 @@ function drawActor(
 	if (actor.kind === 'mgmt' && actor.mode === 'throw' && Math.floor(tick / 8) % 2 === 0)
 		rows = MANAGEMENT_STEP;
 	const seen = actor.x + TILE > view.left && actor.x < view.right;
-	// A recruiter in a card in the sky: the card, with his face and his offer in it.
+	// A recruiter in a card: the card, with his face and his offer in it. It slides down into its
+	// place, or fades in from a little below it (`rise`), and goes the same way.
 	if (actor.kind === 'pinger') {
-		if (shown(actor) <= 0 || !seen) return;
-		const drop = Math.round((1 - shown(actor)) * -24);
-		offerCard(rect, actor.x, actor.y + drop, {
-			...copy.superGame.recruiter.card,
-			offer: offerOf(actor, theme),
-		});
+		const part = shown(actor);
+		if (part <= 0 || !seen) return;
+		const words = { ...copy.superGame.recruiter.card, offer: offerOf(actor, theme) };
+		// How see-through it is while it fades is the picture's business (`drawFrame`).
+		const off = actor.rise ? (1 - part) * 16 : (1 - part) * -24;
+		offerCard(rect, actor.x, actor.y + Math.round(off), words);
 		return;
 	}
 	// A recruiter on a rope: curled up, sliding down from the ceiling and back.
@@ -871,7 +873,10 @@ export function drawFrame(
 			);
 			continue;
 		}
+		// A card that fades in, half there.
+		if (actor.kind === 'pinger' && actor.rise) enemies.globalAlpha = Math.min(shown(actor), 1);
 		drawActor(rect, actor, tick, zoneAt(level, actor.home.x).theme, view, nth);
+		enemies.globalAlpha = 1;
 	}
 	if (play.debug) {
 		enemies.globalCompositeOperation = 'source-atop';
@@ -923,21 +928,13 @@ export function drawFrame(
 		else SHOTS[shot.kind](rect, shot.x, shot.y, tick);
 	}
 
-	// Internet Explorer's window, over everything but him: nothing moves while it is up.
-	if (play.crash) {
-		const { ok, says } = copy.superGame.crash;
-		const title = copy.superGame.names.explorer;
-		const lines = says[play.crash.nth % says.length] ?? [];
-		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines, ready: okReady(play) });
-	}
-
 	// A memory leak: the water, as high as it has come, over the stretch it is rising in.
 	const leak = zoneAt(level, play.hero.x + BOX.width / 2).flood;
 	if (leak && play.flood > 0)
 		flood(rect, leak.from, level.height - TILE * 2 - play.flood, leak.to - leak.from, play.flood);
 
-	// Debugging: everything goes dim and cold but him, a breakpoint over every enemy in sight,
-	// the wave going out from where he became a Principal, and a banner counting the seconds.
+	// Debugging: a breakpoint over every enemy in sight, the wave going out from where he drank the
+	// moka pot, and the banner, its bar emptying as the seconds run out.
 	if (play.debug) {
 		const { age } = play.debug;
 		for (const actor of play.actors) {
@@ -948,18 +945,17 @@ export function drawFrame(
 			breakpoint(rect, middle, actor.y - riseOf(actor) - LABEL_GAP - 9);
 		}
 		if (age < RULES.wave) debugWave(rect, play.debug.x, play.debug.y, age / RULES.wave);
-		// The banner, and under it a bar that empties as the seconds run out (owner: "a small bar,
-		// similar to the one that we use for notifications").
-		const text = copy.superGame.debugging;
-		const full = widthOf(text);
-		const left = Math.round(VIEW.width / 2 - full / 2);
-		const fixed = painter(ctx);
-		fixed(left - 7, 21, full + 14, 17, BLACK);
-		fixed(left - 6, 22, full + 12, 15, '#ffffcc');
-		write(fixed, text, left, 25, '#333333');
-		const bar = Math.round((full + 8) * (play.debug.left / play.debug.length));
-		fixed(left - 4, 32, full + 8, 3, '#d8d8b0');
-		fixed(left - 4, 32, bar, 3, '#e02020');
+		const part = play.debug.left / play.debug.length;
+		debugBanner(painter(ctx), VIEW.width, copy.superGame.debugging, part);
+	}
+
+	// Internet Explorer's window, over everything but him, debugging's dots and wave
+	// included (owner: nothing written on its button): nothing moves while it is up.
+	if (play.crash) {
+		const { ok, says } = copy.superGame.crash;
+		const title = copy.superGame.names.explorer;
+		const lines = says[play.crash.nth % says.length] ?? [];
+		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines, ready: okReady(play) });
 	}
 
 	const { hero } = play;
@@ -968,7 +964,7 @@ export function drawFrame(
 	const left = hero.x - BOX.dx - ((rows[0]?.length ?? TILE) - TILE) / 2;
 	const top = hero.y - BOX.dy;
 	// What he has just got, over his head: floating up, and fading.
-	if (play.cheer && play.state === 'playing') {
+	if (play.cheer && play.state === 'playing' && !play.crash) {
 		const word = copy.superGame.cheers[play.cheer.word];
 		const part = play.cheer.age / RULES.cheer;
 		const x = Math.round(hero.x + BOX.width / 2 - widthOf(word) / 2);
@@ -1011,9 +1007,6 @@ export function drawFrame(
 	}
 }
 
-/** What the picture goes as he debugs: cold, and dim. */
-const DEBUG_DIM = '#1a2a55';
-
 /** How dim: coming in with the first wave; a wave on top of it, from another moka pot, leaves it. */
 const debugDim = (debug: NonNullable<Play['debug']>) =>
 	0.45 * (debug.length <= RULES.debug ? Math.min(debug.age / (RULES.wave / 2), 1) : 1);
@@ -1041,12 +1034,6 @@ const CHEER_EDGE = [
 	[0, -1],
 	[0, 1],
 ] as const;
-const CHEER_COLOUR: Record<Cheer, string> = {
-	up: '#99ccff',
-	senior: '#ffcc33',
-	principal: '#ffcc33',
-	sudo: WHITE,
-};
 
 /** How he looks, as big as he is: a Junior, a Senior, or a Principal in his armour. */
 const lookOf = (hero: Pick<Hero, 'tall' | 'principal'>) =>
@@ -1179,7 +1166,6 @@ export function drawMap(
 export const drawEnding = (ctx: CanvasRenderingContext2D) =>
 	meeting(painter(ctx), 0, FACES.cto, HERO.stand);
 
-/** How many cards the story has: one picture each, in order. */
 /** The title screen's picture, painted the first time it is shown. */
 let titlePicture: HTMLCanvasElement | undefined;
 
@@ -1201,6 +1187,7 @@ export function drawTitle(ctx: CanvasRenderingContext2D) {
 	ctx.drawImage(titlePicture, 0, 0);
 }
 
+/** How many cards the story has: one picture each, in order. */
 export const STORY_CARDS = 3;
 
 /**
