@@ -6,11 +6,12 @@ import { copy } from '../content/copy';
 import type { ContentProps } from '../os/fs';
 import { useOs } from '../os/os';
 import { KEYS, load, save } from '../os/storage';
-import { type Cave, caveOf } from './cave';
+import { ARENA_TYPES, arenaMap, newSeed } from './arenas';
+import { buildCave, type Cave, caveOf } from './cave';
 import { ADDRESS, type Cheat, type Cheats, typeKey } from './cheats';
 import { shipColour } from './colours';
 import { ArenaGallery, ThemeGallery } from './Gallery';
-import { CavePreview, ShipIcon } from './Lobby';
+import { MapPicture, ShipIcon, StylePicture } from './Lobby';
 import {
 	type Connection,
 	finalName,
@@ -31,15 +32,17 @@ import { drawFrame, type Flyer, type Other, VIEW } from './render';
 import { DT, type Input } from './ship';
 import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
+import { type ThemeId, themes } from './themes';
 import {
 	BEHIND,
-	caveOfRound,
 	type Heard,
 	hear,
 	type Note,
+	type Pick,
+	pickOfRound,
 	REPEAT,
 	readNote,
-	roundIn,
+	roundOf,
 	SEND_EVERY,
 	shipNote,
 	whereAt,
@@ -115,8 +118,14 @@ const FIRST = tracks[0] as Track;
 /** The screens that sit on the sunset rather than a cave. */
 const MENUS: readonly Phase[] = ['title', 'caves', 'join', 'lobby'];
 
-/** The lobby's choices on the right, for the captain: the cave, then fly (docs/adr/0019). */
-const LOBBY_ROWS = ['cave', 'fly'] as const;
+/**
+ * The lobby's choices on the right, for the captain (docs/adr/0019): the type and the style,
+ * changed with Left and Right; another map; and the fight.
+ */
+const LOBBY_ROWS = ['type', 'style', 'regenerate', 'fight'] as const;
+const STYLES = Object.keys(themes) as ThemeId[];
+/** Before the captain's game picks a number of its own. */
+const FIRST_PICK: Pick = { type: 'battlefield', theme: 'bedrock', seed: 1 };
 
 /** A cave's rock painted once, the first time it is shown. */
 const pictures = new Map<string, HTMLCanvasElement>();
@@ -155,7 +164,13 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const status = useRef<HTMLSpanElement>(null);
-	const scene = useRef<{ track: Track; cave: Cave; picture: HTMLCanvasElement } | null>(null);
+	/** What is being flown: a cave of the race (`track`), or a fight's map, by its name. */
+	const scene = useRef<{
+		name: string;
+		track: Track | null;
+		cave: Cave;
+		picture: HTMLCanvasElement;
+	} | null>(null);
 	const race = useRef<Race | null>(null);
 	const input = useRef<Input>(idle());
 	const phaseRef = useRef<Phase>('title');
@@ -195,8 +210,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const [times, setTimes] = useState<Record<number, number>>({});
 	const [outs, setOuts] = useState<number[]>([]);
 	const told = useRef<Note | null>(null);
-	/** The cave the captain has picked for the next round, as the captain's game says. */
-	const [captainsCave, setCaptainsCave] = useState<string | null>(null);
+	/** The map for the next fight: the captain's own pick, or as the captain's game says it. */
+	const [myPick, setMyPick] = useState<Pick>(FIRST_PICK);
+	const [heardPick, setHeardPick] = useState<Pick | null>(null);
 	const round = roomState.round;
 	const inRoom = roomState.status === 'in';
 	const isCaptain = inRoom && roomState.captain === roomState.you;
@@ -218,7 +234,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const show = (next: number) => {
 		const chosen = tracks[next] ?? FIRST;
 		const { cave, picture } = sceneOf(chosen);
-		scene.current = { track: chosen, cave, picture };
+		scene.current = { name: chosen.name, track: chosen, cave, picture };
 		race.current = startRace(cave);
 		input.current = idle();
 		setIndex(next);
@@ -229,6 +245,20 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		setResult(null);
 		go('playing');
 	};
+
+	/** Makes a fight's map and puts it on screen, this player's ship on their own pad. */
+	const showFight = (pick: Pick, players: number, pad: number) => {
+		const cave = buildCave(arenaMap({ ...pick, players }));
+		const name = `${themes[pick.theme].name} · ${copy.game.arenas.types[pick.type]}`;
+		scene.current = { name, track: null, cave, picture: paintCave(cave) };
+		race.current = startRace(cave, pad);
+		input.current = idle();
+	};
+
+	// The captain's game starts from a number of its own, picked once (not while prerendering).
+	useEffect(() => {
+		setMyPick((p) => ({ ...p, seed: newSeed() }));
+	}, []);
 
 	useEffect(() => {
 		setBests(load(KEYS.thrustIssues, isBests) ?? {});
@@ -271,8 +301,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			// Back in the lobby: its ship leaves the cave now, not when it goes quiet.
 			others.current.delete(from);
 			setOuts((o) => (o.includes(from) ? o : [...o, from]));
-		} else if (note?.kind === 'cave' && from === roomRef.current.captain)
-			setCaptainsCave(note.cave);
+		} else if (note?.kind === 'pick' && from === roomRef.current.captain) {
+			const { type, theme, seed } = note;
+			setHeardPick({ type, theme, seed });
+		}
 	};
 
 	/** Says something about this game in the round, and keeps it to say again (see REPEAT). */
@@ -337,14 +369,17 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		setTimes({});
 		setOuts([]);
 		told.current = null;
-		const cave = caveOfRound(round.d);
-		if (!round.players.includes(roomRef.current.you)) return;
-		// A cave this page doesn't have (an older page, newer caves): out of this one, in the next.
-		if (cave === null) {
+		const pick = pickOfRound(round.d);
+		const pad = round.players.indexOf(roomRef.current.you);
+		if (pad < 0) return;
+		// A map this page can't make (an older page, a newer style): out of this one, in the next.
+		if (pick === null) {
 			tell({ kind: 'out' });
 			setOuts([roomRef.current.you]);
 		} else if (phaseRef.current === 'lobby') {
-			show(cave);
+			// Everyone makes the same map, for everyone who was in the room, and starts on their
+			// own pad: the first to arrive on the first, and so on.
+			showFight(pick, round.players.length, pad);
 			setResult(null);
 			go('round');
 		}
@@ -372,12 +407,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		return () => window.clearTimeout(timer);
 	}, [isCaptain, round, roomState.players, times, outs]);
 
-	// The captain's game says which cave is picked: when it changes, and when someone arrives.
+	// The captain's game says which map is picked: when it changes, and when someone arrives.
 	const players = roomState.players.length;
 	useEffect(() => {
 		if (isCaptain && phase === 'lobby' && players > 0)
-			connection.current?.say({ kind: 'cave', cave: track.id });
-	}, [isCaptain, phase, track.id, players]);
+			connection.current?.say({ kind: 'pick', ...myPick });
+	}, [isCaptain, phase, myPick, players]);
 
 	/** This player's own name and colour, to fly under and in. */
 	const mine = (): Flyer | null => {
@@ -442,19 +477,21 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						setTimes((t) => ({ ...t, [roomRef.current.you]: time }));
 						setResult({ time, best: false });
 					}
-					if (race.current.finished && phaseRef.current === 'playing') {
+					// Only a race in a cave can be finished: a fight's map has no gates.
+					const raced = here.track;
+					if (race.current.finished && phaseRef.current === 'playing' && raced) {
 						const time = race.current.time;
 						const saved = load(KEYS.thrustIssues, isBests) ?? {};
-						const previous = saved[here.track.id];
+						const previous = saved[raced.id];
 						// In god mode a time doesn't count.
 						const isBest = !god && (previous === undefined || time < previous);
-						const next = isBest ? { ...saved, [here.track.id]: time } : saved;
+						const next = isBest ? { ...saved, [raced.id]: time } : saved;
 						save(KEYS.thrustIssues, next);
 						setBests(next);
 						// No time in therapy, but the cave is finished: the next one opens.
 						const done = load(KEYS.thrustIssuesTherapy, isIds) ?? [];
-						if (god && !done.includes(here.track.id)) {
-							const now = [...done, here.track.id];
+						if (god && !done.includes(raced.id)) {
+							const now = [...done, raced.id];
 							save(KEYS.thrustIssuesTherapy, now);
 							setHealed(now);
 						}
@@ -487,7 +524,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 				if (done || !awake) ctx.drawImage(veil, 0, 0);
 			}
 			const { track: current, cave } = here;
-			const text = `${current.name} · ${copy.game.gate(race.current.passed + 1, cave.gates.length)} · ${formatTime(race.current.time)}`;
+			const time = formatTime(race.current.time);
+			const text = current
+				? `${current.name} · ${copy.game.gate(race.current.passed + 1, cave.gates.length)} · ${time}`
+				: `${here.name} · ${time}`;
 			// The score bar comes and goes with the screens: write into each new one too.
 			if (status.current && (text !== shown || status.current !== shownIn)) {
 				shown = text;
@@ -558,17 +598,21 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		} else if (phase === 'lobby') {
 			// Turned away, or the room went: Fly knocks again, from the Multiplayer screen.
 			if (action === 'fly' && !inRoom && roomState.status !== 'connecting') go('join');
-			// The captain moves through the choices, changes the cave, and starts the round; or ends
-			// one nobody is finishing.
+			// The captain moves through the choices, changes the type and the style, makes another
+			// map, and starts the fight; or ends one nobody is flying any more.
 			if (isCaptain && round && action === 'fly') connection.current?.end();
 			if (isCaptain && !round) {
 				if (step) setRow((row + step + LOBBY_ROWS.length) % LOBBY_ROWS.length);
-				const turn = action === 'left' ? -1 : action === 'right' ? 1 : 0;
 				const on = LOBBY_ROWS[row];
-				// On a phone there is no Left or Right: Fly on the cave steps to the next one.
-				const change = turn || (on === 'cave' && action === 'fly' ? 1 : 0);
-				if (on === 'cave' && change) setIndex((index + change + tracks.length) % tracks.length);
-				if (on === 'fly' && action === 'fly') connection.current?.start(roundIn(track));
+				const turn = action === 'left' ? -1 : action === 'right' ? 1 : 0;
+				// On a phone there is no Left or Right: Fly on Type or Style steps to the next one.
+				const change = turn || ((on === 'type' || on === 'style') && action === 'fly' ? 1 : 0);
+				const next = <T,>(list: readonly T[], now: T) =>
+					list[(list.indexOf(now) + change + list.length) % list.length] as T;
+				if (on === 'type' && change) setMyPick({ ...myPick, type: next(ARENA_TYPES, myPick.type) });
+				if (on === 'style' && change) setMyPick({ ...myPick, theme: next(STYLES, myPick.theme) });
+				if (on === 'regenerate' && action === 'fly') setMyPick({ ...myPick, seed: newSeed() });
+				if (on === 'fight' && action === 'fly') connection.current?.start(roundOf(myPick));
 			}
 			if (action === 'back') leaveRoom();
 		} else if (phase === 'round') {
@@ -673,8 +717,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 
 	const bestTime = best === undefined ? null : formatTime(best);
 
-	/** The cave the next round is flown in: the captain's pick, as the captain's game says. */
-	const lobbyTrack = isCaptain ? track : tracks.find((t) => t.id === captainsCave);
+	/** The map for the next fight, as everyone in the lobby sees it, and the players' colours. */
+	const lobbyPick = isCaptain ? myPick : heardPick;
+	const colours = roomState.players.map((p) => shipColour(p.colour, p.shade));
+	const myColour = colours[roomState.players.findIndex((p) => p.id === roomState.you)];
 
 	/** What the lobby's keys do, for whoever is reading it. */
 	const lobbyHint = (() => {
@@ -801,21 +847,37 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						)}
 						{inRoom && !round && (
 							<>
-								<p
-									className={`lobby__pick${isCaptain && LOBBY_ROWS[row] === 'cave' ? ' is-selected' : ''}`}
-								>
-									<span>{copy.game.room.caveLabel}</span>
-									<span>{isCaptain ? '<' : ''}</span>
-									<span className="truncate">{lobbyTrack?.name ?? copy.game.room.noCave}</span>
-									<span>{isCaptain ? '>' : ''}</span>
-								</p>
-								{lobbyTrack && <CavePreview track={lobbyTrack} />}
-								{isCaptain && (
-									<p className={`lobby__act${LOBBY_ROWS[row] === 'fly' ? ' is-selected' : ''}`}>
-										{LOBBY_ROWS[row] === 'fly' ? '> ' : ''}
-										{copy.game.room.fly}
+								{(['type', 'style'] as const).map((choice) => (
+									<p
+										key={choice}
+										className={`lobby__pick${isCaptain && LOBBY_ROWS[row] === choice ? ' is-selected' : ''}`}
+									>
+										<span>{copy.game.room.choices[choice]}</span>
+										<span>{isCaptain ? '<' : ''}</span>
+										<span className="truncate">
+											{!lobbyPick
+												? copy.game.room.noPick
+												: choice === 'type'
+													? copy.game.arenas.types[lobbyPick.type]
+													: themes[lobbyPick.theme].name}
+										</span>
+										<span>{isCaptain ? '>' : ''}</span>
 									</p>
+								))}
+								{lobbyPick && (
+									<StylePicture theme={lobbyPick.theme} colour={myColour ?? '#c0c0c0'} />
 								)}
+								{lobbyPick && <MapPicture pick={lobbyPick} colours={colours} />}
+								{isCaptain &&
+									(['regenerate', 'fight'] as const).map((choice) => (
+										<p
+											key={choice}
+											className={`lobby__act${LOBBY_ROWS[row] === choice ? ' is-selected' : ''}`}
+										>
+											{LOBBY_ROWS[row] === choice ? '> ' : ''}
+											{copy.game.room.choices[choice]}
+										</p>
+									))}
 							</>
 						)}
 					</div>
@@ -899,7 +961,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					{/* Written by the game loop, not by React: it changes every tenth of a second. */}
 					<span ref={status} />
 					<span className="game__best">
-						{cheats.god && phase !== 'round' ? copy.game.cheats.hud : copy.game.best(bestTime)}
+						{phase === 'round' ? '' : cheats.god ? copy.game.cheats.hud : copy.game.best(bestTime)}
 					</span>
 				</p>
 			)}

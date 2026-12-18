@@ -649,12 +649,14 @@ export const copy = {
 			tapStart: 'Up/Down: choose   Fly: ok   Back: leave',
 			end: 'Enter: end the round   Esc: leave',
 			tapEnd: 'Fly: end the round   Back: leave',
-			/** The lobby's choices, on the right: the cave (between chevrons), and the start. */
-			caveLabel: 'Cave',
-			fly: 'Fly!',
+			/**
+			 * The lobby's choices, on the right: the type and the style of map (between chevrons),
+			 * another map, and the start (docs/adr/0019).
+			 */
+			choices: { type: 'Type', style: 'Style', regenerate: 'Regenerate map', fight: 'Fight!' },
 			endRound: 'End the round',
-			/** Before the captain's game has said which cave. */
-			noCave: '...',
+			/** Before the captain's game has said which map. */
+			noPick: '...',
 			/** Next to whoever is still flying the round. */
 			flying: 'flying',
 			/** For whoever is in the lobby while a round is flown. */

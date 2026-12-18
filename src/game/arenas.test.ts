@@ -12,6 +12,7 @@ import {
 	SHAPES,
 } from './arenas';
 import { buildCave } from './cave';
+import { startRace } from './race';
 
 const PLAYERS = [2, 3, 4, 6, 8, 10, 12];
 const SEEDS = Array.from({ length: 12 }, (_, i) => i * 7919 + 3);
@@ -157,12 +158,19 @@ describe('a dogfight map', () => {
 			}
 	});
 
-	it('builds into a cave the game can fly, every pad flat', () => {
+	it('builds into a cave the game can fly, every pad flat, each player starting on their own', () => {
 		for (const type of ARENA_TYPES) {
 			const map = arenaMap({ type, theme: 'permafrost', players: 8, seed: 1 });
 			const cave = buildCave(map);
 			expect(cave.pads).toHaveLength(8);
-			for (const pad of cave.pads) expect(pad.x1 - pad.x0).toBeGreaterThan(40);
+			cave.pads.forEach((pad, i) => {
+				expect(pad.x1 - pad.x0).toBeGreaterThan(40);
+				const { ship, home } = startRace(cave, i);
+				expect(home).toBe(i);
+				expect(ship.x).toBeGreaterThanOrEqual(pad.x0);
+				expect(ship.x).toBeLessThanOrEqual(pad.x1);
+				expect(Math.abs(ship.y - pad.y)).toBeLessThan(16);
+			});
 		}
 	});
 });

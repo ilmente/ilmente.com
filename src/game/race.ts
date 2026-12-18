@@ -106,12 +106,17 @@ function parkOn(cave: Cave, pad: Pad): Ship {
 	return parked(x, y, (angleStep * Math.PI * 2) / STEPS);
 }
 
-export function startRace(cave: Cave): Race {
-	const pad = cave.pads[0];
+/**
+ * A ship parked on a pad of the cave, ready to go: the first pad in a race; in a fight, the
+ * player's own (docs/adr/0019), where they also come back after a crash.
+ */
+export function startRace(cave: Cave, from = 0): Race {
+	const home = cave.pads[from] ? from : 0;
+	const pad = cave.pads[home];
 	if (!pad) throw new Error('A race needs a pad to start from');
 	return {
 		ship: parkOn(cave, pad),
-		home: 0,
+		home,
 		passed: 0,
 		time: 0,
 		started: false,

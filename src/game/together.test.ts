@@ -1,24 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { parked } from './ship';
 import {
-	caveOfRound,
 	type Heard,
 	hear,
+	pickOfRound,
 	QUIET,
 	readNote,
-	roundIn,
+	roundOf,
 	shipNote,
 	whereAt,
 } from './together';
-import { tracks } from './tracks';
 
 describe('a round', () => {
-	it('names its cave, and only caves this game has', () => {
-		const third = tracks[2];
-		if (!third) throw new Error('no third cave');
-		expect(caveOfRound(roundIn(third))).toBe(2);
-		expect(caveOfRound({ cave: 'atlantis' })).toBeNull();
-		expect(caveOfRound(null)).toBeNull();
+	it('names its map, and only maps this game can make', () => {
+		const pick = { type: 'open', theme: 'theDeep', seed: 42 } as const;
+		expect(pickOfRound(roundOf(pick))).toEqual(pick);
+		expect(pickOfRound({ arena: { ...pick, type: 'maze' } })).toBeNull();
+		expect(pickOfRound({ arena: { ...pick, theme: 'atlantis' } })).toBeNull();
+		expect(pickOfRound({ arena: { ...pick, theme: 'toString' } })).toBeNull();
+		expect(pickOfRound({ arena: { ...pick, seed: 1.5 } })).toBeNull();
+		expect(pickOfRound({ cave: 'first-date' })).toBeNull();
+		expect(pickOfRound(null)).toBeNull();
 	});
 });
 
@@ -30,7 +32,7 @@ describe('what the games say to each other', () => {
 			ship,
 			{ kind: 'done', time: 42.5 },
 			{ kind: 'out' },
-			{ kind: 'cave', cave: 'x' },
+			{ kind: 'pick', type: 'battlefield', theme: 'geode', seed: 7 },
 		])
 			expect(readNote(JSON.parse(JSON.stringify(note)))).toEqual(note);
 	});

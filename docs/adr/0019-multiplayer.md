@@ -189,6 +189,7 @@ As approved from mock-ups (owner, 2026-12-18):
   - **Regenerate map:** another map with the same type and style.
   - **Fight!** starts it.
 - **Keys:** Up and Down move through the four; Left and Right change Type and Style; Enter regenerates or starts. On a phone: Up, Down and Fly, which also steps Type and Style on.
+- **As built:** the captain's game picks a random number on its own, and says its pick (type, style, number) to everyone whenever it changes or someone arrives; the map in everyone's lobby is made from it, for everyone in the room, so they all see the one the fight will be on. The style's picture is taken just above the first pad of the first cave, in that style. Both pictures are 112 game pixels wide, so the lobby fits the game's normal window. Fight! sends the pick in the round's start; every game makes the same map for those in the round, and each player starts on the pad of their place in arrival order (`startRace(cave, pad)`). Until stage 4, a fight ends when everyone has gone back to the lobby or the captain ends it.
 - **`?arenas`,** a gallery like `?themes` (`/programs/thrust-issues?arenas`): every style with both types, whole, each pad marked in a colour of its own, for the owner to review. Buttons make them for 2 to 12 players, and from another number.
 
 ## Decision, part 4: flying together (no shooting yet)
@@ -244,7 +245,7 @@ Approved by the owner on 2026-12-18. The room, the host app and its download are
 
 1. **Join, colours and names.** (Built, 2026-12-18. The lobby already has the approved layout, with the cave on the right where type and style will go.) The Multiplayer screen with the room's name and your name; twelve players; colours made from names; a name under every ship; the app's room name field and moving switch. Flown in the caves, as built, until stage 3.
 2. **The map generator.** (Built, 2026-12-18.) Type × style × players × number, with its tests, and `?arenas` to review every combination. Nothing changes in the game yet.
-3. **The dogfight lobby.** Players on the left, type, style and map on the right; the fight starts with everyone on their own pad of the map. It replaces the cave lobby.
+3. **The dogfight lobby.** (Built, 2026-12-18.) Players on the left, type, style and map on the right; the fight starts with everyone on their own pad of the map. It replaces the cave lobby: rounds are fights now, and racing together waits for a race mode.
 4. **The fight.** Shots hit ships; a ship shot goes back to its pad; kills are counted; the fight ends on a score or a time, and the lobby shows the scores.
 
 ## Questions for the owner

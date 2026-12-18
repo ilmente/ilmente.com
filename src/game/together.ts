@@ -1,33 +1,51 @@
-// Flying together (docs/adr/0019): the captain starts a round in one of the caves, everyone in the
-// room flies it, each on their own ship and their own clock, and sees the others. What the games
-// say to each other during it goes through the room as `say` messages, shaped here.
+// Flying together (docs/adr/0019): the captain picks a map (a type, a style and a number) and
+// starts a fight; everyone in the room flies it, each from their own pad, and sees the others.
+// What the games say to each other goes through the room as `say` messages, shaped here.
+import { ARENA_TYPES, type ArenaType } from './arenas';
 import type { Ship } from './ship';
 import { step } from './ship';
-import { type Track, tracks } from './tracks';
+import { type ThemeId, themes } from './themes';
 
-/** What the captain's start says: the cave to fly. */
-export const roundIn = (track: Track): { cave: string } => ({ cave: track.id });
-
-/** The cave a round is flown in, or null for one this game doesn't have. */
-export function caveOfRound(d: unknown): number | null {
-	if (typeof d !== 'object' || d === null) return null;
-	const cave = (d as { cave?: unknown }).cave;
-	const index = tracks.findIndex((t) => t.id === cave);
-	return index >= 0 ? index : null;
+/** The captain's pick: what the map is made from, besides how many are flying. */
+export interface Pick {
+	type: ArenaType;
+	theme: ThemeId;
+	seed: number;
 }
+
+/** A pick, checked; anything else is null. */
+export function readPick(value: unknown): Pick | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const { type, theme, seed } = value as Record<string, unknown>;
+	return ARENA_TYPES.includes(type as ArenaType) &&
+		typeof theme === 'string' &&
+		Object.hasOwn(themes, theme) &&
+		Number.isInteger(seed) &&
+		(seed as number) >= 0 &&
+		(seed as number) < 2 ** 31
+		? { type: type as ArenaType, theme: theme as ThemeId, seed: seed as number }
+		: null;
+}
+
+/** What the captain's start says: the map to fight on. */
+export const roundOf = (pick: Pick): { arena: Pick } => ({ arena: pick });
+
+/** The map a round is fought on, or null for one this game can't make. */
+export const pickOfRound = (d: unknown): Pick | null =>
+	typeof d === 'object' && d !== null ? readPick((d as { arena?: unknown }).arena) : null;
 
 /**
  * What a game says to the others:
  * - `ship`: where its ship is (`a` is the angle in steps, `f` the flame, `c` crashed);
  * - `done`: it went through the last gate, in `time` seconds;
  * - `out`: it went back to the lobby before finishing;
- * - `cave`: the captain's game, in the lobby: the cave picked for the next round.
+ * - `pick`: the captain's game, in the lobby: the map picked for the next fight.
  */
 export type Note =
 	| { kind: 'ship'; x: number; y: number; a: number; f: boolean; c: boolean }
 	| { kind: 'done'; time: number }
 	| { kind: 'out' }
-	| { kind: 'cave'; cave: string };
+	| ({ kind: 'pick' } & Pick);
 
 const isNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
@@ -49,8 +67,10 @@ export function readNote(d: unknown): Note | null {
 			return isNumber(n.time) && n.time > 0 ? { kind: 'done', time: n.time } : null;
 		case 'out':
 			return { kind: 'out' };
-		case 'cave':
-			return typeof n.cave === 'string' ? { kind: 'cave', cave: n.cave } : null;
+		case 'pick': {
+			const pick = readPick(n);
+			return pick ? { kind: 'pick', ...pick } : null;
+		}
 		default:
 			return null;
 	}

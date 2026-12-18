@@ -5,7 +5,7 @@
 		{ "t": "hello", "v": 1, "name": "ALE" },
 		{ "t": "say", "d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3 } },
 		{ "t": "say", "d": null },
-		{ "t": "start", "d": { "cave": "first-date" } },
+		{ "t": "start", "d": { "arena": { "type": "battlefield", "theme": "theDeep", "seed": 1234 } } },
 		{ "t": "end" }
 	],
 	"toPlayer": [
@@ -30,12 +30,23 @@
 				{ "id": 2, "name": "MAVERICK", "colour": 48, "shade": 1 },
 				{ "id": 3, "name": "GOOSE", "colour": 130, "shade": 0 }
 			],
-			"round": { "id": 1, "players": [1, 2], "d": { "cave": "first-date" } }
+			"round": {
+				"id": 1,
+				"players": [1, 2],
+				"d": { "arena": { "type": "battlefield", "theme": "theDeep", "seed": 1234 } }
+			}
 		},
 		{ "t": "joined", "player": { "id": 3, "name": "ALE2", "colour": 301, "shade": 1 } },
 		{ "t": "left", "id": 1, "captain": 2 },
 		{ "t": "said", "from": 2, "d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3 } },
-		{ "t": "started", "round": { "id": 2, "players": [1, 2, 3], "d": { "cave": "first-date" } } },
+		{
+			"t": "started",
+			"round": {
+				"id": 2,
+				"players": [1, 2, 3],
+				"d": { "arena": { "type": "battlefield", "theme": "theDeep", "seed": 1234 } }
+			}
+		},
 		{ "t": "ended" },
 		{ "t": "refused", "why": "full", "v": 1 },
 		{ "t": "refused", "why": "version", "v": 1 },
