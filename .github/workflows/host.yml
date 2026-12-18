@@ -55,10 +55,12 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/host-v')
         run: test "host-v$(node -p "require('./src-tauri/tauri.conf.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci --no-audit --no-fund
-      - name: The room's tests
-        run: npm test
+      # First: building the app, tests too, needs cloudflared there for the runner's own platform
+      # (the universal Mac target fetches both Mac ones).
       - name: Cloudflare's tunnel program, checked against its SHA-256
         run: node cloudflared.ts ${{ matrix.target }}
+      - name: The room's tests
+        run: npm test
       - run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }}
       - name: One name per platform, so the site's links never change
         run: cp src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.built }} "../${{ matrix.file }}"
