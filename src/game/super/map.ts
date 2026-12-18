@@ -14,7 +14,7 @@ export interface Place extends Spot {
 
 export const PLACES: readonly Place[] = [
 	{ id: 'code-town', level: 'make-it-better', x: 80, y: 190 },
-	{ id: 'stack-valley', level: 'one-checkbox', x: 250, y: 146 },
+	{ id: 'stack-valley', level: 'one-checkbox', x: 257, y: 146 },
 	{ id: 'release-city', level: 'not-on-a-friday', x: 452, y: 200 },
 ];
 

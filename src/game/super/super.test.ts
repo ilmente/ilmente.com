@@ -12,6 +12,7 @@ import {
 	chamberOf,
 	crownOf,
 	fly,
+	gazeOf,
 	isBoss,
 	isRecruiter,
 	PACE,
@@ -60,8 +61,9 @@ import {
 	SECURITY_FLAP,
 	SENIOR,
 } from './art';
+import { MAP_SIZE, NAME_SPOTS } from './atlas';
 import { BOX, DT, type Hero, heroAt, ICE, type Input, MOVE, move, TALL } from './hero';
-import { type Level, levelOf, paceAt, TILE, tileAt, zoneAt } from './level';
+import { type Level, levelOf, paceAt, type Spot, TILE, tileAt, zoneAt } from './level';
 import { filled, LIFT, platformsAt, stopsOf } from './lifts';
 import {
 	allFixed,
@@ -963,11 +965,19 @@ describe('what is sold separately', () => {
 });
 
 describe('1kups', () => {
-	it('every level has one in plain sight and one hidden in a sticky note', () => {
-		for (const { level } of levels) {
-			expect(level.ups, level.id).toHaveLength(1);
-			expect(level.secrets.size, level.id).toBe(1);
-		}
+	it('every level has one hidden in a sticky note, and one in plain sight; the last two, two', () => {
+		// The owner, 2026-12-16: one more over hell's lava, and one between Marketing and Sales.
+		expect(levels.map(({ level }) => level.ups.length)).toEqual([1, 2, 2]);
+		for (const { level } of levels) expect(level.secrets.size, level.id).toBe(1);
+	});
+
+	it("has the extra ones where the owner put them: over hell's lava, and before the lift to Sales", () => {
+		const level2 = levels[1]?.level as Level;
+		const hot = level2.ups.find((one) => zoneAt(level2, one.x).theme === 'hell') as Spot;
+		expect(level2.lava.has(Math.floor(hot.x / TILE))).toBe(true);
+		const marketing = level3.people.find((person) => person.who === 'marketing') as Spot;
+		const lift = level3.doors.find((door) => door.x > marketing.x) as Spot;
+		expect(level3.ups.some((one) => one.x > marketing.x && one.x < lift.x)).toBe(true);
 	});
 
 	it('every level has thirty story points: two 1kups, fifteen at a time', () => {
@@ -1151,14 +1161,42 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(advance({ ...startPlay(yard), hero: beside }, right, yard).state).toBe('fell');
 		});
 
-		it("leaves the frontend's moka pot on Chrome's terrace, at the start (owner)", () => {
+		it("has the frontend's moka pots on Chrome's terrace, and on the hill after iOS (owner)", () => {
 			const level2 = levels[1]?.level as Level;
 			const frontend = level2.zones[0] as (typeof level2.zones)[number];
 			const mokas = level2.mokas.filter((one) => one.x < frontend.to);
 			const chrome = level2.spawns.find((one) => one.kind === 'chrome') as { x: number; y: number };
-			expect(mokas).toHaveLength(1);
+			const ios = level2.spawns.find((one) => one.kind === 'ios') as { x: number; y: number };
+			expect(mokas).toHaveLength(2);
 			expect(Math.abs((mokas[0]?.x ?? 0) - chrome.x)).toBeLessThanOrEqual(TILE);
 			expect(mokas[0]?.y).toBe(chrome.y);
+			// Up on the hill: higher than iOS, a little way after it, and on something solid.
+			const hill = mokas[1] as Spot;
+			expect(hill.x).toBeGreaterThan(ios.x);
+			expect(hill.x - ios.x).toBeLessThan(10 * TILE);
+			expect(hill.y).toBeLessThan(ios.y);
+			expect(tileAt(level2, hill.x / TILE, hill.y / TILE + 1)).not.toBe('air');
+		});
+
+		it('has a stretch after the slider with nobody on it but Security, and a bump at its end', () => {
+			const level2 = levels[1]?.level as Level;
+			const slider = level2.lifts.find((lift) => lift.kind === 'slider') as { x: number };
+			const security = level2.people.find((person) => person.who === 'security') as Spot;
+			expect(zoneAt(level2, security.x).theme).toBe('frontend');
+			const android = level2.spawns.find((one) => one.kind === 'android') as Spot;
+			expect(security.x).toBeGreaterThan(slider.x);
+			expect(security.x).toBeLessThan(android.x);
+			// Nothing to fight between the slider and Android but the slope he goes over.
+			expect(
+				level2.spawns.filter((one) => one.x > slider.x + 6 * TILE && one.x < android.x),
+			).toEqual([]);
+			const floor = level2.rows - 3;
+			const cols = Array.from(
+				{ length: (android.x - security.x) / TILE },
+				(_, step) => level2.tiles[floor * level2.cols + security.x / TILE + step],
+			);
+			expect(cols).toContain('rise');
+			expect(cols).toContain('fall');
 		});
 
 		it("is in Stack Valley's frontend, between Android and Firefox", () => {
@@ -1237,7 +1275,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 				...play,
 				shield: 0,
 				shots: [bolt],
-				talk: { key: 'security2', line: 0 },
+				talk: { key: 'security2b', line: 0 },
 			};
 			const after = readOn(talking);
 			expect(after.talk).toBeNull();
@@ -1436,25 +1474,28 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		expect(first(stompOnce(twice, line))?.mode).toBe('gone');
 	});
 
-	it('has batch jobs hang where they are written, and all leave at once, by the clock', () => {
+	it('has batch jobs loop together from where they are written, on and on, without a rest', () => {
 		const roost = arena([
 			`${'.'.repeat(16)}b.b.b${'.'.repeat(5)}`,
 			'.'.repeat(26),
 			`.@${'.'.repeat(22)}F.`,
 			'#'.repeat(26),
 		]);
-		const hangs = PACE.batchEvery - PACE.batchFlight;
 		const homes = startPlay(roost).actors.map((bat) => bat.x);
-		const hanging = watch(startPlay(roost), hangs - 0.2, roost);
-		expect(hanging.actors.map((bat) => bat.mode)).toEqual(['wait', 'wait', 'wait']);
-		expect(hanging.actors.map((bat) => bat.x)).toEqual(homes);
-		// Half-way round they are all at the bottom of the loop, under where they hang.
-		const out = watch(hanging, 0.2 + PACE.batchFlight / 2, roost);
+		const tops = startPlay(roost).actors.map((bat) => bat.y);
+		// Half-way round they are all at the bottom of the loop, under where they were written.
+		const out = watch(startPlay(roost), PACE.batchFlight / 2, roost);
 		expect(out.actors.map((bat) => bat.mode)).toEqual(['charge', 'charge', 'charge']);
-		for (const bat of out.actors) expect(bat.y).toBeGreaterThan(PACE.batchDrop * 2 - 2);
-		const back = watch(out, PACE.batchFlight / 2 + 0.2, roost);
-		expect(back.actors.map((bat) => bat.mode)).toEqual(['wait', 'wait', 'wait']);
-		expect(back.actors.map((bat) => bat.x)).toEqual(homes);
+		for (const [index, bat] of out.actors.entries())
+			expect(bat.y).toBeGreaterThan((tops[index] ?? 0) + PACE.batchDrop * 2 - 2);
+		// Round again, and straight on into the next loop: never hanging still.
+		for (let loop = 1; loop <= 3; loop++) {
+			const later = watch(startPlay(roost), loop * PACE.batchFlight + PACE.batchFlight / 4, roost);
+			expect(later.actors.map((bat) => bat.mode)).toEqual(['charge', 'charge', 'charge']);
+			later.actors.forEach((bat, index) => {
+				expect(Math.abs(bat.x - (homes[index] ?? 0))).toBeGreaterThan(PACE.batchSpan / 2);
+			});
+		}
 	});
 
 	it('has a piranha jump out of its water and go back, with nothing of it to touch in between', () => {
@@ -1735,6 +1776,21 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(tower.y + bodyOf(tower).height / 2).toBe(floor - PACE.k8sEye);
 			expect(chamberOf(tower) + reachOf(tower)).toBeGreaterThan(tower.x);
 			expect(chamberOf(tower) + reachOf(tower)).toBeLessThan(tower.x + bodyOf(tower).width);
+		});
+
+		it('leaves no corner of its arena safe: its fire reaches each wall, and containers drop on him', () => {
+			const tower = boss(startPlay(cluster)) as Actor;
+			const wall = chamberOf(tower) - reachOf(tower);
+			const gazes = Array.from({ length: 600 }, (_, step) =>
+				gazeOf({ ...tower, clock: step * 0.02 }),
+			);
+			expect(Math.min(...gazes) - wall).toBeLessThan(TILE / 2);
+			// The first container of a round drops where he stands, even right against the wall.
+			const hero = { x: wall + 6, y: 6 * TILE };
+			const thrown = act({ ...tower, mode: 'throw', clock: 0, cool: 0, step: 0 }, hero, cluster);
+			const middle =
+				(thrown.born?.x ?? 0) + bodyOf({ kind: 'whale' }).dx + bodyOf({ kind: 'whale' }).width / 2;
+			expect(Math.abs(middle - hero.x)).toBeLessThan(TILE);
 		});
 
 		it('sleeps until the hero is in its arena', () => {
@@ -2069,6 +2125,16 @@ describe('the map', () => {
 		}
 		return { trip, steps };
 	};
+
+	it("puts every place's name just under the pad he stands on (owner)", () => {
+		for (const place of PLACES) {
+			const name = NAME_SPOTS[place.id];
+			expect(name.x).toBe(place.x);
+			expect(name.y).toBeGreaterThan(place.y + 4);
+			expect(name.y).toBeLessThanOrEqual(place.y + 20);
+			expect(name.y + 10).toBeLessThan(MAP_SIZE.height);
+		}
+	});
 
 	it('has a place for every level', () => {
 		expect(PLACES.map((place) => place.level)).toEqual(levels.map((l) => l.level.id));
@@ -2440,6 +2506,18 @@ describe('Level 3, whole: not on a Friday; fire; and the frame of the story', ()
 		expect(Math.max(...paces)).toBeLessThan(MOVE.speed);
 	});
 
+	it('has a wall over Product in the lobby, so the only way on is through him (owner)', () => {
+		const product = level3.people.find((person) => person.who === 'product') as Spot;
+		const col = product.x / TILE;
+		const feet = product.y / TILE;
+		for (let row = 0; row < feet - 1; row++)
+			expect(tileAt(level3, col, row), `row ${row}`).not.toBe('air');
+		// Room under it for him at his tallest, and only there.
+		expect(TALL).toBeLessThan(2 * TILE);
+		expect(tileAt(level3, col, feet - 1)).toBe('air');
+		expect(tileAt(level3, col, feet)).toBe('air');
+	});
+
 	it('has the head of a department at the far end of every floor, then the lift; Product has no floor', () => {
 		const floors = ['care', 'marketing', 'sales', 'legal'] as const;
 		floors.forEach((who, index) => {
@@ -2448,9 +2526,10 @@ describe('Level 3, whole: not on a Friday; fire; and the frame of the story', ()
 			const head = there[there.length - 1];
 			expect(head?.who).toBe(who);
 			expect(head?.x ?? 0).toBeLessThan(level3.doors[floor]?.x ?? 0);
-			// Only the lobby has someone else: Product, by the lift, before anything starts.
+			// The lobby has Product, by the lift, before anything starts; Sales and Legal have
+			// Security out of the lift (owner: "more help" the higher it goes). Marketing, nobody.
 			expect(there.slice(0, -1).map((person) => person.who)).toEqual(
-				floor === 1 ? ['product'] : [],
+				floor === 1 ? ['product'] : floor === 2 ? [] : ['security'],
 			);
 		});
 		// Product twice: in the lobby with the board, and on the roof, once he has landed.
@@ -2868,7 +2947,7 @@ describe('Recruiters, everywhere', () => {
 			return [zone.theme, count('pinger'), count('roper'), count('rider')];
 		});
 		expect(found).toEqual([
-			['frontend', 1, 3, 0],
+			['frontend', 1, 2, 0],
 			['backend', 0, 2, 0],
 			['hell', 0, 0, 2],
 		]);
@@ -3150,17 +3229,35 @@ describe('Recruiters, everywhere', () => {
 describe('Docker, in hell', () => {
 	const level2 = levels[1]?.level as Level;
 
-	it('is a pen of many whales after Security, to plough through with sudo', () => {
+	it('is a pen of many whales after a moka pot, where Security was (owner: "coffee is better")', () => {
 		const whales = level2.spawns.filter((one) => one.kind === 'docker');
 		expect(whales.length).toBeGreaterThanOrEqual(10);
-		const security = level2.people.find((person) => person.who === 'security');
 		const theme = (x: number) => level2.zones.find((zone) => x < zone.to)?.theme;
-		expect(theme(security?.x ?? 0)).toBe('hell');
-		expect(Math.min(...whales.map((one) => one.x))).toBeGreaterThan(security?.x ?? 0);
+		expect(
+			level2.people.filter((person) => theme(person.x) === 'hell').map((one) => one.who),
+		).toEqual(['devops']);
+		const moka = level2.mokas
+			.filter((one) => theme(one.x) === 'hell')
+			.sort((one, other) => one.x - other.x)[0] as Spot;
+		expect(Math.min(...whales.map((one) => one.x))).toBeGreaterThan(moka.x);
+		expect(Math.min(...whales.map((one) => one.x)) - moka.x).toBeLessThan(8 * TILE);
 		expect(whales.every((one) => theme(one.x) === 'hell')).toBe(true);
-		// sudo lasts long enough to cross the whole pen at a run.
-		const pen = Math.max(...whales.map((one) => one.x)) - (security?.x ?? 0);
-		expect(pen).toBeLessThan(RULES.sudo * MOVE.speed);
+	});
+
+	it('has Security right after QA in the jungle, then a moka pot, before the microservices', () => {
+		const jungle = (x: number) => zoneAt(level2, x).theme === 'backend';
+		const security = level2.people.find(
+			(person) => person.who === 'security' && jungle(person.x),
+		) as Spot;
+		const qa = level2.people.filter((person) => person.who === 'qa' && person.x < security.x);
+		const flock = level2.spawns.filter((one) => one.kind === 'service').map((one) => one.x);
+		const moka = level2.mokas.find((one) => jungle(one.x) && one.x > security.x) as Spot;
+		expect(security.x - (qa[qa.length - 1]?.x ?? 0)).toBeLessThanOrEqual(3 * TILE);
+		expect(moka.x).toBeLessThan(Math.min(...flock));
+		expect(security.x).toBeLessThan(Math.min(...flock));
+		expect(level2.people.find((person) => person.talk === 'security2b')).toBe(
+			level2.people.find((person) => person.x === security.x),
+		);
 	});
 
 	it('a whale hops about where it is, never tires, and goes with one stomp', () => {

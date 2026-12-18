@@ -69,6 +69,17 @@ export const sprites: readonly SpritePixel[][] = Array.from({ length: STEPS }, (
 	drawSprite(step),
 );
 
+/**
+ * The shield: a bubble round the ship, and it is the bubble that touches things, never the ship.
+ * THERAPY switches it on (cheats.ts); it is drawn bigger, as an aura (render.ts). Round, so it is the same at every angle: the ship can always turn. Every pixel of the ship
+ * is inside it at every angle (the furthest is 7.3 from the middle), and it is no wider than the
+ * room the caves leave for the ship (tracks.test.ts), so it fits everywhere the ship does.
+ */
+export const BUBBLE: readonly { dx: number; dy: number }[] = Array.from(
+	{ length: 15 * 15 },
+	(_, i) => ({ dx: (i % 15) - 7, dy: Math.floor(i / 15) - 7 }),
+).filter((p) => Math.hypot(p.dx, p.dy) <= 7.5);
+
 /** Units: cave pixels and seconds. */
 export const PHYSICS = {
 	gravity: 55,
@@ -158,6 +169,8 @@ export interface Ship {
 	/** The engine's power, 0 to 1, and seconds the push has been held. */
 	power: number;
 	pushed: number;
+	/** Seconds since the shield last bounced off something: the aura ripples (render.ts). */
+	bumped: number;
 }
 
 export const step = (ship: Ship): number =>
@@ -174,18 +187,32 @@ export function touching(
 	angleStep: number,
 	solid: readonly Rect[] = [],
 ): number[] {
-	const hits: number[] = [];
+	return under(cave, x, y, sprites[angleStep] ?? [], solid).map((hit) => hit.cell);
+}
+
+/** Which of these pixels, placed round (x, y), are in something hard, and what they are in. */
+function under(
+	cave: Cave,
+	x: number,
+	y: number,
+	pixels: readonly { dx: number; dy: number }[],
+	solid: readonly Rect[],
+): { dx: number; dy: number; cell: number }[] {
+	const hits: { dx: number; dy: number; cell: number }[] = [];
 	const cx = Math.round(x);
 	const cy = Math.round(y);
-	for (const pixel of sprites[angleStep] ?? []) {
-		const px = cx + pixel.dx;
-		const py = cy + pixel.dy;
+	for (const { dx, dy } of pixels) {
+		const px = cx + dx;
+		const py = cy + dy;
 		const cell = cellAt(cave, px, py);
-		if (cell !== AIR) hits.push(cell);
-		else if (solid.some((r) => inRect(r, px, py))) hits.push(ROCK);
+		if (cell !== AIR) hits.push({ dx, dy, cell });
+		else if (solid.some((r) => inRect(r, px, py))) hits.push({ dx, dy, cell: ROCK });
 	}
 	return hits;
 }
+
+/** What touches things: the ship itself, or its shield. */
+const body = (ship: Ship, shield: boolean) => (shield ? BUBBLE : (sprites[step(ship)] ?? []));
 
 /** Is this pixel part of the ship? For shots that hit it. */
 export function onShip(ship: Ship, x: number, y: number): boolean {
@@ -208,53 +235,64 @@ export const parked = (x: number, y: number, angle = 0): Ship => ({
 	turnDir: 0,
 	power: 0,
 	pushed: 0,
+	bumped: Number.POSITIVE_INFINITY,
 });
 
 const TAU = Math.PI * 2;
 const STEP_ANGLE = TAU / STEPS;
 
-/** How much speed a ship keeps when it bounces off rock in god mode (cheats.ts). */
+/** How much speed the shield gives back when it bounces off something. */
 const BOUNCE = 0.5;
+/** px/s: the least a bounce sends the ship away, so even a crawl into rock comes off it a little. */
+const KICK = 20;
 
 /**
- * God mode: instead of blowing up, the ship bounces. A turn into the rock is undone. A move into it
- * is undone on the axis that hit, whose speed turns round and halves; the other axis carries on, so
- * the ship slides along a wall or a floor.
+ * The shield: instead of blowing up, the bubble bounces. The ship stays where it was clear; the speed
+ * into the rock turns round and halves (never less than KICK), and the speed along it carries on,
+ * so the ship slides along a wall or a floor. Where the bubble is already in something (therapy
+ * switched on against a wall, or just off a pad), it pushes the ship out a pixel a step.
  */
 function bounce(ship: Ship, next: Ship, cave: Cave, solid: readonly Rect[]): Ship {
-	const hits = (x: number, y: number, at: number) => touching(cave, x, y, at, solid).length > 0;
-	const turned = hits(ship.x, ship.y, step(next));
-	const angle = turned ? ship.angle : next.angle;
-	const at = turned ? step(ship) : step(next);
-	if (!hits(next.x, next.y, at)) return { ...next, angle };
-	const across = hits(next.x, ship.y, at);
-	const along = hits(ship.x, next.y, at);
-	// Neither on its own: it hit a corner, so both turn round.
-	const corner = !across && !along;
-	const x = across || corner ? ship.x : next.x;
-	const y = along || corner ? ship.y : next.y;
-	const clear = !hits(x, y, at);
+	const stuck = under(cave, ship.x, ship.y, BUBBLE, solid);
+	const hits = stuck.length > 0 ? stuck : under(cave, next.x, next.y, BUBBLE, solid);
+	// Away from the rock: from the bubble's pixels inside it towards its middle.
+	let nx = 0;
+	let ny = 0;
+	for (const hit of hits) {
+		nx -= hit.dx;
+		ny -= hit.dy;
+	}
+	if (nx === 0 && ny === 0) {
+		nx = -next.vx;
+		ny = -next.vy;
+	}
+	if (nx === 0 && ny === 0) ny = -down(cave);
+	const length = Math.hypot(nx, ny);
+	nx /= length;
+	ny /= length;
+	const away = next.vx * nx + next.vy * ny;
+	const out = Math.max(away, -away * BOUNCE, KICK);
 	return {
 		...next,
-		angle,
-		x: clear ? x : ship.x,
-		y: clear ? y : ship.y,
-		vx: across || corner ? -next.vx * BOUNCE : next.vx,
-		vy: along || corner ? -next.vy * BOUNCE : next.vy,
+		x: stuck.length > 0 ? ship.x + nx : ship.x,
+		y: stuck.length > 0 ? ship.y + ny : ship.y,
+		vx: next.vx + (out - away) * nx,
+		vy: next.vy + (out - away) * ny,
 		state: 'flying',
+		bumped: 0,
 	};
 }
 
 /**
- * One fixed step of flight. Returns a new ship; a crashed ship stays where it hit. With `god`
- * (cheats.ts), it bounces instead of crashing.
+ * One fixed step of flight. Returns a new ship; a crashed ship stays where it hit. With `shield`
+ * (THERAPY, cheats.ts), the ship flies in its bubble, which bounces instead of crashing.
  */
 export function fly(
 	ship: Ship,
 	input: Input,
 	cave: Cave,
 	solid: readonly Rect[] = [],
-	god = false,
+	shield = false,
 ): Ship {
 	if (ship.state === 'crashed') return ship;
 	const h = HANDLING;
@@ -286,7 +324,8 @@ export function fly(
 		: landed
 			? Math.min(PHYSICS.fuel, ship.fuel + PHYSICS.refuel * DT)
 			: ship.fuel;
-	const controls = { angle, fuel, thrusting, turning, turnDir: way, power, pushed };
+	const bumped = ship.bumped + DT;
+	const controls = { angle, fuel, thrusting, turning, turnDir: way, power, pushed, bumped };
 	if (landed && !thrusting) return { ...ship, ...controls };
 
 	const pushAngle = (step({ ...ship, angle }) * TAU) / STEPS;
@@ -340,7 +379,7 @@ export function fly(
 		vy,
 		state: 'flying',
 	};
-	const hits = touching(cave, next.x, next.y, step(next), solid);
+	const hits = under(cave, next.x, next.y, body(next, shield), solid).map((hit) => hit.cell);
 	if (hits.length === 0) return next;
 
 	// A soft landing: on a pad, close to upright for this cave, slow across and slow towards it.
@@ -354,11 +393,12 @@ export function fly(
 		Math.abs(vx) <= PHYSICS.land.across &&
 		falling >= 0 &&
 		falling <= PHYSICS.land.down;
-	if (!soft) return god ? bounce(ship, next, cave, solid) : { ...next, state: 'crashed' };
-	// Settle on the pad: back to the last clear spot, then on towards it until the feet touch.
+	if (!soft) return shield ? bounce(ship, next, cave, solid) : { ...next, state: 'crashed' };
+	// Settle on the pad: back to the last clear spot, then on towards it until the feet (or the
+	// bubble) touch.
 	let y = ship.y;
 	for (let k = 0; k < Math.abs(next.y - ship.y) + 2; k++) {
-		if (touching(cave, ship.x, y + dir, step(next), solid).length > 0) break;
+		if (under(cave, ship.x, y + dir, body(next, shield), solid).length > 0) break;
 		y += dir;
 	}
 	return { ...next, x: ship.x, y, vx: 0, vy: 0, state: 'landed' };

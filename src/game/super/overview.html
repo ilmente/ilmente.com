@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Super Ale: every level, end to end (dev only)</title>
+		<style>
+			body {
+				margin: 0;
+				padding: 16px 20px 60px;
+				background: #1b1b22;
+				color: #e8e8ee;
+				font: 13px/1.45 system-ui, sans-serif;
+			}
+			h1 { font-size: 20px; margin: 0 0 4px; }
+			h2 { font-size: 17px; margin: 40px 0 6px; padding-top: 12px; border-top: 2px solid #444; }
+			h3 { font-size: 14px; margin: 22px 0 4px; color: #ffd866; }
+			nav a { color: #9cf; margin-right: 14px; }
+			.legend span { display: inline-block; margin-right: 14px; }
+			.legend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
+			canvas { display: block; image-rendering: pixelated; margin: 0 0 6px; }
+			.counts { color: #bbb; margin: 2px 0 8px; }
+			details { margin: 10px 0; }
+			summary { cursor: pointer; color: #9cf; }
+			table { border-collapse: collapse; margin-top: 6px; }
+			td, th { padding: 2px 12px 2px 0; text-align: left; vertical-align: top; }
+			th { color: #999; font-weight: 600; }
+			td.num { font-variant-numeric: tabular-nums; text-align: right; }
+		</style>
+	</head>
+	<body>
+		<h1>Super Ale: every level, end to end</h1>
+		<p>
+			Dev-only page, drawn from <code>src/game/super/rooms.ts</code>. Reload after editing a level.
+			The numbers along the top of each strip are columns in <code>rooms.ts</code>. Recruiters are
+			marked even where they stay hidden until he gets close.
+		</p>
+		<p class="legend" id="legend"></p>
+		<nav id="nav"></nav>
+		<main id="out"></main>
+		<script type="module" src="./overview.ts"></script>
+	</body>
+</html>

@@ -336,13 +336,14 @@ const SCENES: Record<Place['id'], { paint: (s: Scene) => void; x: number; y: num
 	'release-city': { paint: releaseCity, x: 410, y: 172 },
 };
 
-/** Where each place's name plate goes: its middle, and its top. */
-export const NAME_SPOTS: Record<Place['id'], Spot> = {
-	'code-town': { x: 95, y: 78 },
-	// Under its place, on the lava: the dark land is over its head.
-	'stack-valley': { x: 262, y: 158 },
-	'release-city': { x: 464, y: 40 },
-};
+/**
+ * Where each place's name plate goes: its middle, and its top. Always just under the pad he
+ * stands on (owner), and under Stack Valley's arch, so that it is on screen wherever the place
+ * is, and on the whole map too.
+ */
+export const NAME_SPOTS = Object.fromEntries(
+	PLACES.map((place) => [place.id, { x: place.x, y: place.y + 16 }]),
+) as Record<Place['id'], Spot>;
 
 // The map itself: painted a pixel at a time, once. The land is seen like everything on it, from
 // the front and above: its near edge shows as a cliff.
@@ -640,29 +641,22 @@ function pipeAcross(r: Rect, x: number, y: number, length: number) {
 }
 
 /**
- * A bridge of ice, from the snow across the lava: a deck of blocks with a white top, rails on posts
- * along its back, and icicles under it. `y` is the top of the deck.
+ * An arch of ice over the lava, and nothing more (owner: "just simply have an arch and the pad on
+ * the arch"). `x` is its middle, `y` the top of it there, `half` how far it reaches each way.
  */
-function iceBridge(r: Rect, x: number, y: number, length: number) {
-	const ICE = { lit: W, face: '#bfe6ff', shade: '#7cc4f5', deep: '#4d9fd9' } as const;
-	// The rail along its back, on posts.
-	r(x + 1, y - 6, length - 2, 3, K);
-	r(x + 2, y - 5, length - 4, 1, ICE.lit);
-	for (let post = x + 2; post < x + length - 2; post += 8) {
-		r(post - 1, y - 6, 4, 7, K);
-		r(post, y - 5, 2, 5, ICE.face);
-	}
-	// The deck.
-	r(x, y, length, 7, K);
-	r(x + 1, y + 1, length - 2, 5, ICE.face);
-	r(x + 1, y + 1, length - 2, 1, ICE.lit);
-	r(x + 1, y + 5, length - 2, 1, ICE.shade);
-	for (let joint = x + 6; joint < x + length - 2; joint += 6) r(joint, y + 2, 1, 3, ICE.shade);
-	// Icicles, longer and shorter.
-	for (let drip = x + 3; drip < x + length - 2; drip += 4) {
-		const long = (drip - x) % 8 === 3 ? 4 : 2;
-		r(drip - 1, y + 7, 3, long, K);
-		r(drip, y + 7, 1, long - 1, ICE.deep);
+function iceArch(r: Rect, x: number, y: number, half: number) {
+	const ICE = { lit: W, face: '#bfe6ff', shade: '#7cc4f5' } as const;
+	const rise = 7;
+	const thick = 4;
+	for (let dx = -half; dx <= half; dx++) {
+		const top = y + Math.round(rise * (dx / half) ** 2);
+		const end = Math.abs(dx) >= half - 2;
+		r(x + dx, top, 1, end ? rise + thick + 2 - (top - y) : thick, K);
+		if (Math.abs(dx) < half) {
+			r(x + dx, top + 1, 1, end ? rise + thick - (top - y) : thick - 2, ICE.face);
+			r(x + dx, top + 1, 1, 1, ICE.lit);
+			if (!end) r(x + dx, top + thick - 2, 1, 1, ICE.shade);
+		}
 	}
 }
 
@@ -776,10 +770,10 @@ export function mapGround(r: Rect) {
 			r(x - 1, y, 4, 3, '#806040');
 			r(x - 1, y - 1, 3, 3, ROAD);
 		});
-	// A bridge of ice over the lava, under Stack Valley's place; and a pipeline over the sea, from
+	// An arch of ice over the lava, with Stack Valley's pad on it; and a pipeline over the sea, from
 	// where the mainland stops to where the island starts.
 	const stack = PLACES[1] as Place;
-	iceBridge(r, stack.x - 18, stack.y - 2, 38);
+	iceArch(r, stack.x, stack.y + 1, 21);
 	const city = PLACES[2] as Place;
 	let shore = 330;
 	while (shore < city.x && landAt(shore, city.y)) shore++;

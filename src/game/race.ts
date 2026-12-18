@@ -173,7 +173,10 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 		}
 	} else {
 		const before = race.ship;
-		const ship = fly(before, input, cave, solidOf(cave, race), god);
+		const flown = fly(before, input, cave, solidOf(cave, race), god);
+		// In therapy the tank never empties: with nothing to blow up, an empty one would leave the
+		// ship lying where it fell, for good.
+		const ship = god ? { ...flown, fuel: PHYSICS.fuel } : flown;
 		next.ship = ship;
 		if (!race.started && ship.state === 'flying') next.started = true;
 		if (next.started) next.time = race.time + DT;

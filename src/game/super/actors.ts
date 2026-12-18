@@ -168,10 +168,10 @@ export const PACE = {
 	/** A queue walks, faster the less there is left in it. Each stomp takes what is at its head. */
 	queue: [26, 38, 52],
 	/**
-	 * Batch jobs hang where they are written, and every `batchEvery` they all leave at once: one
-	 * loop, `batchSpan` to either side and `batchDrop` twice down, in `batchFlight`, and back.
+	 * Batch jobs loop from where they are written, all together and without a rest (owner:
+	 * "rolling continuously"): each loop `batchSpan` to one side, `batchDrop` twice down, and back
+	 * up, in `batchFlight`. Each loop goes his way, from where he is as it starts.
 	 */
-	batchEvery: 3.4,
 	batchFlight: 2.4,
 	batchSpan: 56,
 	batchDrop: 36,
@@ -939,15 +939,15 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 		case 'queue':
 			return still(walk(actor, PACE.queue[actor.stomps] ?? PACE.queue[0], level));
 		case 'batch': {
-			// By the clock, and the clock is the same for all of them: they leave together.
-			const at = actor.clock % PACE.batchEvery;
-			const hangs = PACE.batchEvery - PACE.batchFlight;
-			if (at < hangs) return still({ ...actor, ...actor.home, mode: 'wait', dir: towards });
-			const turn = ((at - hangs) / PACE.batchFlight) * Math.PI * 2;
+			// By the clock, and the clock is the same for all of them: they loop together, on and on.
+			const at = actor.clock % PACE.batchFlight;
+			const dir = at < DT ? towards : actor.dir;
+			const turn = (at / PACE.batchFlight) * Math.PI * 2;
 			return still({
 				...actor,
+				dir,
 				mode: 'charge',
-				x: actor.home.x + actor.dir * PACE.batchSpan * Math.sin(turn),
+				x: actor.home.x + dir * PACE.batchSpan * Math.sin(turn),
 				y: actor.home.y + PACE.batchDrop * (1 - Math.cos(turn)),
 			});
 		}
@@ -1068,9 +1068,12 @@ function generate(actor: Actor, dx: number, hero: Spot): Acted {
 	return { actor: thrown, shot: aimed('sorry', middle - 3, stood.y + 6, hero) };
 }
 
-/** Where Kubernetes's gaze falls on the floor of its arena now. */
+/**
+ * Where Kubernetes's gaze falls on the floor of its arena now: from wall to wall, so there is no
+ * corner it does not reach (owner: "there has to be a way to reach … even in the upmost corner").
+ */
 export const gazeOf = (actor: Pick<Actor, 'kind' | 'home' | 'clock'>) =>
-	chamberOf(actor) - 20 + Math.sin(actor.clock * 1.1) * (PACE.k8sArena - 30);
+	chamberOf(actor) - 20 + Math.sin(actor.clock * 1.1) * (PACE.k8sArena - 24);
 
 /**
  * Kubernetes, the tower: asleep until he is in its arena. Then, round and round: its gaze sweeps
@@ -1113,10 +1116,13 @@ function orchestrate(actor: Actor, hero: Spot): Acted {
 				age: 0,
 			},
 		};
-	// Otherwise, in turn: a container dropped into the arena, and an OOM fireball at him.
+	// Otherwise, in turn: a container dropped into the arena, and an OOM fireball at him. Every
+	// third container drops where he stands, wherever that is: he has to keep moving.
 	const thrown = { ...cooled, cool: PACE.k8sEvery[angry] ?? 1, step: actor.step + 1 };
 	if (actor.step % 2 === 0) {
-		const along = [-100, -50, -5][Math.floor(actor.step / 2) % 3] ?? 0;
+		const wall = PACE.k8sArena - TILE;
+		const his = Math.min(Math.max(hero.x - middle, -wall), wall);
+		const along = [his, -50, -5][Math.floor(actor.step / 2) % 3] ?? 0;
 		return {
 			actor: thrown,
 			shot: null,

@@ -992,7 +992,7 @@ The owner turned down several rounds of words: flat, all in one voice, explainin
 - **Nothing is released any more:** Release City's last screen says "Nothing was released on Friday. Nothing went wrong." Its new ending is in the next section.
 - **The story's three cards:** "Your mother tells everyone you're an architect." "She thinks it's houses." (over the whole map), and the CTO: "Let's keep it that way."
 - **The title screen** has his name, one line (now "His uncle Mario fixed pipes. He fixes pipelines.", the owner's own, 2026-12-16), and how to play: "#OpenToWork: Mistakes cost connections" or "Premium: Mistakes are a learning experience". The two uncles and the goal are gone; which key does what is in the pause menu.
-- **The prompt engineer** has dreadlocks, a hat in red, yellow and green, and something lit, with smoke going up from it (`puffs`): a type, not a likeness of anyone. The smoke stays still for anyone who asked for less motion.
+- **The prompt engineer** has dreadlocks, a hat in red, yellow and green, and something lit, with smoke going up from it (`puffs`): a type, not a likeness of anyone. The smoke stays still for anyone who asked for less motion. (Replaced by a disco dancer, 2026-12-16: see below.)
 - **Not yet written again:** what dying says, the remarks, the recruiters' offers, the alerts, Internet Explorer's window, the first two levels' last screens, the ending.
 - **Seen** in a browser: the title, the story's cards, the CTO's first lines in Code Town, the pause menu, and the prompt engineer in the level and in the meeting room. **Not seen:** the other conversations in place, or any of it played through.
 
@@ -1071,6 +1071,28 @@ The owner: "rather than you need to copy, make them links… so I can click on t
 - **Laid out for a font that is not monospaced:** the link on a line of its own, what it does under it and set in a little, by level, left to right. Each of Super Ale's places also has a "with Premium" link, and Premium has one of its own. The list comes from `level.floors`, so a new place cannot be left out; a test keeps its lines and the codes the same.
 - **A link in Notepad's text gets the drawn pointer,** not the text cursor: it is something to click.
 - Thrust Issues' cheats are in its file too, each with a link ([0009](0009-game-gravity-flyer.md)).
+
+## More help, a disco prompt engineer, and no safe corner (2026-12-16)
+
+The owner played all three and asked for the game to be "a little bit more going": more help where people give up, and a few fixes. This replaces what the sections above say where they differ.
+
+- **The prompt engineer dances** (owner: "the Saturday Night Fever design… very easygoing", then "take inspiration from Elvis"): a big quiff that ends in a sharp point out to the left, sideburns, solid black sunglasses, a grin, a white suit with the shirt open to a V and no belt (a belt made him look like a karate kid), one hand pointing up, trousers straight and then flared out to the sides, and black shoes under them, narrower than the flares. He is 18 by 18, a little taller than everyone else and wider for the point of his hair; in the meeting room only Management, twice as tall as anyone, is drawn at half the size. Our own disco dancer, an old type, nobody's likeness ([0007](0007-styling-vanilla-css-and-original-assets.md)). The dreadlocks, the hat and the smoke are gone, and `puffs` with them: the owner thought the smoker could offend. His first line is "It's just vibes. Hee!" (owner: "it just vibe, hee"); the second stays.
+- **The map:** every place's name plate is under its pad, the same way for all three (Release City's was off the top of the screen). The ice bridge under Stack Valley is now only an arch over the lava with the pad on top (owner: "that's too elaborate"), so the pad moves onto the middle of the river.
+- **Stack Valley's frontend:**
+  - A second moka pot on top of the ramp out of iOS's dip, before the climb (owner: "what you're about to face afterwards, it's quite intense"). The one by Chrome stays.
+  - Two recruiters down ropes over the climb, not three: the middle one is gone, so the two left are apart.
+  - After the slider, a stretch with nobody on it but Security, and a bump of ice to go over; then Android, the Nokia and Firefox, as before. Dying after it means facing them without sudo: that is fine (owner).
+- **The jungle:** Security right after the second QA, before the microservices (owner: "you get QA and you get security… and you go"), with "Embrace your vulnerabilities". A moka pot on the step after them. The batch jobs, the bats, loop on and on, never hanging still (owner: "rolling continuously, just because it's nice"); each loop starts his way.
+- **Hell:** a moka pot where Security stood, at the Docker pen (owner: "having the coffee, it's better than having security"); the one before Kubernetes stays. A 1kup over the middle of the lava field, on the third parties' way. The DevOps guy says "You shall not deploy!", with the exclamation mark (owner: "it's important").
+- **Kubernetes has no safe corner** (owner: "if you stay… on the left corner… you'll never get either a fireball or a Docker"). Its gaze now sweeps from wall to wall, and the first container of each three drops where he stands, wherever that is, so he has to keep moving. A simulation of standing against the left wall had fire landing there only after the change.
+- **Release City:**
+  - **A wall over Product** in the lobby, from the top of the building down to his head: he cannot be jumped, and the board only comes once he has had his word (owner: "the only way to move past is to actually move through him").
+  - The higher floors get more help. Security out of the lift on Sales and on Legal (sudo keeps the board off him for its eight seconds, not falls), a moka pot on Sales's ground and one half-way up Legal. The lobby and Marketing are as they were.
+  - A 1kup past Marketing, before the lift to Sales.
+- **Three 1kups in levels 2 and 3, against "two per level" above** (owner: "although it's a violation of our rules… so we give more aids"). Level 1 keeps two.
+- **New lines for the three new Securities,** the owner's picks of three each (Sales's with "Monday" for "Friday"): the frontend's, "Two-factor? I have six. / I haven't been home since March."; Sales's, "Release today? The pen test is booked. / For next Monday."; Legal's, "Badge, please. / That's a sticky note with 'admin' on it."
+- **Seen** in a browser: the prompt engineer on his spot and in the meeting room; the whole map with its three names, and the arch; frames painted from the game's own code of the frontend's new stretch, the lobby's wall and Sales's start. **Not seen:** any of it played by hand.
+- **Tests:** the moka pots where the owner put them; the stretch with only Security, and its bump; Security after QA, before the flock; the pen after a moka pot and no Security in hell; the 1kups' count and places; the wall over Product; the names under the pads; the batch jobs never resting; Kubernetes's gaze reaching the wall, and a container dropping on him there.
 
 ## Planned next
 

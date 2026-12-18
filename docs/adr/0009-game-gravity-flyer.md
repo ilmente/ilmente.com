@@ -130,7 +130,7 @@ The ten tracks below are from 2026-12-15 (see "The ten caves"). The eleven befor
   - `/programs/thrust-issues?open` opens every cave, finished or not, for trying them out (owner, 2026-12-14). It saves nothing extra: best times are kept as usual.
   - ↑ ↓ choose, and Enter flies. Esc goes back to the list from a race.
   - After a finish, a short menu: on to the next cave, race again, or back to the caves. Up and Down choose, Enter or Space confirms (2026-12-14; before, Space went on and Enter raced again).
-  - The best times are kept per track in `localStorage` (`finestre.thrust-issues.v2`).
+  - The best times are kept per track in `localStorage` (`finestre.thrust-issues.v2`). Caves finished in THERAPY, which keeps no time, are kept apart (`finestre.thrust-issues.therapy.v1`): they open the next cave too.
 
 ### Pads and difficulty (2026-12-14)
 
@@ -355,12 +355,30 @@ The owner liked the first two open caves, but found the third, Cold Feet, too mu
 The owner asked for two cheats (`src/game/cheats.ts`), and named them. They are typed letter by letter on the title screen or the cave list, in any case, and the same code switches a cheat off again. The hint line says what changed for three seconds. They last until the window closes, and need a keyboard, so phones have none.
 
 - **THERAPY, god mode:** go to therapy, and nothing can hurt you any more.
-  - The ship never blows up. It bounces off rock, doors and turrets: the speed on the side that hit turns round and halves, the other side carries on, so it slides along walls. A turn into rock is undone, nothing more.
+  - The ship never blows up. It flies in a bubble, and the bubble bounces off rock, doors and turrets: the speed into the rock turns round and halves, the speed along it carries on, so it slides along walls. See "The therapy bubble" below.
   - Turret shots pass through it.
-  - Soft landings on pads work as before.
+  - The fuel never runs out (2026-12-16): with nothing to blow it up, a ship with an empty tank would lie where it fell, for good (owner: "you run out of fuel, you fall, and you cannot move any longer… you need to have infinite fuel as well"). It is THERAPY's, not the shield's: `advance` in `race.ts` fills the tank each step.
+  - Soft landings on pads work as before, on the bubble.
   - Times don't count: the best time isn't saved, and the score bar says "In therapy" where the best time goes.
+  - A cave finished in therapy still opens the next one, and the results offer it, as after any finish (2026-12-16, owner: "when I win one, open the next. The behavior should be the same"). With no time to save, the cave's id is kept in `finestre.thrust-issues.therapy.v1` in `localStorage`, and the cave list shows "–" for its time until it is flown without therapy.
 - **POLYAMORY, every cave open:** no cave has to be the only one. Any cave can be flown in any order, as `?open` does.
 - **In the address too** (2026-12-16): `?therapy` starts with THERAPY on and `?open` with POLYAMORY (`ADDRESS` in `cheats.ts`), and typing the word still switches either off. That is so each can be a link in Documents › Cheat codes › `thrust-issues.txt` (owner: "make them links… for both the cheat codes"; [0018](0018-game-super-ale.md)), where both are written down for anyone to find.
+
+### The therapy bubble (2026-12-16)
+
+At first THERAPY bounced the ship's own pixels off the rock and undid any turn that would dig into it. The owner kept getting stuck: lying on rock with the nose against a wall, a turn dug a wing into the floor and was undone, and the push went into the wall. Reverse thrust was turned down, as a new feature that still leaves the ship stuck when the way back is blocked too. The owner's idea instead: "you have a shield… a bubble around you… that's the one that touches the rock", "you can always turn", "plus… a teeny tiny bounce back", so the shield is what pushes you back.
+
+- **The bubble touches, never the ship** (`BUBBLE` in `ship.ts`): every pixel within 7.5 of the ship's middle. It holds the ship at every angle (the ship reaches 7.3), and it is round, so it is the same at every angle and turning never touches anything.
+- **It fits wherever the ship does:** it reaches 7 pixels across and down, and the caves leave 8 pixels of room round the ship's middle everywhere it has to go (`ROOM` in `tracks.test.ts`).
+- **The bounce:** away from where the bubble is in the rock. The speed into it turns round and halves, but is never less than 20 px/s (`KICK`), so even a crawl comes off a little. The speed along it carries on.
+- **Already in something** (therapy switched on against a wall, or a take-off from a pad parked without the bubble): the bubble pushes the ship out a pixel a step.
+- **Landing:** the bubble sits on the pad, so the ship lands 3 pixels higher, floating in it.
+- **A shield, not just a cheat:** `fly` takes `shield`, and THERAPY is what switches it on for now. The owner sees it as a power-up later: "packages… that you can collect while you're exploring. One of which is Shield… and it's temporary".
+- **Drawn as an aura** (2026-12-16, picked by the owner from three: soap bubble, force field, aura; `drawAura` in `render.ts`): bigger than the bubble that bounces, "a little bigger than the whole ship… nicer… glow".
+  - Three magenta rings from radius 9.5 out, strong to faint, holding still: first they breathed in and out, and the owner wanted them steady ("it doesn't breathe up and down. It only do something when you hit something").
+  - Inside, a shimmer as in the force field option: every third pixel on a diagonal, the diagonals drifting across.
+  - Each bounce rolls a ripple out from the rings, fading over 0.6 seconds (`bumped` on the ship counts the seconds since).
+  - Drawn only on air: against rock, a door or a turret it flattens instead of sinking in. The aura can't bounce at its own size: two caves (Head Over Heels, Closure) leave only 8 pixels of room, and 9 already fails `tracks.test.ts`.
 
 ## The title says nothing of the goal (2026-12-16)
 

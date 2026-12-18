@@ -6,6 +6,7 @@ import { AIR, buildCave, type CaveMap, cellAt, crosses, PAD, ROCK } from './cave
 import { ADDRESS, CODES, typeKey } from './cheats';
 import { advance, startRace } from './race';
 import {
+	BUBBLE,
 	DT,
 	FEELS,
 	fly,
@@ -230,6 +231,9 @@ it('unlocks each cave once the one before it is finished', () => {
 	expect(isUnlocked(2, { [second.id]: 50 })).toBe(true);
 	// `?open` opens them all.
 	expect(isUnlocked(tracks.length - 1, {}, true)).toBe(true);
+	// Finished in therapy: no time, but the next one opens all the same.
+	expect(isUnlocked(1, {}, false, [first.id])).toBe(true);
+	expect(isUnlocked(2, {}, false, [first.id])).toBe(false);
 });
 
 describe('doors and turrets', () => {
@@ -408,5 +412,89 @@ describe('cheat codes', () => {
 			bounced ||= ship.vx > 0;
 		}
 		expect(bounced).toBe(true);
+	});
+
+	const godRun = (ship: Ship, input: Input, seconds: number, check?: (s: Ship) => void) => {
+		let s = ship;
+		for (let t = 0; t < seconds / DT; t++) {
+			s = fly(s, input, cave, [], true);
+			check?.(s);
+		}
+		return s;
+	};
+	const clear = (s: Ship) => {
+		expect(s.state).not.toBe('crashed');
+		expect(touching(cave, s.x, s.y, step(s))).toEqual([]);
+	};
+
+	it('in god mode, the bubble holds every pixel of the ship at every angle', () => {
+		for (const sprite of sprites)
+			for (const p of sprite) expect(BUBBLE.some((b) => b.dx === p.dx && b.dy === p.dy)).toBe(true);
+	});
+
+	it('in god mode, can always turn, even wedged in a corner nose first', () => {
+		// Pushed into the bottom-left corner, lying on its side, nose into the wall.
+		let ship = godRun(
+			flying({ x: 30, y: 100, angle: -Math.PI / 2 }),
+			hold({ thrust: true }),
+			2,
+			clear,
+		);
+		expect(ship.x).toBeLessThan(30);
+		// Round and round, through every step, without ever touching the rock.
+		const steps = new Set<number>();
+		ship = godRun(ship, hold({ thrust: true, right: true }), 1.5, (s) => {
+			clear(s);
+			steps.add(step(s));
+		});
+		ship = godRun(ship, hold({ right: true }), 1.5, (s) => {
+			clear(s);
+			steps.add(step(s));
+		});
+		expect(steps.size).toBe(STEPS);
+		// Then up and away.
+		ship = godRun({ ...ship, angle: 0, fuel: PHYSICS.fuel }, hold({ thrust: true }), 1, clear);
+		expect(ship.y).toBeLessThan(80);
+	});
+
+	it('in god mode, comes off rock a little even when crawling into it', () => {
+		// Up against the left wall, then crawling into it.
+		let ship = flying({ x: 40, vx: -150 });
+		while (ship.vx < 0) ship = fly(ship, none, cave, [], true);
+		ship = { ...ship, vx: -2, vy: 0 };
+		let off = 0;
+		for (let t = 0; t < 2 / DT; t++) {
+			ship = fly(ship, none, cave, [], true);
+			off = Math.max(off, ship.vx);
+		}
+		expect(off).toBeGreaterThanOrEqual(10);
+	});
+
+	it('in god mode, never runs out of fuel', () => {
+		const burn = (god: boolean) => {
+			let race = startRace(cave);
+			for (let t = 0; t < 3 / DT; t++) race = advance(race, hold({ thrust: true }), cave, god);
+			return race.ship.fuel;
+		};
+		expect(burn(true)).toBe(PHYSICS.fuel);
+		expect(burn(false)).toBeLessThan(PHYSICS.fuel);
+	});
+
+	it('in god mode, knows when the shield last bounced, for the ripple', () => {
+		let ship = flying({ x: 40, vx: -150 });
+		while (ship.vx < 0) ship = fly(ship, none, cave, [], true);
+		expect(ship.bumped).toBe(0);
+		ship = fly(ship, none, cave, [], true);
+		expect(ship.bumped).toBeCloseTo(DT);
+	});
+
+	it('in god mode, lands softly on its bubble and takes off again', () => {
+		const pad = startRace(cave).ship;
+		const landed = godRun(flying({ x: pad.x, y: pad.y - 8, vy: 30 }), none, 0.5, clear);
+		expect(landed.state).toBe('landed');
+		// From the pad as parked without the bubble, too: it pushes out of the pad.
+		const off = godRun(pad, hold({ thrust: true }), 0.5, clear);
+		expect(off.state).toBe('flying');
+		expect(off.y).toBeLessThan(pad.y - 10);
 	});
 });

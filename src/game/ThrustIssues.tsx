@@ -80,13 +80,26 @@ const isBests = (value: unknown): value is Bests =>
 	value !== null &&
 	Object.values(value).every((time) => typeof time === 'number' && time > 0);
 
+const isIds = (value: unknown): value is string[] =>
+	Array.isArray(value) && value.every((id) => typeof id === 'string');
+
 /**
- * The first cave is always open; each other one opens once the cave before it is finished.
+ * The first cave is always open; each other one opens once the cave before it is finished: with a
+ * best time, or in THERAPY (`therapy`, the ids of caves finished there, which keeps no time).
  * With `all`, every cave is open.
  */
-export const isUnlocked = (index: number, bests: Bests, all = false): boolean => {
+export const isUnlocked = (
+	index: number,
+	bests: Bests,
+	all = false,
+	therapy: readonly string[] = [],
+): boolean => {
 	const before = tracks[index - 1];
-	return all || index === 0 || (before !== undefined && bests[before.id] !== undefined);
+	return (
+		all ||
+		index === 0 ||
+		(before !== undefined && (bests[before.id] !== undefined || therapy.includes(before.id)))
+	);
 };
 
 const FIRST = tracks[0] as Track;
@@ -142,6 +155,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const [focused, setFocused] = useState(false);
 	const [index, setIndex] = useState(0);
 	const [bests, setBests] = useState<Bests>({});
+	/** The caves finished in THERAPY: no time, but the next one opens all the same. */
+	const [healed, setHealed] = useState<string[]>([]);
 	const [result, setResult] = useState<{ time: number; best: boolean } | null>(null);
 	const [pick, setPick] = useState(0);
 	/** Cheat codes (cheats.ts): what is on, what has been typed so far, and the line saying so. */
@@ -201,6 +216,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	useEffect(() => {
 		setBests(load(KEYS.thrustIssues, isBests) ?? {});
 		setName(typedName(load(KEYS.thrustName, isName) ?? ''));
+		setHealed(load(KEYS.thrustIssuesTherapy, isIds) ?? []);
 	}, []);
 
 	// A room's link opens on the name screen. Read here, not while rendering: the page is
@@ -400,6 +416,13 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						const next = isBest ? { ...saved, [here.track.id]: time } : saved;
 						save(KEYS.thrustIssues, next);
 						setBests(next);
+						// No time in therapy, but the cave is finished: the next one opens.
+						const done = load(KEYS.thrustIssuesTherapy, isIds) ?? [];
+						if (god && !done.includes(here.track.id)) {
+							const now = [...done, here.track.id];
+							save(KEYS.thrustIssuesTherapy, now);
+							setHealed(now);
+						}
 						setResult({ time, best: isBest });
 						setPick(0);
 						finishedAt.current = performance.now();
@@ -413,7 +436,17 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			// The title and the cave list sit on the sunset; finish and pause screens dim the cave.
 			if (MENUS.includes(phaseRef.current)) ctx.drawImage(sunset, 0, 0);
 			else {
-				drawFrame(ctx, here.picture, here.cave, race.current, tick, together ? othersAt(now) : []);
+				// No cheats in a round, so no shield either.
+				const shield = cheatsRef.current.god && !together;
+				drawFrame(
+					ctx,
+					here.picture,
+					here.cave,
+					race.current,
+					tick,
+					shield,
+					together ? othersAt(now) : [],
+				);
 				const done = phaseRef.current === 'finished' || (together && race.current.finished);
 				if (done || !awake) ctx.drawImage(veil, 0, 0);
 			}
@@ -432,9 +465,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	}, []);
 
 	const nextTrack = tracks[index + 1];
-	// On to the next cave only if it is open: a time in god mode isn't saved, so it may not be.
+	// On to the next cave only if it is open: finishing this one opens it, in therapy too.
 	const after: After[] =
-		nextTrack && isUnlocked(index + 1, bests, anyOrder)
+		nextTrack && isUnlocked(index + 1, bests, anyOrder, healed)
 			? ['next', 'again', 'caves']
 			: ['again', 'caves'];
 	const afterLabel = (what: After) =>
@@ -479,8 +512,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			if (action === 'fly') enter(MODES[mode]);
 			if (action === 'back') os.minimize(id);
 		} else if (phase === 'caves') {
-			if (step) show((index + step + tracks.length) % tracks.length);
-			if (action === 'fly' && isUnlocked(index, bests, anyOrder)) fly(index);
+			// Only the pointer moves: the cave is built when it is flown (the list shows the sunset).
+			if (step) setIndex((index + step + tracks.length) % tracks.length);
+			if (action === 'fly' && isUnlocked(index, bests, anyOrder, healed)) fly(index);
 			if (action === 'back') go('title');
 		} else if (phase === 'name') {
 			if (action === 'fly') enterRoom();
@@ -489,7 +523,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			// Turned away, or the room went: Fly knocks again, from the name screen.
 			if (action === 'fly' && !inRoom && roomState.status !== 'connecting') go('name');
 			// The captain picks the cave and starts the round, or ends one nobody is finishing.
-			if (isCaptain && step && !round) show((index + step + tracks.length) % tracks.length);
+			if (isCaptain && step && !round) setIndex((index + step + tracks.length) % tracks.length);
 			if (isCaptain && action === 'fly')
 				if (round) connection.current?.end();
 				else connection.current?.start(roundIn(track));
@@ -579,8 +613,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 
 	/** A tap picks a cave; a tap on the one already picked flies it. */
 	const choose = (i: number) => {
-		if (i === index && isUnlocked(i, bests, anyOrder)) fly(i);
-		else show(i);
+		if (i === index && isUnlocked(i, bests, anyOrder, healed)) fly(i);
+		else setIndex(i);
 	};
 
 	const bestTime = best === undefined ? null : formatTime(best);
@@ -700,7 +734,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 				<div className="game__menu">
 					<ol className="game__tracks" aria-label={copy.game.caves}>
 						{tracks.map((t, i) => {
-							const open = isUnlocked(i, bests, anyOrder);
+							const open = isUnlocked(i, bests, anyOrder, healed);
 							const time = bests[t.id];
 							return (
 								// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
@@ -724,7 +758,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					</ol>
 					<p className="game__hint">
 						{note ??
-							(isUnlocked(index, bests, anyOrder)
+							(isUnlocked(index, bests, anyOrder, healed)
 								? touch
 									? copy.game.tap
 									: copy.game.choose
@@ -773,7 +807,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					{/* Written by the game loop, not by React: it changes every tenth of a second. */}
 					<span ref={status} />
 					<span className="game__best">
-						{cheats.god ? copy.game.cheats.hud : copy.game.best(bestTime)}
+						{cheats.god && phase !== 'round' ? copy.game.cheats.hud : copy.game.best(bestTime)}
 					</span>
 				</p>
 			)}
