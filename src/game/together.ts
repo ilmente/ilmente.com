@@ -2,6 +2,7 @@
 // starts a fight; everyone in the room flies it, each from their own pad, and sees the others.
 // What the games say to each other goes through the room as `say` messages, shaped here.
 import { ARENA_TYPES, type ArenaType } from './arenas';
+import { type Box, PACKAGES, type Package } from './packages';
 import type { Ship } from './ship';
 import { step } from './ship';
 import { type ThemeId, themes } from './themes';
@@ -41,7 +42,9 @@ export const pickOfRound = (d: unknown): Pick | null =>
  * - `out`: it went back to the lobby before finishing;
  * - `pick`: the captain's game, in the lobby: the map picked for the next fight;
  * - `shot`: it fired, from (x, y) at (vx, vy) pixels a second (fight.ts);
- * - `downs`: who has downed its ship so far in this fight, in order (0: it crashed).
+ * - `downs`: who has downed its ship so far in this fight, in order (0: it crashed);
+ * - `boxes`: the captain's game: the packages on the map, and the last ones given, to whom;
+ * - `take`: it touched the package with this number (the captain's game decides who gets it).
  */
 export type Note =
 	| { kind: 'ship'; x: number; y: number; a: number; f: boolean; c: boolean }
@@ -49,7 +52,19 @@ export type Note =
 	| { kind: 'out' }
 	| ({ kind: 'pick' } & Pick)
 	| { kind: 'shot'; x: number; y: number; vx: number; vy: number }
-	| { kind: 'downs'; by: number[] };
+	| { kind: 'downs'; by: number[] }
+	| { kind: 'boxes'; boxes: Box[]; gave: Gift[] }
+	| { kind: 'take'; id: number };
+
+/** A package given: the box's number, to whom, and what it held. */
+export interface Gift {
+	id: number;
+	to: number;
+	holds: Package;
+}
+
+/** At most this many boxes and gifts in one note: more than a fight ever has at once. */
+const MOST_BOXES = 16;
 
 /** No shot is faster than this many pixels a second: a ship's speed and a bullet's, and some. */
 const FASTEST = 2000;
@@ -58,6 +73,20 @@ const MOST_DOWNS = 200;
 
 const isNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
+
+const isId = (value: unknown): value is number =>
+	typeof value === 'number' && Number.isInteger(value) && value > 0;
+const isPackage = (value: unknown): value is Package => PACKAGES.includes(value as Package);
+const isBox = (value: unknown): value is Box => {
+	if (typeof value !== 'object' || value === null) return false;
+	const b = value as Record<string, unknown>;
+	return isId(b.id) && isNumber(b.x) && isNumber(b.y) && isPackage(b.holds);
+};
+const isGift = (value: unknown): value is Gift => {
+	if (typeof value !== 'object' || value === null) return false;
+	const g = value as Record<string, unknown>;
+	return isId(g.id) && isId(g.to) && isPackage(g.holds);
+};
 
 /** A note from another game, checked; anything else is null. */
 export function readNote(d: unknown): Note | null {
@@ -88,6 +117,17 @@ export function readNote(d: unknown): Note | null {
 				Math.hypot(n.vx, n.vy) <= FASTEST
 				? { kind: 'shot', x: n.x, y: n.y, vx: n.vx, vy: n.vy }
 				: null;
+		case 'boxes':
+			return Array.isArray(n.boxes) &&
+				Array.isArray(n.gave) &&
+				n.boxes.length <= MOST_BOXES &&
+				n.gave.length <= MOST_BOXES &&
+				n.boxes.every(isBox) &&
+				n.gave.every(isGift)
+				? { kind: 'boxes', boxes: n.boxes as Box[], gave: n.gave as Gift[] }
+				: null;
+		case 'take':
+			return isId(n.id) ? { kind: 'take', id: n.id } : null;
 		case 'downs':
 			return Array.isArray(n.by) &&
 				n.by.length <= MOST_DOWNS &&

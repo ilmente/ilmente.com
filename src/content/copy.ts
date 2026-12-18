@@ -660,6 +660,8 @@ export const copy = {
 			killsDeaths: (kills: number, deaths: number) =>
 				`${kills} ${kills === 1 ? 'kill' : 'kills'} · ${deaths} ${deaths === 1 ? 'death' : 'deaths'}`,
 			shotDown: 'Shot down',
+			/** Someone else took Reverse: your Left and Right are swapped (stage 5). */
+			reversed: 'Reversed',
 			by: 'by',
 			wins: (name: string) => `${name} wins`,
 			scoreLabels: { kills: 'Kills', deaths: 'Deaths' },

@@ -19,6 +19,8 @@ export interface Shot {
 	vy: number;
 	/** Seconds left before it fades, as the shooter's own (PHYSICS.bullet.life). */
 	life: number;
+	/** A Spiral's or a Beam's shot (packages.ts): it flies straight, gravity doesn't pull it. */
+	straight?: boolean;
 }
 
 export const shotFrom = (
@@ -43,7 +45,7 @@ export function stepShots(
 			...shot,
 			x: shot.x + shot.vx * DT,
 			y: shot.y + shot.vy * DT,
-			vy: shot.vy + gravity(cave) * DT,
+			vy: shot.straight ? shot.vy : shot.vy + gravity(cave) * DT,
 			life: shot.life - DT,
 		};
 		if (moved.life <= 0) continue;

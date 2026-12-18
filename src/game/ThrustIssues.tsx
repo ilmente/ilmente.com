@@ -27,15 +27,29 @@ import {
 	typedName,
 	typedRoom,
 } from './net';
+import {
+	BOX_EVERY,
+	type Box,
+	boxesFor,
+	boxSpot,
+	drawBoxes,
+	drawTimers,
+	LASTS,
+	PACKAGES,
+	type Package,
+	REACH,
+	streamShots,
+} from './packages';
 import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, burstAt, type Race, RESPAWN, shotDown, startRace } from './race';
-import { drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
-import { DT, type Input } from './ship';
+import { camera, drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
+import { DT, type Input, step } from './ship';
 import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
 import { type ThemeId, themes } from './themes';
 import {
 	BEHIND,
+	type Gift,
 	type Heard,
 	hear,
 	type Note,
@@ -222,6 +236,22 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const myPad = useRef(0);
 	const [shotBy, setShotBy] = useState<number | null>(null);
 	const winnerRef = useRef<number | null>(null);
+	/** Packages (stage 5): the boxes on the map; the gifts already seen, by box number; what this
+	 * player has, and until when (in the page's milliseconds); the streams of its Spiral or Beam;
+	 * the others' Spirals and Beams, made here from where their ships are; a Reverse on this
+	 * player's keys, and whose; the boxes this game has asked for. */
+	const boxes = useRef<Box[]>([]);
+	const seenGifts = useRef(new Set<number>());
+	const having = useRef(new Map<Package, number>());
+	const myStreams = useRef<Shot[]>([]);
+	const theirs = useRef(new Map<number, { holds: Package; until: number }>());
+	const reversed = useRef<{ by: number; until: number } | null>(null);
+	const [reversedBy, setReversedBy] = useState<number | null>(null);
+	const asked = useRef(new Set<number>());
+	/** The captain's game: the boxes it has placed, the gifts it has made, the next box's number. */
+	const placed = useRef<Box[]>([]);
+	const gifts = useRef<Gift[]>([]);
+	const nextBox = useRef(1);
 	const [outs, setOuts] = useState<number[]>([]);
 	const told = useRef<Note | null>(null);
 	/** The map for the next fight: the captain's own pick, or as the captain's game says it. */
@@ -310,6 +340,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			const trail = others.current.get(from) ?? [];
 			others.current.set(from, hear(trail, { at: performance.now(), x, y, a, f, c }));
 		} else if (note?.kind === 'shot') shots.current.push(shotFrom(from, note));
+		else if (note?.kind === 'boxes' && from === roomRef.current.captain)
+			applyBoxes(note.boxes, note.gave);
+		else if (note?.kind === 'take' && roomRef.current.captain === roomRef.current.you)
+			give(note.id, from);
 		else if (note?.kind === 'downs') {
 			// Downed again: it bursts where it was last seen.
 			const seen = others.current.get(from)?.at(-1);
@@ -322,6 +356,50 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		} else if (note?.kind === 'pick' && from === roomRef.current.captain) {
 			const { type, theme, seed } = note;
 			setHeardPick({ type, theme, seed });
+		}
+	};
+
+	/** The captain's game tells everyone the boxes on the map and the last gifts, and takes them in. */
+	const shareBoxes = () => {
+		const gave = gifts.current.slice(-8);
+		connection.current?.say({ kind: 'boxes', boxes: placed.current, gave });
+		applyBoxes(placed.current, gave);
+	};
+
+	/** The captain's game: the first to ask for a box gets it; nobody else can after. */
+	const give = (id: number, to: number) => {
+		const box = placed.current.find((b) => b.id === id);
+		if (!box) return;
+		placed.current = placed.current.filter((b) => b.id !== id);
+		gifts.current = [...gifts.current, { id, to, holds: box.holds }];
+		shareBoxes();
+	};
+
+	/** The boxes on the map as the captain's game says them, and any gift not seen yet. */
+	const applyBoxes = (list: readonly Box[], gave: readonly Gift[]) => {
+		const given = new Set(gave.map((g) => g.id));
+		boxes.current = list.filter((b) => !given.has(b.id));
+		const now = performance.now();
+		for (const gift of gave) {
+			if (seenGifts.current.has(gift.id)) continue;
+			seenGifts.current.add(gift.id);
+			const until = now + LASTS * 1000;
+			if (gift.to === roomRef.current.you) having.current.set(gift.holds, until);
+			else if (gift.holds === 'reverse') {
+				// Everyone else's Left and Right swap, and the top of the screen says whose it is.
+				reversed.current = { by: gift.to, until };
+				setReversedBy(gift.to);
+				window.setTimeout(
+					() => {
+						if (reversed.current && reversed.current.until <= performance.now()) {
+							reversed.current = null;
+							setReversedBy(null);
+						}
+					},
+					LASTS * 1000 + 50,
+				);
+			} else if (gift.holds === 'spiral' || gift.holds === 'beam')
+				theirs.current.set(gift.to, { holds: gift.holds, until });
 		}
 	};
 
@@ -413,6 +491,17 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		setDownsFrom(round.id);
 		setShotBy(null);
 		winnerRef.current = null;
+		// No packages yet.
+		boxes.current = [];
+		seenGifts.current = new Set();
+		having.current = new Map();
+		myStreams.current = [];
+		theirs.current = new Map();
+		reversed.current = null;
+		setReversedBy(null);
+		asked.current = new Set();
+		placed.current = [];
+		gifts.current = [];
 		const pick = pickOfRound(round.d);
 		const pad = round.players.indexOf(roomRef.current.you);
 		if (pad < 0) return;
@@ -437,9 +526,29 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		const timer = window.setInterval(() => {
 			if (told.current) connection.current?.say(told.current);
 			if (myDowns.current.length) connection.current?.say({ kind: 'downs', by: myDowns.current });
+			if (roomRef.current.captain === roomRef.current.you) shareBoxes();
 		}, REPEAT);
 		return () => window.clearInterval(timer);
 	}, [round]);
+
+	// The captain's game puts a box somewhere on the map every few seconds, while there is room
+	// for one. A new captain carries on with the boxes already there.
+	useEffect(() => {
+		if (!isCaptain || !round) return;
+		placed.current = [...boxes.current];
+		nextBox.current = Math.max(nextBox.current, ...boxes.current.map((b) => b.id + 1));
+		const timer = window.setInterval(() => {
+			const here = scene.current;
+			if (!here || here.track || winnerRef.current !== null) return;
+			if (placed.current.length >= boxesFor(round.players.length)) return;
+			const spot = boxSpot(here.cave, Math.random);
+			if (!spot) return;
+			const holds = PACKAGES[Math.floor(Math.random() * PACKAGES.length)] ?? 'spiral';
+			placed.current = [...placed.current, { id: nextBox.current++, ...spot, holds }];
+			shareBoxes();
+		}, BOX_EVERY * 1000);
+		return () => window.clearInterval(timer);
+	}, [isCaptain, round]);
 
 	// The captain's game ends the round once nobody is flying it any more: everyone went back to
 	// the lobby, or left the room. A moment's pause first.
@@ -477,13 +586,20 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		return p ? { name: p.name, colour: shipColour(p.colour, p.shade) } : null;
 	};
 
-	/** The others' shots, each in its shooter's colour. */
+	/** The others' shots, and this player's Spiral or Beam, each in its shooter's colour. */
 	const shotsSeen = (): FightShot[] => {
 		const colours = new Map(
 			roomRef.current.players.map((p) => [p.id, shipColour(p.colour, p.shade)]),
 		);
-		return shots.current.map((s) => ({ x: s.x, y: s.y, colour: colours.get(s.from) ?? '#ffffff' }));
+		return [...shots.current, ...myStreams.current].map((s) => ({
+			x: s.x,
+			y: s.y,
+			colour: colours.get(s.from) ?? '#ffffff',
+		}));
 	};
+
+	/** Does this player have that package now? */
+	const has = (holds: Package, now: number) => (having.current.get(holds) ?? 0) > now;
 
 	/** The other ships in the room, where they were a moment ago, with their names. */
 	const othersAt = (now: number): Other[] => {
@@ -534,10 +650,16 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 				pending -= DT;
 				tick++;
 				if (running && race.current) {
-					// No cheats in a round: everyone flies the same map the same way.
-					const god = cheatsRef.current.god && !together;
+					// No cheats in a round: everyone flies the same map the same way. Therapy, the package,
+					// is the same shield; Reverse, someone else's, swaps Left and Right.
+					const god = together ? has('therapy', now) : cheatsRef.current.god;
 					const before = race.current;
-					race.current = advance(race.current, input.current, here.cave, god);
+					const keys = input.current;
+					const swapped =
+						together && reversed.current && reversed.current.until > now
+							? { ...keys, left: keys.right, right: keys.left }
+							: keys;
+					race.current = advance(race.current, swapped, here.cave, god);
 					if (together) {
 						// A shot fired: the others fly it too.
 						const fired = race.current.bullets.at(-1);
@@ -547,6 +669,17 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						if (before.ship.state !== 'crashed' && race.current.ship.state === 'crashed') downed(0);
 						// Back on this player's own pad after a crash, whichever pad it landed on last.
 						race.current = { ...race.current, home: myPad.current };
+						// Flown into a box: ask for it (the captain's game gives it to the first to ask).
+						const { ship } = race.current;
+						if (ship.state !== 'crashed')
+							for (const box of boxes.current) {
+								if (asked.current.has(box.id)) continue;
+								if (Math.hypot(box.x - ship.x, box.y - ship.y) > REACH) continue;
+								asked.current.add(box.id);
+								if (roomRef.current.captain === roomRef.current.you)
+									give(box.id, roomRef.current.you);
+								else connection.current?.say({ kind: 'take', id: box.id });
+							}
 					}
 					// Only a race in a cave can be finished: a fight's map has no gates.
 					const raced = here.track;
@@ -572,9 +705,29 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						go('finished');
 					}
 				}
-				// The others' shots fly on here too; one that hits this ship downs it.
+				// Spirals and Beams fire by themselves: this player's from its ship, the others' from
+				// where their ships are seen. Then everyone's shots fly on, and one that hits this ship
+				// downs it (unless it has Therapy).
+				if (together && race.current && !over) {
+					const me = roomRef.current.you;
+					const { ship } = race.current;
+					if (ship.state !== 'crashed')
+						for (const holds of ['spiral', 'beam'] as const)
+							if (has(holds, now))
+								myStreams.current.push(...streamShots(holds, me, { ...ship, a: step(ship) }, tick));
+					for (const [id, power] of theirs.current) {
+						if (power.until <= now) {
+							theirs.current.delete(id);
+							continue;
+						}
+						const trail = others.current.get(id);
+						const at = trail && whereAt(trail, now - BEHIND);
+						if (at && !at.c) shots.current.push(...streamShots(power.holds, id, at, tick));
+					}
+				}
 				if (together && race.current) {
-					const ship = over ? null : race.current.ship;
+					myStreams.current = stepShots(myStreams.current, here.cave, null).shots;
+					const ship = over || has('therapy', now) ? null : race.current.ship;
 					const stepped = stepShots(shots.current, here.cave, ship);
 					shots.current = stepped.shots;
 					if (stepped.hitBy !== null) {
@@ -589,8 +742,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			// The title and the cave list sit on the sunset; finish and pause screens dim the cave.
 			if (MENUS.includes(phaseRef.current)) ctx.drawImage(sunset, 0, 0);
 			else {
-				// No cheats in a round, so no shield either.
-				const shield = cheatsRef.current.god && !together;
+				// No cheats in a round: the shield is Therapy's.
+				const shield = together ? has('therapy', now) : cheatsRef.current.god;
 				drawFrame(
 					ctx,
 					here.picture,
@@ -602,6 +755,20 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					together ? mine() : null,
 					together ? shotsSeen() : [],
 				);
+				if (together) {
+					const { ship } = race.current;
+					drawBoxes(ctx, boxes.current, camera(here.cave, ship.x, ship.y), tick);
+					drawTimers(
+						ctx,
+						PACKAGES.flatMap((holds) => {
+							const until =
+								holds === 'reverse' && reversed.current
+									? Math.max(reversed.current.until, having.current.get(holds) ?? 0)
+									: (having.current.get(holds) ?? 0);
+							return until > now ? [{ holds, left: (until - now) / 1000 }] : [];
+						}),
+					);
+				}
 				// Dimmed: the race's results, a pause, the fight's winner, or this ship shot down.
 				const shot = together && race.current.ship.state === 'crashed' && !!myDowns.current.at(-1);
 				const done = phaseRef.current === 'finished' || over || shot;
@@ -1064,6 +1231,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					</ol>
 					<p className="game__hint">{touch ? copy.game.after.tapHint : copy.game.after.hint}</p>
 				</div>
+			)}
+			{phase === 'round' && winner === null && reversedBy !== null && (
+				<p className="game__reversed">
+					<span className="game__reversed-word">{copy.game.room.reversed}</span> {copy.game.room.by}{' '}
+					<span style={{ color: colourOf(reversedBy) }}>{nameOf(reversedBy)}</span>
+				</p>
 			)}
 			{phase === 'round' && winner === null && shotBy !== null && (
 				<div className="game__menu">

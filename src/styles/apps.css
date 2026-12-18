@@ -360,6 +360,23 @@
 	padding: calc(var(--game-px) * 4) calc(var(--game-px) * 70) 0;
 }
 
+/* Someone else's Reverse is on your keys: says so, and whose, under the fight's score bar */
+.game__reversed {
+	position: absolute;
+	top: calc(var(--game-px) * 16);
+	right: 0;
+	left: 0;
+	color: var(--c-game-accent);
+	font-size: var(--game-small);
+	text-align: center;
+	text-transform: uppercase;
+	text-shadow: var(--game-shadow);
+}
+
+.game__reversed-word {
+	color: #ff8833;
+}
+
 /* A free place: three dots where a name will go */
 .lobby__free::after {
 	content: ".  .  .";
