@@ -246,7 +246,21 @@ Approved by the owner on 2026-12-18. The room, the host app and its download are
 1. **Join, colours and names.** (Built, 2026-12-18. The lobby already has the approved layout, with the cave on the right where type and style will go.) The Multiplayer screen with the room's name and your name; twelve players; colours made from names; a name under every ship; the app's room name field and moving switch. Flown in the caves, as built, until stage 3.
 2. **The map generator.** (Built, 2026-12-18.) Type × style × players × number, with its tests, and `?arenas` to review every combination. Nothing changes in the game yet.
 3. **The dogfight lobby.** (Built, 2026-12-18.) Players on the left, type, style and map on the right; the fight starts with everyone on their own pad of the map. It replaces the cave lobby: rounds are fights now, and racing together waits for a race mode.
-4. **The fight.** Shots hit ships; a ship shot goes back to its pad; kills are counted; the fight ends on a score or a time, and the lobby shows the scores.
+4. **The fight.** (Owner, 2026-12-18.) Shots hit ships; one hit is enough, for now. A ship shot down goes back to its pad. Kills are counted, and so are deaths, by any cause (shot, or crashed into rock), shown as information, not taken off the score. The first to 10 kills wins, and the lobby shows everyone's kills and deaths.
+   - **How:** each game sends its shots (where they leave the nose, and how fast) as it fires them; every game flies everyone's shots with the same physics. The game being hit decides it was hit, and says by whom. The captain's game keeps the score, says it to everyone, and ends the fight at 10. Shots in the shooter's colour.
+   - **How hard:** moderate. The shooting already exists; what is new is sending shots, deciding hits and keeping one score everyone agrees on.
+5. **Packages.** (Owner, 2026-12-18.) Small squares with an icon, here and there on the map, at random. Fly into one, and for 10 seconds (to start with; tuned one by one later), with a timer on the screen:
+   - **Spiral:** shots go out of you in a spiral, in every direction, by themselves (as Gravitation's did).
+   - **Therapy:** a shield, as the single-player cheat: nothing can hurt you.
+   - **Reverse:** everyone else's Left and Right swap; you keep yours.
+   - **How:** the captain's game decides where and when packages appear and says so; the first to touch one gets it, which the captain's game confirms, so two can't take the same. Spiral's shots are shots like any other; Therapy is the shield the game already has; Reverse is said to everyone, and each game swaps its own keys.
+   - **How hard:** moderate, about as much as stage 4. The three icons are new pixel art, to approve first.
+6. **Map types: Dogfight or Battlefield, closed or open.** (Owner, 2026-12-18.) The types are renamed: **Dogfight** (very open, few obstacles; today's Open) and **Battlefield** (more rock, more places to hide). And a second choice: **Closed**, with rock all round as now, or **Open**, with no wall at the sides: fly off one side and come back in from the other.
+   - **How:** the generator makes maps that join up at the sides (its noise can already repeat sideways). The game then has to wrap everything round: the ship, shots, other ships (smoothed the short way across the join), packages, the camera and the picture (drawn twice across the join), and the minimap.
+   - **How hard:** the hardest of the three: it touches the physics and the drawing everywhere a position is used. Top and bottom stay closed: gravity pulls down, so wrapping there would only drop ships through the floor.
+7. **Later:** hit points, so a ship takes more than one hit.
+
+Stages 4 to 6 are approved as a plan; each is shown as mock-ups first and built once those are approved.
 
 ## Questions for the owner
 
@@ -254,12 +268,11 @@ Answered on 2026-12-16: the framework was left to this record (Tauri, above); th
 
 1. ~~**Players:** 8 at most?~~ 12 (owner, 2026-12-18).
 2. **The captain:** the first to arrive picks type and style and starts the fight. Or should it be whoever runs the room?
-3. **How a fight ends** (stage 4): first to a number of kills, or a time limit?
+3. ~~**How a fight ends** (stage 4): first to a number of kills, or a time limit?~~ First to 10 kills; deaths are counted too, as information (owner, 2026-12-18).
 4. ~~**The app's name,** and where it lives on the site.~~ Thrust Issues Host, as a setup file in Programs (owner, 2026-12-18).
 
 ## Later
 
-- **Shooting and scores:** who decides a hit (the shooter's game or the target's), first to N kills, rounds.
 - **A race mode:** the tracks' gates with several ships. The rounds flown in the caves (part 4) are its start.
 - **More types of map.**
 - **A Players setting in the host app,** 2 to 12.
