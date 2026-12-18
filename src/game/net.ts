@@ -5,7 +5,7 @@
 
 /** The messages' version: the room says no to a game on another one. */
 export const PROTOCOL = 1;
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 12;
 export const NAME_MAX = 10;
 /** Signs a name may have besides letters, digits and spaces: all in the game's pixel font. */
 const NAME_SIGNS = ".-_!?'";
@@ -13,8 +13,10 @@ const NAME_SIGNS = ".-_!?'";
 export interface Player {
 	id: number;
 	name: string;
-	/** 0 to 7, one per player: which body colour their ship has. */
+	/** A hue, 0 to 359, which the room makes from the name: their ship's colour (colours.ts). */
 	colour: number;
+	/** 0 or 1: which of the colour's two brightnesses. Hues close on the wheel differ in it. */
+	shade: number;
 }
 
 export type Refusal = 'full' | 'version' | 'name';
@@ -61,6 +63,27 @@ export const typedName = (raw: string): string =>
 export const finalName = (raw: string): string | null =>
 	typedName(raw).trim().toUpperCase() || null;
 
+/** A room's name is never longer than this: it is part of an address. */
+export const ROOM_MAX = 63;
+
+/**
+ * A room's name as it is typed: letters, digits, hyphens and spaces (and, for a room on this
+ * computer, `localhost:PORT`). Its case is left alone, like a name's.
+ */
+export const typedRoom = (raw: string): string =>
+	[...raw]
+		.filter((c) => /^[A-Za-z0-9 .:-]$/.test(c))
+		.join('')
+		.trimStart()
+		.slice(0, ROOM_MAX);
+
+/**
+ * The room a typed name means: "Cedar ocean violet lamp" is `cedar-ocean-violet-lamp`, so a name
+ * can be read out loud and typed with spaces.
+ */
+export const roomOf = (raw: string): string =>
+	typedRoom(raw).trim().toLowerCase().replace(/\s+/g, '-');
+
 const WORDS = /^[a-z0-9]+(?:-[a-z0-9]+)+$/;
 const LOCAL = /^(?:localhost|127\.0\.0\.1):\d{2,5}$/;
 
@@ -71,7 +94,7 @@ const LOCAL = /^(?:localhost|127\.0\.0\.1):\d{2,5}$/;
  */
 export function roomAddress(room: string | null, hostname: string): string | null {
 	if (!room) return null;
-	if (room.length <= 63 && WORDS.test(room)) return `wss://${room}.trycloudflare.com/`;
+	if (room.length <= ROOM_MAX && WORDS.test(room)) return `wss://${room}.trycloudflare.com/`;
 	const onThisComputer = hostname === 'localhost' || hostname === '127.0.0.1';
 	if (onThisComputer && LOCAL.test(room)) return `ws://${room}/`;
 	return null;
@@ -89,7 +112,8 @@ const isPlayer = (value: unknown): value is Player =>
 	typeof value.colour === 'number' &&
 	Number.isInteger(value.colour) &&
 	value.colour >= 0 &&
-	value.colour < MAX_PLAYERS;
+	value.colour < 360 &&
+	(value.shade === 0 || value.shade === 1);
 
 const isRound = (value: unknown): value is Round =>
 	isRecord(value) &&

@@ -137,7 +137,7 @@ const premiumAsked = (search: string) => new URLSearchParams(search).has('premiu
 /**
  * A cheat code: `?floor=legal` in the address starts the level that has a place by that name, right
  * there, straight from the title (`level.floors`). With `&premium` too, mistakes cost nothing.
- * The codes are links in Documents › Cheat codes.
+ * The codes are links in cheat-codes.txt, in his folder in Programs.
  */
 const floorAsked = (search: string) => new URLSearchParams(search).get('floor');
 

@@ -1,4 +1,4 @@
-// Documents › Cheat codes: each game's codes, every one a link that opens the game with it
+// cheat-codes.txt in each game's folder in Programs: its codes, every one a link that opens the game with it
 // (docs/adr/0018, docs/adr/0009). Each link is written as its address from the site's root.
 import type { MouseEvent, ReactNode } from 'react';
 import { ADDRESS, type Cheat, CODES } from '../game/cheats';

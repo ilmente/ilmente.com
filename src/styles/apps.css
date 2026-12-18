@@ -18,7 +18,7 @@
 	tab-size: 2;
 }
 
-/* Cheat codes (Documents › Cheat codes): each link on a line of its own, what it does under it,
+/* Cheat codes (cheat-codes.txt in a game's folder): each link on a line of its own, what it does under it,
    set in a little so the links stand out down the left. Notepad's font is not monospaced, so
    nothing is lined up in columns */
 .cheats {
@@ -244,6 +244,124 @@
 	.is-locked .game__time {
 		color: var(--c-game-locked);
 	}
+}
+
+/* The Multiplayer screen: a label over each field */
+.game__field {
+	display: grid;
+	justify-items: center;
+	gap: calc(var(--game-px) * 1.5);
+	color: var(--c-game-accent);
+	text-transform: uppercase;
+}
+
+/* The room's four words are longer than a name */
+.game__name--room {
+	width: calc(var(--game-px) * 250);
+	max-width: 100%;
+}
+
+/*
+ * The multiplayer lobby (docs/adr/0019): who is in on the left, room for twelve; the captain's
+ * choice on the right, the picture as wide as its line; the keys at the foot.
+ */
+.lobby {
+	display: grid;
+	grid-template-columns: 46% 1fr;
+	grid-template-rows: auto 1fr auto;
+	align-items: start;
+	justify-content: stretch;
+	gap: calc(var(--game-px) * 3) calc(var(--game-px) * 8);
+	padding: calc(var(--game-px) * 5) calc(var(--game-px) * 7);
+	text-align: left;
+
+	.game__title {
+		font-size: calc(var(--game-px) * 8);
+	}
+}
+
+.lobby__head {
+	grid-column: 1 / -1;
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	color: var(--c-game-accent);
+}
+
+.lobby__players {
+	display: grid;
+
+	li {
+		display: grid;
+		grid-template-columns: calc(var(--game-px) * 5) calc(var(--game-px) * 13) 1fr auto;
+		align-items: center;
+		gap: calc(var(--game-px) * 2);
+		height: calc(var(--game-px) * 13);
+	}
+
+	span:last-child {
+		color: var(--c-game-accent);
+	}
+}
+
+/* A free place: three dots where a name will go */
+.lobby__free::after {
+	content: ".  .  .";
+	grid-column: 3;
+	color: var(--c-game-locked);
+	white-space: pre;
+}
+
+/* The lobby's small pictures sit in their lines, not over the whole stage like the game's own */
+.lobby canvas {
+	position: static;
+	display: block;
+	image-rendering: pixelated;
+}
+
+.lobby .lobby__ship {
+	width: calc(var(--game-px) * 13);
+	height: calc(var(--game-px) * 13);
+}
+
+.lobby__choice {
+	display: grid;
+	justify-items: center;
+	gap: calc(var(--game-px) * 2.5);
+}
+
+.lobby__pick,
+.lobby__act,
+.lobby__picture {
+	width: calc(var(--game-px) * 128);
+}
+
+.lobby__pick {
+	display: grid;
+	grid-template-columns: 5em 1.5em 1fr 1.5em;
+
+	span:nth-child(3) {
+		text-align: center;
+	}
+}
+
+.lobby__act {
+	text-align: center;
+}
+
+.lobby .lobby__picture {
+	width: calc(var(--game-px) * 128);
+	height: auto;
+	outline: var(--game-px) solid var(--c-dark);
+}
+
+.lobby .is-selected {
+	color: var(--c-game-title);
+}
+
+.lobby__foot {
+	grid-column: 1 / -1;
+	text-align: center;
 }
 
 /* A short menu with nothing but names in it: Super Ale's pause */

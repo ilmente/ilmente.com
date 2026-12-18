@@ -621,9 +621,12 @@ export const copy = {
 		},
 		/** Multiplayer (docs/adr/0019): the name screen and the lobby, reached through a room's link. */
 		room: {
+			/** The Multiplayer screen: the room's name (typed, or from a link) and your own. */
+			join: 'Multiplayer',
+			roomName: 'Room name',
 			name: 'Your name',
-			nameHint: 'Enter to join, Esc to go back',
-			tapName: 'Type it, then Fly',
+			joinHint: 'Up/Down: field   Enter: join   Esc: back',
+			tapJoin: 'Type both, then Fly',
 			lobby: 'Lobby',
 			you: 'you',
 			captain: 'captain',
@@ -642,11 +645,14 @@ export const copy = {
 			retry: 'Enter to try again, Esc to leave',
 			tapRetry: 'Fly to try again, Back to leave',
 			/** The captain's keys: pick the cave and start, or end a round nobody is finishing. */
-			start: 'Up/Down: cave   Enter: fly   Esc: leave',
-			tapStart: 'Up/Down: cave   Fly: start   Back: leave',
-			end: 'Enter to end the round, Esc to leave',
-			tapEnd: 'Fly to end the round, Back to leave',
-			cave: (name: string) => `Cave: ${name}`,
+			start: 'Up/Down: choose   Left/Right: change   Enter: ok   Esc: leave',
+			tapStart: 'Up/Down: choose   Fly: ok   Back: leave',
+			end: 'Enter: end the round   Esc: leave',
+			tapEnd: 'Fly: end the round   Back: leave',
+			/** The lobby's choices, on the right: the cave (between chevrons), and the start. */
+			caveLabel: 'Cave',
+			fly: 'Fly!',
+			endRound: 'End the round',
 			/** Before the captain's game has said which cave. */
 			noCave: '...',
 			/** Next to whoever is still flying the round. */
@@ -1060,16 +1066,20 @@ export const copy = {
 		],
 		ok: properties.ok(),
 	}),
+	/** What every game's folder calls its files (docs/adr/0020): every file has an extension. */
+	gameFiles: { play: 'play.exe', host: 'host.exe' },
+	/** Programs: what each game's own folder is, for its description. */
+	gameFolder: (game: string) =>
+		`${game}: the game, its cheat codes, and everything else that is its own.`,
 	/**
-	 * Documents › Cheat codes: a file for each game, every code in it a link that opens the game with
-	 * it (owner: "make them links so I can click on them"). Where to start Super Ale, by the name of
-	 * each place a level has (`level.floors`); a test keeps the two lists the same.
+	 * Each game's cheat codes, a file in the game's own folder in Programs, every code in it a link
+	 * that opens the game with it (owner: "make them links so I can click on them"). Where to start
+	 * Super Ale, by the name of each place a level has (`level.floors`); a test keeps the two lists
+	 * the same.
 	 */
 	cheatCodes: {
-		folder: 'Cheat codes',
-		about: "The games' cheat codes, a file for each: click one, and the game opens with it.",
+		file: 'cheat-codes.txt',
 		superAle: {
-			file: 'super-ale.txt',
 			about: "Super Ale's cheat codes: start anywhere in any level, with Premium or without.",
 			intro: 'You found this, so you may as well use it. Nobody else reads the docs.',
 			how: "Click one, press Enter on the title, and you start right there: no story, no map, nobody's lines on the way.",
@@ -1101,7 +1111,6 @@ export const copy = {
 			],
 		},
 		thrustIssues: {
-			file: 'thrust-issues.txt',
 			about: "Thrust Issues' cheat codes: nothing can hurt you, and every cave is open.",
 			intro:
 				'Click one, and the game opens with it. Or type its word on the title or the cave list: the same word switches it off again.',

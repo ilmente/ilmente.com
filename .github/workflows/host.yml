@@ -31,6 +31,11 @@ jobs:
             built: nsis/*-setup.exe
             file: thrust-issues-host-windows.exe
     runs-on: ${{ matrix.os }}
+    env:
+      # The site the app's link points at. A repository variable of the same name changes it
+      # (Settings › Secrets and variables › Actions › Variables); built by hand without it, the
+      # app points at the dev server on localhost.
+      THRUST_ISSUES_SITE: ${{ vars.THRUST_ISSUES_SITE || 'https://ilmente.com' }}
     defaults:
       run:
         shell: bash

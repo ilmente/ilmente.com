@@ -18,14 +18,31 @@ use tokio::sync::{mpsc, watch};
 use tokio::time::{sleep, timeout};
 
 /**
- * Where the link sends players: the site, or the dev server while the app runs from source
- * (`npm run host`), so a change to the game can be tried before it is live.
+ * Where the link sends players: the site the game is on. Set when the app is built, by the
+ * THRUST_ISSUES_SITE variable (the release build sets https://ilmente.com:
+ * .github/workflows/host.yml). Without it, the dev server on this computer, so a change to the
+ * game can be tried before it is live.
  */
-const SITE: &str = if cfg!(debug_assertions) {
-	"http://localhost:5173"
-} else {
-	"https://ilmente.com"
+const SITE: &str = match option_env!("THRUST_ISSUES_SITE") {
+	Some(site) => site,
+	None => "http://localhost:5173",
 };
+
+/** What the window shows once the room is open: its name, and the link that carries it. */
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
+struct Invite {
+	/** The tunnel's words. Typed into the game's Multiplayer screen, they are enough to join. */
+	room: String,
+	link: String,
+}
+
+fn invite(site: &str, room: &str) -> Invite {
+	let site = site.trim().trim_end_matches('/');
+	Invite {
+		room: room.into(),
+		link: format!("{site}/programs/thrust-issues?room={room}"),
+	}
+}
 /** How long cloudflared may take to get an address and connect to Cloudflare. */
 const CONNECT_WAIT: Duration = Duration::from_secs(30);
 /**
@@ -56,7 +73,7 @@ impl Open {
 #[derive(Default)]
 struct Host {
 	open: Mutex<Option<Open>>,
-	link: Mutex<String>,
+	invite: Mutex<Invite>,
 	/** Goes up whenever a room opens or closes, so an old tunnel's news is ignored. */
 	turn: AtomicU64,
 }
@@ -142,9 +159,9 @@ async fn published(words: &str) -> bool {
 	false
 }
 
-/** The switch, turned on: opens the room and the tunnel, and answers with the link. */
+/** The switch, turned on: opens the room and the tunnel, and answers with its name and link. */
 #[tauri::command]
-async fn start(app: AppHandle, host: State<'_, Host>) -> Result<String, String> {
+async fn start(app: AppHandle, host: State<'_, Host>) -> Result<Invite, String> {
 	host.close();
 	let turn = host.turn.load(Ordering::SeqCst);
 	let listener = TcpListener::bind("127.0.0.1:0")
@@ -208,9 +225,9 @@ async fn start(app: AppHandle, host: State<'_, Host>) -> Result<String, String> 
 		if !host.is_turn(turn) {
 			return Err("Switched off.".into());
 		}
-		let link = format!("{SITE}/programs/thrust-issues?room={words}");
-		if let Ok(mut kept) = host.link.lock() {
-			kept.clone_from(&link);
+		let invite = invite(SITE, &words);
+		if let Ok(mut kept) = host.invite.lock() {
+			kept.clone_from(&invite);
 		}
 		// If the tunnel program ends on its own while the room is open, the room closes too.
 		let watcher = app.clone();
@@ -225,7 +242,7 @@ async fn start(app: AppHandle, host: State<'_, Host>) -> Result<String, String> 
 				);
 			}
 		});
-		return Ok(link);
+		return Ok(invite);
 	}
 	host.close();
 	Err("Cloudflare didn't hand out a working tunnel. Try again in a few minutes.".into())
@@ -237,11 +254,16 @@ fn stop(host: State<'_, Host>) {
 	host.close();
 }
 
-/** Puts the room's link on the clipboard. */
+/** Puts the room's name (`what` is "room") or its link on the clipboard. */
 #[tauri::command]
-fn copy(app: AppHandle, host: State<'_, Host>) -> Result<(), String> {
-	let link = host.link.lock().map(|l| l.clone()).unwrap_or_default();
-	app.clipboard().write_text(link).map_err(|e| e.to_string())
+fn copy(app: AppHandle, host: State<'_, Host>, what: String) -> Result<(), String> {
+	let invite = host.invite.lock().map(|i| i.clone()).unwrap_or_default();
+	let text = if what == "room" {
+		invite.room
+	} else {
+		invite.link
+	};
+	app.clipboard().write_text(text).map_err(|e| e.to_string())
 }
 
 fn main() {
@@ -257,4 +279,27 @@ fn main() {
 				app.state::<Host>().close();
 			}
 		});
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn the_link_is_the_site_the_game_and_the_room() {
+		let words = "cedar-ocean-violet-lamp";
+		assert_eq!(
+			invite("https://ilmente.com", words),
+			Invite {
+				room: words.into(),
+				link: "https://ilmente.com/programs/thrust-issues?room=cedar-ocean-violet-lamp"
+					.into(),
+			}
+		);
+		// However the variable was typed.
+		assert_eq!(
+			invite(" http://localhost:5173/ ", words).link,
+			"http://localhost:5173/programs/thrust-issues?room=cedar-ocean-violet-lamp"
+		);
+	}
 }

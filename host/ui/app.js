@@ -1,4 +1,5 @@
-// The host's window: the switch, the link and how many are in the room (docs/adr/0019-multiplayer.md).
+// The host's window: the switch, the room's name and link, and how many are in the room
+// (docs/adr/0019-multiplayer.md).
 // The work is in ../src-tauri/src/main.rs; this only shows it, in the game's look.
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -6,11 +7,10 @@ const { listen } = window.__TAURI__.event;
 const power = document.getElementById('power');
 const state = document.getElementById('state');
 const share = document.getElementById('share');
-const link = document.getElementById('link');
-const copy = document.getElementById('copy');
+const shown = { room: document.getElementById('room'), link: document.getElementById('link') };
 const note = document.getElementById('note');
 
-const IDLE = 'Switch on, then send the link to whoever is playing.';
+const IDLE = "Switch on, then send the room's name or its link to whoever is playing.";
 
 const people = (count) =>
 	count === 0
@@ -38,25 +38,31 @@ power.addEventListener('change', async () => {
 	}
 	show('starting', 'Asking Cloudflare for a tunnel...');
 	try {
-		link.textContent = await invoke('start');
+		const invite = await invoke('start');
+		shown.room.textContent = invite.room;
+		shown.link.textContent = invite.link;
 		show('open', people(0));
 	} catch (error) {
 		show('closed', String(error));
 	}
 });
 
-copy.addEventListener('click', async () => {
-	try {
-		await invoke('copy');
-		copy.textContent = 'Copied';
-		setTimeout(() => {
-			copy.textContent = 'Copy';
-		}, 1500);
-	} catch {
-		// No clipboard: the link is selected instead, ready for the usual copy keys.
-		getSelection().selectAllChildren(link);
-	}
-});
+// Two Copy buttons: one for the room's name, one for the whole link.
+for (const button of document.querySelectorAll('[data-copy]')) {
+	const what = button.dataset.copy;
+	button.addEventListener('click', async () => {
+		try {
+			await invoke('copy', { what });
+			button.textContent = 'Copied';
+			setTimeout(() => {
+				button.textContent = 'Copy';
+			}, 1500);
+		} catch {
+			// No clipboard: the text is selected instead, ready for the usual copy keys.
+			getSelection().selectAllChildren(shown[what]);
+		}
+	});
+}
 
 listen('progress', (event) => {
 	if (document.body.classList.contains('is-starting')) note.textContent = String(event.payload);

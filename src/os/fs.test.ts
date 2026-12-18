@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { byId, byPath, folderItems, nodes, pagePaths } from './fs';
+import { byId, byPath, fileName, folderItems, nodes, pagePaths, programs } from './fs';
 import { resolve } from './router';
 
 const names = (id: string) => {
 	const folder = byId(id);
 	if (!folder) throw new Error(`no ${id}`);
-	return folderItems(folder).map((node) => node.name);
+	return folderItems(folder).map(fileName);
 };
 
 describe('file system', () => {
@@ -23,12 +23,11 @@ describe('file system', () => {
 
 	it('puts the C: drive, Documents and Programs in My Computer, the drive first', () => {
 		expect(names('my-computer')).toEqual(['Doors 95 (C:)', 'Documents', 'Programs']);
-		expect(names('programs')).toEqual(['Super Ale', 'Thrust Issues', 'Thrust Issues Host']);
+		expect(names('programs')).toEqual(['Super Ale', 'Thrust Issues']);
 	});
 
 	it("keeps the site's files in Documents, with hello.txt and readme.txt as shortcuts, and no CV", () => {
 		expect(names('documents')).toEqual([
-			'Cheat codes',
 			'hello.txt',
 			'llms.txt',
 			'readme.txt',
@@ -42,14 +41,28 @@ describe('file system', () => {
 		expect(resolve('/documents/robots.txt')?.app).toBe('notepad');
 	});
 
-	it("keeps each game's cheat codes in Documents › Cheat codes, readable, with no page of their own", () => {
-		expect(names('documents:cheat-codes')).toEqual(['super-ale.txt', 'thrust-issues.txt']);
-		for (const file of ['super-ale.txt', 'thrust-issues.txt']) {
-			const node = resolve(`/documents/cheat-codes/${file}`);
+	it('gives each game a folder of its own in Programs: the game, its cheat codes, and what else is its own', () => {
+		expect(names('programs:super-ale')).toEqual(['cheat-codes.txt', 'play.exe']);
+		expect(names('programs:thrust-issues')).toEqual(['cheat-codes.txt', 'host.exe', 'play.exe']);
+		// In its window, on the taskbar and in the Start menu, a game goes by its own name.
+		expect(programs().map((node) => node.name)).toEqual(['Super Ale', 'Thrust Issues']);
+		expect(resolve('/programs/thrust-issues/host.exe')?.name).toBe('Thrust Issues Host');
+		for (const game of ['super-ale', 'thrust-issues']) {
+			const node = resolve(`/programs/${game}/cheat-codes.txt`);
 			expect([node?.app, node?.page]).toEqual(['notepad', false]);
+			expect(byId(`programs:${game}`)?.page).toBe(false);
 		}
-		expect(byId('documents:cheat-codes')?.page).toBe(false);
-		expect(pagePaths().some((path) => path.includes('cheat'))).toBe(false);
+		expect(pagePaths().some((path) => path.includes('cheat') || path.includes('/files'))).toBe(
+			false,
+		);
+	});
+
+	it('keeps each game at its own address, so a link to it, or to a room, still opens it', () => {
+		expect(resolve('/programs/thrust-issues')?.app).toBe('game');
+		expect(resolve('/programs/super-ale')?.app).toBe('game');
+		expect(pagePaths()).toEqual(
+			expect.arrayContaining(['/programs/thrust-issues', '/programs/super-ale']),
+		);
 	});
 
 	it('shows the source code straight on C:, folders and files at their own addresses', () => {

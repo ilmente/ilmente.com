@@ -8,7 +8,9 @@ import {
 	PROTOCOL,
 	readMessage,
 	roomAddress,
+	roomOf,
 	typedName,
+	typedRoom,
 } from './net';
 
 describe('the messages, as the room sends them (host/messages.json)', () => {
@@ -38,9 +40,12 @@ describe('the messages, as the room sends them (host/messages.json)', () => {
 			'nope',
 			'[]',
 			'{"t":"shout"}',
-			'{"t":"joined","player":{"id":0,"name":"A","colour":0}}',
-			'{"t":"joined","player":{"id":1,"name":"ELEVEN CHAR","colour":0}}',
-			'{"t":"joined","player":{"id":1,"name":"A","colour":8}}',
+			'{"t":"joined","player":{"id":0,"name":"A","colour":0,"shade":0}}',
+			'{"t":"joined","player":{"id":1,"name":"ELEVEN CHAR","colour":0,"shade":0}}',
+			'{"t":"joined","player":{"id":1,"name":"A","colour":360,"shade":0}}',
+			'{"t":"joined","player":{"id":1,"name":"A","colour":1.5,"shade":0}}',
+			'{"t":"joined","player":{"id":1,"name":"A","colour":10,"shade":2}}',
+			'{"t":"joined","player":{"id":1,"name":"A","colour":10}}',
 			'{"t":"refused","why":"bored","v":1}',
 			'{"t":"started","round":{"id":1,"players":[0],"d":null}}',
 			'{"t":"started","round":{"id":1,"players":[1]}}',
@@ -74,6 +79,17 @@ describe('the room in the address', () => {
 		expect(roomAddress(null, 'ilmente.com')).toBeNull();
 	});
 
+	it('can be typed as it is said: capitals and spaces are fine', () => {
+		expect(typedRoom('Cedar ocean <violet> lamp!')).toBe('Cedar ocean violet lamp');
+		expect(roomOf('  Cedar  ocean violet LAMP ')).toBe('cedar-ocean-violet-lamp');
+		expect(roomOf('cedar-ocean-violet-lamp')).toBe('cedar-ocean-violet-lamp');
+		expect(roomAddress(roomOf('Cedar ocean violet lamp'), 'ilmente.com')).toBe(
+			'wss://cedar-ocean-violet-lamp.trycloudflare.com/',
+		);
+		expect(roomAddress(roomOf('cedar'), 'ilmente.com')).toBeNull();
+		expect(roomAddress(roomOf(''), 'ilmente.com')).toBeNull();
+	});
+
 	it('can be on this computer, only while the site is too', () => {
 		expect(roomAddress('localhost:8787', 'localhost')).toBe('ws://localhost:8787/');
 		expect(roomAddress('localhost:8787', 'ilmente.com')).toBeNull();
@@ -81,8 +97,8 @@ describe('the room in the address', () => {
 });
 
 describe('who is in the room', () => {
-	const ale = { id: 1, name: 'ALE', colour: 0 };
-	const bob = { id: 2, name: 'BOB', colour: 1 };
+	const ale = { id: 1, name: 'ALE', colour: 212, shade: 0 };
+	const bob = { id: 2, name: 'BOB', colour: 48, shade: 1 };
 
 	it('follows arrivals, departures and the captain', () => {
 		let state = apply(NOBODY, {
@@ -94,7 +110,7 @@ describe('who is in the room', () => {
 			round: null,
 		});
 		expect(state).toEqual({ status: 'in', you: 2, captain: 1, players: [ale, bob], round: null });
-		const cat = { id: 3, name: 'CAT', colour: 2 };
+		const cat = { id: 3, name: 'CAT', colour: 130, shade: 0 };
 		state = apply(state, { t: 'joined', player: cat });
 		state = apply(state, { t: 'left', id: 1, captain: 2 });
 		expect(state).toEqual({ status: 'in', you: 2, captain: 2, players: [bob, cat], round: null });

@@ -113,7 +113,7 @@ h1 {
 	height: 36px;
 	background: var(--text);
 	box-shadow: inset calc(var(--px) * -1) calc(var(--px) * -1) 0 #9999aa;
-	transition: transform 0.15s steps(4);
+	transition: transform 0.3s steps(6);
 }
 
 .switch input:checked + .switch__track .switch__knob {
@@ -124,8 +124,43 @@ h1 {
 	background: var(--on);
 }
 
+/* While the room opens, green stripes march across the track, a pixel step at a time */
 .is-starting .switch__track {
 	background: repeating-linear-gradient(90deg, var(--on) 0 6px, var(--off) 6px 12px);
+	animation: march 0.5s steps(4) infinite;
+}
+
+@keyframes march {
+	to {
+		background-position-x: 12px;
+	}
+}
+
+/* Open: the green fills the track from the left, the way the stripes were going */
+.is-open .switch__track::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--off);
+	transform-origin: right;
+	animation: fill 0.4s steps(7) forwards;
+}
+
+@keyframes fill {
+	to {
+		transform: scaleX(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.is-starting .switch__track,
+	.is-open .switch__track::before {
+		animation: none;
+	}
+
+	.is-open .switch__track::before {
+		display: none;
+	}
 }
 
 .is-open .switch__state {
@@ -137,15 +172,28 @@ h1 {
 	outline-offset: 4px;
 }
 
-/* The link: whole, in a box, selectable, with Copy beside it */
+/* The room's name and its link: each whole, in a box, selectable, with its own Copy beside it */
 .share {
 	display: grid;
 	grid-template-columns: 1fr auto;
 	align-items: stretch;
-	gap: 12px;
+	gap: 6px 12px;
 }
 
-.share__link {
+.share h2 {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--text);
+	font: inherit;
+	font-size: 10px;
+	text-transform: uppercase;
+}
+
+.share h2:not(:first-child) {
+	margin-top: 10px;
+}
+
+.share__text {
 	margin: 0;
 	padding: 10px 12px;
 	border: var(--px) solid var(--text);

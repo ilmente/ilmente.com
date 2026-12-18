@@ -21,12 +21,14 @@ This record is the plan. Each part is decided by the owner before it is built, a
 
 ## How a game night goes
 
-1. **The host starts a room.** They open the app ("Host" for now: the name is the owner's call), or run `npm run host` in the repository, which opens the same app. They flip its switch: it starts the room server on the laptop, opens a Cloudflare tunnel to it, turns green, and shows the link with a Copy button and how many are in the room.
-2. **The host shares the link,** in any chat. It looks like `https://ilmente.com/programs/thrust-issues?room=cedar-ocean-violet-lamp`.
-3. **A player clicks it.** The desktop opens with Thrust Issues, straight on the name screen. A name typed once is remembered.
-4. **The lobby.** Everyone in the room with their name and colour. The captain (see below) picks a theme and a layout and sees the map. The others see it too.
-5. **The captain starts.** Everyone is born on their own pad of the same map, and flies.
-6. **The host flips the switch off** (or closes the app), and the room is gone. The link stops working.
+As approved by the owner on 2026-12-18, from mock-ups:
+
+1. **The host starts a room.** They open Thrust Issues Host (or run `npm run host` in the repository, which opens the same app) and flip its switch. It starts the room server on the laptop, opens a Cloudflare tunnel to it, turns green, and shows the room's name and its link, each with a Copy button, and how many are in the room.
+2. **The host shares the room's name, or the link.** The name is four words, such as `cedar-ocean-violet-lamp`, short enough to say out loud or type into any chat. The link is `https://ilmente.com/programs/thrust-issues?room=cedar-ocean-violet-lamp`.
+3. **A player joins.** In the game, Multiplayer opens a screen with two fields, the room's name and their own name. From a link, the room's name is already filled in. Enter joins, once both are there.
+4. **The lobby.** Everyone in the room, each with their ship in their own colour. The captain picks a type and a style, and sees the map made for them; so does everyone else.
+5. **The captain starts the fight.** Everyone is born on their own pad of the same map, and flies.
+6. **The host flips the switch off** (or closes the app), and the room is gone.
 
 ## Decision, part 1: the room
 
@@ -35,10 +37,12 @@ This record is the plan. Each part is decided by the owner before it is built, a
 - **Cloudflare quick tunnels** (`cloudflared tunnel --url http://localhost:PORT`):
   - Free, and **no Cloudflare account** is needed. The owner's earlier rule (no new bills, no new accounts) still holds.
   - Each tunnel gets a random address, four words joined by hyphens, on `trycloudflare.com`. It changes every time the room starts.
-  - WebSockets go through. Cloudflare limits a quick tunnel to 200 requests at once, but a WebSocket is one long request per player, so eight players are far from it.
+  - WebSockets go through. Cloudflare limits a quick tunnel to 200 requests at once, but a WebSocket is one long request per player, so twelve players are far from it.
   - Cloudflare says quick tunnels are for testing, with no promise of uptime. That fits game nights. If it ever stops working, the same server runs behind a named tunnel (needs an account) or on the Hetzner machine, unchanged.
 - **The room's name is the tunnel's four words.** The link is the site's game address with `?room=` and those words.
   - **Why the site, and not the tunnel itself:** the game stays on ilmente.com, in its window on the desktop. The host app doesn't need to carry a copy of the game, so it doesn't go stale every time the game changes.
+  - **The site is set when the app is built** (owner, 2026-12-18), by the `THRUST_ISSUES_SITE` variable: the release build on GitHub sets `https://ilmente.com` (a repository variable of the same name changes it); built without it, the link points at the dev server on `http://localhost:5173`.
+  - **The words alone are enough** (owner, 2026-12-18: "you can even say the room name is bam bam bam; everyone writes that name in the field"). Not everyone has the chat the link was sent in on the machine they play on. Typed, the name can have spaces instead of hyphens, and capitals.
   - **Safety:** the game only ever connects to `wss://<words>.trycloudflare.com`, with the words checked against a strict pattern. A link can't point it at any other server. During development, `?room=localhost:8787` connects to a local server, and only when the site itself is on localhost.
 - **The laptop exposes nothing.** The room server listens on `127.0.0.1` only; `cloudflared` is the one thing that reaches it. So no firewall prompt on Windows or Mac, and players never see the host's address (Cloudflare is in between).
 
@@ -48,8 +52,8 @@ The room server is a relay: it keeps the list of who is in the room and passes m
 
 - **Why:** it stays tiny, and it almost never changes. The host app then only needs a new version when the room itself changes, not when the game does. All the game is in the site, which updates for everyone at once.
 - **What it does:**
-  - Lets people in, up to 8 (`MAX_PLAYERS`, one number to change). The ninth hears that the room is full.
-  - Keeps each player's name and colour, so two players can't have the same colour (it gives the first free one) and two names get a number added.
+  - Lets people in, up to 12 (owner, 2026-12-18: "12, or configurable, but in general 12"; `MAX_PLAYERS`, one number to change, and a setting in the app later). The thirteenth hears that the room is full.
+  - Keeps each player's name and colour. Two names the same get a number added. The colour is made from the name (part 2).
   - Picks the captain: the first to arrive. If the captain leaves, the one who has been there longest takes over.
   - Passes every other message to everyone else in the room, marked with who sent it.
   - Says who joined, who left, and who the captain is.
@@ -74,9 +78,9 @@ The owner wants something visual that just runs, one and done, written once and 
 | Neutralino, Wails         | 5 to 30 MB                                 | A separate program, or Go                  | Neither does more than Tauri here, and both are less used.                                          |
 
 - **Tauri, with the relay in Rust.** Writing the relay "once" in TypeScript wouldn't save anything: the site and the server talk across the network either way, so what they share is the shape of the messages, not code. The relay is about 200 lines. In exchange, the app is the smallest, uses each system's own web view (WebKit on Mac, WebView2 on Windows 10 and 11), and Tauri's build for Windows and Mac on GitHub Actions is well trodden. `cloudflared` goes in as a sidecar, which Tauri supports as a built-in feature.
-- **One window, in the game's look** (owner, 2026-12-16, after a first plain draft: "put the shape or the colour scheme somewhere to remind it that that's the thing"): the game's dithered sunset behind, its ship, its name in Press Start 2P, "Room server" under it. 560×460.
-  - **A switch,** square like the game's pixels. Off is grey. Switched on, it is striped while the tunnel comes up, and says what it is waiting for; then it turns green.
-  - **The link,** whole, in a box, in plain type so it can be read, and selectable, to copy by hand. Copy beside it (through the app, since the web view's own clipboard didn't work).
+- **One window, in the game's look** (owner, 2026-12-16, after a first plain draft: "put the shape or the colour scheme somewhere to remind it that that's the thing"): the game's dithered sunset behind, its ship, its name in Press Start 2P, "Room server" under it. 560×560.
+  - **A switch,** square like the game's pixels. Off is grey. Switched on, green stripes march across it while the tunnel comes up (owner, 2026-12-18: "if it's possible to have it moving"), and it says what it is waiting for; then the green fills it.
+  - **The room's name, and the link** (owner, 2026-12-18: "one field to copy the whole URL, and one field to copy just the name of the room"), each whole, in a box, in plain type so it can be read, and selectable, to copy by hand. A Copy button beside each (through the app, since the web view's own clipboard didn't work).
   - **How many are in the room.**
   - Switching off, or closing the window, ends the room.
   - While it is on, the laptop doesn't go to sleep, since a sleeping laptop ends the room.
@@ -104,64 +108,86 @@ The owner wants something visual that just runs, one and done, written once and 
 
 ## Decision, part 2: who you are
 
-### The name
+### The Multiplayer screen: the room, and your name
 
-- **Typed on a name screen** in the game's look, before the lobby, with a blinking cursor. Enter goes on.
-- **Up to 10 characters:** letters, digits, spaces, and a few signs that Press Start 2P has. Shown in capitals, like the rest of the game.
-- **Remembered** in `localStorage` (`finestre.thrust-issues.name`), so the next time the screen is already filled in.
-- **On phones:** a real text field under the game's lettering, so the phone's keyboard comes up.
-- **In flight:** a small tag over every other ship, in that ship's colour. Your own ship has none. A ship off the screen shows as a small arrow on the edge in its colour, like the gate tag does now.
+- **Multiplayer is always open** on the title. It leads to one screen with two fields: **Room name** and **Your name** (owner, 2026-12-18).
+- **From a link,** the room's name is already filled in, and the cursor is on the name.
+- **Enter joins, only when both are there.** Otherwise nothing happens. Up and Down move between the fields; Esc goes back.
+- **The name:** up to 10 characters (letters, digits, spaces, and a few signs that Press Start 2P has), shown in capitals. Remembered in `localStorage` (`finestre.thrust-issues.name`).
+- **Once in, that is your name** for as long as you stay. To change it, leave the room and join again.
+- **On phones:** two real text fields, so the phone's keyboard comes up; Fly joins.
 
-### The colour
+### The colour, made from the name
 
+- **Nobody picks a colour** (owner, 2026-12-18: "the colour of the ship is designed by your name"). The room makes a hue from the name, so the same name starts from the same colour in any room.
+- **Never too dark or too pale to see:** only the hue varies. Every colour has the same strength, at one of two brightnesses (`src/game/colours.ts`, in OKLCH, where equal steps look equal to the eye).
+- **Never the same as anyone else's:** the room moves a new hue round the wheel until it stands apart from the ones taken: 60° while there is room, then less as the room fills. Only then do the two brightnesses help: with twelve in, hues close on the wheel are given different brightnesses. (Tried with two players, a purple and a lavender came out, too alike: the brightnesses now wait for a crowded room.)
 - **Only the body changes** (already decided in [0009](0009-game-gravity-flyer.md)): the blue cockpit and the black edge stay.
-- **Eight colours,** one per player. The server gives the first free one; in the lobby, Left and Right change it to another free one.
-- **Picked on a test page first:** `?ships` shows every candidate colour on every theme, at game size, so the owner can pick eight that stand out on all ten worlds (the grey of today's ship is close to Heavy Metal's rock, for instance). The grey stays as one of them.
+- **Single player keeps the grey ship.**
+
+### Telling who is who
+
+- **Every ship flies with its player's name under it,** yours too (owner, 2026-12-18: "I want to be able to see who's who, not just by the colour, but by reading the name"). In the ship's colour, on a black tag, in the 3×5 letters the gate numbers use.
+- **On the minimap,** each ship is a dot in its colour; yours stays white.
+- **In the lobby,** each name is in its colour, next to its ship.
 
 ## Decision, part 3: the maps
 
-### Generated from a template
+### Made new for every fight
 
-A dogfight map is made from four things:
+The ten tracks are made for racing. A dogfight map is made on the spot, from four things (owner, 2026-12-18: "every map, every game is different"):
 
-- **A theme:** one of the ten, with its look and its physics (water is floaty, ice slides, space has no grip). A map's own upside-down gravity stays a racing thing; not in arenas, for now.
-- **A layout:** what shape the cave is (below).
-- **How many players:** the map grows with them, so there is about the same room per ship.
-- **A seed:** a number, so the same four things always give the same map.
+- **A type:** Open, or Battlefield (below).
+- **A style:** one of the ten themes, with its look and its physics (water is floaty, ice slides, space has no grip).
+- **How many players:** the map grows with them.
+- **A number,** picked at random by the captain's game.
 
-The captain's game picks the seed. Only these four things travel over the network (a few bytes), and every game builds the same map from them. So the generator must give exactly the same map on every machine: its own random numbers from the seed, never `Math.random`. A test checks it.
+The same four always give the same map, so the captain's game only sends them, and every game builds the map itself, in a fraction of a second. It is never sent over the network.
 
-### Three layouts to start
+### Two types
 
-The owner named them:
+- **Open:** one great hall with very few obstacles, for a fast fight in the open.
+- **Battlefield:** more rock, with places to hide and go round, "about finding the others and killing the others".
 
-- **Open space:** one big hall with floating rocks and islands to fly round and hide behind. Like Long Distance, without the gates.
-- **Fast:** loops round big rocks, for speed: figure eights and ring roads, like Taking It Slow and Cold Feet.
-- **Labyrinth:** a maze from the seed (the `maze` that Baggage and Closure use), with corridors wide enough to turn round in and a few clearings to fight in.
+More types can be added later.
 
-Each is built from the same parts as the tracks (`Sketch` in `sketch.ts`: rooms, rock, boulders, peaks, tunnels, mazes). More layouts come later.
+### Big, and wide everywhere
+
+The owner's rules (2026-12-18), which the generator keeps by construction:
+
+- **Big:** "the map cannot be a small map… otherwise we're going to eat each other really fast". About 18 screens for four players, about 40 for twelve.
+- **Wide everywhere:** "the space to navigate has to be quite wide". Rock comes from noise; then every passage narrower than 96 pixels (Battlefield) or 128 (Open) is closed, and so is every pocket that can only be reached through one. What is left is one hall where the ship (13 pixels long) can turn round anywhere.
+- **No small spot to be born in:** a pad is only put where there is that much room above it.
 
 ### Being born somewhere fair
 
-- **One pad per player,** which is also where they come back after a crash and where they refuel.
-- **Spread out evenly:** the pads are picked among the flat spots the ship can reach, each as far as possible from the others. A test checks that no two are too close, for every layout and number of players.
-- **No gates, turrets or doors** in arenas, for now.
+- **One pad per player,** which is also where they come back after being shot or crashing, and where they refuel.
+- **Spread out:** each pad as far as possible from the others. A test checks that no two are too close, for both types and every number of players.
+- **No gates, turrets or doors.**
 
 ### Checked like the tracks
 
-The tracks' tests ([0009](0009-game-gravity-flyer.md)) run on generated maps too, for every theme, every layout, 2 to 8 players and a hundred seeds:
+The tracks' tests ([0009](0009-game-gravity-flyer.md)) run on generated maps too, for every style, both types, 2 to 12 players and a hundred numbers:
 
-- every pad can be reached from every other, with room round the ship;
-- there is always rock in sight (2% of the screen, two quarters in nine places out of ten);
+- every pad can be reached from every other, through passages of the promised width;
+- there is always rock in sight;
 - the pads are spread out;
 - the same inputs give the same map.
 
-The helpers move out of `tracks.test.ts` into one place both tests use.
+### The lobby: players on the left, the map on the right
 
-### Seeing them all
+As approved from mock-ups (owner, 2026-12-18):
 
-- **In the lobby:** the map, drawn big, the way the minimap is (`paintMinimap`), with each player's pad in their colour. The captain changes theme and layout with the keys and sees it change; a key rolls a new seed.
-- **A gallery,** `?arenas`, like `?themes`: every theme with every layout, side by side, for the owner to review.
+- **Left: who is in,** with room for twelve: each player's ship and name in their colour, the captain marked, free places shown.
+- **Right, for the captain to choose** (everyone sees it):
+  - **Type,** between two chevrons: Left and Right switch between Battlefield and Open.
+  - **Style,** between two chevrons: Left and Right go through the ten.
+  - **A picture of the style:** a wide piece of that world, at half size, to show what it looks like; as wide as the map.
+  - **The map,** whole, just made, each pad in its player's colour. It is made again whenever the type, the style or the number of players changes.
+  - **Regenerate map:** another map with the same type and style.
+  - **Fight!** starts it.
+- **Keys:** Up and Down move through the four; Left and Right change Type and Style; Enter regenerates or starts. On a phone: Up, Down and Fly, which also steps Type and Style on.
+- **`?arenas`,** a gallery like `?themes`: every style with both types, side by side, for the owner to review.
 
 ## Decision, part 4: flying together (no shooting yet)
 
@@ -185,7 +211,7 @@ As already planned in [0009](0009-game-gravity-flyer.md):
 - **No pausing,** since the others keep flying. Esc opens a small menu: back to the lobby, or leave the room.
 - **Someone arriving mid-round** waits in the lobby for the next one, since the map was made for the players at the start.
 - **Someone leaving** disappears from the map.
-- **The traffic:** 8 players × 20 messages a second, each a few dozen bytes. Any home connection can carry it.
+- **The traffic:** 12 players × 20 messages a second, each a few dozen bytes. Any home connection can carry it.
 
 Phones work as in single player, with the gamepad.
 
@@ -210,31 +236,30 @@ Steps 1, 4 (in the caves) and 5 are built; steps 2 and 3 are not:
 - **Through the tunnel, on 2026-12-18:** Cloudflare's quick tunnels worked again (the address was in DNS within 9 s). With the app's switch on, the link came up in about 20 s, and two browser tabs joined through it: both saw each other in the lobby, the app counted "2 in the room", and when the captain left, the other player became captain. When the app quit, the remaining player saw "The room is closed" a few seconds later. Still to try: two different machines, as the step asks.
 - **Fixed on the way:** the name field jumped while typing (it now keeps what is typed and shows capitals; the name joins in capitals); Copy did nothing; Copy showed while the room was closed.
 
-## Steps
+## Stages
 
-Each step ends with something the owner can try, and is approved before the next begins.
+Approved by the owner on 2026-12-18. The room, the host app and its download are built (see "Built so far"). Then:
 
-1. **The room.** (Built.) The host app with its relay, its switch and its link, started with `npm run host`; `?room=` in the game; the name screen and a lobby listing who is in. Done when the owner flips the switch, sends the link, and two machines see each other in the lobby.
-2. **The colours.** `?ships`, the owner picks eight, the lobby shows them and lets players change.
-3. **The maps.** The generator with the three layouts, its tests, and `?arenas` for the owner to review.
-4. **Flying together.** (Built in the caves, as rounds; the arenas wait for step 3.) Captain picks theme and layout, sees the map, starts; everyone flies on it with name tags.
-5. **The download.** (Built; the first release waits for a tag.) GitHub Actions builds the app for Mac and Windows, and the site links to it.
-
-Step 5 can come earlier, any time after step 1.
+1. **Join, colours and names.** (Built, 2026-12-18. The lobby already has the approved layout, with the cave on the right where type and style will go.) The Multiplayer screen with the room's name and your name; twelve players; colours made from names; a name under every ship; the app's room name field and moving switch. Flown in the caves, as built, until stage 3.
+2. **The map generator.** Type × style × players × number, with its tests, and `?arenas` to review every combination. Nothing changes in the game yet.
+3. **The dogfight lobby.** Players on the left, type, style and map on the right; the fight starts with everyone on their own pad of the map. It replaces the cave lobby.
+4. **The fight.** Shots hit ships; a ship shot goes back to its pad; kills are counted; the fight ends on a score or a time, and the lobby shows the scores.
 
 ## Questions for the owner
 
 Answered on 2026-12-16: the framework was left to this record (Tauri, above); the app is unsigned, for Windows and Mac; phones play but don't host.
 
-1. **Players:** 8 at most?
-2. **The captain:** the first to arrive picks theme and layout and starts the round. Or should it be whoever runs the room?
-3. ~~**The app's name,** and where it lives on the site.~~ Thrust Issues Host, as a setup file in Programs (owner, 2026-12-18).
+1. ~~**Players:** 8 at most?~~ 12 (owner, 2026-12-18).
+2. **The captain:** the first to arrive picks type and style and starts the fight. Or should it be whoever runs the room?
+3. **How a fight ends** (stage 4): first to a number of kills, or a time limit?
+4. ~~**The app's name,** and where it lives on the site.~~ Thrust Issues Host, as a setup file in Programs (owner, 2026-12-18).
 
 ## Later
 
 - **Shooting and scores:** who decides a hit (the shooter's game or the target's), first to N kills, rounds.
-- **A race mode:** the tracks' gates with several ships.
-- **More layouts.**
+- **A race mode:** the tracks' gates with several ships. The rounds flown in the caves (part 4) are its start.
+- **More types of map.**
+- **A Players setting in the host app,** 2 to 12.
 - **Linux:** Tauri and `cloudflared` both run there, if anyone asks.
 
 ## Consequences

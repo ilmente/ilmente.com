@@ -20,7 +20,7 @@ export const CODES: Record<Cheat, string> = {
 
 /**
  * Each cheat in the address too: `/programs/thrust-issues?therapy` starts with it on. The links
- * in Documents › Cheat codes open the game with these.
+ * in cheat-codes.txt (Programs › Thrust Issues) open the game with these.
  */
 export const ADDRESS: Record<Cheat, string> = { god: 'therapy', open: 'open' };
 

@@ -1,7 +1,7 @@
 // The right-click menu of a file: the same wherever the file is shown, on the desktop or in a
 // folder window. Places add their own entries (Empty Bin, Restore) after Open.
 import { copy, type DialogCopy } from '../content/copy';
-import { type FsNode, folderItems, kindOf } from '../os/fs';
+import { type FsNode, fileName, folderItems, kindOf } from '../os/fs';
 import type { useOs } from '../os/os';
 import type { MenuEntry } from './Menu';
 
@@ -37,7 +37,7 @@ export function fileMenu(node: FsNode, os: Os, options: Options = {}): MenuEntry
 			onSelect: () =>
 				os.alert(
 					`properties-${node.id}`,
-					() => copy.fileProperties(node.name, kindOf(node)),
+					() => copy.fileProperties(fileName(node), kindOf(node)),
 					node.icon,
 				),
 		},

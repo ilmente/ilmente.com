@@ -276,20 +276,29 @@ function drawTurret(
 		);
 }
 
-/** Another player's ship, where it is drawn this frame: angle in steps, and its name. */
-export interface Other {
+/** A player in a round: the name under their ship, and its body colour (colours.ts). */
+export interface Flyer {
+	name: string;
+	colour: string;
+}
+
+/** Another player's ship, where it is drawn this frame: angle in steps. */
+export interface Other extends Flyer {
 	x: number;
 	y: number;
 	a: number;
 	thrusting: boolean;
-	name: string;
 }
 
-/** A ship and its flame. The flame comes out of the notch at the back and flickers. */
+/**
+ * A ship and its flame. The flame comes out of the notch at the back and flickers. Only the body
+ * takes the player's colour: the cockpit and the edge are every ship's.
+ */
 function drawShip(
 	ctx: CanvasRenderingContext2D,
 	ship: { x: number; y: number; a: number; thrusting: boolean },
 	tick: number,
+	body: string = SHIP.body,
 ) {
 	const x = Math.round(ship.x);
 	const y = Math.round(ship.y);
@@ -308,20 +317,22 @@ function drawShip(
 			}
 		}
 	}
-	for (const pixel of sprites[ship.a] ?? []) px(ctx, x + pixel.dx, y + pixel.dy, SHIP[pixel.part]);
+	for (const pixel of sprites[ship.a] ?? [])
+		px(ctx, x + pixel.dx, y + pixel.dy, pixel.part === 'body' ? body : SHIP[pixel.part]);
 }
 
-/** A name over another ship, in the 3×5 letters, white on a dark tag. */
-function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, name: string) {
-	const chars = [...name].filter((c) => LETTERS[c]);
+/** A player's name under their ship, in the 3×5 letters, in the ship's colour on a black tag. */
+function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, flyer: Flyer) {
+	const chars = [...flyer.name].filter((c) => LETTERS[c]);
+	if (chars.length === 0) return;
 	const width = chars.length * 4 + 1;
 	const left = Math.round(x - width / 2);
-	const top = Math.round(y) - 18;
-	px(ctx, left - 1, top - 1, C.dark, width + 2, 9);
+	const top = Math.round(y) + 11;
+	px(ctx, left - 1, top - 1, C.black, width + 2, 9);
 	chars.forEach((char, i) => {
 		for (const [row, line] of (LETTERS[char] ?? []).entries())
 			for (const [col, on] of [...line].entries())
-				if (on === 'x') px(ctx, left + 1 + i * 4 + col, top + 1 + row, C.white);
+				if (on === 'x') px(ctx, left + 1 + i * 4 + col, top + 1 + row, flyer.colour);
 	});
 }
 
@@ -363,7 +374,7 @@ function drawMinimap(
 	}
 	for (const other of others) {
 		const o = at(other.x, other.y);
-		px(ctx, o.x - 1, o.y - 1, C.orange, 2, 2);
+		px(ctx, o.x - 1, o.y - 1, other.colour, 2, 2);
 	}
 	if (race.ship.state !== 'crashed') {
 		const s = at(race.ship.x, race.ship.y);
@@ -379,8 +390,9 @@ export const camera = (cave: Cave, x: number, y: number): { x: number; y: number
 
 /**
  * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
- * (THERAPY, cheats.ts), the ship flies in its aura. `others` are the other players' ships in a
- * round (docs/adr/0019), drawn under yours with their names.
+ * (THERAPY, cheats.ts), the ship flies in its aura. In a round (docs/adr/0019), `others` are
+ * the other players' ships, drawn under yours, and `me` is your own name and colour: every ship
+ * flies with its player's name under it.
  */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
@@ -390,6 +402,7 @@ export function drawFrame(
 	tick: number,
 	shield = false,
 	others: readonly Other[] = [],
+	me: Flyer | null = null,
 ) {
 	const { ship } = race;
 	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
@@ -428,16 +441,22 @@ export function drawFrame(
 	for (const s of race.sparks)
 		px(ctx, Math.round(s.x), Math.round(s.y), SPARKS[s.colour] ?? C.white);
 
-	for (const other of others) drawShip(ctx, other, tick);
+	for (const other of others) drawShip(ctx, other, tick, other.colour);
 	if (ship.state !== 'crashed') {
 		const x = Math.round(ship.x);
 		const y = Math.round(ship.y);
 		const solid = shield ? solidOf(cave, race) : [];
 		if (shield) drawAura(ctx, cave, solid, x, y, 'fill', ship.bumped, tick);
-		drawShip(ctx, { x: ship.x, y: ship.y, a: step(ship), thrusting: ship.thrusting }, tick);
+		drawShip(
+			ctx,
+			{ x: ship.x, y: ship.y, a: step(ship), thrusting: ship.thrusting },
+			tick,
+			me?.colour,
+		);
 		if (shield) drawAura(ctx, cave, solid, x, y, 'rings', ship.bumped, tick);
 	}
-	for (const other of others) nameTag(ctx, other.x, other.y, other.name);
+	for (const other of others) nameTag(ctx, other.x, other.y, other);
+	if (me && ship.state !== 'crashed') nameTag(ctx, ship.x, ship.y, me);
 	ctx.restore();
 
 	// Fuel gauge, top left.

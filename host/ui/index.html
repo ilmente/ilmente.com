@@ -23,10 +23,14 @@
 				<span id="state" class="switch__state">Room closed</span>
 			</label>
 			<section id="share" class="share" hidden>
-				<p id="link" class="share__link"></p>
-				<button id="copy" type="button">Copy</button>
+				<h2 id="room-label">Room name</h2>
+				<p id="room" class="share__text"></p>
+				<button type="button" data-copy="room" aria-describedby="room-label">Copy</button>
+				<h2 id="link-label">Link</h2>
+				<p id="link" class="share__text"></p>
+				<button type="button" data-copy="link" aria-describedby="link-label">Copy</button>
 			</section>
-			<p id="note" class="note">Switch on, then send the link to whoever is playing.</p>
+			<p id="note" class="note"></p>
 		</main>
 	</body>
 </html>

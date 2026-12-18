@@ -1,6 +1,6 @@
 //! The room: a relay that knows nothing about the game (docs/adr/0019-multiplayer.md).
 //!
-//! It lets players in (up to eight), keeps their names and colours, picks the captain, runs rounds
+//! It lets players in (up to twelve), keeps their names and colours, picks the captain, runs rounds
 //! (the captain starts one for everyone in the room; whoever arrives during it waits for the next),
 //! and passes every other message on to everyone else, marked with who sent it. Every message is
 //! shown by example in ../../messages.json, which the game's tests read too.
@@ -18,7 +18,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 /** Goes up whenever a message changes shape: a game and a room on different versions don't talk. */
 pub const VERSION: u32 = 1;
-pub const MAX_PLAYERS: usize = 8;
+pub const MAX_PLAYERS: usize = 12;
 pub const NAME_MAX: usize = 10;
 /** The longest message, in bytes. A ship's position is a few dozen. */
 pub const MAX_BYTES: usize = 1024;
@@ -32,7 +32,7 @@ const PING_EVERY: Duration = Duration::from_secs(30);
  * Other players' messages waiting for a slow player; past that, they are dropped rather than
  * piling up. The room's own (who came, who left, rounds) are few, and never dropped.
  */
-const BACKLOG: usize = 256;
+const BACKLOG: usize = 512;
 /** Signs a name may have besides letters, digits and spaces: all in the game's pixel font. */
 const NAME_SIGNS: &str = ".-_!?'";
 
@@ -53,8 +53,11 @@ pub enum FromPlayer {
 pub struct Player {
 	pub id: u32,
 	pub name: String,
-	/** 0 to 7, one per player: which body colour their ship has. */
-	pub colour: u8,
+	/// A hue, 0 to 359, made from the name: which colour their ship's body has. Never close to
+	/// anyone else's in the room, and theirs for as long as they stay.
+	pub colour: u16,
+	/// 0 or 1: which of two brightnesses the colour has. Hues close on the wheel differ in it.
+	pub shade: u8,
 }
 
 /**
@@ -120,6 +123,57 @@ impl ToPlayer {
 }
 
 /**
+ * How far apart two ships' hues are kept, in degrees: in the same shade, and in the other one.
+ * The widest pair that still fits is used, so while there is room the hues alone keep ships
+ * apart, and the shades only help once it fills up. The last always fits a full room: eleven
+ * taken block at most 11 × (24 + 8) × 2 = 704° of the two wheels' 720°.
+ */
+const HUES_APART: [(u16, u16); 5] = [(60, 60), (40, 40), (30, 20), (24, 12), (24, 8)];
+
+/** A name's number (FNV-1a): the same name, the same number, in any room. */
+fn hash_of(name: &str) -> u32 {
+	name.bytes().fold(2_166_136_261_u32, |hash, byte| {
+		(hash ^ u32::from(byte)).wrapping_mul(16_777_619)
+	})
+}
+
+/** The hue and the shade a name starts from. */
+fn colour_of(name: &str) -> (u16, u8) {
+	let hash = hash_of(name);
+	((hash % 360) as u16, ((hash >> 9) & 1) as u8)
+}
+
+/** Degrees between two hues, the short way round. */
+fn apart(a: u16, b: u16) -> u16 {
+	let d = a.abs_diff(b) % 360;
+	d.min(360 - d)
+}
+
+/**
+ * A name's colour, moved round the wheel just far enough to stand apart from the colours
+ * `taken`: first in its own shade, then in the other one.
+ */
+fn free_colour(name: &str, taken: &[(u16, u8)]) -> (u16, u8) {
+	let (wanted, shade) = colour_of(name);
+	let free = |hue: u16, shade: u8, same: u16, other: u16| {
+		taken
+			.iter()
+			.all(|&(h, s)| apart(hue, h) >= if s == shade { same } else { other })
+	};
+	HUES_APART
+		.iter()
+		.find_map(|&(same, other)| {
+			[shade, 1 - shade].into_iter().find_map(|shade| {
+				(0..360)
+					.map(|turn| (wanted + turn) % 360)
+					.find(|&hue| free(hue, shade, same, other))
+					.map(|hue| (hue, shade))
+			})
+		})
+		.unwrap_or((wanted, shade))
+}
+
+/**
  * A name as the game shows it: trimmed, in capitals, 1 to NAME_MAX characters, only letters,
  * digits, spaces and NAME_SIGNS. Anything else isn't a name.
  */
@@ -179,7 +233,7 @@ impl Room {
 		self.seats.lock().map(|s| s.all.len()).unwrap_or(0)
 	}
 
-	/** Takes a seat: a free colour, and the name with a digit added if someone has it already. */
+	/** Takes a seat: the name with a digit added if someone has it already, and its colour. */
 	fn join(&self, name: &str, mail: Mail) -> Result<(Player, ToPlayer), Why> {
 		let name = clean_name(name).ok_or(Why::Name)?;
 		let mut seats = self.seats.lock().map_err(|_| Why::Full)?;
@@ -198,14 +252,18 @@ impl Room {
 				.find(|n| !taken(n))
 				.ok_or(Why::Name)?
 		};
-		let colour = (0..MAX_PLAYERS as u8)
-			.find(|c| seats.all.iter().all(|s| s.player.colour != *c))
-			.ok_or(Why::Full)?;
+		let taken: Vec<(u16, u8)> = seats
+			.all
+			.iter()
+			.map(|s| (s.player.colour, s.player.shade))
+			.collect();
+		let (colour, shade) = free_colour(&name, &taken);
 		seats.next += 1;
 		let player = Player {
 			id: seats.next,
 			name,
 			colour,
+			shade,
 		};
 		seats.tell(&ToPlayer::Joined {
 			player: player.clone(),
@@ -511,7 +569,8 @@ mod tests {
 			vec![Player {
 				id: ale_id,
 				name: "ALE".into(),
-				colour: 0
+				colour: colour_of("ALE").0,
+				shade: colour_of("ALE").1
 			}]
 		);
 
@@ -519,14 +578,14 @@ mod tests {
 		let (bob_id, captain, players) = welcome(first);
 		assert_eq!(captain, ale_id);
 		assert_eq!(players.len(), 2);
-		assert_eq!(players[1].colour, 1);
+		let bob_seat = players[1].clone();
+		assert_eq!(bob_seat.name, "BOB");
 		assert_eq!(
 			next(&mut ale).await,
 			Some(ToPlayer::Joined {
 				player: Player {
 					id: bob_id,
-					name: "BOB".into(),
-					colour: 1
+					..bob_seat
 				}
 			})
 		);
@@ -616,9 +675,41 @@ mod tests {
 				captain: bob_id
 			})
 		);
-		// Bob's colour stays; the next one takes the colour Ale left.
-		let (_, first) = arrive(&address, "cat").await;
-		assert_eq!(welcome(first).2[1].colour, 0);
+		// Ale comes back: the same name, so the same colour as before.
+		let (_, first) = arrive(&address, "ale").await;
+		assert_eq!(welcome(first).2[1].colour, colour_of("ALE").0);
+	}
+
+	#[test]
+	fn a_colour_comes_from_the_name_and_stands_apart_from_the_others() {
+		assert_eq!(colour_of("ALE"), colour_of("ALE"));
+		assert_eq!(free_colour("ALE", &[]), colour_of("ALE"));
+		assert_eq!(apart(350, 10), 20);
+		// A full room, whatever the names: no two colours alike.
+		for seed in 0..200 {
+			let mut taken: Vec<(u16, u8)> = Vec::new();
+			for seat in 0..MAX_PLAYERS {
+				let (hue, shade) = free_colour(&format!("P{seed}X{seat}"), &taken);
+				assert!(hue < 360 && shade < 2);
+				for &(h, s) in &taken {
+					let gap = if s == shade { 24 } else { 8 };
+					assert!(apart(hue, h) >= gap, "{taken:?} + {hue}/{shade}");
+				}
+				taken.push((hue, shade));
+			}
+		}
+		// With room to spare, far apart in hue alone, whatever the shades.
+		let (hue, shade) = colour_of("ALE");
+		for other in [shade, 1 - shade] {
+			let near = ((hue + 5) % 360, other);
+			assert!(apart(free_colour("ALE", &[near]).0, near.0) >= 60);
+		}
+		let mut taken: Vec<(u16, u8)> = Vec::new();
+		for seat in 0..4 {
+			let colour = free_colour(&format!("FOUR{seat}"), &taken);
+			assert!(taken.iter().all(|&(h, _)| apart(colour.0, h) >= 60));
+			taken.push(colour);
+		}
 	}
 
 	#[tokio::test]
