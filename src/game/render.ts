@@ -6,7 +6,7 @@ import { drawBackdrop } from './backdrops';
 import type { Cave, Door, Gate, Turret } from './cave';
 import { drawAmbience, paintMinimap } from './paint';
 import type { Race } from './race';
-import { nose, PHYSICS, type SpritePixel, sprites, step } from './ship';
+import { PHYSICS, type SpritePixel, STEPS, sprites, step } from './ship';
 
 /** The screen: 320×200, like the old games. */
 export const VIEW = { width: 320, height: 200 } as const;
@@ -46,6 +46,48 @@ const DIGITS = [
 	'xxx x.x xxx x.x xxx',
 	'xxx x.x xxx ..x xx.',
 ].map((rows) => rows.split(' '));
+
+/** 3×5 letters and signs for the name tags over the other ships (docs/adr/0019). */
+const LETTERS: Record<string, string[]> = Object.fromEntries(
+	Object.entries({
+		A: '.x. x.x xxx x.x x.x',
+		B: 'xx. x.x xx. x.x xx.',
+		C: '.xx x.. x.. x.. .xx',
+		D: 'xx. x.x x.x x.x xx.',
+		E: 'xxx x.. xx. x.. xxx',
+		F: 'xxx x.. xx. x.. x..',
+		G: '.xx x.. x.x x.x .xx',
+		H: 'x.x x.x xxx x.x x.x',
+		I: 'xxx .x. .x. .x. xxx',
+		J: '..x ..x ..x x.x .x.',
+		K: 'x.x x.x xx. x.x x.x',
+		L: 'x.. x.. x.. x.. xxx',
+		M: 'x.x xxx xxx x.x x.x',
+		N: 'xxx x.x x.x x.x x.x',
+		O: '.x. x.x x.x x.x .x.',
+		P: 'xx. x.x xx. x.. x..',
+		Q: '.x. x.x x.x xxx .xx',
+		R: 'xx. x.x xx. x.x x.x',
+		S: '.xx x.. .x. ..x xx.',
+		T: 'xxx .x. .x. .x. .x.',
+		U: 'x.x x.x x.x x.x xxx',
+		V: 'x.x x.x x.x x.x .x.',
+		W: 'x.x x.x xxx xxx x.x',
+		X: 'x.x x.x .x. x.x x.x',
+		Y: 'x.x x.x .x. .x. .x.',
+		Z: 'xxx ..x .x. x.. xxx',
+		'.': '... ... ... ... .x.',
+		'-': '... ... xxx ... ...',
+		_: '... ... ... ... xxx',
+		'!': '.x. .x. .x. ... .x.',
+		'?': 'xx. ..x .x. ... .x.',
+		"'": '.x. .x. ... ... ...',
+		' ': '... ... ... ... ...',
+	}).map(([char, rows]) => [char, rows.split(' ')]),
+);
+DIGITS.forEach((rows, n) => {
+	LETTERS[String(n)] = rows;
+});
 
 const px = (ctx: CanvasRenderingContext2D, x: number, y: number, colour: string, w = 1, h = 1) => {
 	ctx.fillStyle = colour;
@@ -148,13 +190,68 @@ function drawTurret(
 		);
 }
 
+/** Another player's ship, where it is drawn this frame: angle in steps, and its name. */
+export interface Other {
+	x: number;
+	y: number;
+	a: number;
+	thrusting: boolean;
+	name: string;
+}
+
+/** A ship and its flame. The flame comes out of the notch at the back and flickers. */
+function drawShip(
+	ctx: CanvasRenderingContext2D,
+	ship: { x: number; y: number; a: number; thrusting: boolean },
+	tick: number,
+) {
+	const x = Math.round(ship.x);
+	const y = Math.round(ship.y);
+	if (ship.thrusting) {
+		const angle = (ship.a * Math.PI * 2) / STEPS;
+		const dx = Math.sin(angle);
+		const dy = -Math.cos(angle);
+		const length = 3 + (tick % 3);
+		for (let k = 0; k < length; k++) {
+			const fx = Math.round(ship.x - dx * (4 + k));
+			const fy = Math.round(ship.y - dy * (4 + k));
+			px(ctx, fx, fy, k === 0 ? C.white : k < length - 1 ? C.yellow : C.orange);
+			if (k < 2) {
+				px(ctx, Math.round(fx - dy), Math.round(fy + dx), C.orange);
+				px(ctx, Math.round(fx + dy), Math.round(fy - dx), C.orange);
+			}
+		}
+	}
+	for (const pixel of sprites[ship.a] ?? []) px(ctx, x + pixel.dx, y + pixel.dy, SHIP[pixel.part]);
+}
+
+/** A name over another ship, in the 3×5 letters, white on a dark tag. */
+function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, name: string) {
+	const chars = [...name].filter((c) => LETTERS[c]);
+	const width = chars.length * 4 + 1;
+	const left = Math.round(x - width / 2);
+	const top = Math.round(y) - 18;
+	px(ctx, left - 1, top - 1, C.dark, width + 2, 9);
+	chars.forEach((char, i) => {
+		for (const [row, line] of (LETTERS[char] ?? []).entries())
+			for (const [col, on] of [...line].entries())
+				if (on === 'x') px(ctx, left + 1 + i * 4 + col, top + 1 + row, C.white);
+	});
+}
+
 const minimaps = new WeakMap<Cave, ReturnType<typeof paintMinimap>>();
 
 /**
  * The minimap, top right: the whole cave, its pads in yellow, the next gate blinking, the ship
  * as a white dot (docs/adr/0009-game-gravity-flyer.md).
  */
-function drawMinimap(ctx: CanvasRenderingContext2D, cave: Cave, race: Race, tick: number) {
+function drawMinimap(
+	ctx: CanvasRenderingContext2D,
+	cave: Cave,
+	race: Race,
+	tick: number,
+	others: readonly Other[],
+) {
 	let map = minimaps.get(cave);
 	if (!map) {
 		map = paintMinimap(cave);
@@ -178,6 +275,10 @@ function drawMinimap(ctx: CanvasRenderingContext2D, cave: Cave, race: Race, tick
 		const g = at((next.a.x + next.b.x) / 2, (next.a.y + next.b.y) / 2);
 		px(ctx, g.x - 1, g.y - 1, C.yellow, 3, 3);
 	}
+	for (const other of others) {
+		const o = at(other.x, other.y);
+		px(ctx, o.x - 1, o.y - 1, C.orange, 2, 2);
+	}
 	if (race.ship.state !== 'crashed') {
 		const s = at(race.ship.x, race.ship.y);
 		px(ctx, s.x - 1, s.y - 1, C.white, 2, 2);
@@ -190,13 +291,17 @@ export const camera = (cave: Cave, x: number, y: number): { x: number; y: number
 	y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
 });
 
-/** Draws one frame. `tick` only animates things (blinking, marching dots, flicker). */
+/**
+ * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). `others` are
+ * the other players' ships in a round (docs/adr/0019), drawn under yours with their names.
+ */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
 	cavePicture: HTMLCanvasElement,
 	cave: Cave,
 	race: Race,
 	tick: number,
+	others: readonly Other[] = [],
 ) {
 	const { ship } = race;
 	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
@@ -235,26 +340,10 @@ export function drawFrame(
 	for (const s of race.sparks)
 		px(ctx, Math.round(s.x), Math.round(s.y), SPARKS[s.colour] ?? C.white);
 
-	if (ship.state !== 'crashed') {
-		const x = Math.round(ship.x);
-		const y = Math.round(ship.y);
-		if (ship.thrusting) {
-			// The flame comes out of the notch at the back and flickers.
-			const n = nose(ship);
-			const length = 3 + (tick % 3);
-			for (let k = 0; k < length; k++) {
-				const fx = Math.round(ship.x - n.dx * (4 + k));
-				const fy = Math.round(ship.y - n.dy * (4 + k));
-				px(ctx, fx, fy, k === 0 ? C.white : k < length - 1 ? C.yellow : C.orange);
-				if (k < 2) {
-					px(ctx, Math.round(fx - n.dy), Math.round(fy + n.dx), C.orange);
-					px(ctx, Math.round(fx + n.dy), Math.round(fy - n.dx), C.orange);
-				}
-			}
-		}
-		for (const pixel of sprites[step(ship)] ?? [])
-			px(ctx, x + pixel.dx, y + pixel.dy, SHIP[pixel.part]);
-	}
+	for (const other of others) drawShip(ctx, other, tick);
+	if (ship.state !== 'crashed')
+		drawShip(ctx, { x: ship.x, y: ship.y, a: step(ship), thrusting: ship.thrusting }, tick);
+	for (const other of others) nameTag(ctx, other.x, other.y, other.name);
 	ctx.restore();
 
 	// Fuel gauge, top left.
@@ -262,7 +351,7 @@ export function drawFrame(
 	px(ctx, 5, 5, C.black, 42, 5);
 	px(ctx, 6, 6, ship.fuel < PHYSICS.fuel / 4 ? C.red : C.yellow, fuel, 3);
 
-	drawMinimap(ctx, cave, race, tick);
+	drawMinimap(ctx, cave, race, tick, others);
 
 	// The next gate's tag sits on the edge of the screen while the gate is off it.
 	const next = cave.gates[race.passed];

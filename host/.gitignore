@@ -1,0 +1,5 @@
+# Fetched by cloudflared.ts, never committed
+src-tauri/binaries
+# Rust's build output
+src-tauri/target
+src-tauri/gen

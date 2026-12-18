@@ -148,6 +148,21 @@ export const nodes: readonly FsNode[] = [
 		size: { width: 664, height: 500 },
 		content: () => import('../game/ThrustIssues'),
 	},
+	// The room app for Thrust Issues' multiplayer, as a setup program (docs/adr/0019).
+	{
+		id: 'thrust-issues-host',
+		path: '/programs/thrust-issues-host',
+		name: copy.hostSetup.title.replace(/ Setup$/, ''),
+		icon: 'ship',
+		kind: 'app',
+		app: 'error',
+		parent: 'programs',
+		title: `${copy.hostSetup.title} · ${SITE.title}`,
+		description:
+			"Thrust Issues' room app, for Mac and Windows: switch it on, send the link, fly together.",
+		size: { width: 440, height: null },
+		dialog: copy.hostSetup,
+	},
 	{
 		id: 'super-ale',
 		path: '/programs/super-ale',

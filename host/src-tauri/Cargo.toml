@@ -1,0 +1,28 @@
+[package]
+name = "thrust-issues-host"
+version = "0.1.0"
+description = "Hosts a Thrust Issues room on this computer (docs/adr/0019-multiplayer.md)"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["net", "sync", "time", "macros", "rt-multi-thread"] }
+tokio-tungstenite = "0.30"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+keepawake = "0.6"
+tauri-plugin-clipboard-manager = "2"
+ureq = "3"
+
+[profile.release]
+# A small app: the room is light work.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

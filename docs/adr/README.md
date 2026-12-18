@@ -22,5 +22,6 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0016 | [Favicons and the share card](0016-icons-and-share-card.md)                            | Accepted   |
 | 0017 | [My Computer: the C: drive, Documents and Programs](0017-my-computer-c-drive.md)       | Accepted   |
 | 0018 | [Game: Super Ale, a platformer about software](0018-game-super-ale.md)                 | Accepted   |
+| 0019 | [Multiplayer: rooms anyone can host](0019-multiplayer.md)                              | Proposed   |
 
 **Later:** more Start menu contents. Each ADR keeps its own "Later" items.

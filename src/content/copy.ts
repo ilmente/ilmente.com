@@ -13,6 +13,15 @@ export const SITE = {
 		bellini: 'https://terrazzabellini.party',
 		squareduck: 'https://squareduck.ink',
 	},
+	/**
+	 * The room app for Thrust Issues' multiplayer, from the newest GitHub release; the names never
+	 * change (.github/workflows/host.yml, docs/adr/0019).
+	 */
+	hostApp: {
+		mac: 'https://github.com/ilmente/ilmente.com/releases/latest/download/thrust-issues-host-mac.dmg',
+		windows:
+			'https://github.com/ilmente/ilmente.com/releases/latest/download/thrust-issues-host-windows.exe',
+	},
 	title: 'ilmente.com',
 	/** Whose website this is: for llms.txt and anywhere the site introduces itself. */
 	owner: 'Alessandro Bellini',
@@ -36,6 +45,8 @@ export interface DialogCopy {
 	cancel?: string;
 	/** The box that follows `ok`, as in "Are you sure?" and then what happened. */
 	next?: DialogCopy;
+	/** Buttons before `ok` that download a file, as a setup program offers. */
+	downloads?: readonly { label: string; href: string }[];
 }
 
 /** What Properties says about a file, dealt fresh each time (see `copy.fileProperties`). */
@@ -596,6 +607,44 @@ export const copy = {
 			multi: 'Multiplayer',
 			notYet: 'Not yet. It needs someone you can trust.',
 		},
+		/** Multiplayer (docs/adr/0019): the name screen and the lobby, reached through a room's link. */
+		room: {
+			name: 'Your name',
+			nameHint: 'Enter to join, Esc to go back',
+			tapName: 'Type it, then Fly',
+			lobby: 'Lobby',
+			you: 'you',
+			captain: 'captain',
+			count: (n: number, max: number) => `${n} of ${max} in the room`,
+			leave: 'Esc to leave',
+			tapLeave: 'Back to leave',
+			/** Why the lobby is empty: still knocking, or turned away. */
+			status: {
+				connecting: 'Knocking...',
+				gone: 'The room is closed.',
+				full: 'The room is full.',
+				version: 'This room needs a newer host app.',
+				newer: 'This room is newer than this page. Reload it.',
+				name: "That name won't do.",
+			},
+			retry: 'Enter to try again, Esc to leave',
+			tapRetry: 'Fly to try again, Back to leave',
+			/** The captain's keys: pick the cave and start, or end a round nobody is finishing. */
+			start: 'Up/Down: cave   Enter: fly   Esc: leave',
+			tapStart: 'Up/Down: cave   Fly: start   Back: leave',
+			end: 'Enter to end the round, Esc to leave',
+			tapEnd: 'Fly to end the round, Back to leave',
+			cave: (name: string) => `Cave: ${name}`,
+			/** Before the captain's game has said which cave. */
+			noCave: '...',
+			/** Next to whoever is still flying the round. */
+			flying: 'flying',
+			/** For whoever is in the lobby while a round is flown. */
+			roundOn: 'Round on. Next one is yours.',
+			/** Finished, while the others are still flying. */
+			waiting: 'Waiting for the others.',
+			toLobby: 'Esc for the lobby',
+		},
 		/** Cheat codes (src/game/cheats.ts): what the hint line says when one is typed. */
 		cheats: {
 			god: (on: boolean) =>
@@ -695,6 +744,22 @@ export const copy = {
 		close: 'Close',
 		resize: 'Resize window',
 	},
+	/**
+	 * Programs › Thrust Issues Host: the setup for the room app (docs/adr/0019). Not signed, so
+	 * each system asks once before opening it: the lines say how.
+	 */
+	hostSetup: {
+		title: 'Thrust Issues Host Setup',
+		lines: [
+			'Setup will copy a very small server onto this computer. Switch it on, send the link, and up to eight people fly Thrust Issues together.',
+			'It is not signed. On a Mac, open it once from System Settings › Privacy & Security. On Windows, choose More info, then Run anyway.',
+		],
+		downloads: [
+			{ label: 'Mac', href: SITE.hostApp.mac },
+			{ label: 'Windows', href: SITE.hostApp.windows },
+		],
+		ok: 'Cancel',
+	} satisfies DialogCopy,
 	notFound: {
 		title: 'File not found',
 		lines: [

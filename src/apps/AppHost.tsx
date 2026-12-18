@@ -113,6 +113,15 @@ function ErrorDialog({ win }: { win: Win }) {
 				</div>
 			</div>
 			<div className="dialog__buttons">
+				{dialog.downloads?.map((download) => (
+					<Button
+						key={download.href}
+						variant="text"
+						onClick={() => window.location.assign(download.href)}
+					>
+						{download.label}
+					</Button>
+				))}
 				<Button
 					variant="text"
 					onClick={() => {

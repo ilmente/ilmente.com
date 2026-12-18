@@ -201,6 +201,21 @@
 	white-space: pre-wrap;
 }
 
+/* The name typed to join a room (docs/adr/0019): a box in the game's look, a real field so a phone's keyboard comes up */
+.game__name {
+	width: calc(var(--game-px) * 110);
+	padding: calc(var(--game-px) * 2) calc(var(--game-px) * 3);
+	border: calc(var(--game-px) * 1) solid var(--c-game-text);
+	background: var(--c-game-night);
+	color: var(--c-game-title);
+	font: inherit;
+	text-align: center;
+	text-transform: uppercase;
+	text-shadow: var(--game-shadow);
+	caret-color: var(--c-game-title);
+	outline: none;
+}
+
 .game__keys {
 	text-transform: uppercase;
 	white-space: pre;
