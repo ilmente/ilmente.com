@@ -57,8 +57,6 @@ export const RULES = {
 	 * through whoever was talking.
 	 */
 	grace: 0.5,
-	/** How long sudo lasts: nothing hurts him, and whatever he touches is gone. */
-	sudo: 8,
 	/** How hard he bounces off a stomped enemy, in px/s. */
 	bounce: 230,
 	/** How long a 1kup that jumped out of a sticky note stays in the air. */
@@ -236,10 +234,10 @@ function kickedBack(play: Play, actor: Actor): Play['shots'] {
 }
 
 /** Things worth a line of commentary on screen (the lines are dealt in copy.ts). */
-export type Remark = 'stomp' | 'hurt' | 'coffee' | 'sudo' | 'up' | 'saved' | 'fee' | 'boss';
+export type Remark = 'stomp' | 'hurt' | 'coffee' | 'up' | 'saved' | 'fee' | 'boss';
 
 /** The words that float over his head. */
-export type Cheer = 'up' | 'senior' | 'principal' | 'sudo';
+export type Cheer = 'up' | 'senior' | 'principal';
 
 export interface Play {
 	hero: Hero;
@@ -302,8 +300,6 @@ export interface Play {
 	boardAge: number;
 	/** Seconds of protection left after a hit. */
 	shield: number;
-	/** Seconds of sudo left. */
-	sudo: number;
 	/** A 1kup that has just jumped out of a sticky note: where the note is, and for how long. */
 	popped: (Spot & { age: number }) | null;
 	/**
@@ -314,7 +310,7 @@ export interface Play {
 	/** The latest thing worth a remark; `count` goes up each time, so the same one can repeat. */
 	remark: { what: Remark; count: number } | null;
 	/**
-	 * A word over his head for what he has just got (owner): a 1kup, Senior, Principal, sudo. It
+	 * A word over his head for what he has just got (owner): a 1kup, Senior, Principal. It
 	 * floats up and fades for `RULES.cheer` seconds.
 	 */
 	cheer: { word: Cheer; age: number } | null;
@@ -416,7 +412,6 @@ export const startPlay = (
 	board: null,
 	boardAge: 0,
 	shield: 0,
-	sudo: 0,
 	popped: null,
 	chime: null,
 	remark: null,
@@ -557,7 +552,6 @@ const died = (play: Play): Play => ({
 	state: 'fell',
 	gone: 0,
 	shots: [],
-	sudo: 0,
 	debug: null,
 	connections: play.premium ? play.connections : Math.max(play.connections - CONNECTIONS.step, 0),
 });
@@ -566,8 +560,7 @@ const died = (play: Play): Play => ({
  * Hit by an enemy, a bug or a job offer: a Principal becomes a Senior, a Senior a Junior, and a
  * Junior dies.
  */
-const hurt = (play: Play): Play =>
-	play.shield > 0 || play.sudo > 0 || play.debug ? play : harmed(play);
+const hurt = (play: Play): Play => (play.shield > 0 || play.debug ? play : harmed(play));
 
 /** A hit that lands: a size less, or dead. */
 const harmed = (play: Play): Play => {
@@ -809,7 +802,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			flood: 0,
 		};
 	}
-	let { done, met, saved, remark, sudo } = play;
+	let { done, met, saved, remark } = play;
 	let cheer =
 		play.cheer && play.cheer.age + DT < RULES.cheer
 			? { ...play.cheer, age: play.cheer.age + DT }
@@ -886,14 +879,10 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		// no enemy is near.
 		if (person.talk) talk = { key: person.talk, line: 0 };
 		// QA saves his place, and so do the DevOps guy and the prompt engineer, right before what he
-		// has to fight. Security hands over sudo. The rest only talk.
+		// has to fight. The rest only talk.
 		if (SAVES.has(person.who)) {
 			saved = person;
 			remark = remarked({ ...play, remark }, 'saved');
-		} else if (person.who === 'security') {
-			sudo = RULES.sudo;
-			remark = remarked({ ...play, remark }, 'sudo');
-			cheer = { word: 'sudo', age: 0 };
 		}
 	});
 
@@ -958,7 +947,6 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		cheer,
 		debug,
 		still,
-		sudo: Math.max(sudo - DT, 0),
 		shield: Math.max(play.shield - DT, 0),
 		look: looked(play.look, hero, level),
 	};
@@ -967,7 +955,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	// (owner: "when you get to the chamber of the enemy, the debug mode ends").
 	if (next.debug && inArena(next, hero)) next = { ...next, debug: null };
 
-	// Touching an enemy: from above it is a stomp, with sudo it is gone, otherwise it hurts.
+	// Touching an enemy: from above it is a stomp, debugging it is gone, otherwise it hurts.
 	for (const actor of next.actors) {
 		// PHP flat on the floor, or a recruiter down his pipeline, hurts nobody and feels nothing.
 		if (next.state !== 'playing' || !solidNow(actor)) continue;
@@ -976,9 +964,9 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		if (!overlaps(next.hero, actor.x + body.dx, top, body.width, body.height)) continue;
 		const becomes = (after: readonly Actor[]) =>
 			next.actors.flatMap((other) => (other === actor ? after : [other]));
-		// sudo gets rid of anything he touches, but not a third party or a database, and not the
-		// boss. So does debugging, as he becomes a Principal (owner: "just destroy it on the spot").
-		if (next.sudo > 0 || next.debug) {
+		// Debugging gets rid of anything he touches (owner: "just destroy it on the spot"), but not a
+		// third party or a database, and not the boss.
+		if (next.debug) {
 			if (!lasting(actor) && !isBoss(actor))
 				next = {
 					...next,
@@ -1096,24 +1084,22 @@ export function advance(before: Play, input: Input, level: Level): Play {
 	}
 
 	// A fire on the street, while it burns.
-	if (next.sudo === 0)
-		for (const fire of level.fires)
-			if (burning(fire, time - still) > 0.4 && overlaps(next.hero, fire.x + 4, fire.y + 5, 8, 11)) {
-				next = hurt(next);
-				break;
-			}
+	for (const fire of level.fires)
+		if (burning(fire, time - still) > 0.4 && overlaps(next.hero, fire.x + 4, fire.y + 5, 8, 11)) {
+			next = hurt(next);
+			break;
+		}
 	if (next.state !== 'playing') return next;
 
 	// A deadline clock's hand of fire, wherever it points.
-	if (next.sudo === 0)
-		for (const clock of level.clocks) {
-			const half = CLOCK.size / 2;
-			const burnt = handOf(clock, time - still).some((ball) =>
-				overlaps(next.hero, ball.x - half, ball.y - half, CLOCK.size, CLOCK.size),
-			);
-			if (burnt) next = hurt(next);
-			if (next.state !== 'playing') return next;
-		}
+	for (const clock of level.clocks) {
+		const half = CLOCK.size / 2;
+		const burnt = handOf(clock, time - still).some((ball) =>
+			overlaps(next.hero, ball.x - half, ball.y - half, CLOCK.size, CLOCK.size),
+		);
+		if (burnt) next = hurt(next);
+		if (next.state !== 'playing') return next;
+	}
 
 	// The Gira board, on every floor that has a pace for it: there when he steps out of the
 	// lift, never far behind, and it stops short of whoever waits at the end. Behind it, he is
@@ -1136,7 +1122,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 				Math.max(boardStop(level, zone), next.board),
 			);
 			next = { ...next, board, boardAge: next.boardAge + DT };
-			if (middle < board && next.sudo === 0) return died(next);
+			if (middle < board) return died(next);
 		}
 	}
 
@@ -1181,8 +1167,6 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		BUTTON.width,
 		BUTTON.height,
 	);
-	// Nothing left to blink or glow while the release goes off.
-	return pressed && !blocked
-		? { ...next, stopped: 0, talk: null, shots: [], shield: 0, sudo: 0 }
-		: next;
+	// Nothing left to blink while the release goes off.
+	return pressed && !blocked ? { ...next, stopped: 0, talk: null, shots: [], shield: 0 } : next;
 }

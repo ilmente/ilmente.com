@@ -64,8 +64,6 @@ import {
 	robotHead,
 	SALES,
 	SCENERY,
-	SECURITY,
-	SECURITY_FLAP,
 	SENIOR,
 } from './art';
 import { MAP_SIZE, NAME_SPOTS } from './atlas';
@@ -184,14 +182,6 @@ describe('art', () => {
 			expect(rows).toHaveLength(16);
 			for (const row of rows) expect(row).toHaveLength(16);
 		}
-	});
-
-	it('draws Security flying: wider than he is tall, and the same size whatever his cape does', () => {
-		for (const rows of [SECURITY, SECURITY_FLAP]) {
-			expect(rows).toHaveLength(15);
-			for (const row of rows) expect(row).toHaveLength(30);
-		}
-		expect(SECURITY_FLAP).not.toEqual(SECURITY);
 	});
 
 	it('draws every part of the robot inside its own picture', () => {
@@ -849,12 +839,7 @@ describe('friends and items', () => {
 		expect(play.cheer?.word).toBe('up');
 		play = go(play, none, RULES.cheer + 0.1, shop);
 		expect(play.cheer).toBeNull();
-		expect(Object.keys(copy.superGame.cheers).sort()).toEqual([
-			'principal',
-			'senior',
-			'sudo',
-			'up',
-		]);
+		expect(Object.keys(copy.superGame.cheers).sort()).toEqual(['principal', 'senior', 'up']);
 	});
 
 	it('comes back where QA saved it', () => {
@@ -868,14 +853,6 @@ describe('friends and items', () => {
 		expect(play.state).toBe('fell');
 		for (let t = 0; t < RULES.respawn; t += DT) play = advance(play, none, desk);
 		expect(resume(play).hero.x).toBe(heroAt(3 * TILE, 0).x);
-	});
-
-	it('gets sudo from Security: enemies it touches are gone', () => {
-		const gate = levelOf({ id: 'gate', rows: ['.@.S..y..F', '##########'] });
-		const play = go(startPlay(gate), right, 0.9, gate);
-		expect(play.actors[0]?.mode).toBe('gone');
-		expect(play.state).toBe('playing');
-		expect(go(play, none, RULES.sudo, gate).sudo).toBe(0);
 	});
 
 	/** A room with QA one step from the start: he is talking as soon as the game moves. */
@@ -1431,7 +1408,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(turns.length).toBeGreaterThan(1);
 		});
 
-		it('cannot be got rid of: a stomp is a bounce, sudo does nothing, and touching it is a hit', () => {
+		it('cannot be got rid of: a stomp is a bounce, debugging does nothing, and touching it is a hit', () => {
 			const actor = first(startPlay(yard)) as Actor;
 			const body = bodyOf(actor);
 			// Coming down onto the top of it: it is too quick to wait for him.
@@ -1446,7 +1423,11 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(stomped.state).toBe('playing');
 			expect(stomped.hero.vy).toBe(-RULES.bounce);
 			const beside = heroAt(actor.x + bodyOf(actor).dx - BOX.width, 2 * TILE);
-			const onIt = { ...startPlay(yard), sudo: 5, hero: beside };
+			const onIt = {
+				...startPlay(yard),
+				debug: { x: 0, y: 0, age: 0, left: 5, length: 5 },
+				hero: beside,
+			};
 			expect(first(advance(onIt, right, yard))?.mode).toBe('walk');
 			expect(advance({ ...startPlay(yard), hero: beside }, right, yard).state).toBe('fell');
 		});
@@ -1573,7 +1554,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 				...play,
 				shield: 0,
 				shots: [bolt],
-				talk: { key: 'security2b', line: 0 },
+				talk: { key: 'qa2a', line: 0 },
 			};
 			const after = readOn(talking);
 			expect(after.talk).toBeNull();
@@ -1720,7 +1701,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			expect(actor.y + bodyOf(actor).dy + bodyOf(actor).height).toBe(3 * TILE);
 		});
 
-		it('cannot be got rid of, by a stomp or by sudo: its back is only somewhere to bounce', () => {
+		it('cannot be got rid of, by a stomp or by debugging: its back is only somewhere to bounce', () => {
 			const stomped = stompOnce(startPlay(clearing), clearing);
 			expect(first(stomped)?.mode).not.toBe('gone');
 			expect(stomped.state).toBe('playing');
@@ -1728,7 +1709,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			const actor = first(startPlay(clearing));
 			const onIt = {
 				...startPlay(clearing),
-				sudo: 5,
+				debug: { x: 0, y: 0, age: 0, left: 5, length: 5 },
 				hero: heroAt((actor?.x ?? 0) + TILE, (actor?.y ?? 0) + TILE),
 			};
 			expect(first(advance(onIt, none, clearing))?.mode).not.toBe('gone');
@@ -2036,7 +2017,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			const actor = first(startPlay(field));
 			const onIt = {
 				...startPlay(field),
-				sudo: 5,
+				debug: { x: 0, y: 0, age: 0, left: 5, length: 5 },
 				hero: heroAt(actor?.x ?? 0, (actor?.y ?? 0) + TILE),
 			};
 			expect(first(advance(onIt, none, field))?.mode).not.toBe('gone');
@@ -2882,8 +2863,8 @@ describe('Level 3, whole: not on a Friday; fire; and the frame of the story', ()
 			const head = there[there.length - 1];
 			expect(head?.who).toBe(who);
 			expect(head?.x ?? 0).toBeLessThan(level3.doors[floor]?.x ?? 0);
-			// The lobby has Product, by the lift, before anything starts. Sales and Legal had Security
-			// out of the lift: a moka pot now (owner, 2026-12-18).
+			// The lobby has Product, by the lift, before anything starts. Sales and Legal have a
+			// moka pot out of the lift, and nobody.
 			expect(there.slice(0, -1).map((person) => person.who)).toEqual(
 				floor === 1 ? ['product'] : [],
 			);
@@ -3286,12 +3267,21 @@ describe('A light on a chain, and a deadline clock', () => {
 		expect(tip(0)).not.toEqual(tip(1));
 		const round = tip(CLOCK.round);
 		expect([round.x, round.y].map(Math.round)).toEqual([tip(0).x, tip(0).y].map(Math.round));
-		// Standing where its tip is: a hit. With sudo, nothing.
+		// Standing where its tip is: a hit. Debugging, nothing.
 		const where = tip(1);
 		const there = { ...heroAt(where.x - 8, where.y - 8), grounded: false };
 		const burnt = advance({ ...startPlay(hall), hero: there, time: 1 - DT }, none, hall);
 		expect(burnt.state).toBe('fell');
-		const safe = advance({ ...startPlay(hall), hero: there, time: 1 - DT, sudo: 3 }, none, hall);
+		const safe = advance(
+			{
+				...startPlay(hall),
+				hero: there,
+				time: 1 - DT,
+				debug: { x: 0, y: 0, age: 0, left: 5, length: 5 },
+			},
+			none,
+			hall,
+		);
 		expect(safe.state).toBe('playing');
 	});
 });
@@ -3506,7 +3496,7 @@ describe('Recruiters, everywhere', () => {
 			expect(top + bodyOf({ kind: 'rider' }).height).toBeLessThan(16 * TILE - BOX.height);
 		});
 
-		it('is a recruiter: touching him is nothing, a stomp sends him off for good, and so does sudo', () => {
+		it('is a recruiter: touching him is nothing, a stomp sends him off for good, and so does debugging', () => {
 			expect(isRecruiter(rider())).toBe(true);
 			const low = { ...rider(), mode: 'charge' as const, clock: PACE.rider.pass / 2 };
 			const stomped = stomp(low);
@@ -3514,14 +3504,17 @@ describe('Recruiters, everywhere', () => {
 			// He says he will circle back; he does not.
 			const back = fly(low.home.x, PACE.rider.away + PACE.rider.rest + 5, stomped);
 			expect(back.actor.mode).toBe('gone');
-			// Walked into: nothing. With sudo: gone.
+			// Walked into: nothing. Debugging: gone.
 			const flying = fly(low.home.x, PACE.rider.rest + PACE.rider.pass / 2).actor;
 			const body = bodyOf(flying);
 			const into = heroAt(flying.x + body.dx, flying.y + body.dy + 4);
 			const play: Play = { ...startPlay(pen), actors: [flying], shield: 0, hero: into };
 			const touched = advance(play, none, pen);
 			expect([touched.state, touched.actors[0]?.mode]).toEqual(['playing', 'charge']);
-			expect(advance({ ...play, sudo: 5 }, none, pen).actors[0]?.mode).toBe('gone');
+			expect(
+				advance({ ...play, debug: { x: 0, y: 0, age: 0, left: 5, length: 5 } }, none, pen).actors[0]
+					?.mode,
+			).toBe('gone');
 		});
 
 		it('is drawn 44×30, wings up and down, facing left', () => {
@@ -3731,12 +3724,11 @@ describe('The jungle, after the long water', () => {
 	const level2 = levels[1]?.level as Level;
 
 	it('has QA, a pond with one alert, a moka pot over it, the flock, and moka pots after it', () => {
-		// The owner: a little water with one Grafana alert between QA and what comes next; where
-		// Security stood, a moka pot (2026-12-18); and after the flock one each side of the water.
+		// The owner: a little water with one Grafana alert between QA and what comes next; a moka
+		// pot (2026-12-18); and after the flock one each side of the water.
 		const jungle = (x: number) => zoneAt(level2, x).theme === 'backend';
 		const flock = level2.spawns.filter((one) => one.kind === 'service').map((one) => one.x);
 		const qa = level2.people.filter((person) => person.who === 'qa' && jungle(person.x))[0] as Spot;
-		expect(level2.people.some((person) => person.who === 'security')).toBe(false);
 		const before = level2.mokas.find((one) => one.x > qa.x && one.x < Math.min(...flock)) as Spot;
 		const between = level2.spawns.filter((one) => one.x > qa.x && one.x < before.x);
 		expect(between.map((one) => one.kind)).toEqual(['piranha']);
@@ -4389,7 +4381,7 @@ describe('Who he talks to, and how it is shown', () => {
 		expect(met.talk).toEqual({ key: 'felead2', line: 0 });
 		// A lead only talks: he saves nothing and gives nothing.
 		expect(met.saved).toEqual(room.start);
-		expect(met.sudo).toBe(0);
+		expect(met.debug).toBeNull();
 		expect(advance(met, none, room).time).toBe(met.time);
 	});
 

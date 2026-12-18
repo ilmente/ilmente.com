@@ -343,7 +343,7 @@ export interface Actor {
 	dir: 1 | -1;
 	/**
 	 * `walk`: Python and PHP on the floor, Node in the air. `down`: PHP, stomped, until he gets up
-	 * again: he always does, and only sudo gets rid of him. `wait`, `warm`, `charge`: Java.
+	 * again: he always does, and only debugging gets rid of him. `wait`, `warm`, `charge`: Java.
 	 * `hidden`, `rising`, `up`, `sinking`: the recruiter in his pipeline. `gone`: defeated.
 	 * In the jungle, `warm` is also an endpoint open or Postgres rearing, `fire` an endpoint that
 	 * has just snapped, and `down` a piranha under the water.
@@ -1384,6 +1384,6 @@ export const calmed = (actor: Actor): Actor => {
 	return actor;
 };
 
-/** What nothing gets rid of, sudo included: a third party, a database, and a Nokia 3310. */
+/** What nothing gets rid of, debugging included: a third party, a database, and a Nokia 3310. */
 export const lasting = (actor: Pick<Actor, 'kind'>) =>
 	actor.kind === 'third' || actor.kind === 'postgres' || actor.kind === 'nokia';

@@ -9,7 +9,7 @@ import { type Level, type LevelMap, levelOf } from './level';
  *   B. QA by the first pit, a stair of bricks with the moka pot, PHP 4, the first pipeline;
  *   C. the long pit, crossed on bricks; Node, throwing bugs; two Pythons and PHP 4;
  *   D. Java's arena, walled on both sides; QA again;
- *   E. the hard part, so a moka pot stands at its start (where Security was): a pit, a stack of
+ *   E. the hard part, so a moka pot stands at its start: a pit, a stack of
  *      ground two high, another pit, Node again, a tall pipeline, PHP 4;
  *   F. two Pythons and Java once more;
  *   G. a stair up, and some way past its top a flagpole: touch it and its flag goes up, with a
@@ -23,7 +23,7 @@ const level1Map: LevelMap = {
 	id: 'make-it-better',
 	intro: 'intro1',
 	says: { qa: ['qa1a', 'qa1b'], prompter: ['prompter1'] },
-	floors: { 'code-town': 2, java: 90, security: 111, flag: 182, ai: 200 },
+	floors: { 'code-town': 2, java: 90, 'hard-part': 111, flag: 182, ai: 200 },
 	rows: [
 		'..............................................................................................................................................................................................................................................',
 		'..............................................................................................................................................................................................................................................',
@@ -85,8 +85,7 @@ export const level1: Level = levelOf(level1Map);
  *      end (owner). QA, and then the memory leak: a stair of clods that all drop, over water that
  *      rises fast, up to the pipeline down, and a recruiter on a rope high over the first of them
  *      (owner). Neither he nor Kafka reaches QA's place between them;
- *   C. hell, where the infrastructure lives: a moka pot (owner: "having the coffee, it's better
- *      than having security"), a pit, and over thirty tiles of lava a stream of Docker whales,
+ *   C. hell, where the infrastructure lives: a moka pot, a pit, and over thirty tiles of lava a stream of Docker whales,
  *      cast in a forge at its far end, swimming at him one after another, lava between each two,
  *      and over the pit's edge: he jumps from back to back across (owner's pick: the forge). Past
  *      the forge a recruiter on a winged beast over the first fire, one pass and gone; fire,

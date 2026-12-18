@@ -22,7 +22,7 @@ const TONES: Record<Tone, { colour: string; legend: string }> = {
 	up: { colour: '#3fa9ff', legend: '1kup' },
 	friend: {
 		colour: '#3ed07a',
-		legend: 'People (QA, DevOps, prompt engineer save his place; Security gives sudo)',
+		legend: 'People (QA, DevOps, prompt engineer save his place)',
 	},
 	hazard: { colour: '#ffa31a', legend: 'Fire, deadline clock' },
 	way: {
@@ -67,7 +67,7 @@ function marksOf(level: Level): Mark[] {
 			tone: 'up',
 		});
 	for (const person of level.people) {
-		const extra = SAVES.has(person.who) ? ' (saves)' : person.who === 'security' ? ' (sudo)' : '';
+		const extra = SAVES.has(person.who) ? ' (saves)' : '';
 		marks.push({ ...person, text: `${names[person.who]}${extra}`, tone: 'friend' });
 	}
 	for (const fire of level.fires) marks.push({ ...fire, text: 'Fire', tone: 'hazard' });

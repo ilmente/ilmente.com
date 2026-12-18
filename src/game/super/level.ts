@@ -76,7 +76,7 @@ export interface LevelMap {
 	 * on; `N` in a card that turns up where he is written, sliding down into place, while the hero
 	 * is about there, and `U` the same, fading in from below (owner); `H` down a rope, to where he
 	 * is written; `D` on a winged beast, diving down to where he is written and away. People to
-	 * talk to: `Q` QA, `S` Security, `O` the DevOps guy, `Y` the prompt engineer, `E` the frontend
+	 * talk to: `Q` QA, `O` the DevOps guy, `Y` the prompt engineer, `E` the frontend
 	 * lead, `J` the backend lead, and the heads of department: `C` customer care, `P` Product, `W`
 	 * Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no pipeline under it is a lift:
 	 * he stands in it and presses down, and steps out at the next `^`.
@@ -252,7 +252,6 @@ const TRACKS: Record<string, 'slider' | 'tortoise' | 'stream' | 'progress'> = {
 /** Someone to talk to, by the letter they are written as. */
 const PEOPLE = {
 	Q: 'qa',
-	S: 'security',
 	O: 'devops',
 	Y: 'prompter',
 	E: 'felead',
@@ -266,7 +265,7 @@ const PEOPLE = {
 
 /**
  * Someone to talk to, in the meeting room. QA, the DevOps guy and the prompt engineer also save his
- * place, and Security hands over sudo. The rest only have something to say.
+ * place. The rest only have something to say.
  */
 export interface Person extends Spot {
 	who: (typeof PEOPLE)[keyof typeof PEOPLE];

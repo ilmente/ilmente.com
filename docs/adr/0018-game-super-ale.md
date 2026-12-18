@@ -1227,7 +1227,15 @@ The owner: cards "can shift position, while the rope ones seem more fixed. I'd l
 ### The check before the branch went up (2026-12-19)
 
 - **Colours back home:** the debugging banner, its dimming and the words over his head had theirs in `render.ts`; they are in `art.ts` with the rest ([0013](0013-one-design-system.md)).
-- **Leftovers out:** Management's jump, which nothing used once he walked, and QA's lines on the top floor, where she no longer stands. Security's drawing, lines and sudo stay, for the use still to be found.
+- **Leftovers out:** Management's jump, which nothing used once he walked, and QA's lines on the top floor, where she no longer stands.
+
+### Security and sudo are gone (2026-12-19)
+
+The owner: "remove everything about security". He had no place in any level since the moka pots took his (2026-12-18), and no new use was found for him.
+
+- **Out of the code:** his drawing and his cape, his letter in a level (`S`), his lines, sudo with its remark, its word over his head and its sparks. Debugging is the only superpower left. Its flashing, which was sudo's, stays (`DEBUG_FLASH`).
+- **The cheat code `security` is `hard-part`:** the same place in level 1, before the hard part.
+- The sections above that speak of either are history.
 
 ## The title screen: him, peeking (2026-12-17)
 

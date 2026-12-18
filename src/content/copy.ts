@@ -257,7 +257,7 @@ export const copy = {
 		 */
 		thrown: { p0: 'P0', urgent: 'URGENT', sorry: 'SORRY', oom: 'OOM', offer: 'JOB OFFER' },
 		/** Over his head, floating up, for what he has just got (owner's words). */
-		cheers: { up: '1KUP', senior: 'SENIOR', principal: 'PRINCIPAL', sudo: 'SUDO' },
+		cheers: { up: '1KUP', senior: 'SENIOR', principal: 'PRINCIPAL' },
 		/** Across the top while he debugs, over the bar that counts it down (owner's words). */
 		debugging: 'PAUSED IN DEBUGGER',
 		/** Over Management while a point can be landed, and once he has given in. */
@@ -318,7 +318,6 @@ export const copy = {
 			mgmt: 'Management',
 			devops: 'DevOps',
 			qa: 'QA',
-			security: 'Security',
 			prompter: 'Prompt engineer',
 			cto: 'CTO',
 		},
@@ -378,13 +377,6 @@ export const copy = {
 				face: 'qa',
 				lines: ['Apparently, the best defence against bugs is prayer.'],
 			},
-			security1: {
-				face: 'security',
-				lines: [
-					"Here's sudo. Eight seconds of doing whatever you like.",
-					'Like everyone else in production.',
-				],
-			},
 			prompter1: {
 				face: 'prompter',
 				lines: ["It's just vibes. Hee!", 'What production database?'],
@@ -423,14 +415,6 @@ export const copy = {
 					'He looked me in the eye and said "it works on my machine".',
 					'So we buried them together.',
 				],
-			},
-			security2a: {
-				face: 'security',
-				lines: ['Two-factor? I have six.', "I haven't been home since March."],
-			},
-			security2b: {
-				face: 'security',
-				lines: ['Embrace your vulnerabilities.'],
 			},
 			devops1: {
 				face: 'devops',
@@ -479,14 +463,6 @@ export const copy = {
 			sales3: {
 				face: 'sales',
 				lines: ["No, don't release it.", 'Once people can use it, it gets very hard to sell.'],
-			},
-			security3a: {
-				face: 'security',
-				lines: ['Release today? The pen test is booked.', 'For next Monday.'],
-			},
-			security3b: {
-				face: 'security',
-				lines: ['Badge, please.', "That's a sticky note with 'admin' on it."],
 			},
 			legal3: {
 				face: 'legal',
@@ -574,7 +550,6 @@ export const copy = {
 				'Coffee in, code out. Senior now.',
 				'Caffeine: compiled.',
 			]),
-			sudo: deck(['sudo: you are root. Briefly.', 'This incident will be reported.']),
 			up: deck([`1kup: +1,000 ${CONNECTIONS}.`, '+1,000. You know none of them.']),
 			saved: deck(['Steps to reproduce: saved.']),
 			fee: deck([
@@ -1105,7 +1080,7 @@ export const copy = {
 			places: {
 				'code-town': 'The start',
 				java: "Before Java's arena",
-				security: 'Before Security, and sudo',
+				'hard-part': 'Before the hard part',
 				flag: 'The flag',
 				ai: 'Before the prompt engineer, and the AI',
 				'stack-valley': 'The start, on the ice',

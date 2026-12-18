@@ -1495,43 +1495,6 @@ export const QA: PixelRows = [
 ];
 
 /**
- * Security, the superuser, in the air: a mask, a purple suit with a padlock on it, yellow pants over
- * the top and a green cape. Our own costume, no one else's. Wider than he is tall, as he flies.
- */
-const SUPERUSER: PixelRows = [
-	'..kkwkkwkkpkkkkkkkkkkkkkkkkk..',
-	'..kpppppppkUUUUUUUUyyyUUUUfffk',
-	'..kkwwwwppkUUyyyUUUyyyyUUUfffk',
-	'...kpppppkUUykkkyUUyyyyyUIIkk.',
-	'kkkkkkkkkUUUyyyyyUUyyyykkkkkk.',
-	'kpppkUUUUUUUyykyyUUyyyyyUUfffk',
-	'kpppkUUUUUUUUUUUUIkyyykUUUfffk',
-	'kkkkkkkkkkkIIIIIkk.kkk.kkkkkk.',
-	'..........kkkkkk..............',
-];
-
-export const SECURITY: PixelRows = [
-	'...........kkkkkkkkk..........',
-	'....kkkkk.klllllllllkkkk......',
-	'...kMMMMMkkllllllllllllvkkk...',
-	'..kMMMMMMMklllllllllllllvvvkk.',
-	'..kMppppMMkllllllllllkkkkkkk..',
-	'..kkkkkkkkkklllllkkkk.........',
-	...SUPERUSER,
-];
-
-/** The same, the end of his cape blown up: the two take turns. */
-export const SECURITY_FLAP: PixelRows = [
-	'...........kkkkkkkk....kkkkk..',
-	'....kkkkk.klllllllkkkkkvvvk...',
-	'...kMMMMMkkllllllllllllvkk....',
-	'..kMMMMMMMkllllllllllllkk.....',
-	'..kMppppMMklllllllllkkkk......',
-	'..kkkkkkkkkklllllkkkk.........',
-	...SUPERUSER,
-];
-
-/**
  * The moka pot, the eight-sided kind: a pointed lid with a knob, a waist, a wide base, facets
  * down the middle and an angular black handle. One coffee and a Junior is a Senior.
  */
@@ -1723,8 +1686,6 @@ export const COLOURS: Record<string, string> = {
 	H: '#9aa35c',
 	B: '#4d3319',
 	D: '#4d4d4d',
-	U: '#6a3fd0',
-	I: '#4a2a9a',
 	A: '#1a1a1a',
 	Q: '#4a4a4a',
 	F: '#ff88c4',
@@ -1922,8 +1883,6 @@ export function cloud(rect: Rect, x: number, y: number) {
 }
 
 const SKY_COLOUR = '#3399ff';
-/** The sparks round a hero with sudo. */
-export const SUDO_COLOUR = '#ffcc00';
 
 const mixed = (colour: string, tint: string, part: number): string => {
 	const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
@@ -1943,13 +1902,13 @@ const tinted = (tint: string, part: number): Record<string, string> =>
 	);
 
 /**
- * Sudo, as it looks on him (owner: "I want this thing to really glow and blink because I'm
- * sudo"): his own drawing through one colour after another, quickly, and the same colours flat,
- * for the glow round him. Gold, white, cyan, pink.
+ * Debugging, as it looks on him (owner: "I want this thing to really glow and blink"): his own
+ * drawing through one colour after another, quickly, and the same colours flat, for the glow round
+ * him. Gold, white, cyan, pink.
  */
-const SUDO_TINTS = [SUDO_COLOUR, WHITE, '#33ccff', '#ff66cc'] as const;
-export const SUDO_FLASH = SUDO_TINTS.map((tint) => tinted(tint, 0.6));
-export const SUDO_GLOW = SUDO_TINTS.map(
+const DEBUG_TINTS = ['#ffcc00', WHITE, '#33ccff', '#ff66cc'] as const;
+export const DEBUG_FLASH = DEBUG_TINTS.map((tint) => tinted(tint, 0.6));
+export const DEBUG_GLOW = DEBUG_TINTS.map(
 	(tint): Record<string, string> =>
 		Object.fromEntries(Object.keys(palette).map((char) => [char, tint])),
 );
@@ -4068,7 +4027,6 @@ export const CHEER_COLOUR = {
 	up: '#99ccff',
 	senior: '#ffcc33',
 	principal: '#ffcc33',
-	sudo: WHITE,
 } as const;
 
 /** A breakpoint: a red dot, outlined, with a glint. Over an enemy's name while he debugs. */

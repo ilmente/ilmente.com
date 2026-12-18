@@ -46,6 +46,8 @@ import {
 	crashWindow,
 	curled,
 	DEBUG_DIM,
+	DEBUG_FLASH,
+	DEBUG_GLOW,
 	DEVOPS,
 	DIAGRAM_WIDTH,
 	debugBanner,
@@ -126,13 +128,8 @@ import {
 	rope,
 	SALES,
 	SCENERY,
-	SECURITY,
-	SECURITY_FLAP,
 	SENIOR,
 	SERVICE,
-	SUDO_COLOUR,
-	SUDO_FLASH,
-	SUDO_GLOW,
 	speech,
 	speedLines,
 	spinner,
@@ -335,14 +332,14 @@ const SHOTS = {
 	ember: (rect: Rect, x: number, y: number) => fireball(rect, x + 3, y + 4, 3),
 	kicked: (rect: Rect, x: number, y: number) => sprite(rect, WHALE, x - 9, y - 4),
 } as const;
-/** The glow round a hero with sudo: his own shape, a pixel out each way. And when it is ending. */
-const SUDO_HALO = [
+/** The glow round him while he debugs: his own shape, a pixel out each way. And when it is ending. */
+const DEBUG_HALO = [
 	[-1, 0],
 	[1, 0],
 	[0, -1],
 	[0, 1],
 ] as const;
-const SUDO_ENDING = 1.5;
+const DEBUG_ENDING = 1.5;
 /** How far above a head its name plate starts. */
 const LABEL_GAP = 11;
 /** The platforms the AI makes up: how far from the middle of its arena, and how high up. */
@@ -604,12 +601,6 @@ function cameraOf(level: Level, play: Play): { x: number; y: number } {
 	};
 }
 
-/** Security never lands: how far off the floor he is, up and down a little. */
-const hover = (tick: number) => 5 + (STILL ? 0 : Math.round(Math.sin(tick / 22) * 2));
-/** And his cape never settles. */
-const flying = (tick: number) =>
-	STILL || Math.floor(tick / 12) % 2 === 0 ? SECURITY : SECURITY_FLAP;
-
 /** The robot's parts, painted the first time he comes out on the roof. */
 let robot: Record<'left' | 'right' | 'body' | 'head', HTMLCanvasElement> | undefined;
 const robotOf = () => {
@@ -773,14 +764,10 @@ export function drawFrame(
 	level.people.forEach((person, index) => {
 		// Product, once he has had his word in the lobby, is up in his aeroplane with the board.
 		if (play.met.has(index) && pilotOf(level, zoneAt(level, person.x)) === index) return;
-		// Security, once he has handed over sudo, is gone: he is there only while there is something
-		// to get from him, like a moka pot (owner).
-		if (person.who === 'security' && play.met.has(index)) return;
 		// Whatever their size, they stand on their tile's floor, in the middle of it.
 		// They look as they do across the meeting room's table: the same drawing, the same ways.
-		const sitter = FACES[person.who];
-		const rows = sitter.flies ? flying(tick) : sitter.rows;
-		const top = person.y + TILE - rows.length - (sitter.flies ? hover(tick) : 0);
+		const { rows } = FACES[person.who];
+		const top = person.y + TILE - rows.length;
 		sprite(rect, rows, person.x + (TILE - (rows[0]?.length ?? TILE)) / 2, top);
 		label(rect, names[person.who], person.x + TILE / 2, top - LABEL_GAP, 'friend');
 		// Something to say, and not said yet: an exclamation mark over the name, bobbing.
@@ -982,29 +969,21 @@ export function drawFrame(
 	}
 	// Just hit, he blinks.
 	if (play.shield > 0 && Math.floor(tick / 4) % 2 === 0) return;
-	if (play.sudo <= 0 && !play.debug) {
+	if (!play.debug) {
 		sprite(rect, rows, left, top, hero.facing < 0);
 		return;
 	}
-	// sudo, or debugging: he glows and flashes, one colour after another, nearly white and back
-	// (owner: "so I understand that I have superpower"). In its last moments the flashing slows,
-	// so that he sees it running out. With sudo, sparks fly round him too.
-	const remaining = play.sudo > 0 ? play.sudo : (play.debug?.left ?? 0);
-	const pace = remaining < SUDO_ENDING ? 9 : 3;
-	const turn = Math.floor(tick / pace) % SUDO_FLASH.length;
+	// Debugging, he glows and flashes, one colour after another, nearly white and back (owner: "so I
+	// understand that I have superpower"). In its last moments the flashing slows, so that he sees
+	// it running out.
+	const remaining = play.debug.left;
+	const pace = remaining < DEBUG_ENDING ? 9 : 3;
+	const turn = Math.floor(tick / pace) % DEBUG_FLASH.length;
 	const flip = hero.facing < 0;
-	for (const [dx, dy] of SUDO_HALO)
-		sprite(rect, rows, left + dx, top + dy, flip, 1, SUDO_GLOW[turn]);
-	const dim = remaining < SUDO_ENDING && Math.floor(tick / pace) % 2 === 1;
-	sprite(rect, rows, left, top, flip, 1, dim ? undefined : SUDO_FLASH[turn]);
-	if (play.sudo <= 0) return;
-	const cx = hero.x + BOX.width / 2;
-	const cy = hero.y + heightOf(hero) / 2;
-	for (let spark = 0; spark < 6; spark++) {
-		const angle = tick / 5 + (spark * Math.PI) / 3;
-		const far = 12 + ((tick + spark * 7) % 12 < 6 ? 0 : 4);
-		rect(cx + Math.cos(angle) * far - 1, cy + Math.sin(angle) * far - 1, 2, 2, SUDO_COLOUR);
-	}
+	for (const [dx, dy] of DEBUG_HALO)
+		sprite(rect, rows, left + dx, top + dy, flip, 1, DEBUG_GLOW[turn]);
+	const dim = remaining < DEBUG_ENDING && Math.floor(tick / pace) % 2 === 1;
+	sprite(rect, rows, left, top, flip, 1, dim ? undefined : DEBUG_FLASH[turn]);
 }
 
 /** How dim: coming in with the first wave; a wave on top of it, from another moka pot, leaves it. */
@@ -1063,7 +1042,7 @@ type Face = (typeof copy.superGame.talk)[keyof typeof copy.superGame.talk]['face
 /**
  * `painted`: not drawn from rows. `flies`: in the air, whatever the room.
  */
-type Sitter = { rows: readonly string[]; painted?: true; flies?: true };
+type Sitter = { rows: readonly string[]; painted?: true };
 
 /**
  * Who sits on the other side of the meeting room's table. Kubernetes is painted, not drawn from
@@ -1084,7 +1063,6 @@ const FACES: Record<Face, Sitter> = {
 	mgmt: { rows: MANAGEMENT },
 	devops: { rows: DEVOPS },
 	qa: { rows: QA },
-	security: { rows: SECURITY, flies: true },
 };
 
 /**
@@ -1101,8 +1079,8 @@ function meeting(rect: Rect, tick: number, other: Sitter, hero: readonly string[
 		const wide = (other.rows[0]?.length ?? TILE) * scale;
 		// Whoever it is looks at him: everyone is drawn facing left.
 		const left = 250 - wide / 2;
-		const top = MEETING_FLOOR - other.rows.length * scale - (other.flies ? hover(tick) * scale : 0);
-		sprite(rect, other.flies ? flying(tick) : other.rows, left, top, false, scale);
+		const top = MEETING_FLOOR - other.rows.length * scale;
+		sprite(rect, other.rows, left, top, false, scale);
 	}
 	sprite(rect, hero, 44, MEETING_FLOOR - hero.length * 4, false, 4);
 }
