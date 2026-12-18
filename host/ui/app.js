@@ -36,7 +36,8 @@ power.addEventListener('change', async () => {
 		show('closed', IDLE);
 		return;
 	}
-	show('starting', 'Asking Cloudflare for a tunnel...');
+	// What it is waiting for comes from the app (its `progress` events), from the first moment.
+	show('starting', '');
 	try {
 		const invite = await invoke('start');
 		shown.room.textContent = invite.room;

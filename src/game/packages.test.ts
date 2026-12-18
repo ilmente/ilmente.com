@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { arenaMap } from './arenas';
 import { AIR, buildCave, cellAt } from './cave';
 import { stepShots } from './fight';
-import { BEAM, boxesFor, boxSpot, PACKAGES, SPIRAL, streamShots } from './packages';
-import { STEPS } from './ship';
+import { BEAM, boxesFor, boxSpot, PACKAGES, streamShots } from './packages';
+import { DT, STEPS } from './ship';
 import { readNote } from './together';
 
-const cave = buildCave(arenaMap({ type: 'open', theme: 'bedrock', players: 4, seed: 3 }));
+const cave = buildCave(arenaMap({ type: 'dogfight', theme: 'bedrock', players: 4, seed: 3 }));
 
 describe('the Spiral', () => {
-	it('fires twelve shots at once, all round, every few steps', () => {
+	it('fires twelve shots at once, all round, at every step: twelve ropes', () => {
 		const ship = { x: 500, y: 300, a: 0 };
-		expect(streamShots('spiral', 2, ship, 1)).toEqual([]);
-		const volley = streamShots('spiral', 2, ship, SPIRAL.every);
+		const volley = streamShots('spiral', 2, ship, 1);
+		expect(streamShots('spiral', 2, ship, 2)).toHaveLength(12);
 		expect(volley).toHaveLength(12);
 		// Like a clock: every direction, 30 degrees apart.
 		const angles = volley.map((s) => Math.atan2(s.vy, s.vx)).sort((a, b) => a - b);
@@ -24,7 +24,7 @@ describe('the Spiral', () => {
 	it('turns as it fires, so the streams curl', () => {
 		const ship = { x: 500, y: 300, a: 0 };
 		const first = streamShots('spiral', 2, ship, 0)[0];
-		const later = streamShots('spiral', 2, ship, SPIRAL.every * 10)[0];
+		const later = streamShots('spiral', 2, ship, 10)[0];
 		expect(Math.atan2(later?.vy ?? 0, later?.vx ?? 0)).not.toBeCloseTo(
 			Math.atan2(first?.vy ?? 0, first?.vx ?? 0),
 		);
@@ -32,13 +32,15 @@ describe('the Spiral', () => {
 });
 
 describe('the Beam', () => {
-	it('fires one shot straight ahead, every other step', () => {
+	it('fires one shot straight ahead, at every step: a laser', () => {
 		const right = { x: 500, y: 300, a: STEPS / 4 };
-		expect(streamShots('beam', 3, right, 1)).toEqual([]);
-		const [shot] = streamShots('beam', 3, right, BEAM.every);
+		const [shot] = streamShots('beam', 3, right, 1);
+		expect(streamShots('beam', 3, right, 2)).toHaveLength(1);
 		expect(shot?.vx).toBeCloseTo(BEAM.speed);
 		expect(shot?.vy).toBeCloseTo(0);
 		expect(streamShots('therapy', 3, right, 0)).toEqual([]);
+		// So close together that the shots touch: a rope, not a spray.
+		expect(BEAM.speed * DT).toBeLessThan(8);
 	});
 
 	it('flies straight: gravity does not pull its shots down', () => {

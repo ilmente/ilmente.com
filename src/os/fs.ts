@@ -66,8 +66,24 @@ export interface FsNode {
 	page?: false;
 }
 
-/** The games with a folder of their own in Programs, by the folder's name in an address. */
-const byGame = { 'thrust-issues': copy.game.title, 'super-ale': copy.superGame.title } as const;
+/**
+ * The games, each with a folder of its own in Programs (docs/adr/0020): the folder's name in an
+ * address, the game's name, and its cheat codes (their copy, and their file's component).
+ */
+const GAMES = [
+	{
+		folder: 'thrust-issues',
+		name: copy.game.title,
+		cheats: 'thrustIssues',
+		component: 'ThrustIssuesCheats',
+	},
+	{
+		folder: 'super-ale',
+		name: copy.superGame.title,
+		cheats: 'superAle',
+		component: 'SuperAleCheats',
+	},
+] as const;
 
 export const nodes: readonly FsNode[] = [
 	{
@@ -147,13 +163,8 @@ export const nodes: readonly FsNode[] = [
 	// whatever else is its own (Thrust Issues' host.exe; later, its art). The game's address opens
 	// play.exe, as a web folder's address opens its index, so links to the game, and a room's link,
 	// still start it. The folder and its other files share the Programs page.
-	...(
-		[
-			['thrust-issues', copy.game.title],
-			['super-ale', copy.superGame.title],
-		] as const
-	).map(
-		([game, name]): FsNode => ({
+	...GAMES.map(
+		({ folder: game, name }): FsNode => ({
 			id: `programs:${game}`,
 			path: `/programs/${game}/files`,
 			name,
@@ -269,13 +280,8 @@ export const nodes: readonly FsNode[] = [
 	),
 	// Each game's cheat codes, every one a link that opens the game with it (docs/adr/0018), in the
 	// game's own folder, and not hidden: anyone can use them.
-	...(
-		[
-			['superAle', 'super-ale', 'SuperAleCheats'],
-			['thrustIssues', 'thrust-issues', 'ThrustIssuesCheats'],
-		] as const
-	).map(([game, folder, component]): FsNode => {
-		const { about } = copy.cheatCodes[game];
+	...GAMES.map(({ folder, name, cheats, component }): FsNode => {
+		const { about } = copy.cheatCodes[cheats];
 		const file = copy.cheatCodes.file;
 		return {
 			id: `programs:${folder}/${file}`,
@@ -285,7 +291,7 @@ export const nodes: readonly FsNode[] = [
 			kind: 'file',
 			app: 'notepad',
 			parent: `programs:${folder}`,
-			title: `${file} · ${byGame[folder]} · ${SITE.title}`,
+			title: `${file} · ${name} · ${SITE.title}`,
 			description: about,
 			size: { width: 560, height: 480 },
 			page: false,
@@ -318,21 +324,22 @@ const byIdMap = new Map(nodes.map((node) => [node.id, node]));
 
 /** A node's name as a file: what a folder shows under its icon. */
 export const fileName = (node: FsNode): string => node.file ?? node.name;
-const byTitle = (a: FsNode, b: FsNode): number =>
-	a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+/** The one way names are put in order: as a dictionary does, capitals or not. */
+const inOrder = (a: string, b: string): number => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
 export const byPath = (path: string): FsNode | undefined => byPathMap.get(path);
 export const byId = (id: string): FsNode | undefined => byIdMap.get(id);
 export const childrenOf = (location: Location): FsNode[] =>
 	nodes.filter((node) => node.parent === location);
 
-/** What a folder window lists: what lives there and its shortcuts; drives, folders, files, by name. */
-/** The one order by name, wherever files are listed. */
-export const byName = (a: FsNode, b: FsNode): number =>
-	fileName(a).localeCompare(fileName(b), 'en', { sensitivity: 'base' });
+/** Files by name, wherever files are listed. */
+export const byName = (a: FsNode, b: FsNode): number => inOrder(fileName(a), fileName(b));
 
-/** The programs the Start menu lists: the games themselves, straight away, not their folders. */
-export const programs = (): FsNode[] => nodes.filter((node) => node.app === 'game').sort(byTitle);
+/** The programs the Start menu lists, by title: the games themselves, not their folders. */
+export const programs = (): FsNode[] =>
+	nodes.filter((node) => node.app === 'game').sort((a, b) => inOrder(a.name, b.name));
+
+/** What a folder window lists: what lives there and its shortcuts; drives, folders, files, by name. */
 
 export const folderItems = (folder: FsNode): FsNode[] => {
 	const linked = (folder.links ?? []).flatMap((id) => byId(id) ?? []);

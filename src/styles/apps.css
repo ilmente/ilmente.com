@@ -298,16 +298,12 @@
 		gap: calc(var(--game-px) * 2);
 		height: calc(var(--game-px) * 13);
 	}
-
-	span:last-child {
-		color: var(--c-game-accent);
-	}
 }
 
 /* Kills and deaths in the lobby (docs/adr/0019, stage 4): two columns of two digits, under K and D */
-.lobby .lobby__kd {
+.lobby__kd {
 	white-space: pre;
-	color: var(--c-game-text);
+	color: var(--c-game-accent);
 }
 
 .lobby__players .lobby__kd-head {
@@ -316,7 +312,6 @@
 
 	.lobby__kd {
 		grid-column: 4;
-		color: var(--c-game-accent);
 	}
 }
 
@@ -340,14 +335,6 @@
 
 	td:nth-child(n + 3) {
 		text-align: right;
-	}
-
-	canvas {
-		position: static;
-		display: block;
-		width: calc(var(--game-px) * 13);
-		height: calc(var(--game-px) * 13);
-		image-rendering: pixelated;
 	}
 }
 
@@ -373,10 +360,6 @@
 	text-shadow: var(--game-shadow);
 }
 
-.game__reversed-word {
-	color: #ff8833;
-}
-
 /* A free place: three dots where a name will go */
 .lobby__free::after {
 	content: ".  .  .";
@@ -385,14 +368,15 @@
 	white-space: pre;
 }
 
-/* The lobby's small pictures sit in their lines, not over the whole stage like the game's own */
-.lobby canvas {
+/* The small pictures in the lobby and the score sit in their lines, not over the whole stage like
+   the game's own */
+.game__menu canvas {
 	position: static;
 	display: block;
 	image-rendering: pixelated;
 }
 
-.lobby .lobby__ship {
+.game__menu .lobby__ship {
 	width: calc(var(--game-px) * 13);
 	height: calc(var(--game-px) * 13);
 }
@@ -404,8 +388,7 @@
 }
 
 .lobby__pick,
-.lobby__act,
-.lobby__picture {
+.lobby__act {
 	width: calc(var(--game-px) * 112);
 }
 
@@ -667,37 +650,4 @@
 	color: var(--c-game-title);
 	font: inherit;
 	text-transform: uppercase;
-}
-
-/* Thrust Issues' theme gallery (?themes): every theme on the same bit of cave */
-.game__gallery {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, 20rem);
-	justify-content: center;
-	gap: var(--space-3);
-	padding: var(--space-3);
-	overflow: auto;
-	background: var(--c-dark);
-	color: var(--c-light);
-
-	canvas {
-		display: block;
-		width: 20rem;
-		image-rendering: pixelated;
-	}
-
-	figcaption {
-		padding-top: var(--space-1);
-		font-size: var(--text-small);
-	}
-}
-
-/* ?arenas: how many players the maps are made for, and another number, over the maps */
-.game__gallery-bar {
-	grid-column: 1 / -1;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-1);
-	color: var(--c-light);
 }

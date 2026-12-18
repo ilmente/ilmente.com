@@ -190,6 +190,10 @@ export interface RoomState {
 	round: Round | null;
 }
 
+/** A player in the room, by their number. */
+export const playerOf = (room: RoomState, id: number): Player | undefined =>
+	room.players.find((p) => p.id === id);
+
 export const NOBODY: RoomState = {
 	status: 'connecting',
 	you: 0,

@@ -5,7 +5,7 @@ import type { FsNode } from './fs';
 export interface Win {
 	id: string;
 	node: FsNode;
-	/** Query string that belongs to this window, e.g. "?themes" for the game. */
+	/** Query string that belongs to this window, e.g. "?room=…" for the game. */
 	search: string;
 	z: number;
 	/** `null` until the user moves it: the window is centred by CSS. */

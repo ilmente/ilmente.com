@@ -8,7 +8,6 @@
 		"node": ">=26"
 	},
 	"scripts": {
-		"cloudflared": "node cloudflared.ts",
 		"dev": "node cloudflared.ts && tauri dev",
 		"build": "node cloudflared.ts && tauri build",
 		"test": "cargo test --manifest-path src-tauri/Cargo.toml"

@@ -26,7 +26,7 @@ describe('the messages, as the room sends them (host/messages.json)', () => {
 	it('sends messages the room knows', () => {
 		const sent: FromPlayer[] = [
 			{ t: 'hello', v: PROTOCOL, name: 'ALE' },
-			{ t: 'say', d: { kind: 'ship', x: 120.5, y: 64, a: 3 } },
+			{ t: 'say', d: { kind: 'ship', x: 120.5, y: 64, a: 3, f: true, c: false, p: false } },
 			{ t: 'say', d: null },
 			{ t: 'start', d: { arena: { type: 'battlefield', theme: 'theDeep', seed: 1234 } } },
 			{ t: 'end' },
@@ -120,7 +120,7 @@ describe('who is in the room', () => {
 		const round = {
 			id: 1,
 			players: [1, 2],
-			d: { arena: { type: 'open', theme: 'geode', seed: 9 } },
+			d: { arena: { type: 'dogfight', theme: 'geode', seed: 9 } },
 		};
 		let state = apply(NOBODY, {
 			t: 'welcome',

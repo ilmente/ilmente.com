@@ -13,7 +13,7 @@ import {
 
 describe('a round', () => {
 	it('names its map, and only maps this game can make', () => {
-		const pick = { type: 'open', theme: 'theDeep', seed: 42 } as const;
+		const pick = { type: 'dogfight', theme: 'theDeep', seed: 42 } as const;
 		expect(pickOfRound(roundOf(pick))).toEqual(pick);
 		expect(pickOfRound({ arena: { ...pick, type: 'maze' } })).toBeNull();
 		expect(pickOfRound({ arena: { ...pick, theme: 'atlantis' } })).toBeNull();
@@ -27,10 +27,13 @@ describe('a round', () => {
 describe('what the games say to each other', () => {
 	it('reads back what it sends', () => {
 		const ship = shipNote(parked(10.04, 20.06));
-		expect(ship).toEqual({ kind: 'ship', x: 10, y: 20.1, a: 0, f: false, c: false });
+		expect(ship).toEqual({ kind: 'ship', x: 10, y: 20.1, a: 0, f: false, c: false, p: false });
+		// Said by an older game, without `p`: not just born.
+		expect(readNote({ kind: 'ship', x: 1, y: 2, a: 0, f: false, c: false })).toMatchObject({
+			p: false,
+		});
 		for (const note of [
 			ship,
-			{ kind: 'done', time: 42.5 },
 			{ kind: 'out' },
 			{ kind: 'pick', type: 'battlefield', theme: 'geode', seed: 7 },
 		])
@@ -43,7 +46,7 @@ describe('what the games say to each other', () => {
 			7,
 			{ kind: 'ship', x: 1, y: 2, a: 1.5, f: false, c: false },
 			{ kind: 'ship', x: 'far', y: 2, a: 1, f: false, c: false },
-			{ kind: 'done', time: -1 },
+			{ kind: 'done', time: 42.5 },
 			{ kind: 'dance' },
 		])
 			expect(readNote(d)).toBeNull();
@@ -51,7 +54,15 @@ describe('what the games say to each other', () => {
 });
 
 describe('the other ships', () => {
-	const at = (ms: number, x: number, c = false): Heard => ({ at: ms, x, y: 0, a: 0, f: false, c });
+	const at = (ms: number, x: number, c = false): Heard => ({
+		at: ms,
+		x,
+		y: 0,
+		a: 0,
+		f: false,
+		c,
+		p: false,
+	});
 
 	it('are drawn between the two positions heard around the moment drawn', () => {
 		const trail = [at(0, 0), at(50, 10), at(100, 30)];

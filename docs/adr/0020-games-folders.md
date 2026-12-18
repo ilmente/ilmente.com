@@ -1,6 +1,6 @@
 # 0020. Games: a folder each, and the game straight from the menu
 
-- **Status:** Proposed (built on the multiplayer branch, for the owner to review)
+- **Status:** Accepted (approved by the owner, 2026-12-18)
 - **Date:** 2026-12-18
 
 ## Context

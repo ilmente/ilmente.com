@@ -10,7 +10,7 @@ import { DT, gravity, onShip, PHYSICS, type Ship } from './ship';
 /** The first to this many kills wins the fight. */
 export const FIRST_TO = 10;
 
-/** Another player's shot, flown here too: whose it is, where it is and how fast it goes. */
+/** A shot in a fight, flown by every game: whose it is, where it is and how fast it goes. */
 export interface Shot {
 	from: number;
 	x: number;
@@ -65,7 +65,7 @@ export function stepShots(
 	return { shots: flying, hitBy };
 }
 
-export interface Score {
+interface Score {
 	kills: number;
 	deaths: number;
 }
@@ -92,18 +92,16 @@ export function scoreOf(downs: ReadonlyMap<number, readonly number[]>): Map<numb
 }
 
 /**
- * Whoever has reached FIRST_TO kills; with two there at once, the one with more, then the one who
- * came to the room first (the smaller number). Nobody yet is null.
+ * Players, best first: the most kills, then whoever came to the room first (the smaller
+ * number). The one order for the top of the screen, the winner and the score table.
  */
+export function ranked(score: ReadonlyMap<number, Score>, ids: Iterable<number>): number[] {
+	const kills = (id: number) => score.get(id)?.kills ?? 0;
+	return [...ids].sort((a, b) => kills(b) - kills(a) || a - b);
+}
+
+/** Whoever is first (see `ranked`) once they have FIRST_TO kills; nobody yet is null. */
 export function winnerOf(score: ReadonlyMap<number, Score>, firstTo = FIRST_TO): number | null {
-	let best: number | null = null;
-	let most = 0;
-	for (const [id, { kills }] of score) {
-		if (kills < firstTo) continue;
-		if (best === null || kills > most || (kills === most && id < best)) {
-			best = id;
-			most = kills;
-		}
-	}
-	return best;
+	const [top] = ranked(score, score.keys());
+	return top !== undefined && (score.get(top)?.kills ?? 0) >= firstTo ? top : null;
 }

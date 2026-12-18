@@ -4,8 +4,11 @@
 import { type CaveMap, hash, valueNoise } from './cave';
 import { type ThemeId, themes } from './themes';
 
-/** Open: one great hall, few obstacles. Battlefield: more rock, places to hide and go round. */
-export const ARENA_TYPES = ['battlefield', 'open'] as const;
+/**
+ * Dogfight: one great hall, few obstacles. Battlefield: more rock, places to hide and go round.
+ * (Dogfight was called Open until 2026-12-18: Open is to be the maps with no side walls.)
+ */
+export const ARENA_TYPES = ['battlefield', 'dogfight'] as const;
 export type ArenaType = (typeof ARENA_TYPES)[number];
 
 export interface Arena {
@@ -22,11 +25,11 @@ export const ARENA_TILE = 16;
 /**
  * How each type is made. Rock comes from noise of `size` tiles, where it is above `level`; then
  * every passage narrower than a circle of radius `clear` tiles is closed: 7 tiles (112 pixels)
- * for Battlefield, 9 (144) for Open, anywhere in the map.
+ * for Battlefield, 9 (144) for Dogfight, anywhere in the map.
  */
 export const SHAPES: Record<ArenaType, { size: number; level: number; clear: number }> = {
 	battlefield: { size: 7, level: 0.64, clear: 3 },
-	open: { size: 12, level: 0.84, clear: 4 },
+	dogfight: { size: 12, level: 0.84, clear: 4 },
 };
 
 /**
@@ -131,7 +134,7 @@ export const gridOf = (tiles: readonly string[]): Grid => {
  * How much of the map the hall must take up, at least: the noise can leave one big hall and
  * a lot of small ones, which would make a small map. Then the next pattern is tried.
  */
-const HALL_AT_LEAST = { battlefield: 0.3, open: 0.4 } as const;
+const HALL_AT_LEAST = { battlefield: 0.3, dogfight: 0.4 } as const;
 
 /**
  * The biggest piece of room, from the noise for `pattern`. In a blocky map the noise is read once

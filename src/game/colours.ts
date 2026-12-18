@@ -17,6 +17,10 @@ const toByte = (linear: number): number => {
 	return Math.round(srgb * 255);
 };
 
+/** A player's ship colour, from the hue and shade the room gave them. */
+export const playerColour = (player: { colour: number; shade: number }): string =>
+	shipColour(player.colour, player.shade);
+
 /** The body colour of the ship with this hue (0 to 359) and shade (0 or 1), as `#rrggbb`. */
 export function shipColour(hue: number, shade = 0): string {
 	const [lightness, chroma] = SHADES[shade] ?? SHADES[0];

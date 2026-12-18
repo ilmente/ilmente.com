@@ -3,7 +3,10 @@
 	"version": 1,
 	"fromPlayer": [
 		{ "t": "hello", "v": 1, "name": "ALE" },
-		{ "t": "say", "d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3 } },
+		{
+			"t": "say",
+			"d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3, "f": true, "c": false, "p": false }
+		},
 		{ "t": "say", "d": null },
 		{ "t": "start", "d": { "arena": { "type": "battlefield", "theme": "theDeep", "seed": 1234 } } },
 		{ "t": "end" }
@@ -38,7 +41,11 @@
 		},
 		{ "t": "joined", "player": { "id": 3, "name": "ALE2", "colour": 301, "shade": 1 } },
 		{ "t": "left", "id": 1, "captain": 2 },
-		{ "t": "said", "from": 2, "d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3 } },
+		{
+			"t": "said",
+			"from": 2,
+			"d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3, "f": true, "c": false, "p": false }
+		},
 		{
 			"t": "started",
 			"round": {

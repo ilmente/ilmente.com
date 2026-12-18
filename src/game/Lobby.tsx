@@ -1,19 +1,16 @@
 // Pieces of the multiplayer lobby (docs/adr/0019): a player's ship in their colour; a picture of
-// a style, to see what its world looks like; and the map just made, whole, every pad marked.
+// a style, to see what its world looks like; the map just made, whole, every pad marked; and the
+// score table, shown when a fight is won.
 import { useEffect, useMemo, useRef } from 'react';
 import { arenaMap } from './arenas';
 import { buildCave, type Cave } from './cave';
 import { paintCave } from './paint';
 import { startRace } from './race';
-import { camera, drawFrame, VIEW } from './render';
+import { C, camera, drawFrame, SHIP, VIEW } from './render';
 import { STEPS, sprites } from './ship';
 import { type ThemeId, themes } from './themes';
 import type { Pick } from './together';
 import { tracks } from './tracks';
-
-/** The cockpit and the edge, as every ship has them (render.ts). */
-const COCKPIT = '#3399ff';
-const EDGE = '#000000';
 
 /** A ship, nose up, with its body in `colour`: one pixel per pixel, scaled up by CSS. */
 export function ShipIcon({ colour }: { colour: string }) {
@@ -23,7 +20,7 @@ export function ShipIcon({ colour }: { colour: string }) {
 		if (!ctx) return;
 		ctx.clearRect(0, 0, 13, 13);
 		for (const pixel of sprites[0] ?? []) {
-			ctx.fillStyle = pixel.part === 'body' ? colour : pixel.part === 'cockpit' ? COCKPIT : EDGE;
+			ctx.fillStyle = pixel.part === 'body' ? colour : SHIP[pixel.part];
 			ctx.fillRect(pixel.dx + 7, pixel.dy + 7, 1, 1);
 		}
 	}, [colour]);
@@ -113,7 +110,7 @@ export function MapPicture({ pick, colours }: { pick: Pick; colours: readonly st
 		el.height = rows;
 		const { rock } = themes[pick.theme];
 		const air = (x: number, y: number) => map.tiles[y]?.[x] === '.';
-		ctx.fillStyle = EDGE;
+		ctx.fillStyle = C.black;
 		ctx.fillRect(0, 0, cols, rows);
 		for (let y = 0; y < rows; y++)
 			for (let x = 0; x < cols; x++) {
@@ -123,7 +120,7 @@ export function MapPicture({ pick, colours }: { pick: Pick; colours: readonly st
 				ctx.fillRect(x, y, 1, 1);
 			}
 		map.pads.forEach((pad, i) => {
-			ctx.fillStyle = colours[i] ?? '#ffffff';
+			ctx.fillStyle = colours[i] ?? C.white;
 			ctx.fillRect(pad.x - 2, pad.y - 1, 4, 2);
 		});
 	}, [map, pick.theme, colours]);

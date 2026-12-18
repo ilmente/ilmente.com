@@ -15,12 +15,13 @@ import {
 } from './cave';
 import { drawAmbience, paintMinimap } from './paint';
 import { type Race, solidOf } from './race';
-import { PHYSICS, type SpritePixel, STEPS, sprites, step } from './ship';
+import { heading, PHYSICS, type SpritePixel, sprites, step } from './ship';
 
 /** The screen: 320×200, like the old games. */
 export const VIEW = { width: 320, height: 200 } as const;
 
-const C = {
+/** The game's own colours, for everything drawn on its canvases (the lobby's too). */
+export const C = {
 	black: '#000000',
 	white: '#ffffff',
 	yellow: '#ffff00',
@@ -32,10 +33,17 @@ const C = {
 	green: '#33cc33',
 	red: '#ff0000',
 	redDim: '#660000',
+	/** Inside a package's box (packages.ts). */
+	boxInside: '#202020',
+	/** The packages', one each: its icon, its box's blinking edge, its timer, its banner. */
+	spiral: '#ffdd33',
+	therapy: '#ff55cc',
+	reverse: '#ff8833',
+	beam: '#55eeff',
 } as const;
 
 /** The ship in the same colours as its desktop icon (src/ui/icons.ts): one palette for both. */
-const SHIP: Record<SpritePixel['part'], string> = {
+export const SHIP: Record<SpritePixel['part'], string> = {
 	body: palette.g ?? C.face,
 	cockpit: palette.a ?? C.face,
 	edge: palette.k ?? C.black,
@@ -276,7 +284,7 @@ function drawTurret(
 		);
 }
 
-/** Another player's shot in a fight, where it is, in their colour. */
+/** A shot in a fight, where it is, in its shooter's colour. */
 export interface FightShot {
 	x: number;
 	y: number;
@@ -295,7 +303,12 @@ function fightShot(ctx: CanvasRenderingContext2D, x: number, y: number, colour: 
 export interface Flyer {
 	name: string;
 	colour: string;
+	/** Just born, and can't be downed yet: the ship blinks (its name stays). */
+	blink?: boolean;
 }
+
+/** A blinking ship is hidden every other eighth of a second or so. */
+const hidden = (flyer: Flyer | null, tick: number) => !!flyer?.blink && ((tick >> 3) & 1) === 1;
 
 /** Another player's ship, where it is drawn this frame: angle in steps. */
 export interface Other extends Flyer {
@@ -318,9 +331,7 @@ function drawShip(
 	const x = Math.round(ship.x);
 	const y = Math.round(ship.y);
 	if (ship.thrusting) {
-		const angle = (ship.a * Math.PI * 2) / STEPS;
-		const dx = Math.sin(angle);
-		const dy = -Math.cos(angle);
+		const { dx, dy } = heading(ship.a);
 		const length = 3 + (tick % 3);
 		for (let k = 0; k < length; k++) {
 			const fx = Math.round(ship.x - dx * (4 + k));
@@ -407,7 +418,7 @@ export const camera = (cave: Cave, x: number, y: number): { x: number; y: number
  * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
  * (THERAPY, cheats.ts), the ship flies in its aura. In a round (docs/adr/0019), `others` are
  * the other players' ships, drawn under yours, and `me` is your own name and colour: every ship
- * flies with its player's name under it. `shots` are the others' shots in a fight.
+ * flies with its player's name under it. `shots` are a fight's shots: the others', and this player's Spiral or Beam.
  */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
@@ -461,18 +472,19 @@ export function drawFrame(
 	for (const s of race.sparks)
 		px(ctx, Math.round(s.x), Math.round(s.y), SPARKS[s.colour] ?? C.white);
 
-	for (const other of others) drawShip(ctx, other, tick, other.colour);
+	for (const other of others) if (!hidden(other, tick)) drawShip(ctx, other, tick, other.colour);
 	if (ship.state !== 'crashed') {
 		const x = Math.round(ship.x);
 		const y = Math.round(ship.y);
 		const solid = shield ? solidOf(cave, race) : [];
 		if (shield) drawAura(ctx, cave, solid, x, y, 'fill', ship.bumped, tick);
-		drawShip(
-			ctx,
-			{ x: ship.x, y: ship.y, a: step(ship), thrusting: ship.thrusting },
-			tick,
-			me?.colour,
-		);
+		if (!hidden(me, tick))
+			drawShip(
+				ctx,
+				{ x: ship.x, y: ship.y, a: step(ship), thrusting: ship.thrusting },
+				tick,
+				me?.colour,
+			);
 		if (shield) drawAura(ctx, cave, solid, x, y, 'rings', ship.bumped, tick);
 	}
 	for (const other of others) nameTag(ctx, other.x, other.y, other);

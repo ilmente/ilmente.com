@@ -612,23 +612,20 @@ export const copy = {
 	game: {
 		title: 'Thrust Issues',
 		subtitle: 'I need space. Gravity disagrees.',
-		/** The title screen's menu. Multiplayer is shown, but not open yet. */
+		/** The title screen's menu. */
 		modes: {
 			label: 'Mode',
 			single: 'Single player',
 			multi: 'Multiplayer',
-			notYet: 'Not yet. It needs someone you can trust.',
 		},
-		/** Multiplayer (docs/adr/0019): the name screen and the lobby, reached through a room's link. */
+		/** Multiplayer (docs/adr/0019): its screen (from the title, or a room's link), the lobby, the fight. */
 		room: {
-			/** The Multiplayer screen: the room's name (typed, or from a link) and your own. */
-			join: 'Multiplayer',
+			/** The Multiplayer screen, under `modes.multi`: the room's name (typed, or from a link) and yours. */
 			roomName: 'Room name',
 			name: 'Your name',
 			joinHint: 'Up/Down: field   Enter: join   Esc: back',
 			tapJoin: 'Type both, then Fly',
 			lobby: 'Lobby',
-			you: 'you',
 			captain: 'captain',
 			count: (n: number, max: number) => `${n} of ${max} in the room`,
 			leave: 'Esc to leave',
@@ -644,17 +641,19 @@ export const copy = {
 			},
 			retry: 'Enter to try again, Esc to leave',
 			tapRetry: 'Fly to try again, Back to leave',
-			/** The captain's keys: pick the cave and start, or end a round nobody is finishing. */
+			/** The captain's keys: pick the map and start the fight, or end one still going. */
 			start: 'Up/Down: choose   Left/Right: change   Enter: ok   Esc: leave',
 			tapStart: 'Up/Down: choose   Fly: ok   Back: leave',
-			end: 'Enter: end the round   Esc: leave',
-			tapEnd: 'Fly: end the round   Back: leave',
+			end: 'Enter: end the fight   Esc: leave',
+			tapEnd: 'Fly: end the fight   Back: leave',
 			/**
 			 * The lobby's choices, on the right: the type and the style of map (between chevrons),
 			 * another map, and the start (docs/adr/0019).
 			 */
 			choices: { type: 'Type', style: 'Style', regenerate: 'Regenerate map', fight: 'Fight!' },
-			endRound: 'End the round',
+			/** The types of map (src/game/arenas.ts), in the lobby and on the score bar. */
+			types: { battlefield: 'Battlefield', dogfight: 'Dogfight' },
+			endRound: 'End the fight',
 			/** The fight (docs/adr/0019, stage 4): the score bars, being shot down, the winner. */
 			firstTo: (n: number) => `First to ${n}`,
 			killsDeaths: (kills: number, deaths: number) =>
@@ -669,20 +668,8 @@ export const copy = {
 			kd: 'K  D',
 			/** Before the captain's game has said which map. */
 			noPick: '...',
-			/** Next to whoever is still flying the round. */
-			flying: 'flying',
-			/** For whoever is in the lobby while a round is flown. */
-			roundOn: 'Round on. Next one is yours.',
-			/** Finished, while the others are still flying. */
-			waiting: 'Waiting for the others.',
-			toLobby: 'Esc for the lobby',
-		},
-		/** `?arenas`: every dogfight map, for reviewing (src/game/Gallery.tsx). */
-		arenas: {
-			types: { battlefield: 'Battlefield', open: 'Open' },
-			players: (n: number) => `${n} players`,
-			another: 'Another number',
-			number: (n: number) => `Number ${n}`,
+			/** For whoever is in the lobby while a fight is flown. */
+			roundOn: 'A fight is on. The next one is yours.',
 		},
 		/** Cheat codes (src/game/cheats.ts): what the hint line says when one is typed. */
 		cheats: {
@@ -745,7 +732,7 @@ export const copy = {
 			closure: 'Closure',
 			'head-over-heels': 'Head Over Heels',
 		},
-		/** The looks, as the theme gallery (?themes) names them. */
+		/** The looks (src/game/themes.ts), by name: the styles in the lobby. */
 		themes: {
 			bedrock: 'Bedrock',
 			nightShift: 'Night Shift',
@@ -790,7 +777,7 @@ export const copy = {
 	hostSetup: {
 		title: 'Thrust Issues Host Setup',
 		lines: [
-			'Setup will copy a very small server onto this computer. Switch it on, send the link, and up to eight people fly Thrust Issues together.',
+			'Setup will copy a very small server onto this computer. Switch it on, send the link, and up to twelve people fly Thrust Issues together.',
 			'It is not signed. On a Mac, open it once from System Settings › Privacy & Security. On Windows, choose More info, then Run anyway.',
 		],
 		downloads: [

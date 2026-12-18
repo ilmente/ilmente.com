@@ -157,15 +157,11 @@ function burst(race: Race, x: number, y: number, count: number, speed: number): 
  */
 export function shotDown(race: Race): Race {
 	if (race.ship.state === 'crashed') return race;
-	return {
-		...race,
-		ship: { ...race.ship, state: 'crashed' },
-		respawn: RESPAWN,
-		sparks: race.sparks.concat(burst(race, race.ship.x, race.ship.y, 24, 90)),
-	};
+	const down = { ...race, ship: { ...race.ship, state: 'crashed' as const }, respawn: RESPAWN };
+	return burstAt(down, race.ship.x, race.ship.y);
 }
 
-/** Another player's ship bursting where it was seen: only sparks, nothing else changes. */
+/** A ship bursting where it was seen: only sparks, nothing else changes. */
 export const burstAt = (race: Race, x: number, y: number): Race => ({
 	...race,
 	sparks: race.sparks.concat(burst(race, x, y, 24, 90)),
