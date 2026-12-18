@@ -1,0 +1,69 @@
+{
+	"$comment": "Every message between the game and the room, by example (docs/adr/0019-multiplayer.md). The relay's tests (src-tauri/src/room.rs) and the game's (src/game/net.test.ts) both read this file, so the two sides can't drift apart.",
+	"version": 1,
+	"fromPlayer": [
+		{ "t": "hello", "v": 1, "name": "ALE" },
+		{
+			"t": "say",
+			"d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3, "f": true, "c": false, "p": false }
+		},
+		{ "t": "say", "d": null },
+		{
+			"t": "start",
+			"d": { "arena": { "type": "battlefield", "theme": "theDeep", "edges": "open", "seed": 1234 } }
+		},
+		{ "t": "end" }
+	],
+	"toPlayer": [
+		{
+			"t": "welcome",
+			"v": 1,
+			"you": 2,
+			"captain": 1,
+			"players": [
+				{ "id": 1, "name": "ALE", "colour": 212, "shade": 0 },
+				{ "id": 2, "name": "MAVERICK", "colour": 48, "shade": 1 }
+			],
+			"round": null
+		},
+		{
+			"t": "welcome",
+			"v": 1,
+			"you": 3,
+			"captain": 1,
+			"players": [
+				{ "id": 1, "name": "ALE", "colour": 212, "shade": 0 },
+				{ "id": 2, "name": "MAVERICK", "colour": 48, "shade": 1 },
+				{ "id": 3, "name": "GOOSE", "colour": 130, "shade": 0 }
+			],
+			"round": {
+				"id": 1,
+				"players": [1, 2],
+				"d": {
+					"arena": { "type": "battlefield", "theme": "theDeep", "edges": "open", "seed": 1234 }
+				}
+			}
+		},
+		{ "t": "joined", "player": { "id": 3, "name": "ALE2", "colour": 301, "shade": 1 } },
+		{ "t": "left", "id": 1, "captain": 2 },
+		{
+			"t": "said",
+			"from": 2,
+			"d": { "kind": "ship", "x": 120.5, "y": 64, "a": 3, "f": true, "c": false, "p": false }
+		},
+		{
+			"t": "started",
+			"round": {
+				"id": 2,
+				"players": [1, 2, 3],
+				"d": {
+					"arena": { "type": "battlefield", "theme": "theDeep", "edges": "open", "seed": 1234 }
+				}
+			}
+		},
+		{ "t": "ended" },
+		{ "t": "refused", "why": "full", "v": 1 },
+		{ "t": "refused", "why": "version", "v": 1 },
+		{ "t": "refused", "why": "name", "v": 1 }
+	]
+}

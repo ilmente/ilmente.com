@@ -1,5 +1,5 @@
 import { Fragment, type MouseEvent, type PointerEvent, useRef } from 'react';
-import type { FsNode } from '../os/fs';
+import { type FsNode, fileName } from '../os/fs';
 import { useOs } from '../os/os';
 import { Icon, type IconName } from './Icon';
 import { isPhone, isTouch } from './media';
@@ -137,7 +137,7 @@ export function FileIcon({
 				shortcut={shortcut || node.kind === 'link'}
 			/>
 			<span className="file-icon__label">
-				<Label name={node.name} />
+				<Label name={fileName(node)} />
 			</span>
 		</a>
 	);

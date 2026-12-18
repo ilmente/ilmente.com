@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Thrust Issues Host</title>
+		<link rel="stylesheet" href="style.css" />
+		<script src="app.js" defer></script>
+	</head>
+	<body>
+		<!-- The game's sunset and its ship, painted by app.js, so the window looks like the game -->
+		<canvas id="sky" aria-hidden="true"></canvas>
+		<main>
+			<header>
+				<canvas id="ship" width="16" height="16" aria-hidden="true"></canvas>
+				<div>
+					<h1>Thrust Issues</h1>
+					<p class="subtitle">Room server</p>
+				</div>
+			</header>
+			<label class="switch">
+				<input id="power" type="checkbox" role="switch" aria-checked="false" />
+				<span class="switch__track" aria-hidden="true"><span class="switch__knob"></span></span>
+				<span id="state" class="switch__state">Room closed</span>
+			</label>
+			<section id="share" class="share" hidden>
+				<h2 id="room-label">Room name</h2>
+				<p id="room" class="share__text"></p>
+				<button type="button" data-copy="room" aria-describedby="room-label">Copy</button>
+				<h2 id="link-label">Link</h2>
+				<p id="link" class="share__text"></p>
+				<button type="button" data-copy="link" aria-describedby="link-label">Copy</button>
+			</section>
+			<p id="note" class="note"></p>
+		</main>
+	</body>
+</html>

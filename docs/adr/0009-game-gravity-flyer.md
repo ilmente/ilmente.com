@@ -81,7 +81,7 @@ The owner wants many more looks than three, each with its own colours and feel: 
 
 Decor and ambience are only looks: the ship flies through them. Each cave map names its theme.
 
-Ten themes to start, all shown side by side at `/programs/thrust-issues?themes`:
+Ten themes to start, all shown side by side at `/programs/thrust-issues?themes` (that page was taken out on 2026-12-18, owner: it will be made again, differently; the themes themselves stay):
 
 | Theme       | Walls  | Fill   | Backdrop                 | Decor       | Ambience  | Physics                       |
 | ----------- | ------ | ------ | ------------------------ | ----------- | --------- | ----------------------------- |
@@ -165,7 +165,7 @@ Inside the window it is all game: no Doors 95 list boxes or status bars. The win
   - Every letter has a hard black pixel under it. The title is yellow with a red one.
 - **Title screen** (2026-12-15): the first thing the game shows.
   - The name, the subtitle, and a menu: Single player and Multiplayer.
-  - Multiplayer is greyed out (lavender, like a locked cave). Choosing it shows "Not yet. It needs someone you can trust."
+  - Multiplayer is greyed out (lavender, like a locked cave). Choosing it shows "Not yet. It needs someone you can trust." (Until 2026-12-18: it now opens the Multiplayer screen, [0019](0019-multiplayer.md).)
   - The keys and how to play are on this screen too.
   - Enter on Single player goes to the cave list.
 - **Cave list:** nothing but the list, and one line of help under it. Esc goes back to the title.
@@ -185,7 +185,7 @@ The owner wants no open-ended bills and no extra accounts. The plan, for later:
 - Cloudflare Durable Objects (checked: free plan 100,000 requests a day, incoming WebSocket messages billed 20 to 1) and Heroku were considered and set aside.
 - Moving the whole site to Hetzner stays open ([0011](0011-hosting.md)).
 
-Later: not built yet.
+Later: not built yet. Replaced on 2026-12-18 by [0019](0019-multiplayer.md): rooms that anyone hosts with a small app, through a Cloudflare tunnel; the Hetzner machine stays a fallback.
 
 ### Gravity per track, and upside down (2026-12-13)
 
@@ -256,7 +256,7 @@ The first version, as built. Much has changed since, as the sections after it re
   - `paint.ts`: a cave in its theme.
   - `render.ts`: a frame on a 320×200 canvas.
   - `ThrustIssues.tsx`: the window and the cave list.
-  - `Gallery.tsx`: `?themes`, every theme side by side.
+  - `Gallery.tsx`: `?themes`, every theme side by side (taken out on 2026-12-18, see above).
   - Added later: `backdrops.ts` (the worlds behind the rock), `cheats.ts` (cheat codes), `stage.ts` (the window and the keyboard, shared with Super Ale) and `Touch.tsx` (the phone's buttons).
 - **Loading and access:**
   - The game loads only when its window opens.
@@ -298,6 +298,8 @@ The owner found the ship hard to steer in tight caves: after a turn it kept slid
   - ice (Permafrost): 40% of the grip, 35% more top speed
   - water (The Deep): weaker, slower, with its thick drag
   - space (Deep Space): no grip, nearly twice the speed, the extreme one
+
+- **A clean take-off** (owner, 2026-12-18: "the turn is off… let's say 10 pixel off the pad, 5 pixel off the pad, like a safety measure"): the ship doesn't turn until it is 8 pixels off the pad it took off from (`clear` in `HANDLING`). Pressing Up with Left or Right at once used to tip it into the pad and crash it there. A turn held meanwhile starts as soon as it is clear.
 
 Kept in reserve, not built: an airbrake on Down. _Gravitation_'s README calls its airbrake "VERY useful". It may not be needed with grip.
 
@@ -362,7 +364,7 @@ The owner asked for two cheats (`src/game/cheats.ts`), and named them. They are 
   - Times don't count: the best time isn't saved, and the score bar says "In therapy" where the best time goes.
   - A cave finished in therapy still opens the next one, and the results offer it, as after any finish (2026-12-16, owner: "when I win one, open the next. The behavior should be the same"). With no time to save, the cave's id is kept in `finestre.thrust-issues.therapy.v1` in `localStorage`, and the cave list shows "–" for its time until it is flown without therapy.
 - **POLYAMORY, every cave open:** no cave has to be the only one. Any cave can be flown in any order, as `?open` does.
-- **In the address too** (2026-12-16): `?therapy` starts with THERAPY on and `?open` with POLYAMORY (`ADDRESS` in `cheats.ts`), and typing the word still switches either off. That is so each can be a link in Documents › Cheat codes › `thrust-issues.txt` (owner: "make them links… for both the cheat codes"; [0018](0018-game-super-ale.md)), where both are written down for anyone to find.
+- **In the address too** (2026-12-16): `?therapy` starts with THERAPY on and `?open` with POLYAMORY (`ADDRESS` in `cheats.ts`), and typing the word still switches either off. That is so each can be a link in Documents › Cheat codes › `thrust-issues.txt` (owner: "make them links… for both the cheat codes"; [0018](0018-game-super-ale.md)), where both are written down for anyone to find. (Since 2026-12-18 the file is `cheat-codes.txt` in Programs › Thrust Issues, [0020](0020-games-folders.md); the old address redirects there.)
 
 ### The therapy bubble (2026-12-16)
 
@@ -396,7 +398,7 @@ Not built yet. The controls, fuel, crashing on rock, falling bullets and racing 
   - Cracked rock that opens a shortcut when shot.
   - Floating mines.
   - Fuel tanks you shoot open to refuel in the air.
-- **Multiplayer** (the title screen shows it, not open yet):
+- **Multiplayer** (built online by [0019](0019-multiplayer.md), 2026-12-18; these were the first plans):
   - First, two players on one device.
   - Then online, through the room server on the owner's Hetzner machine ("Multiplayer: where it would run"), with rooms joined by a 4-letter code. Netlify cannot keep a connection open.
   - Each device decides where its own ship is and sends that position about 20 times a second. The other devices smooth the movement in between.

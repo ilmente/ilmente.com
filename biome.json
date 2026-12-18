@@ -1,7 +1,19 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
-		"includes": ["**", "!dist", "!dist-ssr", "!static", "!package-lock.json", "!!.claude/worktrees"]
+		"includes": [
+			"**",
+			"!dist",
+			"!dist-ssr",
+			"!static",
+			"!package-lock.json",
+			"!host/node_modules",
+			"!host/package-lock.json",
+			"!host/src-tauri/target",
+			"!host/src-tauri/gen",
+			"!host/src-tauri/binaries",
+			"!!.claude/worktrees"
+		]
 	},
 	"formatter": {
 		"indentStyle": "tab",

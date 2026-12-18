@@ -2,11 +2,18 @@ https://ilmente.it/*            https://ilmente.com/:splat    301
 https://ilmente.netlify.com/*   https://ilmente.com/:splat    301
 https://ilmente.netlify.app/*   https://ilmente.com/:splat    301
 
-# Files on C:, in Documents and in the Bin have no page of their own: serve their top folder's page,
+# The cheat codes moved from Documents into each game's own folder in Programs.
+/documents/cheat-codes/super-ale.txt       /programs/super-ale/cheat-codes.txt             301
+/documents/cheat-codes/thrust-issues.txt   /programs/thrust-issues/cheat-codes.txt         301
+/documents/cheat-codes                     /programs                                       301
+
+# Files on C:, in Documents, in the Bin and in a game's folder have no page of their own: serve their top folder's page,
 # and the browser opens the right file from the address (docs/adr/0017). 200 = same address.
 /c/*                            /c.html                       200
 /documents/*                    /documents.html               200
 /bin/*                          /bin.html                     200
+# The games themselves have pages of their own, which are served before this.
+/programs/*                     /programs.html                200
 
 # about.txt became hello.txt: old links to it still arrive.
 /about                          /hello                        301

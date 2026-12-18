@@ -13,6 +13,15 @@ export const SITE = {
 		bellini: 'https://terrazzabellini.party',
 		squareduck: 'https://squareduck.ink',
 	},
+	/**
+	 * The room app for Thrust Issues' multiplayer, from the newest GitHub release; the names never
+	 * change (.github/workflows/host.yml, docs/adr/0019).
+	 */
+	hostApp: {
+		mac: 'https://github.com/ilmente/ilmente.com/releases/latest/download/thrust-issues-host-mac.dmg',
+		windows:
+			'https://github.com/ilmente/ilmente.com/releases/latest/download/thrust-issues-host-windows.exe',
+	},
 	title: 'ilmente.com',
 	/** Whose website this is: for llms.txt and anywhere the site introduces itself. */
 	owner: 'Alessandro Bellini',
@@ -36,6 +45,8 @@ export interface DialogCopy {
 	cancel?: string;
 	/** The box that follows `ok`, as in "Are you sure?" and then what happened. */
 	next?: DialogCopy;
+	/** Buttons before `ok` that download a file, as a setup program offers. */
+	downloads?: readonly { label: string; href: string }[];
 }
 
 /** What Properties says about a file, dealt fresh each time (see `copy.fileProperties`). */
@@ -601,12 +612,72 @@ export const copy = {
 	game: {
 		title: 'Thrust Issues',
 		subtitle: 'I need space. Gravity disagrees.',
-		/** The title screen's menu. Multiplayer is shown, but not open yet. */
+		/** The title screen's menu. */
 		modes: {
 			label: 'Mode',
 			single: 'Single player',
 			multi: 'Multiplayer',
-			notYet: 'Not yet. It needs someone you can trust.',
+		},
+		/** Multiplayer (docs/adr/0019): its screen (from the title, or a room's link), the lobby, the fight. */
+		room: {
+			/** The Multiplayer screen, under `modes.multi`: the room's name (typed, or from a link) and yours. */
+			roomName: 'Room name',
+			name: 'Your name',
+			joinHint: 'Up/Down: field   Enter: join   Esc: back',
+			tapJoin: 'Type both, then Fly',
+			lobby: 'Lobby',
+			captain: 'captain',
+			count: (n: number, max: number) => `${n} of ${max} in the room`,
+			leave: 'Esc to leave',
+			tapLeave: 'Back to leave',
+			/** Why the lobby is empty: still knocking, or turned away. */
+			status: {
+				connecting: 'Knocking...',
+				gone: 'The room is closed.',
+				full: 'The room is full.',
+				version: 'This room needs a newer host app.',
+				newer: 'This room is newer than this page. Reload it.',
+				name: "That name won't do.",
+			},
+			retry: 'Enter to try again, Esc to leave',
+			tapRetry: 'Fly to try again, Back to leave',
+			/** The captain's keys: pick the map and start the fight, or end one still going. */
+			start: 'Up/Down: choose   Left/Right: change   Enter: ok   Esc: leave',
+			tapStart: 'Up/Down: choose   Fly: ok   Back: leave',
+			end: 'Enter: end the fight   Esc: leave',
+			tapEnd: 'Fly: end the fight   Back: leave',
+			/**
+			 * The lobby's choices, on the right: the type, the style and the edges of map (between
+			 * chevrons), another map, and the start (docs/adr/0019).
+			 */
+			choices: {
+				type: 'Type',
+				style: 'Style',
+				edges: 'Edges',
+				regenerate: 'Regenerate map',
+				fight: 'Fight!',
+			},
+			/** Closed: rock all round. Open: every side joins the opposite one (stage 6). */
+			edges: { closed: 'Closed', open: 'Open' },
+			/** The types of map (src/game/arenas.ts), in the lobby and on the score bar. */
+			types: { battlefield: 'Battlefield', dogfight: 'Dogfight' },
+			endRound: 'End the fight',
+			/** The fight (docs/adr/0019, stage 4): the score bars, being shot down, the winner. */
+			firstTo: (n: number) => `First to ${n}`,
+			killsDeaths: (kills: number, deaths: number) =>
+				`${kills} ${kills === 1 ? 'kill' : 'kills'} · ${deaths} ${deaths === 1 ? 'death' : 'deaths'}`,
+			shotDown: 'Shot down',
+			/** Someone else took Reverse: your Left and Right are swapped (stage 5). */
+			reversed: 'Reversed',
+			by: 'by',
+			wins: (name: string) => `${name} wins`,
+			scoreLabels: { kills: 'Kills', deaths: 'Deaths' },
+			/** Over the lobby's kills and deaths. */
+			kd: 'K  D',
+			/** Before the captain's game has said which map. */
+			noPick: '...',
+			/** For whoever is in the lobby while a fight is flown. */
+			roundOn: 'A fight is on. The next one is yours.',
 		},
 		/** Cheat codes (src/game/cheats.ts): what the hint line says when one is typed. */
 		cheats: {
@@ -669,7 +740,7 @@ export const copy = {
 			closure: 'Closure',
 			'head-over-heels': 'Head Over Heels',
 		},
-		/** The looks, as the theme gallery (?themes) names them. */
+		/** The looks (src/game/themes.ts), by name: the styles in the lobby. */
 		themes: {
 			bedrock: 'Bedrock',
 			nightShift: 'Night Shift',
@@ -707,6 +778,22 @@ export const copy = {
 		close: 'Close',
 		resize: 'Resize window',
 	},
+	/**
+	 * host.exe in Programs › Thrust Issues: the setup for the room app (docs/adr/0019). Not
+	 * signed, so each system asks once before opening it: the lines say how.
+	 */
+	hostSetup: {
+		title: 'Thrust Issues Host Setup',
+		lines: [
+			'Setup will copy a very small server onto this computer. Switch it on, send the link, and up to twelve people fly Thrust Issues together.',
+			'It is not signed. On a Mac, open it once from System Settings › Privacy & Security. On Windows, choose More info, then Run anyway.',
+		],
+		downloads: [
+			{ label: 'Mac', href: SITE.hostApp.mac },
+			{ label: 'Windows', href: SITE.hostApp.windows },
+		],
+		ok: 'Cancel',
+	} satisfies DialogCopy,
 	notFound: {
 		title: 'File not found',
 		lines: [
@@ -995,16 +1082,20 @@ export const copy = {
 		],
 		ok: properties.ok(),
 	}),
+	/** What every game's folder calls its files (docs/adr/0020): every file has an extension. */
+	gameFiles: { play: 'play.exe', host: 'host.exe' },
+	/** Programs: what each game's own folder is, for its description. */
+	gameFolder: (game: string) =>
+		`${game}: the game, its cheat codes, and everything else that is its own.`,
 	/**
-	 * Documents › Cheat codes: a file for each game, every code in it a link that opens the game with
-	 * it (owner: "make them links so I can click on them"). Where to start Super Ale, by the name of
-	 * each place a level has (`level.floors`); a test keeps the two lists the same.
+	 * Each game's cheat codes, a file in the game's own folder in Programs, every code in it a link
+	 * that opens the game with it (owner: "make them links so I can click on them"). Where to start
+	 * Super Ale, by the name of each place a level has (`level.floors`); a test keeps the two lists
+	 * the same.
 	 */
 	cheatCodes: {
-		folder: 'Cheat codes',
-		about: "The games' cheat codes, a file for each: click one, and the game opens with it.",
+		file: 'cheat-codes.txt',
 		superAle: {
-			file: 'super-ale.txt',
 			about: "Super Ale's cheat codes: start anywhere in any level, with Premium or without.",
 			intro: 'You found this, so you may as well use it. Nobody else reads the docs.',
 			how: "Click one, press Enter on the title, and you start right there: no story, no map, nobody's lines on the way.",
@@ -1036,7 +1127,6 @@ export const copy = {
 			],
 		},
 		thrustIssues: {
-			file: 'thrust-issues.txt',
 			about: "Thrust Issues' cheat codes: nothing can hurt you, and every cave is open.",
 			intro:
 				'Click one, and the game opens with it. Or type its word on the title or the cave list: the same word switches it off again.',

@@ -3,7 +3,7 @@
 // values, low contrast, nothing as light as the ship's grey, the most detail far away, and only a
 // few things moving. See docs/adr/0009-game-gravity-flyer.md
 import { type Rgb, rgb } from '../ui/colour';
-import { hash, valueNoise } from './cave';
+import { around, hash, turns, valueNoise } from './cave';
 import { dithered, picture } from './paint';
 
 /** Layers wrap every W pixels sideways; H leaves room to slide a little up and down. */
@@ -19,7 +19,17 @@ interface Layer {
 interface Backdrop {
 	layers: Layer[];
 	/** Things that move, drawn each frame over the layers: fish, rain, hover cars, beacons. */
-	life?: (ctx: CanvasRenderingContext2D, tick: number, cam: { x: number; y: number }) => void;
+	life?: (ctx: CanvasRenderingContext2D, tick: number, scroll: Scroll) => void;
+}
+
+/**
+ * How far the world behind has slid for the camera, for something drifting at `rate`: sideways,
+ * within a pattern `period` pixels wide; up and down, by `rate` of how far down the cave it is
+ * (within `period`, when given). It never jumps at the join of a map whose sides join.
+ */
+interface Scroll {
+	x(rate: number, period: number): number;
+	y(rate: number, period?: number): number;
 }
 
 type Paint = (x: number, y: number) => Rgb | null;
@@ -124,13 +134,13 @@ const deepSea = (): Backdrop => {
 				return null;
 			}),
 		],
-		life: (ctx, tick, cam) => {
+		life: (ctx, tick, scroll) => {
 			// A shoal of fish: small dark arrows that drift across, a little faster than the far layer.
 			const t = tick / 60;
 			ctx.fillStyle = '#0e5a70';
 			for (let i = 0; i < 22; i++) {
-				const fx = ((((i * 37 + t * 14 - cam.x * 0.18) % 420) + 420) % 420) - 50;
-				const fy = 60 + ((i * 53) % 70) + Math.sin(t * 1.3 + i) * 4 - cam.y * 0.05;
+				const fx = around(i * 37 + t * 14 - scroll.x(0.18, 420), 420) - 50;
+				const fy = 60 + ((i * 53) % 70) + Math.sin(t * 1.3 + i) * 4 - scroll.y(0.05);
 				ctx.fillRect(Math.round(fx), Math.round(fy), 4, 1);
 				ctx.fillRect(Math.round(fx) + 1, Math.round(fy) - 1, 2, 3);
 				ctx.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 1, 3);
@@ -299,19 +309,19 @@ const neonCity = (): Backdrop => {
 				return mid;
 			}),
 		],
-		life: (ctx, tick, cam) => {
+		life: (ctx, tick, scroll) => {
 			// Rain: short slanted streaks, faster than anything else, so it reads as near.
 			ctx.fillStyle = '#4a4a7a';
 			for (let i = 0; i < 70; i++) {
-				const x = ((((hash(i, 1) * 360 - tick * 1.2 - cam.x * 0.5) % 360) + 360) % 360) - 20;
-				const y = ((((hash(i, 2) * 220 + tick * 4 - cam.y * 0.5) % 220) + 220) % 220) - 10;
+				const x = around(hash(i, 1) * 360 - tick * 1.2 - scroll.x(0.5, 360), 360) - 20;
+				const y = around(hash(i, 2) * 220 + tick * 4 - scroll.y(0.5, 220), 220) - 10;
 				ctx.fillRect(Math.round(x), Math.round(y), 1, 3);
 				ctx.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 2);
 			}
 			// Hover cars: two lights crossing far away.
 			for (let i = 0; i < 3; i++) {
-				const x = ((((tick * (0.6 + i * 0.3) + i * 140 - cam.x * 0.1) % 400) + 400) % 400) - 40;
-				const y = 70 + i * 22 - cam.y * 0.04;
+				const x = around(tick * (0.6 + i * 0.3) + i * 140 - scroll.x(0.1, 400), 400) - 40;
+				const y = 70 + i * 22 - scroll.y(0.04);
 				ctx.fillStyle = (tick >> 3) % 2 ? '#ff5577' : '#aa3355';
 				ctx.fillRect(Math.round(x), Math.round(y), 2, 1);
 				ctx.fillStyle = '#ffeeaa';
@@ -464,12 +474,12 @@ const orbital = (): Backdrop => {
 				return null;
 			}),
 		],
-		life: (ctx, tick, cam) => {
+		life: (ctx, tick, scroll) => {
 			// Beacons on the truss, blinking in turn.
 			for (let i = 0; i < 6; i++) {
 				if (((tick >> 4) + i) % 4 !== 0) continue;
-				const x = (((i * 160 + 155 - cam.x * 0.2) % 640) + 640) % 640;
-				const y = 56 - cam.y * 0.04;
+				const x = around(i * 160 + 155 - scroll.x(0.2, 640), 640);
+				const y = 56 - scroll.y(0.04);
 				ctx.fillStyle = '#ff3333';
 				ctx.fillRect(Math.round(x) - 1, Math.round(y), 2, 2);
 			}
@@ -545,23 +555,41 @@ function painted(id: BackdropId): Backdrop {
 	return backdrop;
 }
 
-/** Draws a backdrop for a camera at (x, y) in a cave of the given size. */
+/**
+ * Draws a backdrop for a camera at (x, y) in a cave of the given size. In a cave whose sides join
+ * (`wraps`), the world behind never jumps at a join: sideways, each layer goes round a whole number
+ * of times in the cave's width; up and down, it slides down to the middle of the cave and back.
+ */
 export function drawBackdrop(
 	ctx: CanvasRenderingContext2D,
 	id: BackdropId,
 	cam: { x: number; y: number },
-	cave: { width: number; height: number },
+	cave: { width: number; height: number; wraps?: boolean },
 	view: { width: number; height: number },
 	tick: number,
 ) {
 	const b = painted(id);
-	// Up and down, the layers slide only a little: by how far down the cave the camera is.
-	const down = cave.height > view.height ? cam.y / (cave.height - view.height) : 0;
+	// Up and down, the layers slide only a little: by how far down the cave the camera is (0 at
+	// the top, 1 at the bottom); in a cave whose sides join, down to the middle and back.
+	const span = cave.height - view.height;
+	const down = cave.wraps
+		? 1 - Math.abs((2 * around(cam.y + view.height / 2, cave.height)) / cave.height - 1)
+		: span > 0
+			? cam.y / span
+			: 0;
+	const scroll: Scroll = {
+		x: (rate, period) =>
+			around(cam.x * (cave.wraps ? turns(rate, period, cave.width) : rate), period),
+		y: (rate, period) =>
+			period === undefined
+				? down * span * rate
+				: around(cam.y * (cave.wraps ? turns(rate, period, cave.height) : rate), period),
+	};
 	for (const l of b.layers) {
-		const ox = Math.round((((cam.x * l.depth) % W) + W) % W);
+		const ox = Math.round(scroll.x(l.depth, W));
 		const oy = Math.round((H - view.height) * (0.5 + (down - 0.5) * Math.min(1, l.depth * 3)));
 		ctx.drawImage(l.canvas, -ox, -oy);
 		ctx.drawImage(l.canvas, W - ox, -oy);
 	}
-	b.life?.(ctx, tick, cam);
+	b.life?.(ctx, tick, scroll);
 }

@@ -67,6 +67,7 @@ Thrust Issues uses Press Start 2P (and so does Super Ale, [0018](0018-game-super
   - The blue screen says what happened in its own words, not in the shape of the real error text.
   - The font list asks for Comic Sans MS first, which only uses a copy already on the visitor's machine. The site ships Comic Relief, a free font, and nothing of Microsoft's.
 - **The ADRs and code comments may still say "Windows 95"** where they explain what the look is based on. They are notes for whoever works on the site, not part of the desktop.
+- **Exception: a real download names its platform** (owner, 2026-12-18: "add the exception"). The setup box for Thrust Issues' room app (`host.exe`, [0019](0019-multiplayer.md)) offers Mac and Windows, and says how to open an unsigned app on each ("On Windows, choose More info, then Run anyway"). That is a plain fact about a file you download, not a nod to what Doors 95 parodies. Nothing else on the desktop names Windows, and nothing ever names Microsoft.
 
 ## Addendum: marks inside Super Ale (2026-12-13)
 

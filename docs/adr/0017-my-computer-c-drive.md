@@ -19,7 +19,7 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
   - **Documents** at `/documents`. It holds:
     - shortcuts to hello.txt and readme.txt (about.txt until 2026-12-15, [0012](0012-humour.md));
     - the plain files the site serves to machines: `llms.txt`, `robots.txt` and `sitemap.xml`, readable in Notepad. The CV is no longer shown ([0008](0008-cv-single-source-ai-and-print.md)).
-  - **Programs** at `/programs`, holding the games: Thrust Issues, and Super Ale ([0018](0018-game-super-ale.md)).
+  - **Programs** at `/programs`, holding the games: Thrust Issues, and Super Ale ([0018](0018-game-super-ale.md)). Since 2026-12-18 a folder for each, with the game's `play.exe`, its `cheat-codes.txt` and, for Thrust Issues, `host.exe` ([0020](0020-games-folders.md)); Documents › Cheat codes is gone.
 - **The site files are written once** (`src/content/siteFiles.ts`). The build saves them at the site's root, and Documents shows the same text.
 - **The source on C:** (`/c/…`) mirrors the project folder by folder: `src`, `docs`, `scripts` and the root configuration files.
   - The build lists them with Vite's `import.meta.glob`. Each file's text is its own small download, fetched only when its window opens, so the first load only grows by the list of names (about 6 KB compressed).
@@ -31,6 +31,7 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
   - The colouring comes from a small highlighter of our own (`src/os/highlight.ts`), with a few patterns each for TypeScript, CSS, JSON, Markdown and XML, chosen by the file's extension. There is no library, and the text always comes back character for character.
 - **Pages:**
   - Folders and pages get their own pre-built page as before (`pagePaths`, which also feeds the sitemap).
+  - Since 2026-12-18 the games' folders under Programs don't either: they and their files share the Programs page (`/programs/*`); each game keeps its own page ([0020](0020-games-folders.md)).
   - The hundred-odd files under `/c/`, `/documents/` and `/bin/` do not: that would add about 9 MB of near-identical pages. Netlify serves each from its top folder's page (`/c/*` from C:, `/documents/*` from Documents, `/bin/*` from the Bin) (`_redirects`, status 200, the address unchanged).
   - Every pre-built page records the address it was built for (`data-url` on the root). When it is served for another address (a file under `/c/`, `/documents/` or `/bin/`, or the 404 page), the browser draws the right window afresh instead of hydrating.
   - On another host (for example Caddy on the Hetzner server, [0011](0011-hosting.md)), the same rule is one rewrite line.

@@ -3443,7 +3443,7 @@ describe('Cheat codes', () => {
 		expect(startOn(level1, 'legal')).toBeNull();
 	});
 
-	it('every cheat code has its line in Documents › Cheat codes, once, and nothing else has', () => {
+	it('every cheat code has its line in cheat-codes.txt, once, and nothing else has', () => {
 		const names = levels.flatMap(({ level }) => [...level.floors.keys()]);
 		expect(new Set(names).size).toBe(names.length);
 		const written = Object.keys(copy.cheatCodes.superAle.places);

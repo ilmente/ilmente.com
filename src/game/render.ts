@@ -10,17 +10,19 @@ import {
 	type Door,
 	type Gate,
 	inRect,
+	inside,
 	type Rect,
 	type Turret,
 } from './cave';
 import { drawAmbience, paintMinimap } from './paint';
 import { type Race, solidOf } from './race';
-import { nose, PHYSICS, type SpritePixel, sprites, step } from './ship';
+import { heading, PHYSICS, type SpritePixel, sprites, step } from './ship';
 
 /** The screen: 320×200, like the old games. */
 export const VIEW = { width: 320, height: 200 } as const;
 
-const C = {
+/** The game's own colours, for everything drawn on its canvases (the lobby's too). */
+export const C = {
 	black: '#000000',
 	white: '#ffffff',
 	yellow: '#ffff00',
@@ -32,10 +34,17 @@ const C = {
 	green: '#33cc33',
 	red: '#ff0000',
 	redDim: '#660000',
+	/** Inside a package's box (packages.ts). */
+	boxInside: '#202020',
+	/** The packages', one each: its icon, its box's blinking edge, its timer, its banner. */
+	spiral: '#ffdd33',
+	therapy: '#ff55cc',
+	reverse: '#ff8833',
+	beam: '#55eeff',
 } as const;
 
 /** The ship in the same colours as its desktop icon (src/ui/icons.ts): one palette for both. */
-const SHIP: Record<SpritePixel['part'], string> = {
+export const SHIP: Record<SpritePixel['part'], string> = {
 	body: palette.g ?? C.face,
 	cockpit: palette.a ?? C.face,
 	edge: palette.k ?? C.black,
@@ -132,6 +141,48 @@ const DIGITS = [
 	'xxx x.x xxx x.x xxx',
 	'xxx x.x xxx ..x xx.',
 ].map((rows) => rows.split(' '));
+
+/** 3×5 letters and signs for the name tags over the other ships (docs/adr/0019). */
+const LETTERS: Record<string, string[]> = Object.fromEntries(
+	Object.entries({
+		A: '.x. x.x xxx x.x x.x',
+		B: 'xx. x.x xx. x.x xx.',
+		C: '.xx x.. x.. x.. .xx',
+		D: 'xx. x.x x.x x.x xx.',
+		E: 'xxx x.. xx. x.. xxx',
+		F: 'xxx x.. xx. x.. x..',
+		G: '.xx x.. x.x x.x .xx',
+		H: 'x.x x.x xxx x.x x.x',
+		I: 'xxx .x. .x. .x. xxx',
+		J: '..x ..x ..x x.x .x.',
+		K: 'x.x x.x xx. x.x x.x',
+		L: 'x.. x.. x.. x.. xxx',
+		M: 'x.x xxx xxx x.x x.x',
+		N: 'xxx x.x x.x x.x x.x',
+		O: '.x. x.x x.x x.x .x.',
+		P: 'xx. x.x xx. x.. x..',
+		Q: '.x. x.x x.x xxx .xx',
+		R: 'xx. x.x xx. x.x x.x',
+		S: '.xx x.. .x. ..x xx.',
+		T: 'xxx .x. .x. .x. .x.',
+		U: 'x.x x.x x.x x.x xxx',
+		V: 'x.x x.x x.x x.x .x.',
+		W: 'x.x x.x xxx xxx x.x',
+		X: 'x.x x.x .x. x.x x.x',
+		Y: 'x.x x.x .x. .x. .x.',
+		Z: 'xxx ..x .x. x.. xxx',
+		'.': '... ... ... ... .x.',
+		'-': '... ... xxx ... ...',
+		_: '... ... ... ... xxx',
+		'!': '.x. .x. .x. ... .x.',
+		'?': 'xx. ..x .x. ... .x.',
+		"'": '.x. .x. ... ... ...',
+		' ': '... ... ... ... ...',
+	}).map(([char, rows]) => [char, rows.split(' ')]),
+);
+DIGITS.forEach((rows, n) => {
+	LETTERS[String(n)] = rows;
+});
 
 const px = (ctx: CanvasRenderingContext2D, x: number, y: number, colour: string, w = 1, h = 1) => {
 	ctx.fillStyle = colour;
@@ -234,13 +285,97 @@ function drawTurret(
 		);
 }
 
+/** A shot in a fight, where it is, in its shooter's colour. */
+export interface FightShot {
+	x: number;
+	y: number;
+	colour: string;
+}
+
+/** A shot in a fight: two pixels square in the shooter's colour, edged in black. */
+function fightShot(ctx: CanvasRenderingContext2D, x: number, y: number, colour: string) {
+	const rx = Math.round(x);
+	const ry = Math.round(y);
+	px(ctx, rx - 1, ry - 1, C.black, 4, 4);
+	px(ctx, rx, ry, colour, 2, 2);
+}
+
+/** A player in a round: the name under their ship, and its body colour (colours.ts). */
+export interface Flyer {
+	name: string;
+	colour: string;
+	/** Just born, and can't be downed yet: the ship blinks (its name stays). */
+	blink?: boolean;
+}
+
+/** A blinking ship is hidden every other eighth of a second or so. */
+const hidden = (flyer: Flyer | null, tick: number) => !!flyer?.blink && ((tick >> 3) & 1) === 1;
+
+/** Another player's ship, where it is drawn this frame: angle in steps. */
+export interface Other extends Flyer {
+	x: number;
+	y: number;
+	a: number;
+	thrusting: boolean;
+}
+
+/**
+ * A ship and its flame. The flame comes out of the notch at the back and flickers. Only the body
+ * takes the player's colour: the cockpit and the edge are every ship's.
+ */
+function drawShip(
+	ctx: CanvasRenderingContext2D,
+	ship: { x: number; y: number; a: number; thrusting: boolean },
+	tick: number,
+	body: string = SHIP.body,
+) {
+	const x = Math.round(ship.x);
+	const y = Math.round(ship.y);
+	if (ship.thrusting) {
+		const { dx, dy } = heading(ship.a);
+		const length = 3 + (tick % 3);
+		for (let k = 0; k < length; k++) {
+			const fx = Math.round(ship.x - dx * (4 + k));
+			const fy = Math.round(ship.y - dy * (4 + k));
+			px(ctx, fx, fy, k === 0 ? C.white : k < length - 1 ? C.yellow : C.orange);
+			if (k < 2) {
+				px(ctx, Math.round(fx - dy), Math.round(fy + dx), C.orange);
+				px(ctx, Math.round(fx + dy), Math.round(fy - dx), C.orange);
+			}
+		}
+	}
+	for (const pixel of sprites[ship.a] ?? [])
+		px(ctx, x + pixel.dx, y + pixel.dy, pixel.part === 'body' ? body : SHIP[pixel.part]);
+}
+
+/** A player's name under their ship, in the 3×5 letters, in the ship's colour on a black tag. */
+function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, flyer: Flyer) {
+	const chars = [...flyer.name].filter((c) => LETTERS[c]);
+	if (chars.length === 0) return;
+	const width = chars.length * 4 + 1;
+	const left = Math.round(x - width / 2);
+	const top = Math.round(y) + 11;
+	px(ctx, left - 1, top - 1, C.black, width + 2, 9);
+	chars.forEach((char, i) => {
+		for (const [row, line] of (LETTERS[char] ?? []).entries())
+			for (const [col, on] of [...line].entries())
+				if (on === 'x') px(ctx, left + 1 + i * 4 + col, top + 1 + row, flyer.colour);
+	});
+}
+
 const minimaps = new WeakMap<Cave, ReturnType<typeof paintMinimap>>();
 
 /**
  * The minimap, top right: the whole cave, its pads in yellow, the next gate blinking, the ship
  * as a white dot (docs/adr/0009-game-gravity-flyer.md).
  */
-function drawMinimap(ctx: CanvasRenderingContext2D, cave: Cave, race: Race, tick: number) {
+function drawMinimap(
+	ctx: CanvasRenderingContext2D,
+	cave: Cave,
+	race: Race,
+	tick: number,
+	others: readonly Other[],
+) {
 	let map = minimaps.get(cave);
 	if (!map) {
 		map = paintMinimap(cave);
@@ -249,10 +384,11 @@ function drawMinimap(ctx: CanvasRenderingContext2D, cave: Cave, race: Race, tick
 	const { picture, scale } = map;
 	const x0 = VIEW.width - picture.width - 5;
 	const y0 = 5;
-	const at = (x: number, y: number) => ({
-		x: x0 + Math.round(x * scale),
-		y: y0 + Math.round(y * scale),
-	});
+	// On a map whose sides join, whatever is just over a join is shown on its own side.
+	const at = (x: number, y: number) => {
+		const p = inside(cave, { x, y });
+		return { x: x0 + Math.round(p.x * scale), y: y0 + Math.round(p.y * scale) };
+	};
 	px(ctx, x0 - 1, y0 - 1, C.black, picture.width + 2, picture.height + 2);
 	ctx.drawImage(picture, x0, y0);
 	for (const pad of cave.pads) {
@@ -264,21 +400,80 @@ function drawMinimap(ctx: CanvasRenderingContext2D, cave: Cave, race: Race, tick
 		const g = at((next.a.x + next.b.x) / 2, (next.a.y + next.b.y) / 2);
 		px(ctx, g.x - 1, g.y - 1, C.yellow, 3, 3);
 	}
+	for (const other of others) {
+		const o = at(other.x, other.y);
+		px(ctx, o.x - 1, o.y - 1, other.colour, 2, 2);
+	}
 	if (race.ship.state !== 'crashed') {
 		const s = at(race.ship.x, race.ship.y);
 		px(ctx, s.x - 1, s.y - 1, C.white, 2, 2);
 	}
 }
 
-/** Where the camera sits for a ship at (x, y): on the ship, kept inside the cave. */
-export const camera = (cave: Cave, x: number, y: number): { x: number; y: number } => ({
-	x: Math.round(Math.min(Math.max(x - VIEW.width / 2, 0), cave.width - VIEW.width)),
-	y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
-});
+/**
+ * Where the camera sits for a ship at (x, y): on the ship, kept inside the cave. A map whose sides
+ * join has no edge to stop at: the camera stays on the ship, and looks over the joins.
+ */
+export const camera = (cave: Cave, x: number, y: number): { x: number; y: number } =>
+	cave.wraps
+		? { x: Math.round(x - VIEW.width / 2), y: Math.round(y - VIEW.height / 2) }
+		: {
+				x: Math.round(Math.min(Math.max(x - VIEW.width / 2, 0), cave.width - VIEW.width)),
+				y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
+			};
+
+/**
+ * Where the map is drawn, for a camera at `cam`: once; or, on a map whose sides join, once more
+ * past each join the camera looks over (up to four times at a corner).
+ */
+function copiesOf(cave: Cave, cam: { x: number; y: number }): { x: number; y: number }[] {
+	if (!cave.wraps) return [{ x: 0, y: 0 }];
+	const near = (size: number, from: number, span: number) =>
+		[-size, 0, size].filter((o) => o < from + span && o + size > from);
+	return near(cave.width, cam.x, VIEW.width).flatMap((x) =>
+		near(cave.height, cam.y, VIEW.height).map((y) => ({ x, y })),
+	);
+}
+
+/** The joins' dots: how see-through, and how far apart. */
+const JOIN = { alpha: 0.45, every: 3 } as const;
+
+/**
+ * The joins of a map whose sides join, as dotted lines, half see-through: so you see when you
+ * cross to the other side, but nobody takes it for a gate (owner, 2026-12-18, "marker 1"). Each
+ * copy of the map marks its own left and top edges, when they are on screen; `cam` is where the
+ * camera is on that copy.
+ */
+function drawJoins(ctx: CanvasRenderingContext2D, cave: Cave, cam: { x: number; y: number }) {
+	const seen = (at: number, from: number, span: number) => at >= from && at < from + span;
+	ctx.save();
+	ctx.globalAlpha = JOIN.alpha;
+	ctx.fillStyle = C.white;
+	if (seen(0, cam.x, VIEW.width))
+		for (
+			let y = Math.max(0, cam.y - (cam.y % JOIN.every));
+			y < Math.min(cave.height, cam.y + VIEW.height);
+			y += JOIN.every
+		)
+			ctx.fillRect(0, y, 1, 1);
+	if (seen(0, cam.y, VIEW.height))
+		for (
+			let x = Math.max(0, cam.x - (cam.x % JOIN.every));
+			x < Math.min(cave.width, cam.x + VIEW.width);
+			x += JOIN.every
+		)
+			ctx.fillRect(x, 0, 1, 1);
+	ctx.restore();
+}
 
 /**
  * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
- * (THERAPY, cheats.ts), the ship flies in its aura.
+ * (THERAPY, cheats.ts), the ship flies in its aura. In a round (docs/adr/0019), `others` are
+ * the other players' ships, drawn under yours, and `me` is your own name and colour: every ship
+ * flies with its player's name under it. `shots` are a fight's shots: the others', and this
+ * player's Spiral or Beam; `under` draws anything else of the map's (a fight's boxes), under the
+ * ships, where the map is. On a map whose sides join, the map and all on it are drawn once more
+ * past each join on screen.
  */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
@@ -287,14 +482,41 @@ export function drawFrame(
 	race: Race,
 	tick: number,
 	shield = false,
+	others: readonly Other[] = [],
+	me: Flyer | null = null,
+	shots: readonly FightShot[] = [],
+	under?: (ctx: CanvasRenderingContext2D) => void,
 ) {
 	const { ship } = race;
-	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
-	drawBackdrop(ctx, cave.theme.backdrop, { x: camX, y: camY }, cave, VIEW, tick);
-	ctx.drawImage(cavePicture, -camX, -camY);
+	const cam = camera(cave, ship.x, ship.y);
+	const { x: camX, y: camY } = cam;
+	const copies = copiesOf(cave, cam);
+	drawBackdrop(ctx, cave.theme.backdrop, cam, cave, VIEW, tick);
+	for (const copy of copies) ctx.drawImage(cavePicture, copy.x - camX, copy.y - camY);
 	drawAmbience(ctx, cave, { x: camX, y: camY, ...VIEW }, tick);
-	ctx.save();
-	ctx.translate(-camX, -camY);
+	for (const copy of copies) {
+		ctx.save();
+		ctx.translate(copy.x - camX, copy.y - camY);
+		if (cave.wraps) drawJoins(ctx, cave, { x: camX - copy.x, y: camY - copy.y });
+		drawWorld(ctx, cave, race, tick, shield, others, me, shots, under);
+		ctx.restore();
+	}
+	drawHud(ctx, cave, race, tick, others, cam);
+}
+
+/** Everything that is somewhere on the map, for a context already moved to where the map is. */
+function drawWorld(
+	ctx: CanvasRenderingContext2D,
+	cave: Cave,
+	race: Race,
+	tick: number,
+	shield: boolean,
+	others: readonly Other[],
+	me: Flyer | null,
+	shots: readonly FightShot[],
+	under?: (ctx: CanvasRenderingContext2D) => void,
+) {
+	const { ship } = race;
 
 	const blink = (tick >> 4) & 1 ? C.red : C.redDim;
 	for (const pad of cave.pads) {
@@ -321,41 +543,52 @@ export function drawFrame(
 		);
 	});
 
-	for (const b of race.bullets) px(ctx, Math.round(b.x), Math.round(b.y), C.white);
+	under?.(ctx);
+
+	// In a fight, every shot is in its shooter's colour, on a dark pixel, to be seen at a glance.
+	if (me) {
+		for (const b of race.bullets) fightShot(ctx, b.x, b.y, me.colour);
+		for (const shot of shots) fightShot(ctx, shot.x, shot.y, shot.colour);
+	} else for (const b of race.bullets) px(ctx, Math.round(b.x), Math.round(b.y), C.white);
 	for (const s of race.sparks)
 		px(ctx, Math.round(s.x), Math.round(s.y), SPARKS[s.colour] ?? C.white);
 
+	for (const other of others) if (!hidden(other, tick)) drawShip(ctx, other, tick, other.colour);
 	if (ship.state !== 'crashed') {
 		const x = Math.round(ship.x);
 		const y = Math.round(ship.y);
 		const solid = shield ? solidOf(cave, race) : [];
 		if (shield) drawAura(ctx, cave, solid, x, y, 'fill', ship.bumped, tick);
-		if (ship.thrusting) {
-			// The flame comes out of the notch at the back and flickers.
-			const n = nose(ship);
-			const length = 3 + (tick % 3);
-			for (let k = 0; k < length; k++) {
-				const fx = Math.round(ship.x - n.dx * (4 + k));
-				const fy = Math.round(ship.y - n.dy * (4 + k));
-				px(ctx, fx, fy, k === 0 ? C.white : k < length - 1 ? C.yellow : C.orange);
-				if (k < 2) {
-					px(ctx, Math.round(fx - n.dy), Math.round(fy + n.dx), C.orange);
-					px(ctx, Math.round(fx + n.dy), Math.round(fy - n.dx), C.orange);
-				}
-			}
-		}
-		for (const pixel of sprites[step(ship)] ?? [])
-			px(ctx, x + pixel.dx, y + pixel.dy, SHIP[pixel.part]);
+		if (!hidden(me, tick))
+			drawShip(
+				ctx,
+				{ x: ship.x, y: ship.y, a: step(ship), thrusting: ship.thrusting },
+				tick,
+				me?.colour,
+			);
 		if (shield) drawAura(ctx, cave, solid, x, y, 'rings', ship.bumped, tick);
 	}
-	ctx.restore();
+	for (const other of others) nameTag(ctx, other.x, other.y, other);
+	if (me && ship.state !== 'crashed') nameTag(ctx, ship.x, ship.y, me);
+}
+
+/** What sits on the screen, not on the map: the fuel gauge, the minimap, the next gate's tag. */
+function drawHud(
+	ctx: CanvasRenderingContext2D,
+	cave: Cave,
+	race: Race,
+	tick: number,
+	others: readonly Other[],
+	{ x: camX, y: camY }: { x: number; y: number },
+) {
+	const { ship } = race;
 
 	// Fuel gauge, top left.
 	const fuel = Math.round((ship.fuel / PHYSICS.fuel) * 40);
 	px(ctx, 5, 5, C.black, 42, 5);
 	px(ctx, 6, 6, ship.fuel < PHYSICS.fuel / 4 ? C.red : C.yellow, fuel, 3);
 
-	drawMinimap(ctx, cave, race, tick);
+	drawMinimap(ctx, cave, race, tick, others);
 
 	// The next gate's tag sits on the edge of the screen while the gate is off it.
 	const next = cave.gates[race.passed];

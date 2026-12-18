@@ -19,6 +19,7 @@ The site looks like a desktop where several windows can be open at once. A brows
 - **Opening a file by its URL** shows the desktop with that window open and in front. On narrow screens it opens full-screen.
 - **Unknown URLs** show a "File not found" error dialog on the desktop, served as a 404.
 - **Files inside C:, Documents and the Bin** (added 2026-12-13, [0017](0017-my-computer-c-drive.md)) keep their real names in the URL, extension included (`/c/src/os/fs.ts`, `/documents/llms.txt`, `/bin/website_final.txt`): they are real files. They share their folder's pre-built page, so an unknown address under those folders comes back as HTTP 200 and the desktop then shows "File not found".
+- **Under Programs too** (2026-12-18, [0020](0020-games-folders.md)): each game has a folder, `/programs/<game>/files`, holding `play.exe`, `cheat-codes.txt` and, for Thrust Issues, `host.exe`, at `/programs/<game>/<file>`. The game itself keeps `/programs/<game>`, with its own page; the folders and the other files share the Programs page (`/programs/*`), so an unknown address there is also a 200 with "File not found". A game's window title is its name ("Thrust Issues"), not `play.exe`: a file's name and a program's name are two things ([0020](0020-games-folders.md)).
 - **Query strings belong to the file.** A file's window keeps its own query string, and it is never stored or logged. The CV used it for `?phone=…&email=…` until the CV left the site ([0008](0008-cv-single-source-ai-and-print.md)).
 
 ## Consequences

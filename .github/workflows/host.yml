@@ -1,0 +1,89 @@
+# Builds the Thrust Issues room app for Mac and Windows, and puts both on a GitHub release, where
+# host.exe in Programs › Thrust Issues on the site links to them (docs/adr/0019-multiplayer.md).
+# A tag `host-v0.1.0` builds and releases; running it by hand only builds, to try a change.
+name: Host app
+
+on:
+  push:
+    tags: ["host-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One app for every Mac, Apple silicon and Intel. Unsigned (ad-hoc), as the owner chose.
+          - os: macos-latest
+            target: universal-apple-darwin
+            rust: aarch64-apple-darwin,x86_64-apple-darwin
+            bundle: dmg
+            built: dmg/*.dmg
+            file: thrust-issues-host-mac.dmg
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            rust: x86_64-pc-windows-msvc
+            bundle: nsis
+            built: nsis/*-setup.exe
+            file: thrust-issues-host-windows.exe
+    runs-on: ${{ matrix.os }}
+    env:
+      # The site the app's link points at. A repository variable of the same name changes it
+      # (Settings › Secrets and variables › Actions › Variables); built by hand without it, the
+      # app points at the dev server on localhost.
+      THRUST_ISSUES_SITE: ${{ vars.THRUST_ISSUES_SITE || 'https://ilmente.com' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: host
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: host/src-tauri
+      - name: A release's tag and the app's version agree
+        if: startsWith(github.ref, 'refs/tags/host-v')
+        run: test "host-v$(node -p "require('./src-tauri/tauri.conf.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci --no-audit --no-fund
+      # First: building the app, tests too, needs cloudflared there for the runner's own platform
+      # (the universal Mac target fetches both Mac ones).
+      - name: Cloudflare's tunnel program, checked against its SHA-256
+        run: node cloudflared.ts ${{ matrix.target }}
+      - name: The room's tests
+        run: npm test
+      - run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }}
+      - name: One name per platform, so the site's links never change
+        run: cp src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.built }} "../${{ matrix.file }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/host-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            thrust-issues-host-mac.dmg thrust-issues-host-windows.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Thrust Issues Host ${GITHUB_REF_NAME#host-v}" \
+            --notes "The room app for Thrust Issues' multiplayer: switch it on, send the link. Mac (every Mac) and Windows. Not signed: see docs/adr/0019-multiplayer.md."

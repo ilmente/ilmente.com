@@ -47,7 +47,12 @@ const cave = buildCave(box);
 
 const none: Input = { thrust: false, left: false, right: false, fire: false };
 const hold = (keys: Partial<Input>): Input => ({ ...none, ...keys });
-const flying = (patch: Partial<Ship>): Ship => ({ ...parked(80, 50), state: 'flying', ...patch });
+const flying = (patch: Partial<Ship>): Ship => ({
+	...parked(80, 50),
+	state: 'flying',
+	padY: null,
+	...patch,
+});
 const run = (ship: Ship, input: Input, seconds: number) => {
 	let s = ship;
 	for (let t = 0; t < seconds / DT; t++) s = fly(s, input, cave);
@@ -121,6 +126,23 @@ describe('ship', () => {
 		const held = run(flying({}), hold({ right: true }), 0.5);
 		expect(step(held)).toBeGreaterThan(2);
 		expect(held.angle).toBeLessThan(HANDLING.turn * 0.5);
+	});
+
+	it("doesn't turn until it is clear of the pad it took off from, so it can't tip into it", () => {
+		const first = tracks[0];
+		if (!first) throw new Error('no first cave');
+		const cave = buildCave(first.map);
+		const pad = startRace(cave).ship;
+		let ship = pad;
+		const keys = { ...hold({ thrust: true, right: true }) };
+		let turnedAt: number | null = null;
+		for (let i = 0; i < 120 && turnedAt === null; i++) {
+			ship = fly(ship, keys, cave);
+			expect(ship.state).not.toBe('crashed');
+			if (step(ship) !== 0) turnedAt = Math.abs(pad.y - ship.y);
+		}
+		expect(turnedAt).not.toBeNull();
+		expect(turnedAt).toBeGreaterThanOrEqual(HANDLING.clear);
 	});
 
 	it('lets go of a slide when slow, keeps most of it when fast', () => {
@@ -384,10 +406,10 @@ describe('cheat codes', () => {
 		const cheats = Object.keys(CODES).sort();
 		expect(Object.keys(ADDRESS).sort()).toEqual(cheats);
 		expect(Object.keys(copy.cheatCodes.thrustIssues.cheats).sort()).toEqual(cheats);
-		// Each name in the address is its own, and none is the theme gallery's.
+		// Each name in the address is its own, and none is a room's.
 		const names = Object.values(ADDRESS);
 		expect(new Set(names).size).toBe(names.length);
-		expect(names).not.toContain('themes');
+		expect(names).not.toContain('room');
 	});
 
 	it('lets a letter that starts no code through, for the menus', () => {

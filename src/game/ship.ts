@@ -120,6 +120,11 @@ export const HANDLING = {
 	/** Share of the slide grip removes that comes back as forward speed. */
 	carry: 0.5,
 	drag: 0.15,
+	/**
+	 * Pixels off a pad before the ship can turn: pushing up with a turn held at take-off would
+	 * tip it straight back into the pad (owner, 2026-12-18).
+	 */
+	clear: 8,
 } as const;
 
 /** How each kind of world bends the handling: multipliers. */
@@ -171,6 +176,11 @@ export interface Ship {
 	pushed: number;
 	/** Seconds since the shield last bounced off something: the aura ripples (render.ts). */
 	bumped: number;
+	/**
+	 * Where the ship last sat on a pad, while it is still within HANDLING.clear of it; null once
+	 * clear. Taking off with a turn held, it doesn't turn until then.
+	 */
+	padY: number | null;
 }
 
 export const step = (ship: Ship): number =>
@@ -236,6 +246,7 @@ export const parked = (x: number, y: number, angle = 0): Ship => ({
 	power: 0,
 	pushed: 0,
 	bumped: Number.POSITIVE_INFINITY,
+	padY: y,
 });
 
 const TAU = Math.PI * 2;
@@ -301,10 +312,12 @@ export function fly(
 	const landed = ship.state === 'landed';
 
 	// Turning: a fresh press turns exactly one step; held on, it keeps turning, slow at first.
-	// On a pad the ship can't turn: it would dig into the floor.
+	// On a pad, and in the first few pixels off it, the ship can't turn: it would dig into the
+	// floor.
+	const nearPad = landed || (ship.padY !== null && Math.abs(ship.y - ship.padY) < HANDLING.clear);
 	let angle = ship.angle;
 	let turning = 0;
-	if (!landed && way !== 0) {
+	if (!nearPad && way !== 0) {
 		if (way !== ship.turnDir || ship.turning === 0) {
 			angle = (Math.round(angle / STEP_ANGLE) + way) * STEP_ANGLE;
 			turning = DT;
@@ -325,7 +338,8 @@ export function fly(
 			? Math.min(PHYSICS.fuel, ship.fuel + PHYSICS.refuel * DT)
 			: ship.fuel;
 	const bumped = ship.bumped + DT;
-	const controls = { angle, fuel, thrusting, turning, turnDir: way, power, pushed, bumped };
+	const padY = landed ? ship.y : nearPad ? ship.padY : null;
+	const controls = { angle, fuel, thrusting, turning, turnDir: way, power, pushed, bumped, padY };
 	if (landed && !thrusting) return { ...ship, ...controls };
 
 	const pushAngle = (step({ ...ship, angle }) * TAU) / STEPS;
@@ -401,13 +415,17 @@ export function fly(
 		if (under(cave, ship.x, y + dir, body(next, shield), solid).length > 0) break;
 		y += dir;
 	}
-	return { ...next, x: ship.x, y, vx: 0, vy: 0, state: 'landed' };
+	return { ...next, x: ship.x, y, vx: 0, vy: 0, state: 'landed', padY: y };
+}
+
+/** Which way a ship at this angle step points, as a unit vector (step 0 is straight up). */
+export function heading(a: number): { dx: number; dy: number } {
+	const angle = (a * Math.PI * 2) / STEPS;
+	return { dx: Math.sin(angle), dy: -Math.cos(angle) };
 }
 
 /** Where the nose is, and which way it points: for bullets and the flame. */
 export function nose(ship: Ship): { x: number; y: number; dx: number; dy: number } {
-	const angle = (step(ship) * Math.PI * 2) / STEPS;
-	const dx = Math.sin(angle);
-	const dy = -Math.cos(angle);
+	const { dx, dy } = heading(step(ship));
 	return { x: ship.x + dx * 7, y: ship.y + dy * 7, dx, dy };
 }

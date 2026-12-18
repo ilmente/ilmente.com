@@ -20,7 +20,8 @@
 		"format": "biome check --write .",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"verify": "npm run check && npm run lint && npm test && npm run build"
+		"verify": "npm run check && npm run lint && npm test && npm run build",
+		"host": "npm --prefix host install --no-audit --no-fund && npm --prefix host run dev"
 	},
 	"dependencies": {
 		"react": "^19.3.1",

@@ -51,6 +51,7 @@ const COLOUR_HOMES = [
 	'src/game/backdrops.ts', // each backdrop is a picture with its own palette, like a theme
 	'src/game/super/art.ts',
 	'src/game/super/atlas.ts',
+	'src/game/super/overview.ts', // dev-only, not part of the site: its markers have their own palette
 	'src/build/images.ts',
 	'src/content/copy.ts', // theme-color style strings, if any
 ];

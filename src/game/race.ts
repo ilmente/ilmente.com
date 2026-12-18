@@ -7,6 +7,7 @@ import {
 	crosses,
 	hash,
 	inRect,
+	inside,
 	type Pad,
 	type Point,
 	type Rect,
@@ -70,7 +71,8 @@ export interface Race {
 	tick: number;
 }
 
-const RESPAWN = 1.4;
+/** Seconds before a crashed (or shot down) ship is back on its pad. */
+export const RESPAWN = 1.4;
 
 /**
  * Turrets wake up when the ship comes within range and in sight, wait a moment, then fire
@@ -106,12 +108,17 @@ function parkOn(cave: Cave, pad: Pad): Ship {
 	return parked(x, y, (angleStep * Math.PI * 2) / STEPS);
 }
 
-export function startRace(cave: Cave): Race {
-	const pad = cave.pads[0];
+/**
+ * A ship parked on a pad of the cave, ready to go: the first pad in a race; in a fight, the
+ * player's own (docs/adr/0019), where they also come back after a crash.
+ */
+export function startRace(cave: Cave, from = 0): Race {
+	const home = cave.pads[from] ? from : 0;
+	const pad = cave.pads[home];
 	if (!pad) throw new Error('A race needs a pad to start from');
 	return {
 		ship: parkOn(cave, pad),
-		home: 0,
+		home,
 		passed: 0,
 		time: 0,
 		started: false,
@@ -145,6 +152,22 @@ function burst(race: Race, x: number, y: number, count: number, speed: number): 
 	});
 }
 
+/**
+ * In a fight (docs/adr/0019): the ship is shot down by another player's shot. It bursts, and is
+ * back on its pad after RESPAWN, as after a crash.
+ */
+export function shotDown(race: Race): Race {
+	if (race.ship.state === 'crashed') return race;
+	const down = { ...race, ship: { ...race.ship, state: 'crashed' as const }, respawn: RESPAWN };
+	return burstAt(down, race.ship.x, race.ship.y);
+}
+
+/** A ship bursting where it was seen: only sparks, nothing else changes. */
+export const burstAt = (race: Race, x: number, y: number): Race => ({
+	...race,
+	sparks: race.sparks.concat(burst(race, x, y, 24, 90)),
+});
+
 /** Gravity pulls on everything that flies, sparks and bullets too. */
 function moveSparks(sparks: Spark[], cave: Cave): Spark[] {
 	return sparks
@@ -173,7 +196,8 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 		}
 	} else {
 		const before = race.ship;
-		const flown = fly(before, input, cave, solidOf(cave, race), god);
+		// On a map whose sides join, a ship that flies off one comes back in on the other.
+		const flown = inside(cave, fly(before, input, cave, solidOf(cave, race), god));
 		// In therapy the tank never empties: with nothing to blow up, an empty one would leave the
 		// ship lying where it fell, for good.
 		const ship = god ? { ...flown, fuel: PHYSICS.fuel } : flown;
@@ -295,7 +319,7 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 		coming.push(moved);
 	}
 	next.shots = coming;
-	next.bullets = flying;
-	next.sparks = sparks;
+	next.bullets = flying.map((b) => inside(cave, b));
+	next.sparks = sparks.map((s) => inside(cave, s));
 	return next;
 }
