@@ -9,7 +9,7 @@ import { KEYS, load, save } from '../os/storage';
 import { type Cave, caveOf } from './cave';
 import { ADDRESS, type Cheat, type Cheats, typeKey } from './cheats';
 import { shipColour } from './colours';
-import { ThemeGallery } from './Gallery';
+import { ArenaGallery, ThemeGallery } from './Gallery';
 import { CavePreview, ShipIcon } from './Lobby';
 import {
 	type Connection,
@@ -139,6 +139,7 @@ const sceneOf = (track: Track): { cave: Cave; picture: HTMLCanvasElement } => {
 export default function ThrustIssues({ node, search }: ContentProps) {
 	const params = new URLSearchParams(search);
 	const from: Cheats = { god: params.has(ADDRESS.god), open: params.has(ADDRESS.open) };
+	if (params.has('arenas')) return <ArenaGallery />;
 	return params.has('themes') ? (
 		<ThemeGallery />
 	) : (

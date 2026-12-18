@@ -663,6 +663,13 @@ export const copy = {
 			waiting: 'Waiting for the others.',
 			toLobby: 'Esc for the lobby',
 		},
+		/** `?arenas`: every dogfight map, for reviewing (src/game/Gallery.tsx). */
+		arenas: {
+			types: { battlefield: 'Battlefield', open: 'Open' },
+			players: (n: number) => `${n} players`,
+			another: 'Another number',
+			number: (n: number) => `Number ${n}`,
+		},
 		/** Cheat codes (src/game/cheats.ts): what the hint line says when one is typed. */
 		cheats: {
 			god: (on: boolean) =>

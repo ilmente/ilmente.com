@@ -135,10 +135,10 @@ The owner wants something visual that just runs, one and done, written once and 
 
 ### Made new for every fight
 
-The ten tracks are made for racing. A dogfight map is made on the spot, from four things (owner, 2026-12-18: "every map, every game is different"):
+The ten tracks are made for racing. A dogfight map is made on the spot (`src/game/arenas.ts`), from four things (owner, 2026-12-18: "every map, every game is different"):
 
-- **A type:** Open, or Battlefield (below).
-- **A style:** one of the ten themes, with its look and its physics (water is floaty, ice slides, space has no grip).
+- **A type:** Battlefield, or Open (below).
+- **A style:** one of the ten themes, with its look and its physics (water is floaty, ice slides, space has no grip). The style shapes the map too: another style, another map.
 - **How many players:** the map grows with them.
 - **A number,** picked at random by the captain's game.
 
@@ -146,33 +146,33 @@ The same four always give the same map, so the captain's game only sends them, a
 
 ### Two types
 
-- **Open:** one great hall with very few obstacles, for a fast fight in the open.
-- **Battlefield:** more rock, with places to hide and go round, "about finding the others and killing the others".
+- **Battlefield:** winding halls with rock between, places to hide and go round, "about finding the others and killing the others".
+- **Open:** one great hall with a few rocks in it, for a fast fight in the open.
 
 More types can be added later.
 
+### How a map is made
+
+1. **Rock from noise:** smooth noise over the map (a finer pattern for Battlefield, a broader one for Open); where it is above a level, there is rock. A border of rock all round.
+2. **Only what is wide stays:** the air keeps only the places where a circle of the map's width fits, and only the biggest piece of those that hangs together. The air is what those circles cover; everything else, narrow passages and pockets, is rock again. If that hall takes up too little of the map (under 30% for Battlefield, 40% for Open), the next pattern is tried.
+3. **Pads, spread out:** a pad can stand on a floor with room above it, or anywhere in the hall on a ledge of its own. The first is placed where the number says; each next one as far as possible from those already placed; then each in turn moves to wherever is farthest from all the others, twice over.
+4. **A ledge never narrows anything:** round each ledge a ring of air of the map's width is cleared, so the passages round it stay as wide as the rest.
+
 ### Big, and wide everywhere
 
-The owner's rules (2026-12-18), which the generator keeps by construction:
+The owner's rules (2026-12-18), which the tests check on every type, 2 to 12 players and a dozen numbers:
 
-- **Big:** "the map cannot be a small map… otherwise we're going to eat each other really fast". About 18 screens for four players, about 40 for twelve.
-- **Wide everywhere:** "the space to navigate has to be quite wide". Rock comes from noise; then every passage narrower than 96 pixels (Battlefield) or 128 (Open) is closed, and so is every pocket that can only be reached through one. What is left is one hall where the ship (13 pixels long) can turn round anywhere.
-- **No small spot to be born in:** a pad is only put where there is that much room above it.
+- **Big:** "the map cannot be a small map… otherwise we're going to eat each other really fast". About 20 screens for two players, about 50 for twelve.
+- **Wide everywhere:** "the space to navigate has to be quite wide". Every bit of air is inside a circle 7 tiles across (112 pixels) for Battlefield, 9 (144 pixels) for Open. The ship is 13 pixels long.
+- **One hall:** from every pad, every other can be reached with that much room round the ship.
+- **Nobody starts on anyone else's screen:** no two pads closer than 320 pixels, a screen's width. Measured over 80 numbers for every size, the closest two were 355 pixels apart.
+- **A pad for every player,** on rock, with air above it.
+- **The same four things give the same map;** another number or another style gives another.
 
 ### Being born somewhere fair
 
-- **One pad per player,** which is also where they come back after being shot or crashing, and where they refuel.
-- **Spread out:** each pad as far as possible from the others. A test checks that no two are too close, for both types and every number of players.
+- **One pad per player,** in arrival order, which is also where they come back after being shot or crashing, and where they refuel.
 - **No gates, turrets or doors.**
-
-### Checked like the tracks
-
-The tracks' tests ([0009](0009-game-gravity-flyer.md)) run on generated maps too, for every style, both types, 2 to 12 players and a hundred numbers:
-
-- every pad can be reached from every other, through passages of the promised width;
-- there is always rock in sight;
-- the pads are spread out;
-- the same inputs give the same map.
 
 ### The lobby: players on the left, the map on the right
 
@@ -187,7 +187,7 @@ As approved from mock-ups (owner, 2026-12-18):
   - **Regenerate map:** another map with the same type and style.
   - **Fight!** starts it.
 - **Keys:** Up and Down move through the four; Left and Right change Type and Style; Enter regenerates or starts. On a phone: Up, Down and Fly, which also steps Type and Style on.
-- **`?arenas`,** a gallery like `?themes`: every style with both types, side by side, for the owner to review.
+- **`?arenas`,** a gallery like `?themes` (`/programs/thrust-issues?arenas`): every style with both types, whole, each pad marked in a colour of its own, for the owner to review. Buttons make them for 2 to 12 players, and from another number.
 
 ## Decision, part 4: flying together (no shooting yet)
 
@@ -241,7 +241,7 @@ Steps 1, 4 (in the caves) and 5 are built; steps 2 and 3 are not:
 Approved by the owner on 2026-12-18. The room, the host app and its download are built (see "Built so far"). Then:
 
 1. **Join, colours and names.** (Built, 2026-12-18. The lobby already has the approved layout, with the cave on the right where type and style will go.) The Multiplayer screen with the room's name and your name; twelve players; colours made from names; a name under every ship; the app's room name field and moving switch. Flown in the caves, as built, until stage 3.
-2. **The map generator.** Type × style × players × number, with its tests, and `?arenas` to review every combination. Nothing changes in the game yet.
+2. **The map generator.** (Built, 2026-12-18.) Type × style × players × number, with its tests, and `?arenas` to review every combination. Nothing changes in the game yet.
 3. **The dogfight lobby.** Players on the left, type, style and map on the right; the fight starts with everyone on their own pad of the map. It replaces the cave lobby.
 4. **The fight.** Shots hit ships; a ship shot goes back to its pad; kills are counted; the fight ends on a score or a time, and the lobby shows the scores.
 

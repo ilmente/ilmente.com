@@ -618,3 +618,13 @@
 		font-size: var(--text-small);
 	}
 }
+
+/* ?arenas: how many players the maps are made for, and another number, over the maps */
+.game__gallery-bar {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1);
+	color: var(--c-light);
+}
