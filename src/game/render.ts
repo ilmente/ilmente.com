@@ -10,6 +10,7 @@ import {
 	type Door,
 	type Gate,
 	inRect,
+	inside,
 	type Rect,
 	type Turret,
 } from './cave';
@@ -383,10 +384,11 @@ function drawMinimap(
 	const { picture, scale } = map;
 	const x0 = VIEW.width - picture.width - 5;
 	const y0 = 5;
-	const at = (x: number, y: number) => ({
-		x: x0 + Math.round(x * scale),
-		y: y0 + Math.round(y * scale),
-	});
+	// On a map whose sides join, whatever is just over a join is shown on its own side.
+	const at = (x: number, y: number) => {
+		const p = inside(cave, { x, y });
+		return { x: x0 + Math.round(p.x * scale), y: y0 + Math.round(p.y * scale) };
+	};
 	px(ctx, x0 - 1, y0 - 1, C.black, picture.width + 2, picture.height + 2);
 	ctx.drawImage(picture, x0, y0);
 	for (const pad of cave.pads) {
@@ -408,17 +410,63 @@ function drawMinimap(
 	}
 }
 
-/** Where the camera sits for a ship at (x, y): on the ship, kept inside the cave. */
-export const camera = (cave: Cave, x: number, y: number): { x: number; y: number } => ({
-	x: Math.round(Math.min(Math.max(x - VIEW.width / 2, 0), cave.width - VIEW.width)),
-	y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
-});
+/**
+ * Where the camera sits for a ship at (x, y): on the ship, kept inside the cave. A map whose sides
+ * join has no edge to stop at: the camera stays on the ship, and looks over the joins.
+ */
+export const camera = (cave: Cave, x: number, y: number): { x: number; y: number } =>
+	cave.wraps
+		? { x: Math.round(x - VIEW.width / 2), y: Math.round(y - VIEW.height / 2) }
+		: {
+				x: Math.round(Math.min(Math.max(x - VIEW.width / 2, 0), cave.width - VIEW.width)),
+				y: Math.round(Math.min(Math.max(y - VIEW.height / 2, 0), cave.height - VIEW.height)),
+			};
+
+/**
+ * Where the map is drawn, for a camera at `cam`: once; or, on a map whose sides join, once more
+ * past each join the camera looks over (up to four times at a corner).
+ */
+function copiesOf(cave: Cave, cam: { x: number; y: number }): { x: number; y: number }[] {
+	if (!cave.wraps) return [{ x: 0, y: 0 }];
+	const near = (size: number, from: number, span: number) =>
+		[-size, 0, size].filter((o) => o < from + span && o + size > from);
+	return near(cave.width, cam.x, VIEW.width).flatMap((x) =>
+		near(cave.height, cam.y, VIEW.height).map((y) => ({ x, y })),
+	);
+}
+
+/**
+ * The joins of a map whose sides join, as dotted lines, half see-through: so you see when you
+ * cross to the other side, but nobody takes it for a gate (owner, 2026-12-18, "marker 1"). Each
+ * copy of the map marks its own left and top edges; `cam` is where the camera is on that copy.
+ */
+function drawJoins(ctx: CanvasRenderingContext2D, cave: Cave, cam: { x: number; y: number }) {
+	ctx.save();
+	ctx.globalAlpha = JOIN.alpha;
+	ctx.fillStyle = C.white;
+	for (
+		let y = Math.max(0, cam.y - (cam.y % JOIN.every));
+		y < Math.min(cave.height, cam.y + VIEW.height);
+		y += JOIN.every
+	)
+		ctx.fillRect(0, y, 1, 1);
+	for (
+		let x = Math.max(0, cam.x - (cam.x % JOIN.every));
+		x < Math.min(cave.width, cam.x + VIEW.width);
+		x += JOIN.every
+	)
+		ctx.fillRect(x, 0, 1, 1);
+	ctx.restore();
+}
+const JOIN = { alpha: 0.45, every: 3 } as const;
 
 /**
  * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
  * (THERAPY, cheats.ts), the ship flies in its aura. In a round (docs/adr/0019), `others` are
  * the other players' ships, drawn under yours, and `me` is your own name and colour: every ship
- * flies with its player's name under it. `shots` are a fight's shots: the others', and this player's Spiral or Beam.
+ * flies with its player's name under it. `shots` are a fight's shots: the others', and this
+ * player's Spiral or Beam; `under` draws anything else of the map's (a fight's boxes), under the
+ * ships, where the map is.
  */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
@@ -430,14 +478,38 @@ export function drawFrame(
 	others: readonly Other[] = [],
 	me: Flyer | null = null,
 	shots: readonly FightShot[] = [],
+	under?: (ctx: CanvasRenderingContext2D) => void,
 ) {
 	const { ship } = race;
-	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
-	drawBackdrop(ctx, cave.theme.backdrop, { x: camX, y: camY }, cave, VIEW, tick);
-	ctx.drawImage(cavePicture, -camX, -camY);
+	const cam = camera(cave, ship.x, ship.y);
+	const { x: camX, y: camY } = cam;
+	const copies = copiesOf(cave, cam);
+	drawBackdrop(ctx, cave.theme.backdrop, cam, cave, VIEW, tick);
+	for (const copy of copies) ctx.drawImage(cavePicture, copy.x - camX, copy.y - camY);
 	drawAmbience(ctx, cave, { x: camX, y: camY, ...VIEW }, tick);
-	ctx.save();
-	ctx.translate(-camX, -camY);
+	for (const copy of copies) {
+		ctx.save();
+		ctx.translate(copy.x - camX, copy.y - camY);
+		if (cave.wraps) drawJoins(ctx, cave, { x: camX - copy.x, y: camY - copy.y });
+		drawWorld(ctx, cave, race, tick, shield, others, me, shots, under);
+		ctx.restore();
+	}
+	drawHud(ctx, cave, race, tick, others, cam);
+}
+
+/** Everything that is somewhere on the map, for a context already moved to where the map is. */
+function drawWorld(
+	ctx: CanvasRenderingContext2D,
+	cave: Cave,
+	race: Race,
+	tick: number,
+	shield: boolean,
+	others: readonly Other[],
+	me: Flyer | null,
+	shots: readonly FightShot[],
+	under?: (ctx: CanvasRenderingContext2D) => void,
+) {
+	const { ship } = race;
 
 	const blink = (tick >> 4) & 1 ? C.red : C.redDim;
 	for (const pad of cave.pads) {
@@ -464,6 +536,8 @@ export function drawFrame(
 		);
 	});
 
+	under?.(ctx);
+
 	// In a fight, every shot is in its shooter's colour, on a dark pixel, to be seen at a glance.
 	if (me) {
 		for (const b of race.bullets) fightShot(ctx, b.x, b.y, me.colour);
@@ -489,7 +563,18 @@ export function drawFrame(
 	}
 	for (const other of others) nameTag(ctx, other.x, other.y, other);
 	if (me && ship.state !== 'crashed') nameTag(ctx, ship.x, ship.y, me);
-	ctx.restore();
+}
+
+/** What sits on the screen, not on the map: the fuel gauge, the minimap, the next gate's tag. */
+function drawHud(
+	ctx: CanvasRenderingContext2D,
+	cave: Cave,
+	race: Race,
+	tick: number,
+	others: readonly Other[],
+	{ x: camX, y: camY }: { x: number; y: number },
+) {
+	const { ship } = race;
 
 	// Fuel gauge, top left.
 	const fuel = Math.round((ship.fuel / PHYSICS.fuel) * 40);

@@ -6,7 +6,9 @@ import { BEAM, boxesFor, boxSpot, PACKAGES, streamShots } from './packages';
 import { DT, STEPS } from './ship';
 import { readNote } from './together';
 
-const cave = buildCave(arenaMap({ type: 'dogfight', theme: 'bedrock', players: 4, seed: 3 }));
+const cave = buildCave(
+	arenaMap({ type: 'dogfight', theme: 'bedrock', edges: 'closed', players: 4, seed: 3 }),
+);
 
 describe('the Spiral', () => {
 	it('fires twelve shots at once, all round, at every step: twelve ropes', () => {

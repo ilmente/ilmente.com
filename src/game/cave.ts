@@ -69,6 +69,8 @@ export interface Cave {
 	theme: Theme;
 	/** The theme's physics, or the map's own where it has some. */
 	physics: { gravity: number; drag: number; feel: Feel };
+	/** No wall anywhere: every side joins the opposite one (a fight's Open map, docs/adr/0019). */
+	wraps: boolean;
 }
 
 /** Which rock a switch or turret sits on, from the tile it is placed in. */
@@ -95,12 +97,36 @@ export interface CaveMap {
 	}[];
 	/** Tile coordinates of each turret, and whether it stands on a floor or hangs from a ceiling. */
 	turrets?: readonly { x: number; y: number; side: 'floor' | 'ceiling' }[];
+	/** No wall anywhere: every side joins the opposite one. */
+	wraps?: boolean;
 }
 
+/** `n` brought round into 0 to `size`: on a map whose sides join. */
+export const around = (n: number, size: number): number => ((n % size) + size) % size;
+
+/** Outside a cave there is rock; outside a map whose sides join, the other side of it. */
 export const cellAt = (cave: Cave, x: number, y: number): number => {
+	if (cave.wraps)
+		return cave.cells[around(y, cave.height) * cave.width + around(x, cave.width)] ?? ROCK;
 	if (x < 0 || y < 0 || x >= cave.width || y >= cave.height) return ROCK;
 	return cave.cells[y * cave.width + x] ?? ROCK;
 };
+
+/** A point brought back inside a map whose sides join; anywhere else, as it is. */
+export const inside = <T extends { x: number; y: number }>(cave: Cave, p: T): T =>
+	cave.wraps ? { ...p, x: around(p.x, cave.width), y: around(p.y, cave.height) } : p;
+
+/**
+ * From `a` to `b`: on a map whose sides join, the short way round, across a join if that is
+ * nearer. Every distance between two things in a fight is measured this way.
+ */
+export function apart(cave: Cave, a: Point, b: Point): { dx: number; dy: number } {
+	const dx = b.x - a.x;
+	const dy = b.y - a.y;
+	if (!cave.wraps) return { dx, dy };
+	const short = (d: number, size: number) => around(d + size / 2, size) - size / 2;
+	return { dx: short(dx, cave.width), dy: short(dy, cave.height) };
+}
 
 /** Small, repeatable noise: the same map always gets the same rocks. */
 export const hash = (x: number, y: number): number => {
@@ -111,17 +137,26 @@ export const hash = (x: number, y: number): number => {
 
 /**
  * Smooth noise on a grid of `size` pixels: rough rock edges, and the backdrops' clouds and mist.
- * `seed` gives another pattern; `period` (in grid cells) makes it wrap sideways.
+ * `seed` gives another pattern; `period` (in grid cells) makes it wrap sideways, and `periodY`
+ * up and down.
  */
-export function valueNoise(x: number, y: number, size: number, seed = 0, period = 0): number {
+export function valueNoise(
+	x: number,
+	y: number,
+	size: number,
+	seed = 0,
+	period = 0,
+	periodY = 0,
+): number {
 	const gx = Math.floor(x / size);
 	const gy = Math.floor(y / size);
 	const fx = x / size - gx;
 	const fy = y / size - gy;
 	const sx = fx * fx * (3 - 2 * fx);
 	const sy = fy * fy * (3 - 2 * fy);
-	const wrap = (a: number) => (period ? ((a % period) + period) % period : a);
-	const at = (a: number, b: number) => hash(wrap(a) + seed * 977, b + seed * 131);
+	const wrap = (a: number, p: number) => (p ? around(a, p) : a);
+	const at = (a: number, b: number) =>
+		hash(wrap(a, period) + seed * 977, wrap(b, periodY) + seed * 131);
 	const top = at(gx, gy) * (1 - sx) + at(gx + 1, gy) * sx;
 	const bottom = at(gx, gy + 1) * (1 - sx) + at(gx + 1, gy + 1) * sx;
 	return top * (1 - sy) + bottom * sy;
@@ -136,8 +171,21 @@ export function buildCave(map: CaveMap): Cave {
 	const cols = map.tiles[0]?.length ?? 0;
 	const width = cols * map.tile;
 	const height = rows * map.tile;
-	const solid = (tx: number, ty: number) =>
-		tx < 0 || ty < 0 || tx >= cols || ty >= rows || map.tiles[ty]?.[tx] !== '.' ? 1 : 0;
+	const wraps = map.wraps === true;
+	const solid = (tx: number, ty: number) => {
+		if (wraps) return map.tiles[around(ty, rows)]?.[around(tx, cols)] !== '.' ? 1 : 0;
+		return tx < 0 || ty < 0 || tx >= cols || ty >= rows || map.tiles[ty]?.[tx] !== '.' ? 1 : 0;
+	};
+	// The walls' wobble: on a map whose sides join, noise that repeats across it each way, so the
+	// rock meets itself at the joins.
+	const wobble = (size: number) => {
+		if (!wraps) return (x: number, y: number) => valueNoise(x, y, size);
+		const across = Math.max(1, Math.round(width / size));
+		const down = Math.max(1, Math.round(height / size));
+		return (x: number, y: number) =>
+			valueNoise((x * across) / width, (y * down) / height, 1, 0, across, down);
+	};
+	const [coarse, middle, fine] = [wobble(28), wobble(8), wobble(3)];
 	const cells = new Uint8Array(width * height);
 	// Square walls: every pixel is its tile, no blending, no wobble.
 	const square = themes[map.theme].walls === 'square';
@@ -161,9 +209,7 @@ export function buildCave(map: CaveMap): Cave {
 			// Only near an edge: open air and deep rock stay clean, the walls wobble.
 			const rough =
 				blend > 0 && blend < 1
-					? (valueNoise(x, y, 28) - 0.5) * 0.9 +
-						(valueNoise(x, y, 8) - 0.5) * 0.35 +
-						(valueNoise(x, y, 3) - 0.5) * 0.12
+					? (coarse(x, y) - 0.5) * 0.9 + (middle(x, y) - 0.5) * 0.35 + (fine(x, y) - 0.5) * 0.12
 					: 0;
 			cells[y * width + x] = blend + rough > 0.5 ? ROCK : AIR;
 		}
@@ -178,6 +224,7 @@ export function buildCave(map: CaveMap): Cave {
 		turrets: [],
 		theme: themes[map.theme],
 		physics: { ...themes[map.theme].physics, ...map.physics },
+		wraps,
 	};
 	for (const pad of map.pads) cave.pads.push(flattenPad(cave, pad, map.tile));
 	for (const gate of map.gates) cave.gates.push(findGate(cave, gate, map.tile));

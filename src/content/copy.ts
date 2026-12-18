@@ -650,7 +650,15 @@ export const copy = {
 			 * The lobby's choices, on the right: the type and the style of map (between chevrons),
 			 * another map, and the start (docs/adr/0019).
 			 */
-			choices: { type: 'Type', style: 'Style', regenerate: 'Regenerate map', fight: 'Fight!' },
+			choices: {
+				type: 'Type',
+				style: 'Style',
+				edges: 'Edges',
+				regenerate: 'Regenerate map',
+				fight: 'Fight!',
+			},
+			/** Closed: rock all round. Open: every side joins the opposite one (stage 6). */
+			edges: { closed: 'Closed', open: 'Open' },
 			/** The types of map (src/game/arenas.ts), in the lobby and on the score bar. */
 			types: { battlefield: 'Battlefield', dogfight: 'Dogfight' },
 			endRound: 'End the fight',

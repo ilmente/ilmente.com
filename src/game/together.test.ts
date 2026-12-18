@@ -13,8 +13,12 @@ import {
 
 describe('a round', () => {
 	it('names its map, and only maps this game can make', () => {
-		const pick = { type: 'dogfight', theme: 'theDeep', seed: 42 } as const;
+		const pick = { type: 'dogfight', theme: 'theDeep', edges: 'open', seed: 42 } as const;
 		expect(pickOfRound(roundOf(pick))).toEqual(pick);
+		// From an older page, which didn't say: closed, as all maps were.
+		const { edges: _, ...older } = pick;
+		expect(pickOfRound({ arena: older })).toEqual({ ...pick, edges: 'closed' });
+		expect(pickOfRound({ arena: { ...pick, edges: 'ajar' } })).toBeNull();
 		expect(pickOfRound({ arena: { ...pick, type: 'maze' } })).toBeNull();
 		expect(pickOfRound({ arena: { ...pick, theme: 'atlantis' } })).toBeNull();
 		expect(pickOfRound({ arena: { ...pick, theme: 'toString' } })).toBeNull();
@@ -35,7 +39,7 @@ describe('what the games say to each other', () => {
 		for (const note of [
 			ship,
 			{ kind: 'out' },
-			{ kind: 'pick', type: 'battlefield', theme: 'geode', seed: 7 },
+			{ kind: 'pick', type: 'battlefield', theme: 'geode', edges: 'open', seed: 7 },
 		])
 			expect(readNote(JSON.parse(JSON.stringify(note)))).toEqual(note);
 	});

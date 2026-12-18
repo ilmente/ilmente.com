@@ -98,22 +98,11 @@ function drawBox(ctx: CanvasRenderingContext2D, x: number, y: number, holds: Pac
 	});
 }
 
-/** The boxes on the map, bobbing gently, their edges blinking; `cam` is the camera's corner. */
-export function drawBoxes(
-	ctx: CanvasRenderingContext2D,
-	boxes: readonly Box[],
-	cam: { x: number; y: number },
-	tick: number,
-) {
+/** The boxes on the map, bobbing gently, their edges blinking (drawn where the map is: render.ts). */
+export function drawBoxes(ctx: CanvasRenderingContext2D, boxes: readonly Box[], tick: number) {
 	for (const box of boxes) {
 		const bob = Math.round(Math.sin((tick + box.id * 17) / 20) * 2);
-		drawBox(
-			ctx,
-			box.x - cam.x,
-			box.y - cam.y + bob,
-			box.holds,
-			((tick + box.id * 7) >> 4) % 3 !== 0,
-		);
+		drawBox(ctx, box.x, box.y + bob, box.holds, ((tick + box.id * 7) >> 4) % 3 !== 0);
 	}
 }
 

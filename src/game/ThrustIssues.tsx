@@ -7,8 +7,8 @@ import { copy } from '../content/copy';
 import type { ContentProps } from '../os/fs';
 import { useOs } from '../os/os';
 import { KEYS, load, save } from '../os/storage';
-import { ARENA_TYPES, arenaMap, newSeed } from './arenas';
-import { buildCave, type Cave, caveOf } from './cave';
+import { ARENA_EDGES, ARENA_TYPES, arenaMap, newSeed } from './arenas';
+import { apart, buildCave, type Cave, caveOf } from './cave';
 import { ADDRESS, type Cheat, type Cheats, typeKey } from './cheats';
 import { playerColour } from './colours';
 import { FIRST_TO, ranked, type Shot, scoreOf, shotFrom, stepShots, winnerOf } from './fight';
@@ -43,7 +43,7 @@ import {
 } from './packages';
 import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, burstAt, type Race, RESPAWN, shotDown, startRace } from './race';
-import { C, camera, drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
+import { C, drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
 import { DT, type Input, step } from './ship';
 import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
@@ -138,13 +138,21 @@ const FIRST = tracks[0] as Track;
 const MENUS: readonly Phase[] = ['title', 'caves', 'join', 'lobby'];
 
 /**
- * The lobby's choices on the right, for the captain (docs/adr/0019): the type and the style,
- * changed with Left and Right; another map; and the fight.
+ * The lobby's choices on the right, for the captain (docs/adr/0019): the type, the style and the
+ * edges, changed with Left and Right; another map; and the fight. Everyone sees them.
  */
-const LOBBY_ROWS = ['type', 'style', 'regenerate', 'fight'] as const;
+const LOBBY_ROWS = ['type', 'style', 'edges', 'regenerate', 'fight'] as const;
+/** The rows changed with Left and Right, and what each says for a pick. */
+const PICK_ROWS = ['type', 'style', 'edges'] as const;
+const picked = (pick: Pick, row: (typeof PICK_ROWS)[number]): string =>
+	row === 'type'
+		? copy.game.room.types[pick.type]
+		: row === 'style'
+			? themes[pick.theme].name
+			: copy.game.room.edges[pick.edges];
 const STYLES = Object.keys(themes) as ThemeId[];
 /** Before the captain's game picks a number of its own. */
-const FIRST_PICK: Pick = { type: 'battlefield', theme: 'bedrock', seed: 1 };
+const FIRST_PICK: Pick = { type: 'battlefield', theme: 'bedrock', edges: 'closed', seed: 1 };
 
 /** A cave's rock painted once, the first time it is shown. */
 const pictures = new Map<string, HTMLCanvasElement>();
@@ -290,7 +298,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	/** Makes a fight's map and puts it on screen, this player's ship on their own pad. */
 	const showFight = (pick: Pick, players: number, pad: number) => {
 		const cave = buildCave(arenaMap({ ...pick, players }));
-		const name = `${themes[pick.theme].name} · ${copy.game.room.types[pick.type]}`;
+		// On the score bar: the style and the type, and Open for a map with open edges.
+		const open = pick.edges === 'open' ? [picked(pick, 'edges')] : [];
+		const name = [picked(pick, 'style'), picked(pick, 'type'), ...open].join(' · ');
 		scene.current = { name, track: null, cave, picture: paintCave(cave) };
 		race.current = startRace(cave, pad);
 		input.current = idle();
@@ -350,8 +360,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			others.current.delete(from);
 			setOuts((o) => (o.includes(from) ? o : [...o, from]));
 		} else if (note?.kind === 'pick' && from === roomRef.current.captain) {
-			const { type, theme, seed } = note;
-			setHeardPick({ type, theme, seed });
+			const { type, theme, edges, seed } = note;
+			setHeardPick({ type, theme, edges, seed });
 		}
 	};
 
@@ -595,12 +605,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const has = (holds: Package, now: number) => (having.current.get(holds) ?? 0) > now;
 
 	/** The other ships in the room, where they were a moment ago, with their names. */
-	const othersAt = (now: number): Other[] => {
+	const othersAt = (now: number, cave: Cave): Other[] => {
 		const room = roomRef.current;
 		const seen: Other[] = [];
 		for (const p of room.players) {
 			const trail = p.id === room.you ? undefined : others.current.get(p.id);
-			const at = trail && whereAt(trail, now - BEHIND);
+			const at = trail && whereAt(trail, now - BEHIND, cave);
 			if (at && !at.c)
 				seen.push({
 					x: at.x,
@@ -671,7 +681,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						if (ship.state !== 'crashed')
 							for (const box of boxes.current) {
 								if (asked.current.has(box.id)) continue;
-								if (Math.hypot(box.x - ship.x, box.y - ship.y) > REACH) continue;
+								const { dx, dy } = apart(here.cave, ship, box);
+								if (Math.hypot(dx, dy) > REACH) continue;
 								asked.current.add(box.id);
 								if (captainHere()) give(box.id, roomRef.current.you);
 								else connection.current?.say({ kind: 'take', id: box.id });
@@ -717,7 +728,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 							continue;
 						}
 						const trail = others.current.get(id);
-						const at = trail && whereAt(trail, now - BEHIND);
+						const at = trail && whereAt(trail, now - BEHIND, here.cave);
 						if (at && !at.c) shots.current.push(...streamShots(power.holds, id, at, tick));
 					}
 				}
@@ -747,13 +758,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					race.current,
 					tick,
 					shield,
-					together ? othersAt(now) : [],
+					together ? othersAt(now, here.cave) : [],
 					together ? mine() : null,
 					together ? shotsSeen() : [],
+					together ? (map) => drawBoxes(map, boxes.current, tick) : undefined,
 				);
 				if (together) {
-					const { ship } = race.current;
-					drawBoxes(ctx, boxes.current, camera(here.cave, ship.x, ship.y), tick);
 					drawTimers(
 						ctx,
 						PACKAGES.flatMap((holds) => {
@@ -849,12 +859,15 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 				if (step) setRow((row + step + LOBBY_ROWS.length) % LOBBY_ROWS.length);
 				const on = LOBBY_ROWS[row];
 				const turn = action === 'left' ? -1 : action === 'right' ? 1 : 0;
-				// On a phone there is no Left or Right: Fly on Type or Style steps to the next one.
-				const change = turn || ((on === 'type' || on === 'style') && action === 'fly' ? 1 : 0);
+				// On a phone there is no Left or Right: Fly on Type, Style or Edges steps to the next one.
+				const changing = PICK_ROWS.some((r) => r === on);
+				const change = turn || (changing && action === 'fly' ? 1 : 0);
 				const next = <T,>(list: readonly T[], now: T) =>
 					list[(list.indexOf(now) + change + list.length) % list.length] as T;
 				if (on === 'type' && change) setMyPick({ ...myPick, type: next(ARENA_TYPES, myPick.type) });
 				if (on === 'style' && change) setMyPick({ ...myPick, theme: next(STYLES, myPick.theme) });
+				if (on === 'edges' && change)
+					setMyPick({ ...myPick, edges: next(ARENA_EDGES, myPick.edges) });
 				if (on === 'regenerate' && action === 'fly') setMyPick({ ...myPick, seed: newSeed() });
 				if (on === 'fight' && action === 'fly') connection.current?.start(roundOf(myPick));
 			}
@@ -1105,7 +1118,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						)}
 						{inRoom && !round && (
 							<>
-								{(['type', 'style'] as const).map((choice) => (
+								{PICK_ROWS.map((choice) => (
 									<p
 										key={choice}
 										className={`lobby__pick${isCaptain && LOBBY_ROWS[row] === choice ? ' is-selected' : ''}`}
@@ -1113,11 +1126,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 										<span>{copy.game.room.choices[choice]}</span>
 										<span>{isCaptain ? '<' : ''}</span>
 										<span className="truncate">
-											{!lobbyPick
-												? copy.game.room.noPick
-												: choice === 'type'
-													? copy.game.room.types[lobbyPick.type]
-													: themes[lobbyPick.theme].name}
+											{lobbyPick ? picked(lobbyPick, choice) : copy.game.room.noPick}
 										</span>
 										<span>{isCaptain ? '>' : ''}</span>
 									</p>

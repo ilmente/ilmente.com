@@ -1,7 +1,8 @@
 // Flying together (docs/adr/0019): the captain picks a map (a type, a style and a number) and
 // starts a fight; everyone in the room flies it, each from their own pad, and sees the others.
 // What the games say to each other goes through the room as `say` messages, shaped here.
-import { ARENA_TYPES, type Arena, type ArenaType } from './arenas';
+import { ARENA_EDGES, ARENA_TYPES, type Arena, type ArenaEdges, type ArenaType } from './arenas';
+import { apart, type Cave } from './cave';
 import { type Box, PACKAGES, type Package } from './packages';
 import { type Ship, step } from './ship';
 import { type ThemeId, themes } from './themes';
@@ -9,17 +10,23 @@ import { type ThemeId, themes } from './themes';
 /** The captain's pick: what the map is made from, besides how many are flying. */
 export type Pick = Omit<Arena, 'players'>;
 
-/** A pick, checked; anything else is null. */
+/** A pick, checked; anything else is null. One without edges (said by an older page) is closed. */
 function readPick(value: unknown): Pick | null {
 	if (typeof value !== 'object' || value === null) return null;
-	const { type, theme, seed } = value as Record<string, unknown>;
+	const { type, theme, edges = 'closed', seed } = value as Record<string, unknown>;
 	return ARENA_TYPES.includes(type as ArenaType) &&
 		typeof theme === 'string' &&
 		Object.hasOwn(themes, theme) &&
+		ARENA_EDGES.includes(edges as ArenaEdges) &&
 		Number.isInteger(seed) &&
 		(seed as number) >= 0 &&
 		(seed as number) < 2 ** 31
-		? { type: type as ArenaType, theme: theme as ThemeId, seed: seed as number }
+		? {
+				type: type as ArenaType,
+				theme: theme as ThemeId,
+				edges: edges as ArenaEdges,
+				seed: seed as number,
+			}
 		: null;
 }
 
@@ -162,9 +169,9 @@ const KEPT = 10;
 /** A ship not heard from for this many milliseconds isn't drawn: its game has gone quiet. */
 export const QUIET = 1000;
 /**
- * How often a game that has gone back to the lobby, or been downed, says so again while the
- * fight lasts (and the captain's game, the boxes), for whoever wasn't listening the first time (a captain who arrived
- * later, a message lost on the way).
+ * How often a game that has gone back to the lobby, or been downed, says so again while the fight
+ * lasts (and the captain's game, the boxes), for whoever wasn't listening the first time: a
+ * captain who arrived later, a message lost on the way.
  */
 export const REPEAT = 2000;
 
@@ -185,9 +192,10 @@ export const hear = (trail: readonly Heard[], heard: Heard): Heard[] =>
 
 /**
  * Where a ship was at `time`: between the two positions heard around it, or the nearest one
- * when `time` is before the first or after the last (it isn't guessed ahead).
+ * when `time` is before the first or after the last (it isn't guessed ahead). In a `cave` whose
+ * sides join, from one to the other the short way, across a join if that is the way it flew.
  */
-export function whereAt(trail: readonly Heard[], time: number): Heard | null {
+export function whereAt(trail: readonly Heard[], time: number, cave?: Cave): Heard | null {
 	const first = trail[0];
 	const last = trail[trail.length - 1];
 	if (!first || !last || time + BEHIND - last.at > QUIET) return null;
@@ -201,12 +209,10 @@ export function whereAt(trail: readonly Heard[], time: number): Heard | null {
 		const near = k < 0.5 ? before : after;
 		// A crash or a ship back on its pad is a jump: never slid across.
 		if (before.c || after.c) return { ...near, at: time };
-		return {
-			...near,
-			at: time,
-			x: before.x + (after.x - before.x) * k,
-			y: before.y + (after.y - before.y) * k,
-		};
+		const { dx, dy } = cave
+			? apart(cave, before, after)
+			: { dx: after.x - before.x, dy: after.y - before.y };
+		return { ...near, at: time, x: before.x + dx * k, y: before.y + dy * k };
 	}
 	return first;
 }

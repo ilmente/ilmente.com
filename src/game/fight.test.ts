@@ -6,7 +6,9 @@ import { shotDown, startRace } from './race';
 import { DT, PHYSICS } from './ship';
 import { readNote, shotNote } from './together';
 
-const cave = buildCave(arenaMap({ type: 'dogfight', theme: 'bedrock', players: 2, seed: 5 }));
+const cave = buildCave(
+	arenaMap({ type: 'dogfight', theme: 'bedrock', edges: 'closed', players: 2, seed: 5 }),
+);
 const race = startRace(cave, 0);
 /** A ship in open air, well above its pad. */
 const ship = { ...race.ship, y: race.ship.y - 40, state: 'flying' as const };

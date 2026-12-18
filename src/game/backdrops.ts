@@ -545,20 +545,32 @@ function painted(id: BackdropId): Backdrop {
 	return backdrop;
 }
 
-/** Draws a backdrop for a camera at (x, y) in a cave of the given size. */
+/**
+ * Draws a backdrop for a camera at (x, y) in a cave of the given size. In a cave whose sides join
+ * (`wraps`), the world behind never jumps at a join: sideways, each layer goes round a whole number
+ * of times in the cave's width; up and down, it slides down to the middle of the cave and back.
+ */
 export function drawBackdrop(
 	ctx: CanvasRenderingContext2D,
 	id: BackdropId,
 	cam: { x: number; y: number },
-	cave: { width: number; height: number },
+	cave: { width: number; height: number; wraps?: boolean },
 	view: { width: number; height: number },
 	tick: number,
 ) {
 	const b = painted(id);
 	// Up and down, the layers slide only a little: by how far down the cave the camera is.
-	const down = cave.height > view.height ? cam.y / (cave.height - view.height) : 0;
+	const middle = (((cam.y + view.height / 2) % cave.height) + cave.height) % cave.height;
+	const down = cave.wraps
+		? 1 - Math.abs((2 * middle) / cave.height - 1)
+		: cave.height > view.height
+			? cam.y / (cave.height - view.height)
+			: 0;
 	for (const l of b.layers) {
-		const ox = Math.round((((cam.x * l.depth) % W) + W) % W);
+		const depth = cave.wraps
+			? (Math.max(1, Math.round((cave.width * l.depth) / W)) * W) / cave.width
+			: l.depth;
+		const ox = Math.round((((cam.x * depth) % W) + W) % W);
 		const oy = Math.round((H - view.height) * (0.5 + (down - 0.5) * Math.min(1, l.depth * 3)));
 		ctx.drawImage(l.canvas, -ox, -oy);
 		ctx.drawImage(l.canvas, W - ox, -oy);

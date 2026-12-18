@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ARENA_EDGES,
 	ARENA_TILE,
 	ARENA_TYPES,
 	type Arena,
@@ -18,19 +19,37 @@ const PLAYERS = [2, 3, 4, 6, 8, 10, 12];
 const SEEDS = Array.from({ length: 12 }, (_, i) => i * 7919 + 3);
 /** Hundreds of maps are made and checked: more time than one test usually takes. */
 const SLOW = 60_000;
-/** A round style and a blocky one (Night Shift's buildings), every type, size and number. */
+/**
+ * A round style and a blocky one (Night Shift's buildings), every type, both kinds of edges, every
+ * size and number. Made once, and checked by every test.
+ */
 const STYLES = ['bedrock', 'nightShift'] as const;
-const every = (): Arena[] =>
-	STYLES.flatMap((theme) =>
-		ARENA_TYPES.flatMap((type) =>
-			PLAYERS.flatMap((players) => SEEDS.map((seed) => ({ type, theme, players, seed }))),
+const ALL: { arena: Arena; map: ReturnType<typeof arenaMap> }[] = STYLES.flatMap((theme) =>
+	ARENA_TYPES.flatMap((type) =>
+		ARENA_EDGES.flatMap((edges) =>
+			PLAYERS.flatMap((players) =>
+				SEEDS.map((seed) => {
+					const arena = { type, theme, edges, players, seed };
+					return { arena, map: arenaMap(arena) };
+				}),
+			),
 		),
-	);
+	),
+);
+/** A map's tiles as a grid, joined round the sides when its edges are open. */
+const gridFor = ({ arena, map }: (typeof ALL)[number]) => gridOf(map.tiles, arena.edges === 'open');
 
 describe('a dogfight map', () => {
 	it('is the same map from the same four things, and another from another number', () => {
-		const arena: Arena = { type: 'battlefield', theme: 'theDeep', players: 6, seed: 42 };
+		const arena: Arena = {
+			type: 'battlefield',
+			theme: 'theDeep',
+			edges: 'closed',
+			players: 6,
+			seed: 42,
+		};
 		expect(arenaMap(arena)).toEqual(arenaMap(arena));
+		expect(arenaMap({ ...arena, edges: 'open' }).tiles).not.toEqual(arenaMap(arena).tiles);
 		expect(arenaMap({ ...arena, seed: 43 }).tiles).not.toEqual(arenaMap(arena).tiles);
 		expect(arenaMap({ ...arena, theme: 'geode' }).tiles).not.toEqual(arenaMap(arena).tiles);
 		expect(arenaMap(arena).theme).toBe('theDeep');
@@ -50,9 +69,9 @@ describe('a dogfight map', () => {
 	it(
 		'has a pad for every player, on rock, with air above',
 		() => {
-			for (const arena of every()) {
-				const map = arenaMap(arena);
-				const grid = gridOf(map.tiles);
+			for (const one of ALL) {
+				const { arena, map } = one;
+				const grid = gridFor(one);
 				expect(map.pads, JSON.stringify(arena)).toHaveLength(arena.players);
 				for (const pad of map.pads) {
 					for (const dx of [-1, 0, 1]) expect(grid.at(pad.x + dx, pad.y + 1)).toBe(false);
@@ -66,9 +85,9 @@ describe('a dogfight map', () => {
 	it(
 		'is wide everywhere: a circle of its width fits round every bit of air',
 		() => {
-			for (const arena of every()) {
-				const map = arenaMap(arena);
-				const grid = gridOf(map.tiles);
+			for (const one of ALL) {
+				const { arena } = one;
+				const grid = gridFor(one);
 				const { clear } = SHAPES[arena.type];
 				const square = isBlocky(arena.theme);
 				const roomy = roomyCells(grid, clear, square);
@@ -82,7 +101,7 @@ describe('a dogfight map', () => {
 					for (let dy = -clear; dy <= clear; dy++)
 						for (let dx = -clear; dx <= clear; dx++)
 							if (square || dx * dx + dy * dy <= clear * clear)
-								covered[(y + dy) * grid.cols + x + dx] = 1;
+								covered[grid.index(x + dx, y + dy)] = 1;
 				}
 				for (let y = 0; y < grid.rows; y++)
 					for (let x = 0; x < grid.cols; x++)
@@ -96,12 +115,12 @@ describe('a dogfight map', () => {
 	it(
 		'is one hall: from every pad, every other can be reached with room round the ship',
 		() => {
-			for (const arena of every()) {
-				const map = arenaMap(arena);
-				const grid = gridOf(map.tiles);
+			for (const one of ALL) {
+				const { arena, map } = one;
+				const grid = gridFor(one);
 				const { clear } = SHAPES[arena.type];
 				const roomy = roomyCells(grid, clear, isBlocky(arena.theme));
-				const all = pieces(roomy, grid.cols);
+				const all = pieces(roomy, grid.cols, grid.wraps);
 				const piece = new Map<number, number>();
 				all.forEach((cells, i) => {
 					for (const at of cells) piece.set(at, i);
@@ -117,14 +136,53 @@ describe('a dogfight map', () => {
 	it(
 		"spreads the pads out: nobody starts on anyone else's screen",
 		() => {
-			for (const arena of every()) {
-				const { pads } = arenaMap(arena);
+			for (const { arena, map } of ALL) {
+				const { pads, tiles } = map;
+				const cols = tiles[0]?.length ?? 0;
+				const rows = tiles.length;
+				// With open edges, the short way round.
+				const open = arena.edges === 'open';
+				const gap = (d: number, size: number) => (open ? Math.min(d, size - d) : d);
 				let nearest = Number.POSITIVE_INFINITY;
 				for (const a of pads)
 					for (const b of pads)
-						if (a !== b) nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.y - b.y) * ARENA_TILE);
+						if (a !== b)
+							nearest = Math.min(
+								nearest,
+								Math.hypot(gap(Math.abs(a.x - b.x), cols), gap(Math.abs(a.y - b.y), rows)) *
+									ARENA_TILE,
+							);
 				// A screen is 320 × 200, with the ship in the middle.
 				expect(nearest, JSON.stringify(arena)).toBeGreaterThan(320);
+			}
+		},
+		SLOW,
+	);
+
+	it(
+		'with open edges, has no wall: rock and air carry on round every side, the joins through air',
+		() => {
+			for (const { arena, map } of ALL) {
+				if (arena.edges !== 'open') continue;
+				const { tiles } = map;
+				const cols = tiles[0]?.length ?? 0;
+				const rows = tiles.length;
+				expect(map.wraps, JSON.stringify(arena)).toBe(true);
+				// Air at every edge: nothing walls the map in.
+				const air = (x: number, y: number) => tiles[y]?.[x] === '.';
+				const column = (x: number) => tiles.filter((_, y) => air(x, y)).length;
+				const row = (y: number) => [...(tiles[y] ?? '')].filter((c) => c === '.').length;
+				expect(column(0) + column(cols - 1), JSON.stringify(arena)).toBeGreaterThan(0);
+				expect(row(0) + row(rows - 1), JSON.stringify(arena)).toBeGreaterThan(0);
+				// The joins go through the most open air there is: the first column and row have as much as
+				// any other, give or take the width of a circle of room.
+				const most = Math.max(...Array.from({ length: cols }, (_, x) => column(x)));
+				expect(column(0), JSON.stringify(arena)).toBeGreaterThan(most * 0.6);
+				// No pad is cut by a join.
+				for (const pad of map.pads) {
+					expect(pad.x - 3).toBeGreaterThanOrEqual(0);
+					expect(pad.x + 3).toBeLessThan(cols);
+				}
 			}
 		},
 		SLOW,
@@ -151,7 +209,7 @@ describe('a dogfight map', () => {
 		};
 		for (const type of ARENA_TYPES)
 			for (const seed of SEEDS.slice(0, 4)) {
-				const arena = { type, players: 8, seed };
+				const arena = { type, edges: 'closed' as const, players: 8, seed };
 				const city = straight(arenaMap({ ...arena, theme: 'nightShift' }).tiles);
 				const rock = straight(arenaMap({ ...arena, theme: 'bedrock' }).tiles);
 				expect(city, `${type} ${seed}`).toBeGreaterThan(rock * 2);
@@ -160,7 +218,7 @@ describe('a dogfight map', () => {
 
 	it('builds into a cave the game can fly, every pad flat, each player starting on their own', () => {
 		for (const type of ARENA_TYPES) {
-			const map = arenaMap({ type, theme: 'permafrost', players: 8, seed: 1 });
+			const map = arenaMap({ type, theme: 'permafrost', edges: 'closed', players: 8, seed: 1 });
 			const cave = buildCave(map);
 			expect(cave.pads).toHaveLength(8);
 			cave.pads.forEach((pad, i) => {

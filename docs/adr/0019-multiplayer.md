@@ -1,6 +1,6 @@
 # 0019. Multiplayer: rooms anyone can host
 
-- **Status:** Accepted (approved whole by the owner, 2026-12-18: "approve them all and comply"); stage 6 is still to build
+- **Status:** Accepted (approved whole by the owner, 2026-12-18: "approve them all and comply"); stages 1 to 6 built, hit points (stage 7) later
 - **Date:** 2026-12-16
 
 ## Context
@@ -141,6 +141,7 @@ The ten tracks are made for racing. A dogfight map is made on the spot (`src/gam
 - **A style:** one of the ten themes, with its look and its physics (water is floaty, ice slides, space has no grip). The style shapes the map too: another style, another map.
   - **Night Shift is buildings** (owner, 2026-12-18: "the night shift should be square… it's buildings"): its maps are blocky, every wall straight and every corner square. Its rock comes in blocks of 4 tiles, and room is measured in squares instead of circles. The other nine are rounded rock.
 - **How many players:** the map grows with them past four. Four or fewer get the map for four, with fewer pads (owner, 2026-12-18: "four and below, it should be like four, just with less players").
+- **Edges** (stage 6): Closed, rock all round; or Open, no wall anywhere, every side joining the opposite one.
 - **A number,** picked at random by the captain's game.
 
 The same four always give the same map, so the captain's game only sends them, and every game builds the map itself, in a fraction of a second. It is never sent over the network.
@@ -167,6 +168,7 @@ The owner's rules (2026-12-18), which the tests check on every type, 2 to 12 pla
 - **Wide everywhere:** "the space to navigate has to be quite wide". Every bit of air is inside a circle 7 tiles across (112 pixels) for Battlefield, 9 (144 pixels) for Dogfight; in Night Shift, a square as wide. The ship is 13 pixels long.
 - **Night Shift is square:** its walls run straight more than twice as far, on average, as a rounded style's before they step.
 - **One hall:** from every pad, every other can be reached with that much room round the ship.
+- **With open edges, all of that the short way round:** room, the hall and the distance between pads are measured across the joins too; the joins themselves run through the most open air the map has; no pad is within 5 tiles of one.
 - **Nobody starts on anyone else's screen:** no two pads closer than 320 pixels, a screen's width. Measured over 80 numbers for every size, the closest two were 336 pixels apart.
 - **A pad for every player,** on rock, with air above it.
 - **The same four things give the same map;** another number or another style gives another.
@@ -184,11 +186,13 @@ As approved from mock-ups (owner, 2026-12-18):
 - **Right, for the captain to choose** (everyone sees it):
   - **Type,** between two chevrons: Left and Right switch between Battlefield and Dogfight.
   - **Style,** between two chevrons: Left and Right go through the ten.
+  - **Edges** (stage 6), between two chevrons: Closed or Open.
   - **A picture of the style:** a wide piece of that world, at half size, to show what it looks like; as wide as the map.
   - **The map,** whole, just made, each pad in its player's colour. It is made again whenever the type, the style or the number of players changes.
   - **Regenerate map:** another map with the same type and style.
   - **Fight!** starts it.
-- **Keys:** Up and Down move through the four; Left and Right change Type and Style; Enter regenerates or starts. On a phone: Up, Down and Fly, which also steps Type and Style on.
+- **Keys:** Up and Down move through the five; Left and Right change Type, Style and Edges; Enter regenerates or starts. On a phone: Up, Down and Fly, which also steps Type, Style and Edges on.
+- **Everyone sees it** (owner, 2026-12-18: "everyone should see the style, and everyone should see the map… so we can choose… on a conversation"): the others see Type, Style, Edges, the style's picture and the map as the captain changes them, without the chevrons and the two buttons. Checked in a room with a second player on 2026-12-18.
 - **As built:** the captain's game picks a random number on its own, and says its pick (type, style, number) to everyone whenever it changes or someone arrives; the map in everyone's lobby is made from it, for everyone in the room, so they all see the one the fight will be on. The style's picture is taken just above the first pad of the first cave, in that style. Both pictures are 112 game pixels wide, so the lobby fits the game's normal window. Fight! sends the pick in the round's start; every game makes the same map for those in the round, and each player starts on the pad of their place in arrival order (`startRace(cave, pad)`). Until stage 4, a fight ends when everyone has gone back to the lobby or the captain ends it.
 - **`?arenas`,** a gallery like `?themes` (`/programs/thrust-issues?arenas`): every style with both types, whole, each pad marked in a colour of its own, for the owner to review. Buttons made them for 2 to 12 players, and from another number. Taken out on 2026-12-18, with `?themes` (owner: "those are just pages… we will regenerate them, but differently"); the generator and its tests stay.
 
@@ -263,13 +267,21 @@ Approved by the owner on 2026-12-18. The room, the host app and its download are
    - **How hard:** moderate, about as much as stage 4. The icons are new pixel art, to approve first. A continuous stream is many shots: the plan was to send Spiral's 12 streams as one note per volley, not one per shot, so the room isn't flooded; as built, nothing is sent at all (below).
    - **As built** (`src/game/packages.ts`): the captain's game puts a box in open air every 5 s, while there are fewer than one for every two players (two at least), and says the boxes and the last gifts every 2 s and whenever they change. A ship that flies within 11 pixels of a box asks for it; the captain's game gives it to the first to ask. Spiral (12 barrels, a volley at every step of the game, turning under a quarter of a turn a second) and Beam (one barrel, a shot at every step) fly straight, unpulled by gravity, and stop at rock; nobody sends them: every game makes them from where it sees that ship, and the game that is hit decides, as with any shot. Therapy is the shield, and nothing hits it; Reverse swaps everyone else's Left and Right, and the top of their screen says whose it is. Each lasts 10 s, with a timer under the fuel gauge.
    - **Ropes, not sprays** (owner, 2026-12-18, after playing: "almost a rope… like a laser that curves", as Gravitation's laser, a line while you hold steady that only fans out as you turn): first built as a volley every 3 steps, which read as a spray. Now each barrel fires at every step, faster (Spiral 220 px/s, Beam 360), and the Spiral turns half as fast, so each stream is a line of shots that touch, curving as the gun turns.
-6. **Map types: Dogfight or Battlefield, closed or open.** (Owner, 2026-12-18. Not built yet: the mock-ups come first.) The types are renamed: **Dogfight** (very open, few obstacles; it was Open) and **Battlefield** (more rock, more places to hide). And a second choice: **Closed**, with rock all round as now, or **Open**, with no wall at the sides: fly off one side and come back in from the other.
+6. **Map types: Dogfight or Battlefield, closed or open.** (Built, 2026-12-18, from the approved mock-ups.) The types are renamed: **Dogfight** (very open, few obstacles; it was Open) and **Battlefield** (more rock, more places to hide). And a second choice, **Edges**: **Closed**, with rock all round as now, or **Open**: fly off one side and come back in from the other.
+   - **Open on all four sides** (owner, after the first mock-ups, which kept top and bottom closed: "I would like to have an open map on all sides, left, right, top, and bottom"). Fall off the bottom and you come in at the top.
+   - **You see where the joins are** (owner: "a little marker that says you're crossing… it's the same mark as the goal, so… a different colour, less prominent, or half opaque"; of three options, "marker 1"): a dotted white line, half see-through, along each join. Not yellow, so nobody takes it for a gate.
    - **How:** the generator makes maps that join up at the sides (its noise can already repeat sideways). The game then has to wrap everything round: the ship, shots, other ships (smoothed the short way across the join), packages, the camera and the picture (drawn twice across the join), and the minimap.
-   - **How hard:** the hardest of the three: it touches the physics and the drawing everywhere a position is used. Top and bottom stay closed: gravity pulls down, so wrapping there would only drop ships through the floor.
+   - **How hard:** the hardest of the three: it touches the physics and the drawing everywhere a position is used. (The first plan kept top and bottom closed; the owner wanted them open, and so they are.)
+   - **As built:**
+     - **The map** (`arenas.ts`): its noise repeats both ways, so the rock carries on round every side; room and the hall are measured across the joins; then the map is turned so the joins go through the column and the row with the most room, and seldom cut rock. A map that wraps says so (`wraps`), and the game builds it so that past one side is the other (`cellAt`), the rock's wobble and edges joining up too.
+     - **Flying:** after every step the ship, its bullets, the sparks and everyone's shots are brought back inside the map (`inside`, `cave.ts`). Anything measured between two things (a hit, a box reached, another ship smoothed between two positions) is measured the short way round (`apart`).
+     - **Drawing:** the camera never stops at an edge; the map is drawn once more past each join on screen (up to four times at a corner), with everything on it. The world behind never jumps at a join: sideways each layer goes round a whole number of times in the map's width, and up and down it slides to the middle of the map and back; snow, embers and the like drift the same way. The minimap shows the map once, without walls.
+     - **The lobby** has the third choice, Edges; the bottom bar says Open for an open map ("Bedrock · Battlefield · Open"). A pick from an older page, without edges, is closed.
+     - **Tried** with the tests (a ship flying off one side and in at the other, a hit across a join, another ship smoothed across one, every map checked both ways) and in a room with two scripted players: the lobby, a fight starting next to a join, and a corner with both joins on screen.
    - **Done ahead:** the rename (Open is Dogfight, on screen and in the code) went in with the check of 2026-12-18, so that "Open" never means two things.
 7. **Later:** hit points, so a ship takes more than one hit.
 
-Stages 4 to 6 are approved as a plan; each is shown as mock-ups first and built once those are approved.
+Stages 4 to 6 were approved as a plan; each was shown as mock-ups first and built once those were approved.
 
 ## Questions for the owner
 

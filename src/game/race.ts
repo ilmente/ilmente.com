@@ -7,6 +7,7 @@ import {
 	crosses,
 	hash,
 	inRect,
+	inside,
 	type Pad,
 	type Point,
 	type Rect,
@@ -195,7 +196,8 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 		}
 	} else {
 		const before = race.ship;
-		const flown = fly(before, input, cave, solidOf(cave, race), god);
+		// On a map whose sides join, a ship that flies off one comes back in on the other.
+		const flown = inside(cave, fly(before, input, cave, solidOf(cave, race), god));
 		// In therapy the tank never empties: with nothing to blow up, an empty one would leave the
 		// ship lying where it fell, for good.
 		const ship = god ? { ...flown, fuel: PHYSICS.fuel } : flown;
@@ -317,7 +319,7 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 		coming.push(moved);
 	}
 	next.shots = coming;
-	next.bullets = flying;
-	next.sparks = sparks;
+	next.bullets = flying.map((b) => inside(cave, b));
+	next.sparks = sparks.map((s) => inside(cave, s));
 	return next;
 }
