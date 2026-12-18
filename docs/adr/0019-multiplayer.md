@@ -139,7 +139,8 @@ The ten tracks are made for racing. A dogfight map is made on the spot (`src/gam
 
 - **A type:** Battlefield, or Open (below).
 - **A style:** one of the ten themes, with its look and its physics (water is floaty, ice slides, space has no grip). The style shapes the map too: another style, another map.
-- **How many players:** the map grows with them.
+  - **Night Shift is buildings** (owner, 2026-12-18: "the night shift should be square… it's buildings"): its maps are blocky, every wall straight and every corner square. Its rock comes in blocks of 4 tiles, and room is measured in squares instead of circles. The other nine are rounded rock.
+- **How many players:** the map grows with them past four. Four or fewer get the map for four, with fewer pads (owner, 2026-12-18: "four and below, it should be like four, just with less players").
 - **A number,** picked at random by the captain's game.
 
 The same four always give the same map, so the captain's game only sends them, and every game builds the map itself, in a fraction of a second. It is never sent over the network.
@@ -160,12 +161,13 @@ More types can be added later.
 
 ### Big, and wide everywhere
 
-The owner's rules (2026-12-18), which the tests check on every type, 2 to 12 players and a dozen numbers:
+The owner's rules (2026-12-18), which the tests check on every type, 2 to 12 players and a dozen numbers, in a rounded style and in Night Shift:
 
-- **Big:** "the map cannot be a small map… otherwise we're going to eat each other really fast". About 20 screens for two players, about 50 for twelve.
-- **Wide everywhere:** "the space to navigate has to be quite wide". Every bit of air is inside a circle 7 tiles across (112 pixels) for Battlefield, 9 (144 pixels) for Open. The ship is 13 pixels long.
+- **Big:** "the map cannot be a small map… otherwise we're going to eat each other really fast". About 20 screens for four players or fewer, about 50 for twelve.
+- **Wide everywhere:** "the space to navigate has to be quite wide". Every bit of air is inside a circle 7 tiles across (112 pixels) for Battlefield, 9 (144 pixels) for Open; in Night Shift, a square as wide. The ship is 13 pixels long.
+- **Night Shift is square:** its walls run straight more than twice as far, on average, as a rounded style's before they step.
 - **One hall:** from every pad, every other can be reached with that much room round the ship.
-- **Nobody starts on anyone else's screen:** no two pads closer than 320 pixels, a screen's width. Measured over 80 numbers for every size, the closest two were 355 pixels apart.
+- **Nobody starts on anyone else's screen:** no two pads closer than 320 pixels, a screen's width. Measured over 80 numbers for every size, the closest two were 336 pixels apart.
 - **A pad for every player,** on rock, with air above it.
 - **The same four things give the same map;** another number or another style gives another.
 

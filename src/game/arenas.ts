@@ -29,18 +29,35 @@ export const SHAPES: Record<ArenaType, { size: number; level: number; clear: num
 	open: { size: 12, level: 0.84, clear: 4 },
 };
 
-/** The map grows with the players: about 20 screens for two, 50 for twelve. */
-export const arenaSize = (players: number) => ({ cols: 64 + players * 7, rows: 40 + players * 4 });
+/**
+ * The map grows with the players past four: about 20 screens for four, 50 for twelve. Four or
+ * fewer get the map for four, with fewer pads (owner, 2026-12-18: "four and below, it should be
+ * like four, just with less players").
+ */
+const MAP_FOR_AT_LEAST = 4;
+export const arenaSize = (players: number) => {
+	const sized = Math.max(players, MAP_FOR_AT_LEAST);
+	return { cols: 64 + sized * 7, rows: 40 + sized * 4 };
+};
 
 /** A floating ledge for a pad, where no rock is near enough: as wide as a pad and a half. */
 const LEDGE = { left: 3, right: 2, depth: 2 };
 
-/** Offsets inside a circle of `radius` tiles. */
-const disc = (radius: number): [number, number][] => {
+/**
+ * Styles of buildings, whose maps are blocky: every wall straight, every corner square (owner,
+ * 2026-12-18: "the night shift should be square because it's buildings"). Their rock comes in
+ * blocks of BLOCK tiles, and room is measured in squares instead of circles.
+ */
+const BLOCKY: readonly ThemeId[] = ['nightShift'];
+const BLOCK = 4;
+export const isBlocky = (theme: ThemeId): boolean => BLOCKY.includes(theme);
+
+/** Offsets inside a circle of `radius` tiles, or a square as wide, for a blocky map. */
+const disc = (radius: number, square = false): [number, number][] => {
 	const cells: [number, number][] = [];
 	for (let dy = -radius; dy <= radius; dy++)
 		for (let dx = -radius; dx <= radius; dx++)
-			if (dx * dx + dy * dy <= radius * radius) cells.push([dx, dy]);
+			if (square || dx * dx + dy * dy <= radius * radius) cells.push([dx, dy]);
 	return cells;
 };
 
@@ -68,11 +85,11 @@ class Grid {
 }
 
 /**
- * Where a circle of `radius` tiles fits, all of it in air: the places a ship can be with room
- * round it. Exported for the tests, which check the map against it.
+ * Where a circle of `radius` tiles fits (a square, in a blocky map), all of it in air: the places
+ * a ship can be with room round it. Exported for the tests, which check the map against it.
  */
-export function roomyCells(grid: Grid, radius: number): Uint8Array {
-	const round = disc(radius);
+export function roomyCells(grid: Grid, radius: number, square = false): Uint8Array {
+	const round = disc(radius, square);
 	const roomy = new Uint8Array(grid.cols * grid.rows);
 	for (let y = 0; y < grid.rows; y++)
 		for (let x = 0; x < grid.cols; x++) if (grid.roomy(x, y, round)) roomy[y * grid.cols + x] = 1;
@@ -116,28 +133,40 @@ export const gridOf = (tiles: readonly string[]): Grid => {
  */
 const HALL_AT_LEAST = { battlefield: 0.3, open: 0.4 } as const;
 
-/** The biggest piece of room, from the noise for `pattern`, and how much of the map it is. */
-function hallOf(type: ArenaType, cols: number, rows: number, pattern: number): number[] {
+/**
+ * The biggest piece of room, from the noise for `pattern`. In a blocky map the noise is read once
+ * per block, so the rock comes in blocks.
+ */
+function hallOf(
+	type: ArenaType,
+	cols: number,
+	rows: number,
+	pattern: number,
+	blocky: boolean,
+): number[] {
 	const { size, level, clear } = SHAPES[type];
 	const noise = new Grid(cols, rows);
+	const snap = (v: number) => (blocky ? Math.floor(v / BLOCK) * BLOCK : v);
 	for (let y = 3; y < rows - 3; y++)
-		for (let x = 3; x < cols - 3; x++) noise.set(x, y, valueNoise(x, y, size, pattern) < level);
-	return pieces(roomyCells(noise, clear), cols)[0] ?? [];
+		for (let x = 3; x < cols - 3; x++)
+			noise.set(x, y, valueNoise(snap(x), snap(y), size, pattern) < level);
+	return pieces(roomyCells(noise, clear, blocky), cols)[0] ?? [];
 }
 
 /** Makes the map. The same arena always gives the same map. */
 export function arenaMap({ type, theme, players, seed }: Arena): CaveMap {
 	const { clear } = SHAPES[type];
 	const { cols, rows } = arenaSize(players);
+	const blocky = isBlocky(theme);
 
 	// Where a ship has room all round it; only the biggest piece of that stays, and the air is
-	// what those circles cover. Anything narrower, and any pocket off it, is rock again.
-	const round = disc(clear);
+	// what those circles (squares) cover. Anything narrower, and any pocket off it, is rock again.
+	const round = disc(clear, blocky);
 	let hall: number[] = [];
 	// The style is part of the pattern too: another style, another map.
 	const style = Object.keys(themes).indexOf(theme) + 1;
 	for (let attempt = 0; attempt < 12; attempt++) {
-		const found = hallOf(type, cols, rows, (seed * 16 + attempt) * 11 + style);
+		const found = hallOf(type, cols, rows, (seed * 16 + attempt) * 11 + style, blocky);
 		if (found.length > hall.length) hall = found;
 		if (hall.length >= HALL_AT_LEAST[type] * cols * rows) break;
 	}
@@ -206,7 +235,9 @@ export function arenaMap({ type, theme, players, seed }: Arena): CaveMap {
 		const reach = 2 * clear + 2;
 		for (let y = y0 - reach; y <= y1 + reach; y++)
 			for (let x = x0 - reach; x <= x1 + reach; x++) {
-				const away = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+				const dx = Math.max(x0 - x, 0, x - x1);
+				const dy = Math.max(y0 - y, 0, y - y1);
+				const away = blocky ? Math.max(dx, dy) : Math.hypot(dx, dy);
 				if (away >= clear + 1 && away <= clear + 2)
 					for (const [dx, dy] of round) grid.set(x + dx, y + dy, true);
 			}
