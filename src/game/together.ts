@@ -39,13 +39,22 @@ export const pickOfRound = (d: unknown): Pick | null =>
  * - `ship`: where its ship is (`a` is the angle in steps, `f` the flame, `c` crashed);
  * - `done`: it went through the last gate, in `time` seconds;
  * - `out`: it went back to the lobby before finishing;
- * - `pick`: the captain's game, in the lobby: the map picked for the next fight.
+ * - `pick`: the captain's game, in the lobby: the map picked for the next fight;
+ * - `shot`: it fired, from (x, y) at (vx, vy) pixels a second (fight.ts);
+ * - `downs`: who has downed its ship so far in this fight, in order (0: it crashed).
  */
 export type Note =
 	| { kind: 'ship'; x: number; y: number; a: number; f: boolean; c: boolean }
 	| { kind: 'done'; time: number }
 	| { kind: 'out' }
-	| ({ kind: 'pick' } & Pick);
+	| ({ kind: 'pick' } & Pick)
+	| { kind: 'shot'; x: number; y: number; vx: number; vy: number }
+	| { kind: 'downs'; by: number[] };
+
+/** No shot is faster than this many pixels a second: a ship's speed and a bullet's, and some. */
+const FASTEST = 2000;
+/** The longest list of downs said: more than any fight to 10 can have. */
+const MOST_DOWNS = 200;
 
 const isNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
@@ -71,6 +80,20 @@ export function readNote(d: unknown): Note | null {
 			const pick = readPick(n);
 			return pick ? { kind: 'pick', ...pick } : null;
 		}
+		case 'shot':
+			return isNumber(n.x) &&
+				isNumber(n.y) &&
+				isNumber(n.vx) &&
+				isNumber(n.vy) &&
+				Math.hypot(n.vx, n.vy) <= FASTEST
+				? { kind: 'shot', x: n.x, y: n.y, vx: n.vx, vy: n.vy }
+				: null;
+		case 'downs':
+			return Array.isArray(n.by) &&
+				n.by.length <= MOST_DOWNS &&
+				n.by.every((id) => Number.isInteger(id) && id >= 0)
+				? { kind: 'downs', by: n.by as number[] }
+				: null;
 		default:
 			return null;
 	}
@@ -95,8 +118,9 @@ const KEPT = 10;
 /** A ship not heard from for this many milliseconds isn't drawn: its game has gone quiet. */
 export const QUIET = 1000;
 /**
- * How often a game that has finished, or gone back to the lobby, says so again while the round
- * lasts, for whoever wasn't listening the first time (a captain who arrived later).
+ * How often a game that has finished, or gone back to the lobby, or been downed, says so again
+ * while the round lasts, for whoever wasn't listening the first time (a captain who arrived
+ * later, a message lost on the way).
  */
 export const REPEAT = 2000;
 
@@ -140,3 +164,12 @@ export function whereAt(trail: readonly Heard[], time: number): Heard | null {
 	}
 	return first;
 }
+
+/** A shot as the others are told about it: rounded to a tenth of a pixel. */
+export const shotNote = (b: { x: number; y: number; vx: number; vy: number }): Note => ({
+	kind: 'shot',
+	x: Math.round(b.x * 10) / 10,
+	y: Math.round(b.y * 10) / 10,
+	vx: Math.round(b.vx * 10) / 10,
+	vy: Math.round(b.vy * 10) / 10,
+});

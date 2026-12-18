@@ -1,0 +1,107 @@
+// The fight (docs/adr/0019, stage 4): everyone's shots, who was hit, and the score.
+//
+// Each game sends its shots as it fires them, and every game flies everyone's shots with the same
+// physics. A hit is decided by the game whose ship was hit: it says who shot it down. Each game
+// keeps the list of who downed it (0 for a crash into rock) and says it whole, again and again,
+// so the score everyone works out from those lists is the same, even if a message goes missing.
+import { AIR, type Cave, cellAt } from './cave';
+import { DT, gravity, onShip, PHYSICS, type Ship } from './ship';
+
+/** The first to this many kills wins the fight. */
+export const FIRST_TO = 10;
+
+/** Another player's shot, flown here too: whose it is, where it is and how fast it goes. */
+export interface Shot {
+	from: number;
+	x: number;
+	y: number;
+	vx: number;
+	vy: number;
+	/** Seconds left before it fades, as the shooter's own (PHYSICS.bullet.life). */
+	life: number;
+}
+
+export const shotFrom = (
+	from: number,
+	{ x, y, vx, vy }: { x: number; y: number; vx: number; vy: number },
+): Shot => ({ from, x, y, vx, vy, life: PHYSICS.bullet.life });
+
+/**
+ * One step of the others' shots, as the shooter's own bullets fly: falling, fading, stopped by
+ * rock. One that touches `ship` (checked half way too, so it can't slip past a wing tip) is a
+ * hit: it goes, and says who fired it.
+ */
+export function stepShots(
+	shots: readonly Shot[],
+	cave: Cave,
+	ship: Ship | null,
+): { shots: Shot[]; hitBy: number | null } {
+	let hitBy: number | null = null;
+	const flying: Shot[] = [];
+	for (const shot of shots) {
+		const moved = {
+			...shot,
+			x: shot.x + shot.vx * DT,
+			y: shot.y + shot.vy * DT,
+			vy: shot.vy + gravity(cave) * DT,
+			life: shot.life - DT,
+		};
+		if (moved.life <= 0) continue;
+		const half = { x: (shot.x + moved.x) / 2, y: (shot.y + moved.y) / 2 };
+		if (
+			hitBy === null &&
+			ship &&
+			ship.state !== 'crashed' &&
+			(onShip(ship, half.x, half.y) || onShip(ship, moved.x, moved.y))
+		) {
+			hitBy = shot.from;
+			continue;
+		}
+		if (cellAt(cave, Math.round(moved.x), Math.round(moved.y)) !== AIR) continue;
+		flying.push(moved);
+	}
+	return { shots: flying, hitBy };
+}
+
+export interface Score {
+	kills: number;
+	deaths: number;
+}
+
+/**
+ * The score, from every player's list of who downed them (0: a crash). A kill counts for whoever
+ * fired the shot; a death for whoever was downed, however.
+ */
+export function scoreOf(downs: ReadonlyMap<number, readonly number[]>): Map<number, Score> {
+	const score = new Map<number, Score>();
+	const of = (id: number) => {
+		let s = score.get(id);
+		if (!s) {
+			s = { kills: 0, deaths: 0 };
+			score.set(id, s);
+		}
+		return s;
+	};
+	for (const [victim, by] of downs) {
+		of(victim).deaths += by.length;
+		for (const killer of by) if (killer !== 0 && killer !== victim) of(killer).kills++;
+	}
+	return score;
+}
+
+/**
+ * Whoever has reached FIRST_TO kills; with two there at once, the one with more, then the one who
+ * came to the room first (the smaller number). Nobody yet is null.
+ */
+export function winnerOf(score: ReadonlyMap<number, Score>, firstTo = FIRST_TO): number | null {
+	let best: number | null = null;
+	let most = 0;
+	for (const [id, { kills }] of score) {
+		if (kills < firstTo) continue;
+		if (best === null || kills > most || (kills === most && id < best)) {
+			best = id;
+			most = kills;
+		}
+	}
+	return best;
+}

@@ -129,3 +129,36 @@ export function MapPicture({ pick, colours }: { pick: Pick; colours: readonly st
 	}, [map, pick.theme, colours]);
 	return <canvas ref={canvas} className="lobby__picture" />;
 }
+
+/** The fight's score, as a table: each player's ship and name in their colour, kills, deaths. */
+export function ScoreTable({
+	rows,
+	labels,
+}: {
+	rows: readonly { name: string; colour: string; kills: number; deaths: number }[];
+	labels: { kills: string; deaths: string };
+}) {
+	return (
+		<table className="score">
+			<thead>
+				<tr>
+					<th colSpan={2} />
+					<th>{labels.kills}</th>
+					<th>{labels.deaths}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map((row) => (
+					<tr key={row.name}>
+						<td>
+							<ShipIcon colour={row.colour} />
+						</td>
+						<td style={{ color: row.colour }}>{row.name}</td>
+						<td>{row.kills}</td>
+						<td>{row.deaths}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	);
+}

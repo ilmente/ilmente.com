@@ -10,8 +10,9 @@ import { ARENA_TYPES, arenaMap, newSeed } from './arenas';
 import { buildCave, type Cave, caveOf } from './cave';
 import { ADDRESS, type Cheat, type Cheats, typeKey } from './cheats';
 import { shipColour } from './colours';
+import { FIRST_TO, type Shot, scoreOf, shotFrom, stepShots, winnerOf } from './fight';
 import { ArenaGallery, ThemeGallery } from './Gallery';
-import { MapPicture, ShipIcon, StylePicture } from './Lobby';
+import { MapPicture, ScoreTable, ShipIcon, StylePicture } from './Lobby';
 import {
 	type Connection,
 	finalName,
@@ -27,8 +28,8 @@ import {
 	typedRoom,
 } from './net';
 import { paintCave, paintSunset, paintVeil } from './paint';
-import { advance, type Race, startRace } from './race';
-import { drawFrame, type Flyer, type Other, VIEW } from './render';
+import { advance, burstAt, type Race, RESPAWN, shotDown, startRace } from './race';
+import { drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
 import { DT, type Input } from './ship';
 import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
@@ -45,6 +46,7 @@ import {
 	roundOf,
 	SEND_EVERY,
 	shipNote,
+	shotNote,
 	whereAt,
 } from './together';
 import { type Track, tracks } from './tracks';
@@ -83,6 +85,8 @@ type Bests = Record<string, number>;
 const FINISH_PAUSE = 800;
 /** Milliseconds between the last ship finishing a round and everyone going back to the lobby. */
 const ROUND_OVER = 3000;
+/** Milliseconds the winner and the score stay on screen before everyone goes back to the lobby. */
+const WINNER_SHOWN = 5000;
 
 const isName = (value: unknown): value is string => typeof value === 'string';
 
@@ -207,7 +211,17 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	/** In a round: where the other ships were heard to be, who has finished and in what time, who
 	 * went back to the lobby early, and what this game said about itself (finished, or out). */
 	const others = useRef(new Map<number, Heard[]>());
-	const [times, setTimes] = useState<Record<number, number>>({});
+	/** In a fight: the others' shots, flown here too; who downed each player (0: a crash), and so
+	 * this one; this player's own pad; who shot it down last, while it is down; the winner. */
+	const shots = useRef<Shot[]>([]);
+	const downsRef = useRef<ReadonlyMap<number, readonly number[]>>(new Map());
+	const [downs, setDowns] = useState<ReadonlyMap<number, readonly number[]>>(new Map());
+	/** Which fight those lists are from: the last one's stay for the lobby until the next starts. */
+	const [downsFrom, setDownsFrom] = useState(0);
+	const myDowns = useRef<number[]>([]);
+	const myPad = useRef(0);
+	const [shotBy, setShotBy] = useState<number | null>(null);
+	const winnerRef = useRef<number | null>(null);
 	const [outs, setOuts] = useState<number[]>([]);
 	const told = useRef<Note | null>(null);
 	/** The map for the next fight: the captain's own pick, or as the captain's game says it. */
@@ -295,9 +309,13 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			const { x, y, a, f, c } = note;
 			const trail = others.current.get(from) ?? [];
 			others.current.set(from, hear(trail, { at: performance.now(), x, y, a, f, c }));
-		} else if (note?.kind === 'done')
-			setTimes((t) => (t[from] === note.time ? t : { ...t, [from]: note.time }));
-		else if (note?.kind === 'out') {
+		} else if (note?.kind === 'shot') shots.current.push(shotFrom(from, note));
+		else if (note?.kind === 'downs') {
+			// Downed again: it bursts where it was last seen.
+			const seen = others.current.get(from)?.at(-1);
+			if (recordDowns(from, note.by) && seen && race.current && phaseRef.current === 'round')
+				race.current = burstAt(race.current, seen.x, seen.y);
+		} else if (note?.kind === 'out') {
 			// Back in the lobby: its ship leaves the cave now, not when it goes quiet.
 			others.current.delete(from);
 			setOuts((o) => (o.includes(from) ? o : [...o, from]));
@@ -305,6 +323,26 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			const { type, theme, seed } = note;
 			setHeardPick({ type, theme, seed });
 		}
+	};
+
+	/** A player's list of who downed them, if it is longer than the one known: lists only grow. */
+	const recordDowns = (id: number, by: readonly number[]): boolean => {
+		if (by.length <= (downsRef.current.get(id)?.length ?? 0)) return false;
+		const next = new Map(downsRef.current);
+		next.set(id, [...by]);
+		downsRef.current = next;
+		setDowns(next);
+		return true;
+	};
+
+	/** This ship downed: by another player's shot, or by a crash (0). Everyone is told. */
+	const downed = (by: number) => {
+		myDowns.current = [...myDowns.current, by];
+		recordDowns(roomRef.current.you, myDowns.current);
+		connection.current?.say({ kind: 'downs', by: myDowns.current });
+		if (by === 0) return;
+		setShotBy(by);
+		window.setTimeout(() => setShotBy(null), RESPAWN * 1000);
 	};
 
 	/** Says something about this game in the round, and keeps it to say again (see REPEAT). */
@@ -328,7 +366,6 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		connection.current?.leave();
 		roundRef.current = null;
 		setRoom(NOBODY);
-		setTimes({});
 		setOuts([]);
 		connection.current = join(at, chosen, setRoom, hearNote);
 		go('lobby');
@@ -366,9 +403,16 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			}
 		}
 		if (!round) return;
-		setTimes({});
 		setOuts([]);
 		told.current = null;
+		// A new fight: no shots, nobody downed, no winner.
+		shots.current = [];
+		myDowns.current = [];
+		downsRef.current = new Map();
+		setDowns(downsRef.current);
+		setDownsFrom(round.id);
+		setShotBy(null);
+		winnerRef.current = null;
 		const pick = pickOfRound(round.d);
 		const pad = round.players.indexOf(roomRef.current.you);
 		if (pad < 0) return;
@@ -379,33 +423,45 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		} else if (phaseRef.current === 'lobby') {
 			// Everyone makes the same map, for everyone who was in the room, and starts on their
 			// own pad: the first to arrive on the first, and so on.
+			myPad.current = pad;
 			showFight(pick, round.players.length, pad);
 			setResult(null);
 			go('round');
 		}
 	}, [round]);
 
-	// While a round lasts, a game that finished or went back says so again now and then.
+	// While a round lasts, a game that went back says so again now and then, and so does one that
+	// has been downed: who downed it, all of it, so nobody's score misses one.
 	useEffect(() => {
 		if (!round) return;
 		const timer = window.setInterval(() => {
 			if (told.current) connection.current?.say(told.current);
+			if (myDowns.current.length) connection.current?.say({ kind: 'downs', by: myDowns.current });
 		}, REPEAT);
 		return () => window.clearInterval(timer);
 	}, [round]);
 
-	// The captain's game ends the round once nobody is flying it any more: everyone finished, went
-	// back to the lobby, or left the room. A moment's pause first, to see the last one finish.
+	// The captain's game ends the round once nobody is flying it any more: everyone went back to
+	// the lobby, or left the room. A moment's pause first.
 	useEffect(() => {
 		if (!isCaptain || !round) return;
 		const here = new Set(roomState.players.map((p) => p.id));
-		const flying = round.players.some(
-			(id) => here.has(id) && times[id] === undefined && !outs.includes(id),
-		);
+		const flying = round.players.some((id) => here.has(id) && !outs.includes(id));
 		if (flying) return;
 		const timer = window.setTimeout(() => connection.current?.end(), ROUND_OVER);
 		return () => window.clearTimeout(timer);
-	}, [isCaptain, round, roomState.players, times, outs]);
+	}, [isCaptain, round, roomState.players, outs]);
+
+	// The score, as every game works it out from the same lists; the first to FIRST_TO wins. The
+	// fight stops for everyone, and the captain's game ends it once the winner has been seen.
+	const score = scoreOf(downs);
+	const winner = round && downsFrom === round.id ? winnerOf(score) : null;
+	useEffect(() => {
+		winnerRef.current = winner;
+		if (winner === null || !isCaptain) return;
+		const timer = window.setTimeout(() => connection.current?.end(), WINNER_SHOWN);
+		return () => window.clearTimeout(timer);
+	}, [winner, isCaptain]);
 
 	// The captain's game says which map is picked: when it changes, and when someone arrives.
 	const players = roomState.players.length;
@@ -419,6 +475,14 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		const room = roomRef.current;
 		const p = room.players.find((player) => player.id === room.you);
 		return p ? { name: p.name, colour: shipColour(p.colour, p.shade) } : null;
+	};
+
+	/** The others' shots, each in its shooter's colour. */
+	const shotsSeen = (): FightShot[] => {
+		const colours = new Map(
+			roomRef.current.players.map((p) => [p.id, shipColour(p.colour, p.shade)]),
+		);
+		return shots.current.map((s) => ({ x: s.x, y: s.y, colour: colours.get(s.from) ?? '#ffffff' }));
 	};
 
 	/** The other ships in the room, where they were a moment ago, with their names. */
@@ -463,19 +527,26 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			// No keyboard on a phone, so nothing to lose focus: it never pauses for that.
 			const awake = focusedRef.current || touchRef.current;
 			const together = phaseRef.current === 'round';
-			const running = (phaseRef.current === 'playing' || together) && awake;
+			// Once someone has won, the fight stands still behind the score.
+			const over = together && winnerRef.current !== null;
+			const running = (phaseRef.current === 'playing' || together) && awake && !over;
 			while (pending >= DT) {
 				pending -= DT;
 				tick++;
 				if (running && race.current) {
-					// No cheats in a round: everyone flies the same cave the same way.
+					// No cheats in a round: everyone flies the same map the same way.
 					const god = cheatsRef.current.god && !together;
+					const before = race.current;
 					race.current = advance(race.current, input.current, here.cave, god);
-					if (together && race.current.finished && !told.current) {
-						const time = race.current.time;
-						tell({ kind: 'done', time });
-						setTimes((t) => ({ ...t, [roomRef.current.you]: time }));
-						setResult({ time, best: false });
+					if (together) {
+						// A shot fired: the others fly it too.
+						const fired = race.current.bullets.at(-1);
+						if (race.current.reload > before.reload && fired)
+							connection.current?.say(shotNote(fired));
+						// Crashed into rock: a death, nobody's kill.
+						if (before.ship.state !== 'crashed' && race.current.ship.state === 'crashed') downed(0);
+						// Back on this player's own pad after a crash, whichever pad it landed on last.
+						race.current = { ...race.current, home: myPad.current };
 					}
 					// Only a race in a cave can be finished: a fight's map has no gates.
 					const raced = here.track;
@@ -501,6 +572,16 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						go('finished');
 					}
 				}
+				// The others' shots fly on here too; one that hits this ship downs it.
+				if (together && race.current) {
+					const ship = over ? null : race.current.ship;
+					const stepped = stepShots(shots.current, here.cave, ship);
+					shots.current = stepped.shots;
+					if (stepped.hitBy !== null) {
+						race.current = shotDown(race.current);
+						downed(stepped.hitBy);
+					}
+				}
 				// In a round, the others hear where this ship is, even while it sits still.
 				if (together && race.current && tick % SEND_EVERY === 0)
 					connection.current?.say(shipNote(race.current.ship));
@@ -519,8 +600,11 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					shield,
 					together ? othersAt(now) : [],
 					together ? mine() : null,
+					together ? shotsSeen() : [],
 				);
-				const done = phaseRef.current === 'finished' || (together && race.current.finished);
+				// Dimmed: the race's results, a pause, the fight's winner, or this ship shot down.
+				const shot = together && race.current.ship.state === 'crashed' && !!myDowns.current.at(-1);
+				const done = phaseRef.current === 'finished' || over || shot;
 				if (done || !awake) ctx.drawImage(veil, 0, 0);
 			}
 			const { track: current, cave } = here;
@@ -722,6 +806,28 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const colours = roomState.players.map((p) => shipColour(p.colour, p.shade));
 	const myColour = colours[roomState.players.findIndex((p) => p.id === roomState.you)];
 
+	/** A player's name and colour, by their number in the room. */
+	const playerOf = (id: number) => roomState.players.find((p) => p.id === id);
+	const nameOf = (id: number) => playerOf(id)?.name ?? '';
+	const colourOf = (id: number) => {
+		const p = playerOf(id);
+		return p ? shipColour(p.colour, p.shade) : undefined;
+	};
+	/** In the lobby, kills and deaths from the fight being flown, or the last one. */
+	const scored = downs.size > 0;
+	const kd = (kills: number, deaths: number) =>
+		`${String(kills).padStart(2)} ${String(deaths).padStart(2)}`;
+	/** At the top of a fight: the leader, and you (or the one behind, if you lead). */
+	const leaders = (() => {
+		const ranked = [...(round?.players ?? [])].sort(
+			(a, b) => (score.get(b)?.kills ?? 0) - (score.get(a)?.kills ?? 0) || a - b,
+		);
+		const top = ranked[0];
+		if (top === undefined) return [];
+		const second = top === roomState.you ? ranked[1] : roomState.you;
+		return second === undefined ? [top] : [top, second];
+	})();
+
 	/** What the lobby's keys do, for whoever is reading it. */
 	const lobbyHint = (() => {
 		const room = copy.game.room;
@@ -818,12 +924,15 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						</span>
 					</div>
 					<ol className="lobby__players" aria-label={copy.game.room.lobby}>
+						{scored && (
+							<li className="lobby__kd-head" aria-hidden="true">
+								<span className="lobby__kd">{copy.game.room.kd}</span>
+							</li>
+						)}
 						{Array.from({ length: MAX_PLAYERS }, (_, i) => {
 							const p = roomState.players[i];
 							if (!p) return <li key={`free-${i}`} className="lobby__free" aria-hidden="true" />;
-							const time = times[p.id];
-							const flying =
-								round?.players.includes(p.id) && time === undefined && !outs.includes(p.id);
+							const s = score.get(p.id);
 							const colour = shipColour(p.colour, p.shade);
 							return (
 								<li key={p.id}>
@@ -833,8 +942,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 										{p.name}
 										{p.id === roomState.captain && ` (${copy.game.room.captain})`}
 									</span>
-									<span>
-										{time !== undefined ? formatTime(time) : flying ? copy.game.room.flying : ''}
+									<span className="lobby__kd">
+										{scored ? kd(s?.kills ?? 0, s?.deaths ?? 0) : ''}
 									</span>
 								</li>
 							);
@@ -956,13 +1065,58 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					<p className="game__hint">{touch ? copy.game.after.tapHint : copy.game.after.hint}</p>
 				</div>
 			)}
+			{phase === 'round' && winner === null && shotBy !== null && (
+				<div className="game__menu">
+					<h3 className="game__title">{copy.game.room.shotDown}</h3>
+					<p className="game__subtitle">
+						{copy.game.room.by} <span style={{ color: colourOf(shotBy) }}>{nameOf(shotBy)}</span>
+					</p>
+				</div>
+			)}
+			{phase === 'round' && winner !== null && (
+				<div className="game__menu">
+					<h3 className="game__title" style={{ color: colourOf(winner) }}>
+						{copy.game.room.wins(nameOf(winner))}
+					</h3>
+					<ScoreTable
+						rows={[...roomState.players]
+							.filter((p) => round?.players.includes(p.id))
+							.map((p) => ({
+								name: p.name,
+								colour: shipColour(p.colour, p.shade),
+								...(score.get(p.id) ?? { kills: 0, deaths: 0 }),
+							}))
+							.sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)}
+						labels={copy.game.room.scoreLabels}
+					/>
+				</div>
+			)}
+			{phase === 'round' && (
+				<p className="game__hud game__hud--fight">
+					<span>{copy.game.room.firstTo(FIRST_TO)}</span>
+					{leaders.map((id) => (
+						<span key={id} style={{ color: colourOf(id) }}>
+							{`${nameOf(id)} ${score.get(id)?.kills ?? 0}`}
+						</span>
+					))}
+				</p>
+			)}
 			{(phase === 'playing' || phase === 'finished' || phase === 'round') && (
 				<p className="game__hud">
 					{/* Written by the game loop, not by React: it changes every tenth of a second. */}
 					<span ref={status} />
-					<span className="game__best">
-						{phase === 'round' ? '' : cheats.god ? copy.game.cheats.hud : copy.game.best(bestTime)}
-					</span>
+					{phase === 'round' ? (
+						<span style={{ color: myColour }}>
+							{copy.game.room.killsDeaths(
+								score.get(roomState.you)?.kills ?? 0,
+								score.get(roomState.you)?.deaths ?? 0,
+							)}
+						</span>
+					) : (
+						<span className="game__best">
+							{cheats.god ? copy.game.cheats.hud : copy.game.best(bestTime)}
+						</span>
+					)}
 				</p>
 			)}
 		</div>

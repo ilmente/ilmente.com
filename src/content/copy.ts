@@ -655,6 +655,16 @@ export const copy = {
 			 */
 			choices: { type: 'Type', style: 'Style', regenerate: 'Regenerate map', fight: 'Fight!' },
 			endRound: 'End the round',
+			/** The fight (docs/adr/0019, stage 4): the score bars, being shot down, the winner. */
+			firstTo: (n: number) => `First to ${n}`,
+			killsDeaths: (kills: number, deaths: number) =>
+				`${kills} ${kills === 1 ? 'kill' : 'kills'} · ${deaths} ${deaths === 1 ? 'death' : 'deaths'}`,
+			shotDown: 'Shot down',
+			by: 'by',
+			wins: (name: string) => `${name} wins`,
+			scoreLabels: { kills: 'Kills', deaths: 'Deaths' },
+			/** Over the lobby's kills and deaths. */
+			kd: 'K  D',
 			/** Before the captain's game has said which map. */
 			noPick: '...',
 			/** Next to whoever is still flying the round. */

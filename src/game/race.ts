@@ -70,7 +70,8 @@ export interface Race {
 	tick: number;
 }
 
-const RESPAWN = 1.4;
+/** Seconds before a crashed (or shot down) ship is back on its pad. */
+export const RESPAWN = 1.4;
 
 /**
  * Turrets wake up when the ship comes within range and in sight, wait a moment, then fire
@@ -149,6 +150,26 @@ function burst(race: Race, x: number, y: number, count: number, speed: number): 
 		};
 	});
 }
+
+/**
+ * In a fight (docs/adr/0019): the ship is shot down by another player's shot. It bursts, and is
+ * back on its pad after RESPAWN, as after a crash.
+ */
+export function shotDown(race: Race): Race {
+	if (race.ship.state === 'crashed') return race;
+	return {
+		...race,
+		ship: { ...race.ship, state: 'crashed' },
+		respawn: RESPAWN,
+		sparks: race.sparks.concat(burst(race, race.ship.x, race.ship.y, 24, 90)),
+	};
+}
+
+/** Another player's ship bursting where it was seen: only sparks, nothing else changes. */
+export const burstAt = (race: Race, x: number, y: number): Race => ({
+	...race,
+	sparks: race.sparks.concat(burst(race, x, y, 24, 90)),
+});
 
 /** Gravity pulls on everything that flies, sparks and bullets too. */
 function moveSparks(sparks: Spark[], cave: Cave): Spark[] {

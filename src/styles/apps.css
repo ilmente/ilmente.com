@@ -304,6 +304,62 @@
 	}
 }
 
+/* Kills and deaths in the lobby (docs/adr/0019, stage 4): two columns of two digits, under K and D */
+.lobby .lobby__kd {
+	white-space: pre;
+	color: var(--c-game-text);
+}
+
+.lobby__players .lobby__kd-head {
+	height: calc(var(--game-px) * 7);
+	font-size: var(--game-small);
+
+	.lobby__kd {
+		grid-column: 4;
+		color: var(--c-game-accent);
+	}
+}
+
+/* The fight's score when someone wins: ship, name, kills, deaths */
+.score {
+	border-collapse: collapse;
+	text-align: left;
+
+	th {
+		color: var(--c-game-accent);
+		font-size: var(--game-small);
+		font-weight: normal;
+		text-transform: uppercase;
+		text-align: right;
+	}
+
+	th,
+	td {
+		padding: calc(var(--game-px) * 0.5) calc(var(--game-px) * 3);
+	}
+
+	td:nth-child(n + 3) {
+		text-align: right;
+	}
+
+	canvas {
+		position: static;
+		display: block;
+		width: calc(var(--game-px) * 13);
+		height: calc(var(--game-px) * 13);
+		image-rendering: pixelated;
+	}
+}
+
+/* At the top of a fight: first to how many, the leader and you; clear of the fuel gauge and minimap */
+.game__hud.game__hud--fight {
+	top: 0;
+	bottom: auto;
+	justify-content: center;
+	gap: 2em;
+	padding: calc(var(--game-px) * 4) calc(var(--game-px) * 70) 0;
+}
+
 /* A free place: three dots where a name will go */
 .lobby__free::after {
 	content: ".  .  .";

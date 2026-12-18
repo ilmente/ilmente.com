@@ -276,6 +276,21 @@ function drawTurret(
 		);
 }
 
+/** Another player's shot in a fight, where it is, in their colour. */
+export interface FightShot {
+	x: number;
+	y: number;
+	colour: string;
+}
+
+/** A shot in a fight: two pixels square in the shooter's colour, edged in black. */
+function fightShot(ctx: CanvasRenderingContext2D, x: number, y: number, colour: string) {
+	const rx = Math.round(x);
+	const ry = Math.round(y);
+	px(ctx, rx - 1, ry - 1, C.black, 4, 4);
+	px(ctx, rx, ry, colour, 2, 2);
+}
+
 /** A player in a round: the name under their ship, and its body colour (colours.ts). */
 export interface Flyer {
 	name: string;
@@ -392,7 +407,7 @@ export const camera = (cave: Cave, x: number, y: number): { x: number; y: number
  * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
  * (THERAPY, cheats.ts), the ship flies in its aura. In a round (docs/adr/0019), `others` are
  * the other players' ships, drawn under yours, and `me` is your own name and colour: every ship
- * flies with its player's name under it.
+ * flies with its player's name under it. `shots` are the others' shots in a fight.
  */
 export function drawFrame(
 	ctx: CanvasRenderingContext2D,
@@ -403,6 +418,7 @@ export function drawFrame(
 	shield = false,
 	others: readonly Other[] = [],
 	me: Flyer | null = null,
+	shots: readonly FightShot[] = [],
 ) {
 	const { ship } = race;
 	const { x: camX, y: camY } = camera(cave, ship.x, ship.y);
@@ -437,7 +453,11 @@ export function drawFrame(
 		);
 	});
 
-	for (const b of race.bullets) px(ctx, Math.round(b.x), Math.round(b.y), C.white);
+	// In a fight, every shot is in its shooter's colour, on a dark pixel, to be seen at a glance.
+	if (me) {
+		for (const b of race.bullets) fightShot(ctx, b.x, b.y, me.colour);
+		for (const shot of shots) fightShot(ctx, shot.x, shot.y, shot.colour);
+	} else for (const b of race.bullets) px(ctx, Math.round(b.x), Math.round(b.y), C.white);
 	for (const s of race.sparks)
 		px(ctx, Math.round(s.x), Math.round(s.y), SPARKS[s.colour] ?? C.white);
 
