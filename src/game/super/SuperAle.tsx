@@ -47,6 +47,7 @@ import {
 	drawFrame,
 	drawMap,
 	drawStory,
+	drawTitle,
 	paintBackdrops,
 	paintLevel,
 	paintMap,
@@ -229,7 +230,10 @@ export default function SuperAle({ node, search }: ContentProps) {
 		go('playing');
 	};
 
-	/** Onto the map, standing at `at`. */
+	/**
+	 * Onto the map, standing at `at`. Out of a level, won or left, or out of the ending after one,
+	 * he stands where that level is (owner: "you should be staying on that level").
+	 */
 	const toMap = (at: number) => {
 		trip.current = standingAt(at);
 		walk.current = { left: false, right: false };
@@ -358,13 +362,15 @@ export default function SuperAle({ node, search }: ContentProps) {
 				}
 			}
 			const showing = phaseRef.current;
-			// Before a level: the story's card, the map, or the ending's picture. Words dim the map.
+			// Before a level: the title's picture, the story's card, the map, or the ending's picture.
+			// Words dim the ending's.
 			if (showing === 'title' || showing === 'story' || showing === 'map' || showing === 'ending') {
 				headed = trip.current.to;
 				if (showing === 'story') drawStory(ctx, cardRef.current, mapOf());
 				else if (showing === 'ending') drawEnding(ctx);
+				else if (showing === 'title') drawTitle(ctx);
 				else drawMap(ctx, mapOf(), trip.current, fixedRef.current, tick);
-				if (showing === 'title' || showing === 'ending') dim(ctx);
+				if (showing === 'ending') dim(ctx);
 				had = -1;
 				return;
 			}
@@ -466,7 +472,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		if (phase === 'ending') {
 			if (yes || key === 'Escape') {
 				used();
-				toMap(0);
+				toMap(placeOf(levelRef.current.id));
 			}
 			return;
 		}
@@ -594,7 +600,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (action === 'fly') enter();
 			if (action === 'back') go('title');
 		} else if (phase === 'ending') {
-			if (action === 'fly' || action === 'back') toMap(0);
+			if (action === 'fly' || action === 'back') toMap(placeOf(levelRef.current.id));
 		} else {
 			if (performance.now() - wonAt.current < WON_PAUSE) return;
 			if (action === 'fly' && phase === 'over') again();
@@ -614,7 +620,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		>
 			<canvas ref={canvas} width={VIEW.width} height={VIEW.height} />
 			{phase === 'title' && (
-				<div className="game__menu">
+				<div className="game__menu game__menu--top">
 					<h3 className="game__title">{text.title}</h3>
 					<p className="game__subtitle">{text.subtitle}</p>
 					<p className="game__hint">{touch ? text.tapStart : text.start}</p>

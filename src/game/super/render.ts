@@ -12,6 +12,7 @@ import {
 	gazeOf,
 	isBoss,
 	isRecruiter,
+	opening,
 	PACE,
 	QUEUE,
 	queueLength,
@@ -29,8 +30,11 @@ import {
 	BE_LEAD,
 	BERLIN_PLATFORMS,
 	BERLIN_TRACKS,
+	BLACK,
+	breakpoint,
 	bug,
 	CARE,
+	CHEER_COLOUR,
 	CTO,
 	canopy,
 	centipede,
@@ -41,8 +45,13 @@ import {
 	crack,
 	crashWindow,
 	curled,
+	DEBUG_DIM,
+	DEBUG_FLASH,
+	DEBUG_GLOW,
 	DEVOPS,
 	DIAGRAM_WIDTH,
+	debugBanner,
+	debugWave,
 	ENDPOINT,
 	ENDPOINT_OPEN,
 	ENEMY,
@@ -64,6 +73,7 @@ import {
 	HELL_PLATFORMS,
 	HELL_TRACKS,
 	HERO,
+	IOS,
 	iceSlope,
 	JUNGLE_PLATFORMS,
 	JUNGLE_TRACKS,
@@ -86,8 +96,9 @@ import {
 	NIGHT_COLOUR,
 	NOTE,
 	NOTE_DONE,
-	offer,
+	OFFER_BLUE,
 	offerCard,
+	PEEK,
 	PIRANHA,
 	PLATE,
 	PLATFORMS,
@@ -95,10 +106,13 @@ import {
 	POSTGRES,
 	POSTGRES_ASLEEP,
 	type Pose,
+	PRINCIPAL,
 	PRODUCT,
 	PROMPTER,
+	peeking,
 	pipeline,
 	pips,
+	portal,
 	QA,
 	type Rect,
 	RIDER,
@@ -114,13 +128,8 @@ import {
 	rope,
 	SALES,
 	SCENERY,
-	SECURITY,
-	SECURITY_FLAP,
 	SENIOR,
 	SERVICE,
-	SUDO_COLOUR,
-	SUDO_FLASH,
-	SUDO_GLOW,
 	speech,
 	speedLines,
 	spinner,
@@ -130,12 +139,13 @@ import {
 	textWall,
 	WARMING_COLOUR,
 	WHALE,
+	WIND_TAIL,
 	wayDown,
 	wordBall,
 	wordPlate,
 } from './art';
 import { MAP_SIZE, mapGround, NAME_SPOTS, SEA_COLOUR, smallCheck, stars } from './atlas';
-import { BOX, heightOf, MOVE } from './hero';
+import { BOX, type Hero, heightOf, MOVE } from './hero';
 import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
 import { LIFT, platformsAt, swingOf } from './lifts';
 import { type Fixed, isFixedAt, PLACES, type Trip, walking, whereOn } from './map';
@@ -152,6 +162,7 @@ import {
 	pilotOf,
 	RULES,
 } from './play';
+import { widthOf, write } from './tiny';
 
 /** What moves, and what it runs along, as each scenery draws them. */
 const tracksOf = (theme: Theme) =>
@@ -314,7 +325,6 @@ const names = copy.superGame.names;
 const STILL = isStill();
 const SHOTS = {
 	bug,
-	offer,
 	event,
 	money: (rect: Rect, x: number, y: number) => sprite(rect, MONEY, x - 2, y),
 	reorg: reorgBall,
@@ -322,14 +332,14 @@ const SHOTS = {
 	ember: (rect: Rect, x: number, y: number) => fireball(rect, x + 3, y + 4, 3),
 	kicked: (rect: Rect, x: number, y: number) => sprite(rect, WHALE, x - 9, y - 4),
 } as const;
-/** The glow round a hero with sudo: his own shape, a pixel out each way. And when it is ending. */
-const SUDO_HALO = [
+/** The glow round him while he debugs: his own shape, a pixel out each way. And when it is ending. */
+const DEBUG_HALO = [
 	[-1, 0],
 	[1, 0],
 	[0, -1],
 	[0, 1],
 ] as const;
-const SUDO_ENDING = 1.5;
+const DEBUG_ENDING = 1.5;
 /** How far above a head its name plate starts. */
 const LABEL_GAP = 11;
 /** The platforms the AI makes up: how far from the middle of its arena, and how high up. */
@@ -358,7 +368,7 @@ function rowsOf(actor: Exclude<Actor, { kind: 'extra' }>): readonly string[] {
 	if (actor.kind === 'ai') return actor.mode === 'pending' ? AI_THINKING : AI;
 	if (actor.kind === 'agent') return AI;
 	if (actor.kind === 'mgmt') return MANAGEMENT;
-	if (actor.kind === 'docker') return WHALE;
+	if (actor.kind === 'ios') return IOS;
 	if (isRecruiter(actor)) return ENEMY.recruiter;
 	if (actor.kind === 'postgres') return actor.mode === 'wait' ? POSTGRES_ASLEEP : POSTGRES;
 	if (actor.kind === 'android' && actor.mode === 'fire') return ANDROID_HOT;
@@ -422,14 +432,15 @@ function drawActor(
 	if (actor.kind === 'mgmt' && actor.mode === 'throw' && Math.floor(tick / 8) % 2 === 0)
 		rows = MANAGEMENT_STEP;
 	const seen = actor.x + TILE > view.left && actor.x < view.right;
-	// A recruiter in a card in the sky: the card, with his face and his offer in it.
+	// A recruiter in a card: the card, with his face and his offer in it. It slides down into its
+	// place, or fades in from a little below it (`rise`), and goes the same way.
 	if (actor.kind === 'pinger') {
-		if (shown(actor) <= 0 || !seen) return;
-		const drop = Math.round((1 - shown(actor)) * -24);
-		offerCard(rect, actor.x, actor.y + drop, {
-			...copy.superGame.recruiter.card,
-			offer: offerOf(actor, theme),
-		});
+		const part = shown(actor);
+		if (part <= 0 || !seen) return;
+		const words = { ...copy.superGame.recruiter.card, offer: offerOf(actor, theme) };
+		// How see-through it is while it fades is the picture's business (`drawFrame`).
+		const off = actor.rise ? (1 - part) * 16 : (1 - part) * -24;
+		offerCard(rect, actor.x, actor.y + Math.round(off), words);
 		return;
 	}
 	// A recruiter on a rope: curled up, sliding down from the ceiling and back.
@@ -533,7 +544,7 @@ function drawActor(
 	// Walkers bob a pixel as they go. Everyone's picture faces left: turned round when going right,
 	// except the big 3 and the boss, which read one way only.
 	const moving = actor.mode === 'walk' || actor.mode === 'charge';
-	const hops = actor.kind === 'whale' || actor.kind === 'docker';
+	const hops = actor.kind === 'whale';
 	const bob = moving && !flies && !hops && Math.floor(tick / 10) % 2 === 0 ? 1 : 0;
 	// Postgres rears before it charges: that is the warning.
 	const rear = actor.kind === 'postgres' && actor.mode === 'warm' ? 3 : 0;
@@ -589,12 +600,6 @@ function cameraOf(level: Level, play: Play): { x: number; y: number } {
 		y: Math.round(play.look),
 	};
 }
-
-/** Security never lands: how far off the floor he is, up and down a little. */
-const hover = (tick: number) => 5 + (STILL ? 0 : Math.round(Math.sin(tick / 22) * 2));
-/** And his cape never settles. */
-const flying = (tick: number) =>
-	STILL || Math.floor(tick / 12) % 2 === 0 ? SECURITY : SECURITY_FLAP;
 
 /** The robot's parts, painted the first time he comes out on the roof. */
 let robot: Record<'left' | 'right' | 'body' | 'head', HTMLCanvasElement> | undefined;
@@ -682,6 +687,14 @@ export function drawFrame(
 			ctx.drawImage(layer, DIAGRAM_WIDTH - shift, drop);
 		}
 	}
+	// Debugging, the sky and what is far off go dim; the ground, and what moves, do not (owner:
+	// "so I can see what's still functioning").
+	if (play.debug) {
+		ctx.globalAlpha = debugDim(play.debug);
+		ctx.fillStyle = DEBUG_DIM;
+		ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+		ctx.globalAlpha = 1;
+	}
 	ctx.drawImage(picture, -cam.x, -cam.y);
 
 	const rect = painter(ctx, cam.x, cam.y);
@@ -733,6 +746,12 @@ export function drawFrame(
 	// A 1kup out of a sticky note: it rises over the note, then is gone.
 	if (play.popped)
 		sprite(rect, LINKEDIN, play.popped.x, play.popped.y - TILE - play.popped.age * 24);
+	// A story point out of a note: up, and fading.
+	if (play.chime) {
+		ctx.globalAlpha = Math.max(1 - play.chime.age / RULES.pop, 0);
+		sprite(rect, POINT, play.chime.x, play.chime.y - TILE - play.chime.age * 24);
+		ctx.globalAlpha = 1;
+	}
 	// Flagpoles: the flag at the bottom until he touches the pole, then on its way up.
 	level.poles.forEach((pole, index) => {
 		const since = play.raised.get(index);
@@ -747,9 +766,8 @@ export function drawFrame(
 		if (play.met.has(index) && pilotOf(level, zoneAt(level, person.x)) === index) return;
 		// Whatever their size, they stand on their tile's floor, in the middle of it.
 		// They look as they do across the meeting room's table: the same drawing, the same ways.
-		const sitter = FACES[person.who];
-		const rows = sitter.flies ? flying(tick) : sitter.rows;
-		const top = person.y + TILE - rows.length - (sitter.flies ? hover(tick) : 0);
+		const { rows } = FACES[person.who];
+		const top = person.y + TILE - rows.length;
 		sprite(rect, rows, person.x + (TILE - (rows[0]?.length ?? TILE)) / 2, top);
 		label(rect, names[person.who], person.x + TILE / 2, top - LABEL_GAP, 'friend');
 		// Something to say, and not said yet: an exclamation mark over the name, bobbing.
@@ -770,7 +788,7 @@ export function drawFrame(
 	}
 	// A deadline clock's hand of fire: bigger the further out.
 	for (const clock of level.clocks)
-		handOf(clock, play.time).forEach((ball, index) => {
+		handOf(clock, play.time - play.still).forEach((ball, index) => {
 			fireball(rect, ball.x, ball.y, index < 2 ? 2 : CLOCK.size / 2);
 		});
 	// What moves, and whether each is on its way back: a tortoise looks where it is going.
@@ -778,13 +796,33 @@ export function drawFrame(
 	platformsAt(level, play.time).forEach((platform, index) => {
 		const platforms = platformsOf(zoneAt(level, platform.x).theme);
 		const back = platform.x < (justNow[index]?.x ?? platform.x);
-		platforms[platform.kind](rect, platform.x, platform.y, platform.width, back);
+		// A whale is out of the forge only as far as it has come out of its mouth.
+		const { mouth } = platform;
+		const out: Rect =
+			mouth === undefined
+				? rect
+				: (x, y, width, height, colour) => {
+						const right = Math.min(x + width, mouth);
+						if (right > x) rect(x, y, right - x, height, colour);
+					};
+		platforms[platform.kind](out, platform.x, platform.y, platform.width, back);
+		// Each of them is a Docker, and says so, as Kubernetes's do. The forge goes unnamed: it is
+		// not the enemy (owner).
+		if (platform.kind === 'stream')
+			label(out, names.docker.toUpperCase(), platform.x + 9, platform.y - 4 - LABEL_GAP, 'enemy');
 	});
-	for (const fire of level.fires) flames(rect, fire.x, fire.y, burning(fire, play.time), tick);
+	for (const fire of level.fires)
+		flames(rect, fire.x, fire.y, burning(fire, play.time - play.still), tick);
 	// Release City ends at the red button. The other two end with their boss, and have none.
 	if (level.button) redButton(rect, level.button.x, level.button.y + TILE, play.stopped !== null);
 	const view = { left: cam.x, right: cam.x + VIEW.width };
+	// Debugging, the enemies are drawn apart, to go dim with the sky.
+	const debugging = play.debug !== null;
+	const enemies = debugging ? enemyLayer() : ctx;
+	if (debugging) enemies.clearRect(0, 0, VIEW.width, VIEW.height);
+	const actorRect = debugging ? painter(enemies, cam.x, cam.y) : rect;
 	for (const actor of play.actors) {
+		const rect = actorRect;
 		// The AI makes platforms up: outlines in the air of its arena, with nothing to stand on.
 		// Jump at one and it tells him he is right. And its bill runs up for as long as it talks.
 		if (actor.kind === 'ai' && actor.mode !== 'wait') {
@@ -810,7 +848,31 @@ export function drawFrame(
 		const nth = level.spawns.filter(
 			(other) => other.kind === actor.kind && other.x < origin,
 		).length;
+		// A container on its way: only its portal, for now.
+		if (opening(actor)) {
+			const body = bodyOf(actor);
+			portal(
+				rect,
+				actor.x + body.dx + body.width / 2,
+				actor.y + body.dy,
+				actor.clock / PACE.whalePortal,
+				tick,
+			);
+			continue;
+		}
+		// A card that fades in, half there.
+		if (actor.kind === 'pinger' && actor.rise) enemies.globalAlpha = Math.min(shown(actor), 1);
 		drawActor(rect, actor, tick, zoneAt(level, actor.home.x).theme, view, nth);
+		enemies.globalAlpha = 1;
+	}
+	if (play.debug) {
+		enemies.globalCompositeOperation = 'source-atop';
+		enemies.globalAlpha = debugDim(play.debug) * 1.3;
+		enemies.fillStyle = DEBUG_DIM;
+		enemies.fillRect(0, 0, VIEW.width, VIEW.height);
+		enemies.globalAlpha = 1;
+		enemies.globalCompositeOperation = 'source-over';
+		ctx.drawImage(enemies.canvas, 0, 0);
 	}
 	// Whoever he got rid of: upside down, a hop up, and off the bottom of the picture, as he goes
 	// when he dies.
@@ -834,6 +896,12 @@ export function drawFrame(
 	// The Gira board, over everything it has reached.
 	if (play.board !== null) giraBoard(rect, Math.round(play.board), cam.y, VIEW.height, tick);
 	for (const shot of play.shots) {
+		// A job offer can be landed on: it has wind behind it, white, and his words on it.
+		if (shot.kind === 'offer') {
+			fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick, WIND_TAIL);
+			wordPlate(rect, copy.superGame.thrown.offer, shot.x + 3, shot.y, OFFER_BLUE);
+			continue;
+		}
 		// Whatever hurts has a flame behind it. A container on its way back hurts nobody.
 		if (shot.kind !== 'kicked') fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick);
 		// A laser is drawn along the way it is going; everything else looks the same from any side.
@@ -847,7 +915,29 @@ export function drawFrame(
 		else SHOTS[shot.kind](rect, shot.x, shot.y, tick);
 	}
 
-	// Internet Explorer's window, over everything but him: nothing moves while it is up.
+	// A memory leak: the water, as high as it has come, over the stretch it is rising in.
+	const leak = zoneAt(level, play.hero.x + BOX.width / 2).flood;
+	if (leak && play.flood > 0)
+		flood(rect, leak.from, level.height - TILE * 2 - play.flood, leak.to - leak.from, play.flood);
+
+	// Debugging: a breakpoint over every enemy in sight, the wave going out from where he drank the
+	// moka pot, and the banner, its bar emptying as the seconds run out.
+	if (play.debug) {
+		const { age } = play.debug;
+		for (const actor of play.actors) {
+			if (actor.mode === 'gone' || shown(actor) < 0.5 || actor.kind === 'extra') continue;
+			const body = bodyOf(actor);
+			const middle = actor.x + body.dx + body.width / 2;
+			if (middle < view.left - TILE || middle > view.right + TILE) continue;
+			breakpoint(rect, middle, actor.y - riseOf(actor) - LABEL_GAP - 9);
+		}
+		if (age < RULES.wave) debugWave(rect, play.debug.x, play.debug.y, age / RULES.wave);
+		const part = play.debug.left / play.debug.length;
+		debugBanner(painter(ctx), VIEW.width, copy.superGame.debugging, part);
+	}
+
+	// Internet Explorer's window, over everything but him, debugging's dots and wave
+	// included (owner: nothing written on its button): nothing moves while it is up.
 	if (play.crash) {
 		const { ok, says } = copy.superGame.crash;
 		const title = copy.superGame.names.explorer;
@@ -855,15 +945,22 @@ export function drawFrame(
 		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines, ready: okReady(play) });
 	}
 
-	// A memory leak: the water, as high as it has come, over the stretch it is rising in.
-	const leak = zoneAt(level, play.hero.x + BOX.width / 2).flood;
-	if (leak && play.flood > 0)
-		flood(rect, leak.from, level.height - TILE * 2 - play.flood, leak.to - leak.from, play.flood);
-
 	const { hero } = play;
-	const left = hero.x - BOX.dx;
+	const rows = lookOf(hero)[poseOf(play, tick)];
+	// Wider than his box, as the Principal is: over the middle of it.
+	const left = hero.x - BOX.dx - ((rows[0]?.length ?? TILE) - TILE) / 2;
 	const top = hero.y - BOX.dy;
-	const rows = (hero.tall ? SENIOR : HERO)[poseOf(play, tick)];
+	// What he has just got, over his head: floating up, and fading.
+	if (play.cheer && play.state === 'playing' && !play.crash) {
+		const word = copy.superGame.cheers[play.cheer.word];
+		const part = play.cheer.age / RULES.cheer;
+		const x = Math.round(hero.x + BOX.width / 2 - widthOf(word) / 2);
+		const y = Math.round(top - 10 - part * 22);
+		ctx.globalAlpha = 1 - part * part;
+		for (const [dx, dy] of CHEER_EDGE) write(rect, word, x + dx, y + dy, BLACK);
+		write(rect, word, x, y, CHEER_COLOUR[play.cheer.word]);
+		ctx.globalAlpha = 1;
+	}
 	// Dead, whatever it was that got him: he hops up, upside down, and drops off the screen.
 	if (play.state === 'fell') {
 		const since = play.gone;
@@ -872,27 +969,54 @@ export function drawFrame(
 	}
 	// Just hit, he blinks.
 	if (play.shield > 0 && Math.floor(tick / 4) % 2 === 0) return;
-	if (play.sudo <= 0) {
+	if (!play.debug) {
 		sprite(rect, rows, left, top, hero.facing < 0);
 		return;
 	}
-	// sudo: he glows and flashes, one colour after another, and sparks fly round him. In its last
-	// moments the flashing slows, so that he sees it running out.
-	const pace = play.sudo < SUDO_ENDING ? 9 : 3;
-	const turn = Math.floor(tick / pace) % SUDO_FLASH.length;
+	// Debugging, he glows and flashes, one colour after another, nearly white and back (owner: "so I
+	// understand that I have superpower"). In its last moments the flashing slows, so that he sees
+	// it running out.
+	const remaining = play.debug.left;
+	const pace = remaining < DEBUG_ENDING ? 9 : 3;
+	const turn = Math.floor(tick / pace) % DEBUG_FLASH.length;
 	const flip = hero.facing < 0;
-	for (const [dx, dy] of SUDO_HALO)
-		sprite(rect, rows, left + dx, top + dy, flip, 1, SUDO_GLOW[turn]);
-	const dim = play.sudo < SUDO_ENDING && Math.floor(tick / pace) % 2 === 1;
-	sprite(rect, rows, left, top, flip, 1, dim ? undefined : SUDO_FLASH[turn]);
-	const cx = hero.x + BOX.width / 2;
-	const cy = hero.y + heightOf(hero) / 2;
-	for (let spark = 0; spark < 6; spark++) {
-		const angle = tick / 5 + (spark * Math.PI) / 3;
-		const far = 12 + ((tick + spark * 7) % 12 < 6 ? 0 : 4);
-		rect(cx + Math.cos(angle) * far - 1, cy + Math.sin(angle) * far - 1, 2, 2, SUDO_COLOUR);
-	}
+	for (const [dx, dy] of DEBUG_HALO)
+		sprite(rect, rows, left + dx, top + dy, flip, 1, DEBUG_GLOW[turn]);
+	const dim = remaining < DEBUG_ENDING && Math.floor(tick / pace) % 2 === 1;
+	sprite(rect, rows, left, top, flip, 1, dim ? undefined : DEBUG_FLASH[turn]);
 }
+
+/** How dim: coming in with the first wave; a wave on top of it, from another moka pot, leaves it. */
+const debugDim = (debug: NonNullable<Play['debug']>) =>
+	0.45 * (debug.length <= RULES.debug ? Math.min(debug.age / (RULES.wave / 2), 1) : 1);
+
+/** Where the enemies are drawn while he debugs, to go dim by themselves. */
+let enemyCanvas: HTMLCanvasElement | undefined;
+function enemyLayer(): CanvasRenderingContext2D {
+	enemyCanvas ??= Object.assign(document.createElement('canvas'), {
+		width: VIEW.width,
+		height: VIEW.height,
+	});
+	return enemyCanvas.getContext('2d') as CanvasRenderingContext2D;
+}
+
+/** How far a picture bigger than its tile goes up from where it stands: where its name plate is. */
+function riseOf(actor: Actor): number {
+	if (actor.kind === 'extra' || (SCALE[actor.kind] ?? 1) !== 1) return 0;
+	return Math.max(rowsOf(actor).length - TILE, 0);
+}
+
+/** The words over his head: an edge of black all round, so they read on any sky. */
+const CHEER_EDGE = [
+	[-1, 0],
+	[1, 0],
+	[0, -1],
+	[0, 1],
+] as const;
+
+/** How he looks, as big as he is: a Junior, a Senior, or a Principal in his armour. */
+const lookOf = (hero: Pick<Hero, 'tall' | 'principal'>) =>
+	hero.principal ? PRINCIPAL : hero.tall ? SENIOR : HERO;
 
 /**
  * How he goes when he dies: up at `hop` px/s, and down under `drop`. By the time he may carry
@@ -918,7 +1042,7 @@ type Face = (typeof copy.superGame.talk)[keyof typeof copy.superGame.talk]['face
 /**
  * `painted`: not drawn from rows. `flies`: in the air, whatever the room.
  */
-type Sitter = { rows: readonly string[]; painted?: true; flies?: true };
+type Sitter = { rows: readonly string[]; painted?: true };
 
 /**
  * Who sits on the other side of the meeting room's table. Kubernetes is painted, not drawn from
@@ -939,7 +1063,6 @@ const FACES: Record<Face, Sitter> = {
 	mgmt: { rows: MANAGEMENT },
 	devops: { rows: DEVOPS },
 	qa: { rows: QA },
-	security: { rows: SECURITY, flies: true },
 };
 
 /**
@@ -956,8 +1079,8 @@ function meeting(rect: Rect, tick: number, other: Sitter, hero: readonly string[
 		const wide = (other.rows[0]?.length ?? TILE) * scale;
 		// Whoever it is looks at him: everyone is drawn facing left.
 		const left = 250 - wide / 2;
-		const top = MEETING_FLOOR - other.rows.length * scale - (other.flies ? hover(tick) * scale : 0);
-		sprite(rect, other.flies ? flying(tick) : other.rows, left, top, false, scale);
+		const top = MEETING_FLOOR - other.rows.length * scale;
+		sprite(rect, other.rows, left, top, false, scale);
 	}
 	sprite(rect, hero, 44, MEETING_FLOOR - hero.length * 4, false, 4);
 }
@@ -965,7 +1088,7 @@ function meeting(rect: Rect, tick: number, other: Sitter, hero: readonly string[
 export function drawCloseUp(ctx: CanvasRenderingContext2D, play: Play, tick = 0) {
 	if (!play.talk) return;
 	const { face } = copy.superGame.talk[play.talk.key];
-	meeting(painter(ctx), tick, FACES[face], (play.hero.tall ? SENIOR : HERO).stand);
+	meeting(painter(ctx), tick, FACES[face], lookOf(play.hero).stand);
 }
 
 /** The whole map, painted once: it is bigger than the screen, and scrolls. */
@@ -1020,6 +1143,27 @@ export function drawMap(
 /** The ending's picture: the meeting room once more, and the CTO with the last word. */
 export const drawEnding = (ctx: CanvasRenderingContext2D) =>
 	meeting(painter(ctx), 0, FACES.cto, HERO.stand);
+
+/** The title screen's picture, painted the first time it is shown. */
+let titlePicture: HTMLCanvasElement | undefined;
+
+/**
+ * The title screen (the owner's pick of sketches): him, bald and shining, peeking up over a wall
+ * of level 1's bricks under the stars, at a pipeline. The words go over the sky, at the top.
+ */
+export function drawTitle(ctx: CanvasRenderingContext2D) {
+	titlePicture ??= canvasOf(VIEW.width, VIEW.height, (rect) => {
+		rect(0, 0, VIEW.width, VIEW.height, NIGHT_COLOUR);
+		stars(rect, VIEW.width, 150);
+		pipeline(rect, 250, 100, 68);
+		peeking(rect, PEEK.cx, PEEK.top, PEEK.width);
+		const wall = VIEW.height - TILE * 2;
+		for (let x = 0; x < VIEW.width; x += TILE)
+			for (let y = wall; y < VIEW.height; y += TILE)
+				SCENERY['server-room'].ground(rect, x, y, y === wall, x / TILE + y);
+	});
+	ctx.drawImage(titlePicture, 0, 0);
+}
 
 /** How many cards the story has: one picture each, in order. */
 export const STORY_CARDS = 3;

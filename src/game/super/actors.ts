@@ -1,7 +1,9 @@
 // The enemies and how each one behaves. Pure functions, one fixed step at a time.
 // See docs/adr/0018-game-super-ale.md
+import { copy } from '../../content/copy';
 import { DT } from './hero';
 import { type Kind, type Level, type Spot, TILE, tileAt, zoneAt } from './level';
+import { TINY_HEIGHT, widthOf } from './tiny';
 
 /** An enemy's solid part, inside its 16×16 picture. */
 export const BODY = { dx: 2, dy: 4, width: 12, height: 12 } as const;
@@ -30,7 +32,6 @@ const BODIES: Partial<
 	third: { dx: 2, dy: 2, width: 26, height: 26 },
 	k8s: { dx: 0, dy: 0, width: 40, height: 18 },
 	whale: { dx: 1, dy: 5, width: 21, height: 7 },
-	docker: { dx: 1, dy: 5, width: 21, height: 7 },
 	// The recruiter's card in the sky: all of it can be landed on.
 	pinger: { dx: -44, dy: -14, width: 104, height: 46 },
 	// Management is 30×40: his solid part is the man, from the top of his head to his shoes.
@@ -41,8 +42,9 @@ const BODIES: Partial<
 	// The Nokia 3310, drawn 22×32 over its tile: all of it inside its outline, up to its top.
 	nokia: { dx: 0, dy: -14, width: 16, height: 30 },
 	// A size up from everyone else, and as much taller: their pictures go four pixels higher.
-	ios: { dx: 1, dy: 1, width: 14, height: 15 },
 	android: { dx: 2, dy: -1, width: 12, height: 16 },
+	// iOS, drawn 30×30 over its tile: the apple, from the top of it to its feet, not the leaf.
+	ios: { dx: -4, dy: -8, width: 24, height: 24 },
 };
 
 /**
@@ -98,11 +100,12 @@ export const PACE = {
 	/** He stays down while the hero is this close to his pipeline: nobody is ambushed on top of it. */
 	recruiterShy: 26,
 	/**
-	 * Level 2. iOS follows the hero at this pace (owner: "it wants to be touched"). Stomping it
-	 * costs this many story points; what falls out of it runs off at these paces, and stomping
-	 * each of those costs this many.
+	 * Level 2. iOS patrols its dip, up and down like the Nokia (owner, 2026-12-17: it used to follow
+	 * him, and so waited for him), at nearly his own pace (owner: "really fast… I don't want to be
+	 * able to escape"). Stomping it costs this many story points; what falls out of it runs off at
+	 * these paces, and stomping each of those costs this many.
 	 */
-	ios: 32,
+	ios: 90,
 	iosPrice: 3,
 	extras: [30, 42, 52, 36],
 	extraPrice: 1,
@@ -177,7 +180,8 @@ export const PACE = {
 	batchDrop: 36,
 	/**
 	 * A piranha jumps out of the water it is written in every `piranhaEvery`, `piranhaUp` high,
-	 * and is back in it `piranhaJump` later. Each keeps its own time, by where it is.
+	 * and is back in it `piranhaJump` later. Those in the same water go one after another, left to
+	 * right, each as the one before it is at the top.
 	 */
 	piranhaEvery: 2.8,
 	piranhaJump: 1.2,
@@ -214,18 +218,26 @@ export const PACE = {
 	kick: 260,
 	/** How much of the top of the eye is a head: touching it there is a bounce (`headOf`). */
 	k8sHead: 9,
-	/** A whale falls out of it at this pace, hops along at this one, this high, for this long. */
+	/**
+	 * A whale falls out of it at this pace, then hops along at this one, this high, to the left
+	 * and away out of the picture (owner: "just walk away on the left side of the screen"); at
+	 * the first wall or edge it meets, out of sight by then, it is gone.
+	 */
 	whaleFall: 140,
 	whale: 46,
 	whaleHop: 9,
-	whaleLife: 12,
 	/**
-	 * Management has weight: he falls at `gravity`, no faster than `fall`, and jumps at `leap`,
-	 * the hero's own numbers.
+	 * Where a container Kubernetes drops comes from: a portal that opens `whaleHigh` over the floor
+	 * and stays open for `whalePortal` before the whale drops out of it, so that he sees it coming
+	 * and gets out of the way (owner: "a small portal opening and they're just falling down").
+	 */
+	whaleHigh: 96,
+	whalePortal: 0.7,
+	/**
+	 * Management has weight: he falls at `gravity`, no faster than `fall`, the hero's own numbers.
 	 */
 	gravity: 900,
 	fall: 360,
-	leap: 312,
 	/**
 	 * The AI, level 1's boss. It wakes when the hero is `aiNear`, and stands where it is. It talks
 	 * for `aiTalk` (by how many stomps it has taken), throwing something every `aiEvery`: a wall
@@ -248,18 +260,28 @@ export const PACE = {
 	agentLife: 9,
 	/**
 	 * A recruiter on a rope takes `roperMove` to come down from the ceiling, and to go back up. One
-	 * in a card in the sky appears `cardUp` over the hero's head, and to one side as `SKY` says.
+	 * in a card turns up where it is written, always there, never anywhere else (owner: "they need
+	 * to appear in a fixed position, not moving around").
 	 */
 	roperMove: 1.1,
-	cardUp: 62,
 	/**
-	 * A recruiter on a winged beast, in hell: over the Docker pen, and over Terraform's bridge
-	 * (owner). From when the hero is `ahead` short of where it is written to when he is `behind`
-	 * past it, so that it comes as he gets there and not before, it makes a pass every `rest`
-	 * seconds: in from one side,
-	 * `span` out, a dive down to where it is written and up again out of the picture, `high` over
-	 * it, in `pass` seconds; the next from the other side. It throws an offer at him at each of
-	 * `throws`, parts of the way through a pass. Stomped, it is off up and away for `away`.
+	 * A recruiter on a rope comes down only once the hero is this close, so that he is there in
+	 * front of him as he gets there (owner: "it comes down in front of me"), and not whenever.
+	 */
+	roperNear: 8 * 16,
+	/**
+	 * A card turns up while the hero is between `ahead` short of it and `behind` past it: on iOS's,
+	 * from the top of the ramp down into the dip (owner).
+	 */
+	card: { ahead: 10 * 16, behind: 12 * 16 },
+	/**
+	 * A recruiter on a winged beast, in hell: over the first fire past Docker's forge, and over
+	 * Terraform's bridge (owner). Once the hero is between `ahead` short of where it is written and
+	 * `behind` past it, and `rest` seconds into the level at least, it makes its pass, once: in
+	 * from one side, `span` out, a dive down to where it is written and up again out of the
+	 * picture, `high` over it, in `pass` seconds; then it is gone (owner: "2 only, not 3"). It
+	 * throws an offer at him at each of `throws`, parts of the way through. Stomped, it is off up
+	 * and away for `away`, and gone too. A death brings it back, with everyone.
 	 */
 	rider: {
 		ahead: 6 * 16,
@@ -296,12 +318,12 @@ export const PACE = {
 	/** How long after waking before the first thing is thrown. */
 	mgmtFirst: 2,
 	/**
-	 * He runs at `mgmtPace` to one end of his arena, `mgmtReach` from the middle, and hops back
-	 * to the other at `mgmtHop`, a jump on every landing. His head is `mgmtHead` pixels of him:
-	 * landing anywhere on it is a bounce, never a hit.
+	 * He runs at `mgmtPace` to one end of his arena, `mgmtReach` from the middle, and walks back
+	 * to the other at `mgmtBack`, on the floor all the way (owner: no flying). His head is
+	 * `mgmtHead` pixels of him: landing anywhere on it is a bounce, never a hit.
 	 */
 	mgmtPace: 70,
-	mgmtHop: 60,
+	mgmtBack: 60,
 	mgmtReach: 100,
 	mgmtHead: 16,
 	urgent: 150,
@@ -321,7 +343,7 @@ export interface Actor {
 	dir: 1 | -1;
 	/**
 	 * `walk`: Python and PHP on the floor, Node in the air. `down`: PHP, stomped, until he gets up
-	 * again: he always does, and only sudo gets rid of him. `wait`, `warm`, `charge`: Java.
+	 * again: he always does, and only debugging gets rid of him. `wait`, `warm`, `charge`: Java.
 	 * `hidden`, `rising`, `up`, `sinking`: the recruiter in his pipeline. `gone`: defeated.
 	 * In the jungle, `warm` is also an endpoint open or Postgres rearing, `fire` an endpoint that
 	 * has just snapped, and `down` a piranha under the water.
@@ -360,6 +382,8 @@ export interface Actor {
 	step: number;
 	/** How fast it is falling, or rising: only Management has weight. */
 	vy: number;
+	/** A card that fades in from below (`U`), not one that slides down into place (`N`). */
+	rise?: boolean;
 }
 
 /** Something in the air that hurts. All of it flies straight: nothing follows him. */
@@ -440,8 +464,15 @@ function aiPlace(home: Spot, stomps: number): Spot {
 /** Whose home is where its picture starts, not the tile it is written in. */
 const AT_HOME: ReadonlySet<Kind> = new Set(['endpoint', 'third', 'postgres', 'queue']);
 
-export const spawn = ({ kind, x, y, size }: Spot & { kind: Kind; size?: number }): Actor => ({
+export const spawn = ({
 	kind,
+	x,
+	y,
+	size,
+	rise,
+}: Spot & { kind: Kind; size?: number; rise?: boolean }): Actor => ({
+	kind,
+	...(rise ? { rise } : {}),
 	...placed(kind, x, y),
 	home: AT_HOME.has(kind) ? placed(kind, x, y) : { x, y },
 	dir: -1,
@@ -517,7 +548,11 @@ export function shown(actor: Actor): number {
 
 /** Whether touching it means anything: not when defeated, flat on the floor, or not yet out. */
 export const solidNow = (actor: Actor) =>
-	actor.mode !== 'gone' && actor.mode !== 'down' && shown(actor) > 0.5;
+	actor.mode !== 'gone' && actor.mode !== 'down' && shown(actor) > 0.5 && !opening(actor);
+
+/** A whale still on its way through its portal: nothing of it there yet to touch. */
+export const opening = (actor: Pick<Actor, 'kind' | 'mode' | 'clock'>) =>
+	actor.kind === 'whale' && actor.mode === 'warm' && actor.clock < PACE.whalePortal;
 
 /**
  * How much of the top of a boss is its head. Touching a head anywhere, from above or from the
@@ -544,16 +579,6 @@ export const crownOf = (actor: Pick<Actor, 'kind'> & { stomps?: number }): numbe
  */
 export const CLEAR = 7;
 
-/** Where a card in the sky turns up, each time: this far to the side of the hero, and this much higher. */
-const SKY = [
-	{ dx: -90, dy: 0 },
-	{ dx: 70, dy: -12 },
-	{ dx: -40, dy: -20 },
-	{ dx: 100, dy: -6 },
-	{ dx: 20, dy: -24 },
-	{ dx: -110, dy: -10 },
-] as const;
-
 const solid = (level: Level, col: number, row: number) => tileAt(level, col, row) !== 'air';
 
 /** A step along the floor: at a wall or an edge, turn round instead. */
@@ -566,6 +591,23 @@ function walk(actor: Actor, speed: number, level: Level): Actor {
 	const row = Math.floor((actor.y + body.dy + body.height - 1) / TILE);
 	const blocked = solid(level, col, row) || !solid(level, col, row + 1);
 	return blocked ? { ...actor, dir: actor.dir > 0 ? -1 : 1 } : { ...actor, x };
+}
+
+/**
+ * Which one a piranha is, counting from 0 left to right, of those in the same water: the water
+ * runs from ground to ground (an islet is ground).
+ */
+function pondRank(actor: Actor, level: Level): number {
+	const row = Math.floor(actor.home.y / TILE);
+	let col = Math.floor(actor.home.x / TILE);
+	while (col > 0 && tileAt(level, col - 1, row) !== 'rack') col--;
+	return level.spawns.filter(
+		(one) =>
+			one.kind === 'piranha' &&
+			one.y === actor.home.y &&
+			one.x >= col * TILE &&
+			one.x < actor.home.x,
+	).length;
 }
 
 /** Where its feet are, and the columns it stands over. */
@@ -585,14 +627,12 @@ function onFloor(actor: Actor, level: Level): boolean {
 }
 
 /**
- * A step for someone with weight: sideways at `vx` until a wall, then down (or up) until a floor
- * or a ceiling. With `jump`, and its feet on the floor, it leaves the ground. Off the bottom of
- * the level, it is gone.
+ * A step for someone with weight: sideways at `vx` until a wall, then down until a floor. Off the
+ * bottom of the level, it is gone.
  */
-function weighed(actor: Actor, vx: number, level: Level, jump: boolean): Actor {
+function weighed(actor: Actor, vx: number, level: Level): Actor {
 	const body = bodyOf(actor);
-	let vy =
-		jump && onFloor(actor, level) ? -PACE.leap : Math.min(actor.vy + PACE.gravity * DT, PACE.fall);
+	let vy = Math.min(actor.vy + PACE.gravity * DT, PACE.fall);
 	let x = actor.x + vx * DT;
 	const top = Math.floor((actor.y + body.dy) / TILE);
 	const bottom = Math.floor((actor.y + body.dy + body.height - 0.001) / TILE);
@@ -655,11 +695,9 @@ function ride(actor: Actor, hero: Spot): Acted {
 	const { ahead, behind, span, high, pass, rest, throws, away, climb } = PACE.rider;
 	const middle = actor.home.x + bodyOf(actor).dx + bodyOf(actor).width / 2;
 	if (actor.mode === 'sinking') {
-		// Stomped: up and away, and he will circle back.
+		// Stomped: up and away. He says he will circle back; he does not.
 		const gone = { ...actor, y: actor.y - climb * DT, x: actor.x + actor.dir * 60 * DT };
-		return actor.clock >= away
-			? still({ ...gone, mode: 'hidden', clock: 0, size: 0, step: actor.step + 1 })
-			: still(gone);
+		return actor.clock >= away ? still({ ...gone, mode: 'gone' }) : still(gone);
 	}
 	if (actor.mode === 'hidden') {
 		const near = hero.x >= middle - ahead && hero.x <= middle + behind;
@@ -675,8 +713,8 @@ function ride(actor: Actor, hero: Spot): Acted {
 		x: actor.home.x + from * span * (1 - 2 * part),
 		y: actor.home.y - high * (1 - Math.sin(Math.PI * part)),
 	};
-	if (part >= 1)
-		return still({ ...flying, mode: 'hidden', clock: 0, cool: 0, step: actor.step + 1 });
+	// One pass, and he is gone (owner: two recruiters in hell, "2 only, not 3").
+	if (part >= 1) return still({ ...flying, mode: 'gone' });
 	const due = throws[flying.cool];
 	if (due === undefined || part < due) return still(flying);
 	return {
@@ -705,6 +743,7 @@ function recruit(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 	switch (actor.mode) {
 		case 'hidden': {
 			if (actor.clock < PACE.recruiterDown) return still(here);
+			if (actor.kind === 'roper' && Math.abs(dx) > PACE.roperNear) return still(here);
 			// Each time he comes up he has a new offer (`step`), and has forgotten the last stomp (`size`).
 			const up: Actor = {
 				...actor,
@@ -716,20 +755,19 @@ function recruit(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 			};
 			if (actor.kind !== 'pinger')
 				return Math.abs(dx) > PACE.recruiterShy ? still(up) : still(here);
-			// A card only turns up in the stretch it is written in, while he is there, and never over
-			// someone he is about to talk to, or over a pipeline he is going down or coming out of
-			// (owner: "where the pipe is, no enemy there").
+			// A card only turns up while he is about where it is written, in its stretch, and never
+			// over someone he is about to talk to, or over a pipeline he is going down or coming out
+			// of (owner: "where the pipe is, no enemy there").
 			const zone = zoneAt(level, actor.home.x);
+			const middle = actor.home.x + TILE / 2;
+			const around = hero.x >= middle - PACE.card.ahead && hero.x <= middle + PACE.card.behind;
 			const near = (x: number) => Math.abs(x - hero.x) < CLEAR * TILE;
 			const busy =
 				level.people.some((person) => near(person.x)) ||
 				level.doors.some((door) => near(door.x) || near(door.to.x));
-			if (hero.x < zone.from || hero.x >= zone.to || busy) return still(here);
-			const spot = SKY[actor.step % SKY.length] ?? SKY[0];
-			const x = Math.min(Math.max(hero.x + spot.dx, zone.from + 56), zone.to - 72);
-			// Up in the sky over his head, wherever he is, so that it is in the picture.
-			const y = Math.max(hero.y - PACE.cardUp + spot.dy, TILE);
-			return still({ ...up, x, y });
+			if (!around || hero.x < zone.from || hero.x >= zone.to || busy) return still(here);
+			// Where it is written, every time.
+			return still({ ...up, x: actor.home.x, y: actor.home.y });
 		}
 		case 'rising':
 			return actor.clock >= move ? to('up') : still(here);
@@ -794,12 +832,6 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 			return recruit(actor, dx, hero, level);
 		case 'rider':
 			return ride(actor, hero);
-		case 'docker': {
-			// One of many, hopping about its pen. It never tires and never leaves.
-			const hopped = walk({ ...actor, y: actor.home.y }, PACE.whale, level);
-			const hop = Math.abs(Math.sin(actor.clock * 7 + actor.home.x)) * PACE.whaleHop;
-			return still({ ...hopped, y: actor.home.y - hop });
-		}
 		case 'ai':
 			return generate(actor, dx, hero);
 		case 'agent': {
@@ -815,8 +847,8 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 			};
 		}
 		case 'ios':
-			// It follows him about, like a salesman.
-			return still(walk({ ...actor, dir: towards }, PACE.ios, level));
+			// It patrols its walled garden, up and down, like the Nokia (owner), and fast.
+			return still(walk(actor, PACE.ios, level));
 		case 'extra':
 			return still(walk(actor, PACE.extras[actor.size] ?? PACE.ios, level));
 		case 'android': {
@@ -952,7 +984,11 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 			});
 		}
 		case 'piranha': {
-			const at = (actor.clock + (actor.home.x / TILE) * 0.45) % PACE.piranhaEvery;
+			// The ones in the same water jump one after another, left to right: each as the one
+			// before it is at the top (owner: "in sequence").
+			const lag = (pondRank(actor, level) * PACE.piranhaJump) / 2;
+			const every = PACE.piranhaEvery;
+			const at = (((actor.clock - lag) % every) + every) % every;
 			// Under the water there is nothing of it to touch.
 			if (at >= PACE.piranhaJump) return still({ ...actor, mode: 'down', y: actor.home.y });
 			const part = at / PACE.piranhaJump;
@@ -981,15 +1017,14 @@ export function act(before: Actor, hero: Spot, level: Level): Acted {
 		case 'third':
 			return still(lavaRun(actor));
 		case 'whale': {
-			if (actor.clock >= PACE.whaleLife) return still({ ...actor, mode: 'gone' });
-			// Still falling out of Kubernetes: down to the floor, then off towards the hero.
+			// Out of its portal, once it has opened; down to the floor, then off to the left.
+			if (opening(actor)) return still(actor);
 			if (actor.mode === 'warm') {
 				const y = Math.min(actor.y + PACE.whaleFall * DT, actor.home.y);
-				return still(
-					y < actor.home.y ? { ...actor, y } : { ...actor, y, mode: 'walk', dir: towards },
-				);
+				return still(y < actor.home.y ? { ...actor, y } : { ...actor, y, mode: 'walk', dir: -1 });
 			}
 			const hopped = walk({ ...actor, y: actor.home.y }, PACE.whale, level);
+			if (hopped.dir !== actor.dir) return still({ ...actor, mode: 'gone' });
 			const hop = Math.abs(Math.sin(actor.clock * 7)) * PACE.whaleHop;
 			return still({ ...hopped, y: actor.home.y - hop });
 		}
@@ -1128,7 +1163,7 @@ function orchestrate(actor: Actor, hero: Spot): Acted {
 			shot: null,
 			born: {
 				...spawn({ kind: 'whale', x: middle + along - 12, y: floor - TILE }),
-				y: eye.y,
+				y: floor - TILE - PACE.whaleHigh,
 				mode: 'warm',
 			},
 		};
@@ -1138,11 +1173,11 @@ function orchestrate(actor: Actor, hero: Spot): Acted {
 
 /**
  * Management: asleep on his feet until the hero comes. Then, round after round: he runs to one
- * end of his arena, hops all the way back, and his phone rings. He stops to take the call, which
+ * end of his arena, walks all the way back, and his phone rings. He stops to take the call, which
  * is the only time a stomp counts. He throws things all the while he is moving.
  */
 function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
-	if (actor.mode === 'down') return still(weighed(actor, 0, level, false));
+	if (actor.mode === 'down') return still(weighed(actor, 0, level));
 	const towards = dx < 0 ? -1 : 1;
 	if (actor.mode === 'wait')
 		return still(
@@ -1160,7 +1195,7 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 	const angry = actor.stomps >= PACE.mgmtAngry ? 1 : 0;
 	// On the phone: he stands where he is.
 	if (actor.mode === 'pending') {
-		const stood = weighed(actor, 0, level, false);
+		const stood = weighed(actor, 0, level);
 		return still(
 			actor.clock >= (PACE.mgmtCall[angry] ?? 3)
 				? {
@@ -1175,22 +1210,20 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 		);
 	}
 	// Always the same round, so that it can be learned (owner): he runs to one end of his arena,
-	// turns, hops all the way back to the other, and there his phone rings. `size` is which part
-	// he is at: 0 running, 1 hopping back.
+	// turns, walks all the way back to the other, and there his phone rings. `size` is which part
+	// he is at: 0 running, 1 walking back.
 	const middle = actor.x + 15;
 	const centre = actor.home.x + TILE / 2;
-	const hopping = actor.size === 1;
+	const back = actor.size === 1;
 	const atEnd =
 		actor.dir > 0 ? middle >= centre + PACE.mgmtReach : middle <= centre - PACE.mgmtReach;
 	const grounded = onFloor(actor, level);
 	if (atEnd && grounded) {
-		// The end of the run: round he turns. The end of the hops: the phone.
-		if (hopping) return still({ ...actor, mode: 'pending', clock: 0, size: 0 });
+		// The end of the run: round he turns. The end of the way back: the phone.
+		if (back) return still({ ...actor, mode: 'pending', clock: 0, size: 0 });
 		return still({ ...actor, dir: actor.dir > 0 ? -1 : 1, size: 1 });
 	}
-	const moved = hopping
-		? weighed(actor, actor.dir * PACE.mgmtHop, level, grounded)
-		: weighed(actor, actor.dir * PACE.mgmtPace, level, false);
+	const moved = weighed(actor, actor.dir * (back ? PACE.mgmtBack : PACE.mgmtPace), level);
 	const cooled = { ...moved, cool: actor.cool - DT } satisfies Actor;
 	if (cooled.cool > 0) return still(cooled);
 	const thrown = {
@@ -1228,7 +1261,7 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
  * Android, Kafka, an endpoint, a microservice, a batch job, a piranha, a whale and anything
  * sold separately are gone; a queue loses what is at its head, three times; and the third party
  * and Postgres do not feel it. Kubernetes feels it only while pending, and then goes
- * straight back up. (iOS breaks open: `split`.) A Docker whale goes with one.
+ * straight back up. (iOS breaks open: `split`.)
  */
 export function stomp(actor: Actor): Actor {
 	// Nobody can kill a third party, a database or a Nokia 3310.
@@ -1312,6 +1345,16 @@ export const takes = (actor: Actor, points: number): number => {
 	return Math.min(price, points);
 };
 
+/**
+ * What of a shot can be touched, from where it is: a job offer, its plate of words, all of it;
+ * anything else, 7×8.
+ */
+export function shotBox(shot: Pick<Shot, 'kind' | 'x' | 'y'>) {
+	if (shot.kind !== 'offer') return { x: shot.x, y: shot.y, width: 7, height: 8 };
+	const width = widthOf(copy.superGame.thrown.offer) + 4;
+	return { x: Math.round(shot.x + 3 - width / 2), y: shot.y - 1, width, height: TINY_HEIGHT + 4 };
+}
+
 /** A shot's next step, or `null` once it has hit something or gone stale. */
 export function fly(shot: Shot, level: Level): Shot | null {
 	const next = {
@@ -1341,6 +1384,6 @@ export const calmed = (actor: Actor): Actor => {
 	return actor;
 };
 
-/** What nothing gets rid of, sudo included: a third party, a database, and a Nokia 3310. */
+/** What nothing gets rid of, debugging included: a third party, a database, and a Nokia 3310. */
 export const lasting = (actor: Pick<Actor, 'kind'>) =>
 	actor.kind === 'third' || actor.kind === 'postgres' || actor.kind === 'nokia';

@@ -1,6 +1,6 @@
-// Things that move and can be stood on: sliders, scroll bars, spinners, progress bars and
-// swinging lights, drawn as each scenery's own (the jungle's are logs and tortoises). Where each
-// one is depends only on the clock, so the rules stay pure.
+// Things that move and can be stood on: sliders, scroll bars, spinners, progress bars, swinging
+// lights and Docker's whales, drawn as each scenery's own (the jungle's are logs and tortoises).
+// Where each one is depends only on the clock, so the rules stay pure.
 // See docs/adr/0018-game-super-ale.md
 import { BOX, type Hero, heightOf } from './hero';
 import { type Level, type Lift, TILE } from './level';
@@ -9,9 +9,9 @@ import { type Level, type Lift, TILE } from './level';
 export const LIFT = {
 	/** A slider's thumb and a scroll bar's: two tiles wide. */
 	thumb: 32,
-	/** Seconds there and back. */
+	/** Seconds there and back. A scroll bar is the lift: "it needs to be faster" (owner). */
 	slider: 4,
-	scroll: 6,
+	scroll: 4,
 	/** A tortoise crosses its water and comes back in this long: nobody hurries a legacy system. */
 	tortoise: 9,
 	/** A spinner: this many dots, a tile wide each, this far from its middle, once round in… */
@@ -28,6 +28,14 @@ export const LIFT = {
 	chain: 80,
 	sway: 0.6,
 	swing: 3.2,
+	/**
+	 * A stream of Docker whales: each swims at `pace` px/s, `gap` behind the one before it, and
+	 * what he stands on is `width` wide, `rise` over the lava. Between two of them there is lava
+	 * he cannot walk over, only jump (owner: "I need to jump from one to another"); never more than
+	 * that. All past the stream's left end, a whale falls, under `drop` px/s², and once it is
+	 * `under` past that end it is out of the picture and back in the forge.
+	 */
+	stream: { pace: 46, gap: 48, width: 20, rise: 9, drop: 900, under: 2 * 16 + 20 },
 } as const;
 
 /** Something to stand on right now: its top edge. It can be landed on from above only. */
@@ -36,6 +44,30 @@ export interface Platform {
 	x: number;
 	y: number;
 	width: number;
+	/** A whale in a stream: the forge's mouth, which it is not out of yet on the far side of. */
+	mouth?: number;
+}
+
+/** How many whales a stream has, all of them, in the forge, in the water and going over. */
+export const whalesOf = (length: number) =>
+	Math.ceil((length + LIFT.stream.under) / LIFT.stream.gap);
+
+/**
+ * The whales of a stream at `time`: out of the forge at its right end, along it to the left, and
+ * over the edge at its left end, then round again. Each keeps its place in the line.
+ */
+function stream(lift: Lift & { length: number }, time: number): Platform[] {
+	const { pace, gap, width, rise, drop } = LIFT.stream;
+	const count = whalesOf(lift.length);
+	const round = count * gap;
+	const mouth = lift.x + lift.length;
+	return Array.from({ length: count }, (_, whale) => {
+		const gone = (time * pace + whale * gap) % round;
+		const x = mouth - gone;
+		// All of it past the end of the stream: it falls. So the next one is already at the end.
+		const over = Math.max(lift.x - (x + width), 0) / pace;
+		return { kind: 'stream', x, y: lift.y - rise + (drop / 2) * over * over, width, mouth };
+	});
 }
 
 /** There and back, easing at both ends: 0 at the start, 1 half-way through `period`. */
@@ -62,6 +94,7 @@ export function filled(time: number): number {
 export function platformsAt(level: Level, time: number): Platform[] {
 	return level.lifts.flatMap((lift): Platform[] => {
 		const { kind, x, y } = lift;
+		if (kind === 'stream') return stream(lift, time);
 		if (kind === 'slider' || kind === 'tortoise') {
 			const along = (lift.length - LIFT.thumb) * sway(time, LIFT[kind]);
 			return [{ kind, x: x + along, y, width: LIFT.thumb }];
@@ -142,7 +175,12 @@ export function ride(hero: Hero, was: Hero, before: Platform[], after: Platform[
 export function stopsOf(lift: Lift): { col: number; row: number }[] {
 	const col = Math.floor(lift.x / TILE);
 	const row = Math.floor(lift.y / TILE);
-	if (lift.kind === 'slider' || lift.kind === 'progress' || lift.kind === 'tortoise')
+	if (
+		lift.kind === 'slider' ||
+		lift.kind === 'progress' ||
+		lift.kind === 'tortoise' ||
+		lift.kind === 'stream'
+	)
 		return Array.from({ length: lift.length / TILE }, (_, tile) => ({ col: col + tile, row }));
 	if (lift.kind === 'scroll')
 		return [
