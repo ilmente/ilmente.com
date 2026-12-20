@@ -68,18 +68,17 @@ export interface LevelMap {
 	 * run of `<` in the floor's row, over lava, is a stream of Docker whales: cast in a forge at
 	 * its right end, they swim left along it one after another and go over the edge at its left
 	 * end, and he rides their backs. `t`, written over lava, is a third party running on it. Level
-	 * 3's: `B` Management, the boss, written on the floor in the middle of his arena. `f` is a
-	 * fire, on and off by the clock. `c` is a deadline clock: its middle, with a hand of fire that
-	 * turns. `g` is where a ceiling light hangs from on its chain: it swings, and he stands on it.
-	 * `A` is the AI, level 1's boss, written on the floor in the middle of its arena. Recruiters,
-	 * five ways: `r` out of the pipeline he is written above; `R` out of the floor he is written
-	 * on; `N` in a card that turns up where he is written, sliding down into place, while the hero
-	 * is about there, and `U` the same, fading in from below (owner); `H` down a rope, to where he
-	 * is written; `D` on a winged beast, diving down to where he is written and away. People to
-	 * talk to: `Q` QA, `O` the DevOps guy, `Y` the prompt engineer, `E` the frontend
-	 * lead, `J` the backend lead, and the heads of department: `C` customer care, `P` Product, `W`
-	 * Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no pipeline under it is a lift:
-	 * he stands in it and presses down, and steps out at the next `^`.
+	 * 3's: `B` Management, the boss, written on the floor in the middle of his arena. `c` is a
+	 * deadline clock: its middle, with a hand of fire that turns. `g` is where a ceiling light hangs
+	 * from on its chain: it swings, and he stands on it. `A` is the AI, level 1's boss, written on
+	 * the floor in the middle of its arena. Recruiters, five ways: `r` out of the pipeline he is
+	 * written above; `R` out of the floor he is written on; `N` in a card that turns up where he is
+	 * written, sliding down into place, while the hero is about there, and `U` the same, fading in
+	 * from below (owner); `H` down a rope, to where he is written; `D` on a winged beast, diving down
+	 * to where he is written and away. People to talk to: `Q` QA, `O` the DevOps guy, `Y` the prompt
+	 * engineer, `E` the frontend lead, `J` the backend lead, and the heads of department: `C`
+	 * customer care, `P` Product, `W` Marketing, `V` Sales, `X` Legal. And `.` is air. A `v` with no
+	 * pipeline under it is a lift: he stands in it and presses down, and steps out at the next `^`.
 	 */
 	rows: readonly string[];
 	/**
@@ -303,8 +302,6 @@ export interface Level {
 	lifts: readonly Lift[];
 	/** The columns whose floor is lava. */
 	lava: ReadonlySet<number>;
-	/** Fires on the street, by the tile each burns in: on and off, by the clock. */
-	fires: readonly Spot[];
 	/** Deadline clocks, by the tile each one's middle is in: a hand of fire that turns. */
 	clocks: readonly Spot[];
 	/** Flagpoles, by the tile at their foot. */
@@ -327,7 +324,6 @@ export function levelOf(map: LevelMap): Level {
 	const spawns: (Spot & { kind: Kind; size?: number; rise?: boolean })[] = [];
 	const people: Person[] = [];
 	const lava = new Set<number>();
-	const fires: Spot[] = [];
 	const clocks: Spot[] = [];
 	const poles: Spot[] = [];
 	const lifts: Lift[] = [];
@@ -349,7 +345,6 @@ export function levelOf(map: LevelMap): Level {
 			if (char === 'U') spawns.push({ ...spot, kind: 'pinger', rise: true });
 			const who = PEOPLE[char as keyof typeof PEOPLE];
 			if (who) people.push({ ...spot, who, talk: null });
-			if (char === 'f') fires.push(spot);
 			if (char === 'v') ways.push(spot);
 			if (char === '^') outs.push(spot);
 			if (char === '~') lava.add(c);
@@ -445,7 +440,6 @@ export function levelOf(map: LevelMap): Level {
 		zones,
 		lifts,
 		lava,
-		fires,
 		clocks,
 		poles,
 		intro: map.intro ?? null,

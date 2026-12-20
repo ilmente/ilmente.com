@@ -24,7 +24,7 @@ const TONES: Record<Tone, { colour: string; legend: string }> = {
 		colour: '#3ed07a',
 		legend: 'People (QA, DevOps, prompt engineer save his place)',
 	},
-	hazard: { colour: '#ffa31a', legend: 'Fire, deadline clock' },
+	hazard: { colour: '#ffa31a', legend: 'Deadline clock' },
 	way: {
 		colour: '#bbbbbb',
 		legend: 'Start, pipeline or lift (coming out of one saves his place), button, flag',
@@ -70,7 +70,6 @@ function marksOf(level: Level): Mark[] {
 		const extra = SAVES.has(person.who) ? ' (saves)' : '';
 		marks.push({ ...person, text: `${names[person.who]}${extra}`, tone: 'friend' });
 	}
-	for (const fire of level.fires) marks.push({ ...fire, text: 'Fire', tone: 'hazard' });
 	for (const clock of level.clocks) marks.push({ ...clock, text: 'Clock', tone: 'hazard' });
 	marks.push({ ...level.start, text: 'Start', tone: 'way' });
 	if (level.button) marks.push({ ...level.button, text: 'Button', tone: 'way' });
