@@ -386,6 +386,63 @@ At first THERAPY bounced the ship's own pixels off the rock and undid any turn t
 
 The line under the keys on the title ("Fly through the numbered gates in order…") is gone (owner: "it's useless. People will find out"). The title has the name, its line, the modes and the keys; the Start menu and search results still describe the game.
 
+## Sound effects (2026-12-20)
+
+The owner asked for sound effects, "just sound effects": no music. He was given a list of 36 places for one, heard them all on a page of buttons, and had three redone: the engine ("make it soft… it cracks"), the crash and the ship coming back on its pad. Of three versions of each he picked the Jet, the Zap and the Chime, then: "all good, add them all".
+
+- **Made in the browser, not played from files,** on the chip the games share (`src/game/chip.ts`, first written for Super Ale, [0018](0018-game-super-ale.md)): pulse waves, a triangle and noise. Nothing to download, and every sound is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+- **The engine is the one soft sound.** The first one was coarse chip noise in short pieces, and it crackled. Now it is noise with its top taken off, which no chip of the time could do (`whoosh` and `drone` in `chip.ts`): a bright one over a rumble, both opening up over the first 1.3 seconds of a push. It stays on for as long as the push is held.
+- **The game's rules know nothing of sound.** `heard` (`sounds.ts`) compares a race before and after each step and says what that step sounded like; the window plays it. What the rules can't see (the menus, the room, the packages, a best time) the window plays itself.
+- **What makes a sound:**
+
+  | In the game                                | Sound                                               |
+  | ------------------------------------------ | --------------------------------------------------- |
+  | The push held                              | A soft jet over a rumble, opening up                |
+  | One step of a turn                         | A tiny tick                                         |
+  | The fuel going down past a mark, from 25%  | Two tones; the marks get closer as the tank empties |
+  | The fuel out                               | The engine coughs and stops                         |
+  | A soft landing                             | A low thud                                          |
+  | Each tenth of the tank filled on a pad     | A blip, higher each time                            |
+  | The first take-off, when the clock starts  | A short whoosh                                      |
+  | A crash                                    | An arcade zap going down                            |
+  | Back on the pad after a crash              | Two soft notes                                      |
+  | A gate                                     | A bright blip, one note higher for each gate        |
+  | The last gate                              | A rising arpeggio; two more notes for a best time   |
+  | The next cave opening                      | A soft click and two notes, after the arpeggio      |
+  | The ship fires                             | A short falling "pew"                               |
+  | A bullet on rock                           | A faint tick                                        |
+  | A switch shot                              | A clunk, then a sliding buzz                        |
+  | A turret wakes                             | Two quick beeps                                     |
+  | A turret fires                             | A lower, duller shot                                |
+  | A turret knocked out                       | A small pop                                         |
+  | The therapy bubble off the rock            | A rubbery boing, louder the faster it hit           |
+  | A cheat code                               | A jingle up for on, the same down for off           |
+  | A package picked up                        | A chirp, on its own note for each package           |
+  | Spiral firing                              | A fast stream of thin ticks                         |
+  | Beam firing                                | A steady buzz                                       |
+  | Reversed by someone                        | A falling "wah"                                     |
+  | A package's last three seconds             | A tick for each                                     |
+  | Someone shot down by this player           | The zap, quieter, and a high ping                   |
+  | This player shot down                      | A low, long crash                                   |
+  | Someone wins the fight                     | A short fanfare                                     |
+  | Someone comes into the lobby, or leaves it | Two notes up, or down                               |
+  | A round starts                             | Three beeps and a higher one                        |
+  | Up and down in a menu                      | A small tick                                        |
+  | A line chosen                              | Two notes up                                        |
+  | Back, and Esc                              | Two notes down                                      |
+  | A locked cave                              | A dull buzz                                         |
+
+- **Only this player's own ship is heard in a fight:** its engine, its shots, its packages, and what happens to it. The others' engines and shots are silent.
+- **Quiet marks:**
+  - The fuel warning sounds only as the gauge goes down past a mark, so coasting on a low tank is quiet.
+  - The bubble is heard when it hits, not while it slides along a wall.
+  - The bullet-on-rock tick is worked out from what is gone: a bullet that went without fading, and not into a switch or a turret.
+- **Nothing sounds while the game is paused:** nothing happens then, and the engine is cut.
+- **Switching it off:** the title's last line, "Sound: on", and Enter switches it, as in Super Ale's pause menu. The machine remembers (`finestre.sound.v1`), for every game.
+- **It starts with the first key or tap,** because a browser allows nothing sooner.
+- **The page of buttons stays,** for the next time a sound is changed: `/src/game/sounds.html` on the dev server, not part of the site.
+- **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be.
+
 ## Later
 
 Not built yet. The controls, fuel, crashing on rock, falling bullets and racing above are all built.

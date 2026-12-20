@@ -17,6 +17,8 @@ export const KEYS = {
 	thrustIssuesTherapy: 'finestre.thrust-issues.therapy.v1',
 	/** Super Ale: which of its three things are fixed, by the id of each level finished (src/game/super). */
 	superAle: 'finestre.super-ale.v1',
+	/** "off" once the visitor switches the games' sound off (src/game/chip.ts). */
+	sound: 'finestre.sound.v1',
 	/** "off" once the visitor unticks "Show this Welcome screen next time" (docs/adr/0015). */
 	welcome: 'finestre.welcome.v1',
 } as const;
