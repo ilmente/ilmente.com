@@ -668,6 +668,8 @@ export const copy = {
 			/** On the score bar, where the best time goes: times don't count in therapy. */
 			hud: 'In therapy',
 		},
+		/** The title's last line: it says how the sound is, and Enter switches it. */
+		sound: (on: boolean) => `Sound: ${on ? 'on' : 'off'}`,
 		/** Spelled out: the pixel font has no arrows, and old games said it in words anyway. */
 		keys: [
 			['Up', 'push'],
