@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCave, type CaveMap } from './cave';
 import { advance, type Race, startRace, TURRET } from './race';
 import { type Input, PHYSICS } from './ship';
-import { EFFECTS, heard, LOW, pushOf, type Sound } from './sounds';
+import { EFFECTS, heard, LOW, type Sound } from './sounds';
 
 const box: CaveMap = {
 	theme: 'bedrock',
@@ -47,7 +47,7 @@ const flying: Race = {
 
 describe("Thrust Issues' sounds", () => {
 	it('has a way to play every sound a step can make', () => {
-		expect(Object.keys(EFFECTS).length).toBe(35);
+		expect(Object.keys(EFFECTS).length).toBe(32);
 	});
 
 	it('says nothing of a step in which nothing happened', () => {
@@ -112,23 +112,17 @@ describe("Thrust Issues' sounds", () => {
 		expect(heard(bumped(0), bumped(0))).toEqual([]);
 	});
 
-	it('hears a door open and a turret go, wake and fire', () => {
+	it('hears a door open and a turret knocked out, and nothing else of a turret', () => {
 		const armed: Race = { ...flying, open: [false], alive: [true], aim: [TURRET.first] };
 		expect(heard(armed, { ...armed, open: [true] })).toEqual([['door']]);
 		expect(heard(armed, { ...armed, alive: [false] })).toEqual([['turretOut']]);
-		expect(heard(armed, { ...armed, aim: [TURRET.first - 1 / 60] })).toEqual([['turretWakes']]);
-		expect(heard({ ...armed, aim: [0] }, { ...armed, aim: [TURRET.every] })).toEqual([
-			['turretFires'],
-		]);
-		// Still counting down: nothing.
-		expect(heard({ ...armed, aim: [0.5] }, { ...armed, aim: [0.4] })).toEqual([]);
+		// Waking, and firing: silent (owner, 2026-12-20).
+		expect(heard(armed, { ...armed, aim: [TURRET.first - 1 / 60] })).toEqual([]);
+		expect(heard({ ...armed, aim: [0] }, { ...armed, aim: [TURRET.every] })).toEqual([]);
 	});
 
-	it('has the engine quiet unless it pushes, and never in a crashed ship', () => {
-		const { ship } = flying;
-		expect(pushOf(ship)).toBeNull();
-		expect(pushOf({ ...ship, thrusting: true, pushed: 0 })).toBe(0);
-		expect(pushOf({ ...ship, thrusting: true, pushed: 5 })).toBe(1);
-		expect(pushOf({ ...ship, thrusting: true, state: 'crashed' })).toBeNull();
+	it('makes no sound for the push', () => {
+		const pushing: Race = { ...flying, ship: { ...flying.ship, thrusting: true, pushed: 1 } };
+		expect(heard(flying, pushing)).toEqual([]);
 	});
 });

@@ -1,9 +1,9 @@
 // Thrust Issues' sound effects: which ones a step of the game makes, and how each one goes, on
 // the games' chip (chip.ts). See docs/adr/0009-game-gravity-flyer.md ("Sound effects")
-import { beep, type Drone, drone, hiss, note, run, soon, whoosh } from './chip';
+import { beep, hiss, note, run, soon } from './chip';
 import type { Package } from './packages';
-import { type Race, TURRET } from './race';
-import { PHYSICS, type Ship, step } from './ship';
+import type { Race } from './race';
+import { PHYSICS, step } from './ship';
 
 /** Notes written out, as `B5/0.06 E6/0.22`: each a name and how many seconds it lasts. */
 const tune = (written: string) =>
@@ -11,48 +11,6 @@ const tune = (written: string) =>
 		const [name = '', time] = one.split('/');
 		return [note(name), Number(time)] as const;
 	});
-
-/**
- * The engine (the owner's pick of three, 2026-12-20: "Jet"): two soft noises, a bright one over
- * a rumble, each opening up from `from` to `to` Hz as the push builds.
- */
-const JET = [
-	{ from: 600, to: 1500, volume: 0.35 },
-	{ from: 140, to: 220, volume: 1.2 },
-] as const;
-
-/** Seconds of push before the engine sounds as open as it gets: the spool, then the surge. */
-const OPEN = 1.3;
-
-/** How far the engine has opened up, 0 to 1; `null` while it is off. */
-export const pushOf = (ship: Ship): number | null =>
-	ship.thrusting && ship.state !== 'crashed' ? Math.min(1, ship.pushed / OPEN) : null;
-
-/**
- * The engine's sound, kept for as long as the game is on screen: `push` says how far it has
- * opened up at each drawing (`pushOf`), or `null` to have it quiet.
- */
-export function engine() {
-	let voices: Drone[] | null = null;
-	return {
-		push(open: number | null) {
-			// The chip is only there after the first key or tap.
-			if (!voices) {
-				if (open === null) return;
-				const made = JET.map(drone);
-				if (made.some((voice) => !voice)) return;
-				voices = made as Drone[];
-			}
-			JET.forEach(({ from, to, volume }, i) => {
-				voices?.[i]?.set(open === null ? 0 : volume, from * (to / from) ** (open ?? 0));
-			});
-		},
-		stop() {
-			for (const voice of voices ?? []) voice.stop();
-			voices = null;
-		},
-	};
-}
 
 const thud = (at: number, volume = 0.4) =>
 	beep(at, { wave: 'triangle', from: 140, to: 70, time: 0.08, volume, hold: true });
@@ -75,11 +33,6 @@ const arpeggio = (at: number) =>
 /** How each one goes, starting at `at` on the chip's clock. */
 export const EFFECTS = {
 	// Flying.
-	/** The push held, for two seconds, as it is heard on the dev page: in the game it is `engine`. */
-	thrust: (at: number) => {
-		for (const { from, to, volume } of JET)
-			whoosh(at, { from, to, time: 2, volume, attack: 0.2, release: 0.3 });
-	},
 	/** One step of a turn. */
 	turn: (at: number) => {
 		beep(at, { wave: 0.125, from: 1200, time: 0.012, volume: 0.05, hold: true });
@@ -164,16 +117,6 @@ export const EFFECTS = {
 		thud(at, 0.45);
 		hiss(at, { from: 0.15, time: 0.05, volume: 0.1 });
 		beep(at + 0.08, { wave: 0.125, from: 70, to: 110, time: 0.35, volume: 0.1, hold: true });
-	},
-	/** A turret wakes: its warning. */
-	turretWakes: (at: number) => {
-		for (const t of [0, 0.11])
-			beep(at + t, { wave: 0.5, from: note('D#6'), time: 0.06, volume: 0.12, hold: true });
-	},
-	/** A turret fires. */
-	turretFires: (at: number) => {
-		beep(at, { wave: 0.5, from: 420, to: 140, time: 0.1, volume: 0.12 });
-		hiss(at, { from: 0.3, time: 0.04, volume: 0.08 });
 	},
 	/** A turret knocked out. */
 	turretOut: (at: number) => {
@@ -346,13 +289,6 @@ export function heard(before: Race, after: Race): Sound[] {
 	const gone = before.bullets.length + (fired ? 1 : 0) - faded - after.bullets.length;
 	if (gone > doors + turrets) sounds.push(['rock']);
 
-	// A turret asleep waits at TURRET.first; one that has just fired starts again from TURRET.every.
-	after.aim.forEach((aim, i) => {
-		const waited = before.aim[i] ?? TURRET.first;
-		if (waited === TURRET.first && aim < TURRET.first) sounds.push(['turretWakes']);
-		else if (aim === TURRET.every && waited < aim) sounds.push(['turretFires']);
-	});
-
-	// Each sound once a step, however many turrets or bullets made it.
+	// Each sound once a step, however many bullets made it.
 	return sounds.filter((one, i) => sounds.findIndex((other) => other[0] === one[0]) === i);
 }
