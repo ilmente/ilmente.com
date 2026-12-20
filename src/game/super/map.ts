@@ -115,6 +115,14 @@ export const fixedCount = (fixed: Fixed) =>
 /** All three. */
 export const allFixed = (fixed: Fixed) => fixedCount(fixed) === PLACES.length;
 
+/**
+ * Whether finishing `level` is what brings the ending: it is the last of the three still to fix,
+ * whichever that is and whatever order the others were done in. Finishing one again, with all
+ * three already fixed, is not.
+ */
+export const endsGame = (before: Fixed, level: string) =>
+	!allFixed(before) && allFixed(withFixed(before, level));
+
 /** The place a level is behind, by where it comes in the list. */
 export const placeOf = (levelId: string) =>
 	Math.max(

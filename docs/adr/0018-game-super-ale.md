@@ -1247,11 +1247,26 @@ The owner wanted the first picture of the game to be his own, not the map: "my b
 - Painted once, the first time it is shown.
 - **Seen** in the running game, in a desktop-sized window and in a tall narrow one; Enter still goes on to the story. **Tests:** the drawing stays in its box, shines on top, and has its sideburns on both sides, on the edge of his face by the ears, none higher than the ears.
 
+## The ending: four screens, and his only words (2026-12-20)
+
+The owner wanted an ending when all three are fixed: "something about the architect, something funny, but nothing big". He picked the CTO's question and the hero's answer from three, and asked for a screen first that plainly says the game is done, a close-up on him as he answers, and a last line. This replaces "The epilogue" and every earlier ending above.
+
+- **Four screens,** read with Enter like the story's cards; Esc goes to the map (`ENDING_CARDS`, `drawEnding` in `render.ts`; `superGame.ending`):
+  1. The map with all three ticked, dimmed: "Game completed", "All tickets are done for this week."
+  2. The meeting room, the CTO: "So. Is it fixed?"
+  3. Him alone against the meeting room's wall, three times the size he is across the table, head and shoulders over the words' box: "It depends." His name over the words is "Ale" (`names.hero`). They are the only words he says in the game.
+  4. Night and stars: "To be continued... next week."
+- **Gone** (owner): "That was the week.", "They were the wrong three.", "No engineers were harmed. Several were paged." and "Reopened."
+- **Nothing new drawn:** the map, the meeting room, his own drawing and the story's night sky.
+- **Seen** in the running game, all four in order, reached by a shortcut in the address that was there for the review only and is gone. **Not seen:** the ending reached by playing.
+- **When it comes** (owner): every level has its own beginning and end; the ending comes as soon as all three are fixed, after the last screen of whichever level was finished last, in any order (`endsGame` in `map.ts`). A level played again once all three are fixed does not bring it back.
+- **Tests:** the five lines word for word, his name, that nobody in a conversation has his face, and the ending due on the last of the three in all six orders and on no replay.
+
 ## Planned next
 
 1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.
 2. Still open: whether the goblin's plate should still say "3rd party".
-3. The rest of the game's text in the new voice: what dying says, the remarks, the recruiters' offers, the alerts, Internet Explorer's window, the first two levels' last screens, the ending.
+3. The rest of the game's text in the new voice: what dying says, the remarks, the recruiters' offers, the alerts, Internet Explorer's window, the first two levels' last screens.
 
 ## Build order (done)
 

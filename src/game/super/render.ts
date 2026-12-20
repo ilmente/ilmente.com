@@ -88,6 +88,7 @@ import {
 	MANAGEMENT_STEP,
 	MARKETING,
 	MEETING_FLOOR,
+	MEETING_WALL,
 	MOKA,
 	MONEY,
 	madeUp,
@@ -1140,9 +1141,30 @@ export function drawMap(
 	painter(ctx)(0, VIEW.height - MAP_BAND, VIEW.width, MAP_BAND, NIGHT_COLOUR);
 }
 
-/** The ending's picture: the meeting room once more, and the CTO with the last word. */
-export const drawEnding = (ctx: CanvasRenderingContext2D) =>
-	meeting(painter(ctx), 0, FACES.cto, HERO.stand);
+/** How many screens the ending has: done, the CTO's question, his answer, what comes next. */
+export const ENDING_CARDS = 4;
+
+/** How big he is drawn for his answer: three times what he is across the table. */
+const ZOOM = 12;
+
+/**
+ * A screen of the ending, after the first (which is the map, with all three ticked). The meeting
+ * room and the CTO; him alone against its wall, close enough to fill the picture; and the night.
+ */
+export function drawEnding(ctx: CanvasRenderingContext2D, card: number) {
+	const rect = painter(ctx);
+	if (card === 1) return meeting(rect, 0, FACES.cto, HERO.stand);
+	if (card === 2) {
+		rect(0, 0, VIEW.width, VIEW.height, MEETING_WALL);
+		const wide = (HERO.stand[0]?.length ?? TILE) * ZOOM;
+		sprite(rect, HERO.stand, (VIEW.width - wide) / 2, 10, false, ZOOM);
+		// Head and shoulders only: the words' box hides the rest, and nothing of him shows under it.
+		rect(0, VIEW.height - 10, VIEW.width, 10, MEETING_WALL);
+		return;
+	}
+	rect(0, 0, VIEW.width, VIEW.height, NIGHT_COLOUR);
+	stars(rect, VIEW.width, VIEW.height);
+}
 
 /** The title screen's picture, painted the first time it is shown. */
 let titlePicture: HTMLCanvasElement | undefined;

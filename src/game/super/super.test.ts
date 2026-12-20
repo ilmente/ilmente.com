@@ -72,6 +72,8 @@ import { type Level, type Lift, levelOf, paceAt, type Spot, TILE, tileAt, zoneAt
 import { filled, LIFT, platformsAt, stopsOf } from './lifts';
 import {
 	allFixed,
+	endsGame,
+	type Fixed,
 	fixedCount,
 	head,
 	isFixed,
@@ -2996,6 +2998,40 @@ describe('Level 3, whole: not on a Friday; fire; and the frame of the story', ()
 	it('the CTO hands out every assignment, and has the last card of the story and the last word', () => {
 		for (const key of ['intro1', 'intro2', 'intro3'] as const)
 			expect(copy.superGame.talk[key].face).toBe('cto');
+	});
+
+	it('gets to the ending on whichever level is finished last, in any order, and only then', () => {
+		const ids = PLACES.map((place) => place.level);
+		const orders = ids.flatMap((a) =>
+			ids.flatMap((b) => ids.filter((c) => a !== b && c !== a && c !== b).map((c) => [a, b, c])),
+		);
+		expect(orders).toHaveLength(6);
+		for (const order of orders) {
+			let fixed: Fixed = [];
+			const due = order.map((id) => {
+				const ends = endsGame(fixed, id);
+				fixed = withFixed(fixed, id);
+				return ends;
+			});
+			expect(due).toEqual([false, false, true]);
+			// A level played again, before or after the ending, does not bring it.
+			for (const id of ids) expect(endsGame(fixed, id)).toBe(false);
+			expect(endsGame([order[0] as string], order[0] as string)).toBe(false);
+		}
+	});
+
+	it('ends in four screens: done, the CTO asks, he says his only words, and it goes on next week', () => {
+		expect(copy.superGame.ending).toEqual({
+			title: 'Game completed',
+			line: 'All tickets are done for this week.',
+			asked: 'So. Is it fixed?',
+			answer: 'It depends.',
+			last: 'To be continued... next week.',
+		});
+		expect(copy.superGame.names.hero).toBe('Ale');
+		// Nowhere else does he speak: nobody in a conversation has his face.
+		const faces: string[] = Object.values(copy.superGame.talk).map((talk) => talk.face);
+		expect(faces).not.toContain('hero');
 	});
 
 	it('names no day before he is in a place: each level has its own, and the story has none', () => {

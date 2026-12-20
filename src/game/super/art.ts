@@ -821,8 +821,10 @@ export const BE_LEAD: PixelRows = [
  * and a table between the two sides. `floor` is where everybody's feet are.
  */
 export const MEETING_FLOOR = 132;
+/** The meeting room's wall. */
+export const MEETING_WALL = '#ffffcc';
 export function meetingRoom(rect: Rect, width: number, height: number, tick: number) {
-	rect(0, 0, width, height, '#ffffcc');
+	rect(0, 0, width, height, MEETING_WALL);
 	rect(0, MEETING_FLOOR - 26, width, 2, '#cccc99');
 	// The whiteboard.
 	rect(14, 18, 78, 50, BLACK);

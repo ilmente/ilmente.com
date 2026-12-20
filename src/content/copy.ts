@@ -320,6 +320,7 @@ export const copy = {
 			qa: 'QA',
 			prompter: 'Prompt engineer',
 			cto: 'CTO',
+			hero: 'Ale',
 		},
 		/**
 		 * Stomped, Internet Explorer takes everything down with it: a window that will not go away
@@ -576,12 +577,16 @@ export const copy = {
 		tapBack: 'Back: the map',
 		toMap: 'Enter: back to the map',
 		tapToMap: 'Start: back to the map',
-		/** All three fixed: the week is over, and the CTO has the last word. */
+		/**
+		 * All three fixed. Four screens: the game is done; the CTO asks; he answers, the only words
+		 * he says in the whole game; and what comes next.
+		 */
 		ending: {
-			title: 'That was the week.',
-			line: 'All three are fixed. Well done. They were the wrong three.',
-			credits: 'No engineers were harmed. Several were paged.',
-			last: 'Reopened.',
+			title: 'Game completed',
+			line: 'All tickets are done for this week.',
+			asked: 'So. Is it fixed?',
+			answer: 'It depends.',
+			last: 'To be continued... next week.',
 		},
 	},
 	game: {
