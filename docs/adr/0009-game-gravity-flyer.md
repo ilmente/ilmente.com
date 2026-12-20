@@ -388,7 +388,7 @@ The line under the keys on the title ("Fly through the numbered gates in order�
 
 ## Sound effects (2026-12-20)
 
-The owner asked for sound effects, "just sound effects": no music. He was given a list of 36 places for one, heard them all on a page of buttons, and had three redone: the engine ("make it soft… it cracks"), the crash and the ship coming back on its pad. Of three versions of each he picked the Jet, the Zap and the Chime, then: "all good, add them all". After playing with them he took three out again: see "Taken out" below.
+The owner asked for sound effects, "just sound effects": no music. He was given a list of 36 places for one, heard them all on a page of buttons, and had three redone: the engine ("make it soft… it cracks"), the crash and the ship coming back on its pad. Of three versions of each he picked the Jet, the Zap and the Chime, then: "all good, add them all". After playing with them he took two out again: see "Taken out" below.
 
 - **Made in the browser, not played from files,** on the chip the games share (`src/game/chip.ts`, first written for Super Ale, [0018](0018-game-super-ale.md)): pulse waves, a triangle and noise. Nothing to download, and every sound is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)).
 - **The game's rules know nothing of sound.** `heard` (`sounds.ts`) compares a race before and after each step and says what that step sounded like; the window plays it. What the rules can't see (the menus, the room, the packages, a best time) the window plays itself.
@@ -410,6 +410,7 @@ The owner asked for sound effects, "just sound effects": no music. He was given 
   | The ship fires                             | A short falling "pew"                               |
   | A bullet on rock                           | A faint tick                                        |
   | A switch shot                              | A clunk, then a sliding buzz                        |
+  | A turret fires                             | A lower, duller shot                                |
   | A turret knocked out                       | A small pop                                         |
   | The therapy bubble off the rock            | A rubbery boing, louder the faster it hit           |
   | A cheat code                               | A jingle up for on, the same down for off           |
@@ -435,7 +436,7 @@ The owner asked for sound effects, "just sound effects": no music. He was given 
   - The bullet-on-rock tick is worked out from what is gone: a bullet that went without fading, and not into a switch or a turret.
 - **Taken out** (owner, 2026-12-20, after playing with them):
   - **The engine:** "it's just annoying… I don't want it". It was a soft jet over a rumble, on for as long as the push was held; the first try, coarse chip noise in short pieces, had crackled. The push is silent now, and the two soft-noise parts written for it are gone from `chip.ts`.
-  - **A turret waking and a turret firing:** "the only sound that the turret should make is when you shoot them or when you destroy them". One bullet does both, so a turret's only sound is the pop as it is knocked out.
+  - **A turret waking:** the two beeps when it first sees the ship. A turret is heard only when it fires and when it is knocked out. (The firing sound went too for a moment, by mistake: the owner had only meant the beep, "it's okay when the turret fires", and it came back the same day.)
 - **Nothing sounds while the game is paused:** nothing happens then.
 - **Switching it off:** the title's last line, "Sound: on", and Enter switches it, as in Super Ale's pause menu. The machine remembers (`finestre.sound.v1`), for every game.
 - **It starts with the first key or tap,** because a browser allows nothing sooner.

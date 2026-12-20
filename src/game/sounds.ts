@@ -2,7 +2,7 @@
 // the games' chip (chip.ts). See docs/adr/0009-game-gravity-flyer.md ("Sound effects")
 import { beep, hiss, note, run, soon } from './chip';
 import type { Package } from './packages';
-import type { Race } from './race';
+import { type Race, TURRET } from './race';
 import { PHYSICS, step } from './ship';
 
 /** Notes written out, as `B5/0.06 E6/0.22`: each a name and how many seconds it lasts. */
@@ -117,6 +117,11 @@ export const EFFECTS = {
 		thud(at, 0.45);
 		hiss(at, { from: 0.15, time: 0.05, volume: 0.1 });
 		beep(at + 0.08, { wave: 0.125, from: 70, to: 110, time: 0.35, volume: 0.1, hold: true });
+	},
+	/** A turret fires. */
+	turretFires: (at: number) => {
+		beep(at, { wave: 0.5, from: 420, to: 140, time: 0.1, volume: 0.12 });
+		hiss(at, { from: 0.3, time: 0.04, volume: 0.08 });
 	},
 	/** A turret knocked out. */
 	turretOut: (at: number) => {
@@ -289,6 +294,10 @@ export function heard(before: Race, after: Race): Sound[] {
 	const gone = before.bullets.length + (fired ? 1 : 0) - faded - after.bullets.length;
 	if (gone > doors + turrets) sounds.push(['rock']);
 
-	// Each sound once a step, however many bullets made it.
+	// A turret that has just fired starts counting again from TURRET.every. Waking makes no sound.
+	if (after.aim.some((aim, i) => aim === TURRET.every && (before.aim[i] ?? TURRET.first) < aim))
+		sounds.push(['turretFires']);
+
+	// Each sound once a step, however many turrets or bullets made it.
 	return sounds.filter((one, i) => sounds.findIndex((other) => other[0] === one[0]) === i);
 }
