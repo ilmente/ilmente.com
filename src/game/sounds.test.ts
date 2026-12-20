@@ -47,7 +47,7 @@ const flying: Race = {
 
 describe("Thrust Issues' sounds", () => {
 	it('has a way to play every sound a step can make', () => {
-		expect(Object.keys(EFFECTS).length).toBe(32);
+		expect(Object.keys(EFFECTS).length).toBe(33);
 	});
 
 	it('says nothing of a step in which nothing happened', () => {
@@ -112,13 +112,16 @@ describe("Thrust Issues' sounds", () => {
 		expect(heard(bumped(0), bumped(0))).toEqual([]);
 	});
 
-	it('hears a door open and a turret knocked out, and nothing else of a turret', () => {
+	it('hears a door open, and a turret fire and be knocked out, but not wake', () => {
 		const armed: Race = { ...flying, open: [false], alive: [true], aim: [TURRET.first] };
 		expect(heard(armed, { ...armed, open: [true] })).toEqual([['door']]);
 		expect(heard(armed, { ...armed, alive: [false] })).toEqual([['turretOut']]);
-		// Waking, and firing: silent (owner, 2026-12-20).
+		expect(heard({ ...armed, aim: [0] }, { ...armed, aim: [TURRET.every] })).toEqual([
+			['turretFires'],
+		]);
+		// Waking is silent (owner, 2026-12-20), and so is counting down.
 		expect(heard(armed, { ...armed, aim: [TURRET.first - 1 / 60] })).toEqual([]);
-		expect(heard({ ...armed, aim: [0] }, { ...armed, aim: [TURRET.every] })).toEqual([]);
+		expect(heard({ ...armed, aim: [0.5] }, { ...armed, aim: [0.4] })).toEqual([]);
 	});
 
 	it('makes no sound for the push', () => {

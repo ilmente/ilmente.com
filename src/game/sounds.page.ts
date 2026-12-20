@@ -114,6 +114,11 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
 				sound: 'Clunk, then a sliding buzz',
 				plays: one(0.5, EFFECTS.door),
 			},
+			{
+				where: 'Turret fires',
+				sound: "Lower, duller shot than the ship's",
+				plays: one(0.15, EFFECTS.turretFires),
+			},
 			{ where: 'Turret knocked out', sound: 'Small pop', plays: one(0.2, EFFECTS.turretOut) },
 		],
 	},
