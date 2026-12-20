@@ -7,6 +7,7 @@ import type { ContentProps } from '../../os/fs';
 import { useOs } from '../../os/os';
 import { KEYS, load, save } from '../../os/storage';
 import { isStill } from '../../ui/media';
+import { isMuted, setMuted, wake } from '../chip';
 import { formatTime, useGameStage } from '../stage';
 import { type Action, Gamepad, TurnSideways } from '../Touch';
 import { DT, type Input, idle } from './hero';
@@ -55,6 +56,7 @@ import {
 	VIEW,
 } from './render';
 import { levels } from './rooms';
+import { heard, sound } from './sounds';
 
 /**
  * `title`: the cover. `story`: the cards before the map. `map`: choosing where to go. `playing`,
@@ -92,8 +94,8 @@ const text = copy.superGame;
 const FIRST = levels[0]?.level as Level;
 const nameOf = (level: Level) => text.levels[level.id as keyof typeof text.levels];
 
-/** What the pause menu offers, top to bottom. */
-const PAUSE = ['on', 'again', 'map'] as const;
+/** What the pause menu offers, top to bottom. The last switches the sound, and stays in the menu. */
+const PAUSE = ['on', 'again', 'map', 'sound'] as const;
 
 /** A level's picture and backdrops, painted the first time it is shown. */
 const scenes = new Map<
@@ -189,6 +191,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 	const [paused, setPaused] = useState(false);
 	const pausedRef = useRef(false);
 	const [pick, setPick] = useState(0);
+	/** The sound switched off, as the pause menu shows it. The machine remembers. */
+	const [quiet, setQuiet] = useState(false);
 
 	const go = (next: Phase) => {
 		phaseRef.current = next;
@@ -294,6 +298,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 
 	const choose = (what: (typeof PAUSE)[number]) => {
 		if (what === 'on') return pause(false);
+		if (what === 'sound') {
+			setMuted(!quiet);
+			setQuiet(!quiet);
+			return;
+		}
 		// Whatever he lost or gained in there, he keeps.
 		keep(play.current.connections);
 		if (what === 'again') start(index);
@@ -303,6 +312,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 	// What the machine remembers, read once the window is up.
 	useEffect(() => {
 		remember(load(KEYS.superAle, isFixed) ?? []);
+		setQuiet(isMuted());
 	}, []);
 
 	// The game loop: fixed steps of physics, one drawing per screen refresh.
@@ -345,7 +355,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 					}
 				}
 				if (!running) continue;
-				play.current = advance(play.current, input.current, level);
+				const was = play.current;
+				play.current = advance(was, input.current, level);
+				sound(heard(was, play.current, level));
 				const { state } = play.current;
 				if ((state === 'won' || state === 'over') && phaseRef.current === 'playing') {
 					// A level finished is fixed, for good.
@@ -435,6 +447,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 	}, [touchRef]);
 
 	const onKeyDown = (event: KeyboardEvent) => {
+		// A browser lets sound start only from a key or a tap.
+		wake();
 		const key = event.code;
 		const yes = (key === 'Enter' || key === 'Space') && !event.repeat;
 		const used = () => event.preventDefault();
@@ -554,6 +568,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 
 	/** The phone's buttons: held while playing and on the map, tapped everywhere else. */
 	const press = (action: Action, down: boolean) => {
+		if (down) wake();
 		if (phase === 'playing' && !paused) {
 			// A finger lifted always lets go, whatever is on screen: or he would run on by himself.
 			if (!down) {
@@ -678,7 +693,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 								aria-current={i === pick}
 							>
 								<span>{i === pick ? '>' : ''}</span>
-								<span>{text.paused.options[what]}</span>
+								<span>
+									{what === 'sound' ? text.paused.sound(!quiet) : text.paused.options[what]}
+								</span>
 							</li>
 						))}
 					</ol>

@@ -20,6 +20,8 @@ The owner wants a second game on the desktop: _Super Ale, the adventures of a so
 - **URL:** `/programs/super-ale`. Opened from Programs in the Start menu and from My Computer ▸ Programs. No desktop icon, like Thrust Issues.
 - **No sound,** like the rest of the site.
 
+  > Superseded below ("Sound effects", 2026-12-20): the game has sound effects now. The rest of the site is still silent.
+
 ## The genre, translated
 
 | Platformer staple | Here                                                                           |
@@ -1246,6 +1248,40 @@ The owner wanted the first picture of the game to be his own, not the map: "my b
 - **The words go over the sky at the top** (`game__menu--top`), not in the middle, and nothing dims the picture.
 - Painted once, the first time it is shown.
 - **Seen** in the running game, in a desktop-sized window and in a tall narrow one; Enter still goes on to the story. **Tests:** the drawing stays in its box, shines on top, and has its sideburns on both sides, on the edge of his face by the ears, none higher than the ears.
+
+## Sound effects (2026-12-20)
+
+The owner asked for "8-bit sound effects… very, very simple, very, very retro", heard them all on a page of buttons first, and chose again from numbered options wherever one was not right: the jump, the stomp, the pipeline, the broken block, meeting QA, what is thrown, and both of a boss's. Music is to follow, once he has chosen it.
+
+- **Made in the browser, not played from files** (`src/game/chip.ts`): pulse waves (thin, bright, hollow), a triangle and noise, which is what an 8-bit chip had. Nothing to download, and every sound is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)). The chip is shared: Thrust Issues can use it later.
+- **The game's rules know nothing of sound.** `heard` (`sounds.ts`) compares the game before and after each step and says what that step sounded like; the window plays it. So the rules stay as they were, and what makes a sound is tested like everything else.
+- **What makes a sound:**
+
+  | In the game                                               | Sound                                             |
+  | --------------------------------------------------------- | ------------------------------------------------- |
+  | A jump                                                    | A soft bloop going up                             |
+  | A story point                                             | Two quick high notes                              |
+  | A sticky note ticked                                      | A low bump, then a bright ding                    |
+  | A stomp, and anything touched while debugging             | Two notes going up                                |
+  | A stomp that costs story points (iOS, and what it sells)  | The story point's notes, going down               |
+  | A size lost (Principal to Senior, Senior to Junior)       | A harsh buzz going down                           |
+  | Dying, whatever of                                        | A long slide down                                 |
+  | A moka pot                                                | Six notes climbing                                |
+  | A 1kup                                                    | A five-note fanfare                               |
+  | His place saved by someone                                | Two voices climbing together, over a bass         |
+  | Down a pipeline                                           | Five soft steps down, then a low note             |
+  | A broken block                                            | A creak while it holds, a drop, and a thud        |
+  | Something thrown, within the picture                      | A laser: thin, fast and falling                   |
+  | A stomp a boss feels                                      | Two clashing notes and a thud                     |
+  | A boss beaten                                             | Bells climbing to a long chord                    |
+  | A flag sent up its pole, and a level won without a button | A short jingle                                    |
+  | The red button                                            | The longest: a rumble up, then everything at once |
+
+- **Left out:** the table at the top promises a `WONTFIX` for an empty `TODO`; no note in the game is empty, so there is nothing for that sound to go with. The fire where Kubernetes's gaze falls makes none: it never stops. Nothing off the picture is heard.
+- **Switching it off:** the pause menu's last line, "Sound: on", and Enter switches it. It stays in the menu. The machine remembers (`finestre.sound.v1`), for every game.
+- **It starts with the first key or tap,** because a browser allows nothing sooner. Nothing sounds while the game is paused, in a dialogue, or in a window that has lost the keyboard: nothing happens then.
+- **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be: a dialogue, a death's other news, a shot already in the air or off the picture, a remark still on screen a step later.
+- **Later:** music; sounds for Thrust Issues; a volume control with the clock in the taskbar, if the rest of the site ever makes a sound.
 
 ## Planned next
 
