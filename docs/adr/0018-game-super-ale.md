@@ -1237,6 +1237,17 @@ The owner: "remove everything about security". He had no place in any level sinc
 - **The cheat code `security` is `hard-part`:** the same place in level 1, before the hard part.
 - The sections above that speak of either are history.
 
+### Level 3 made simpler (2026-12-20)
+
+The owner played level 3 again: "we need to simplify a little bit".
+
+- **No more fires on the ground** (owner: "remove them everywhere"): the one on the street and the two in hell are out, and so is everything behind them: the letter `f`, `burning`, the drawing and their tests. The flame behind whatever is thrown, the deadline clocks' hands and Kubernetes's gaze stay. The sections above that speak of fires are history.
+- **A moka pot out of the lift on every floor of the building,** three tiles from it, the lobby to the top floor. The lobby's is two tiles past Product (owner: "after the talk with product"): drunk before it, debugging was spent on a floor where nothing had started. On the top floor it was in Management's arena, and is now before it.
+- **Sales's second moka pot is half-way,** on the block he waits on for the ledge that slides; it was ten tiles after the first. Legal's, half-way up, stays where it was.
+- **Sliders and scroll bars go there and back in 3 seconds,** not 4 (owner: "definitely faster", not "significantly"). Everywhere, so in level 2 too: its slider, its scroll bar and the jungle's log.
+- **Management is drawn on the floor.** He has walked on it since 2026-12-18, but his picture was drawn 24 pixels over where he was, and 7 to the left, so a jump at what could be seen missed. The drawing lifts any picture taller than a tile, and his place already allowed for it.
+- **Tests:** a moka pot out of the lift on every floor, in the lobby only after Product's talk, and one half-way on both climbs; Management's picture, painted, with his shoes on the floor in everything he does.
+
 ## The title screen: him, peeking (2026-12-17)
 
 The owner wanted the first picture of the game to be his own, not the map: "my bald head… peeking from the border", in the game's pixel style, and sent three photographs of himself peeking over a cushion. He chose from three sketches (on a warm wall over the cushion; the grin over the map; under the stars over a wall) and then went round it four times.

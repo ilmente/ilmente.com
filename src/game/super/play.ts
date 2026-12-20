@@ -80,7 +80,7 @@ export const RULES = {
 	cheer: 1.4,
 	/**
 	 * A moka pot as a Senior or a Principal, and he debugs (owner: "Boom, you unlock debugging"):
-	 * for this long every enemy, whatever is thrown, the fires, the deadline clocks, the board and
+	 * for this long every enemy, whatever is thrown, the deadline clocks, the board and
 	 * the leak stand still, nothing can hurt him, and whatever he touches is gone. What he stands
 	 * on keeps moving. Another moka pot while it lasts adds as much again. The wave that says so
 	 * goes out in `wave`.
@@ -120,21 +120,6 @@ const BUTTON = { dx: -4, width: 24, height: 20 } as const;
 
 /** Who saves his place when talked to: he comes back beside them after a death. */
 const SAVES: ReadonlySet<string> = new Set(['qa', 'devops', 'prompter']);
-
-/**
- * How high a fire burns at a time, 0 to 1: it grows for `rise`, burns for `high`, dies down for
- * `rise` again and is out for `low`. Each one keeps its own time, by where it stands, so a row of
- * them is not a wall.
- */
-export const FIRE = { rise: 0.4, high: 1.2, low: 1.6 } as const;
-export function burning(fire: Spot, time: number): number {
-	const round = FIRE.rise * 2 + FIRE.high + FIRE.low;
-	const at = (time + (fire.x / TILE) * 0.37) % round;
-	if (at < FIRE.rise) return at / FIRE.rise;
-	if (at < FIRE.rise + FIRE.high) return 1;
-	if (at < FIRE.rise * 2 + FIRE.high) return 1 - (at - FIRE.rise - FIRE.high) / FIRE.rise;
-	return 0;
-}
 
 /**
  * A deadline clock's hand of fire: `balls` of them in a row from its middle, the first `from`
@@ -319,7 +304,7 @@ export interface Play {
 	 * there were when the last moka pot was drunk (`length`), for the bar that counts them down.
 	 */
 	debug: (Spot & { age: number; left: number; length: number }) | null;
-	/** Seconds spent debugging, in all: the fires and the deadline clocks were stopped for them. */
+	/** Seconds spent debugging, in all: the deadline clocks were stopped for them. */
 	still: number;
 	/** How far down the level the top of the picture is: the camera, up and down. */
 	look: number;
@@ -1082,14 +1067,6 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		else next = hurt({ ...next, shots: rest });
 		if (next.state !== 'playing') return next;
 	}
-
-	// A fire on the street, while it burns.
-	for (const fire of level.fires)
-		if (burning(fire, time - still) > 0.4 && overlaps(next.hero, fire.x + 4, fire.y + 5, 8, 11)) {
-			next = hurt(next);
-			break;
-		}
-	if (next.state !== 'playing') return next;
 
 	// A deadline clock's hand of fire, wherever it points.
 	for (const clock of level.clocks) {

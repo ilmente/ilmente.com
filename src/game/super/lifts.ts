@@ -9,9 +9,9 @@ import { type Level, type Lift, TILE } from './level';
 export const LIFT = {
 	/** A slider's thumb and a scroll bar's: two tiles wide. */
 	thumb: 32,
-	/** Seconds there and back. A scroll bar is the lift: "it needs to be faster" (owner). */
-	slider: 4,
-	scroll: 4,
+	/** Seconds there and back. A scroll bar is the lift. Both "need to go faster" (owner, twice). */
+	slider: 3,
+	scroll: 3,
 	/** A tortoise crosses its water and comes back in this long: nobody hurries a legacy system. */
 	tortoise: 9,
 	/** A spinner: this many dots, a tile wide each, this far from its middle, once round in… */
