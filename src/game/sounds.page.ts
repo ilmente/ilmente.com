@@ -31,11 +31,6 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
 	{
 		title: 'Flying',
 		rows: [
-			{
-				where: 'Thrust held',
-				sound: 'A soft jet over a rumble, opening up as the push builds',
-				plays: one(2.2, EFFECTS.thrust),
-			},
 			{ where: 'Turning one step', sound: 'Tiny tick', plays: one(0.1, EFFECTS.turn) },
 			{
 				where: 'Fuel low',
@@ -118,16 +113,6 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
 				where: 'Switch shot, door opens',
 				sound: 'Clunk, then a sliding buzz',
 				plays: one(0.5, EFFECTS.door),
-			},
-			{
-				where: 'Turret wakes',
-				sound: 'Two quick warning beeps',
-				plays: one(0.25, EFFECTS.turretWakes),
-			},
-			{
-				where: 'Turret fires',
-				sound: "Lower, duller shot than the ship's",
-				plays: one(0.15, EFFECTS.turretFires),
 			},
 			{ where: 'Turret knocked out', sound: 'Small pop', plays: one(0.2, EFFECTS.turretOut) },
 		],
