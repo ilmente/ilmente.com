@@ -46,7 +46,7 @@ import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, burstAt, type Race, RESPAWN, shotDown, startRace } from './race';
 import { C, drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
 import { DT, type Input, step } from './ship';
-import { heard, play, sound } from './sounds';
+import { engine, heard, play, pushing, sound } from './sounds';
 import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
 import { type ThemeId, themes } from './themes';
@@ -669,6 +669,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		let shownIn: HTMLElement | null = null;
 		/** The whole seconds each of this player's packages had left when last looked at. */
 		const lasting = new Map<Package, number>();
+		const motor = engine();
 		const loop = (now: number) => {
 			frame = requestAnimationFrame(loop);
 			pending = Math.min(pending + (now - last) / 1000, 0.25);
@@ -797,6 +798,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 				if (together && race.current && tick % SEND_EVERY === 0)
 					connection.current?.say(shipNote(race.current.ship, born(now)));
 			}
+			// The engine is heard while it pushes, and never in a game that is paused or over.
+			motor.push(running && pushing(race.current.ship));
 			// The menus sit on the sunset; finish and pause screens, and the fight's, dim the picture.
 			if (MENUS.includes(phaseRef.current)) ctx.drawImage(sunset, 0, 0);
 			else {
@@ -844,7 +847,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			}
 		};
 		frame = requestAnimationFrame(loop);
-		return () => cancelAnimationFrame(frame);
+		return () => {
+			cancelAnimationFrame(frame);
+			motor.push(false);
+		};
 		// `show` only touches refs and state setters: the loop starts once.
 	}, []);
 

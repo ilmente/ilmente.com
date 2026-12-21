@@ -149,3 +149,63 @@ export function hiss(at: number, { from = 1, to = from, time, volume = 0.2, swel
 	source.stop(at + time + 0.02);
 	return at + time;
 }
+
+export interface Voice {
+	/** Soft noise: only what is below `low` Hz, or with `band` only what is around it. */
+	noise?: { low: number; band?: boolean; volume: number };
+	tone?: { wave?: Wave; hz: number; volume: number };
+	/** The whole of it trembling: how many times a second, and by how much of its volume. */
+	flutter?: { hz: number; depth: number };
+}
+
+/**
+ * A sound that lasts, fading in from `at`. The function it returns ends it, fading out: at the
+ * time given, or now.
+ */
+export function held(at: number, { noise, tone, flutter }: Voice, fade = 0.15) {
+	if (!chip) return () => {};
+	const { ctx, out } = chip;
+	const sources: AudioScheduledSourceNode[] = [];
+	const level = ctx.createGain();
+	// Towards a value and never a jump, so it can be ended at any moment without a click.
+	level.gain.setValueAtTime(0, at);
+	level.gain.setTargetAtTime(1, at, fade / 3);
+	level.connect(out);
+	const tremble = ctx.createGain();
+	tremble.connect(level);
+	if (flutter) {
+		const wobble = ctx.createOscillator();
+		const by = ctx.createGain();
+		wobble.frequency.value = flutter.hz;
+		by.gain.value = flutter.depth / 2;
+		tremble.gain.value = 1 - flutter.depth / 2;
+		wobble.connect(by).connect(tremble.gain);
+		sources.push(wobble);
+	}
+	if (noise) {
+		const source = ctx.createBufferSource();
+		const filter = ctx.createBiquadFilter();
+		const gain = ctx.createGain();
+		source.buffer = chip.noise;
+		source.loop = true;
+		filter.type = noise.band ? 'bandpass' : 'lowpass';
+		filter.frequency.value = noise.low;
+		gain.gain.value = noise.volume;
+		source.connect(filter).connect(gain).connect(tremble);
+		sources.push(source);
+	}
+	if (tone) {
+		const osc = ctx.createOscillator();
+		const gain = ctx.createGain();
+		shape(osc, tone.wave ?? 'triangle', chip);
+		osc.frequency.value = tone.hz;
+		gain.gain.value = tone.volume;
+		osc.connect(gain).connect(tremble);
+		sources.push(osc);
+	}
+	for (const source of sources) source.start(at);
+	return (end = ctx.currentTime) => {
+		level.gain.setTargetAtTime(0, end, fade / 3);
+		for (const source of sources) source.stop(end + fade * 2);
+	};
+}

@@ -396,7 +396,7 @@ The owner asked for sound effects, "just sound effects": no music. He was given 
 
   | In the game                                | Sound                                               |
   | ------------------------------------------ | --------------------------------------------------- |
-  | One step of a turn                         | A tiny tick                                         |
+  | The push, for as long as it lasts          | A soft, deep rumble in the background               |
   | The fuel going down past a mark, from 25%  | Two tones; the marks get closer as the tank empties |
   | The fuel out                               | The engine coughs and stops                         |
   | A soft landing                             | A low thud                                          |
@@ -435,8 +435,10 @@ The owner asked for sound effects, "just sound effects": no music. He was given 
   - The bubble is heard when it hits, not while it slides along a wall.
   - The bullet-on-rock tick is worked out from what is gone: a bullet that went without fading, and not into a switch or a turret.
 - **Taken out** (owner, 2026-12-20, after playing with them):
-  - **The engine:** "it's just annoying… I don't want it". It was a soft jet over a rumble, on for as long as the push was held; the first try, coarse chip noise in short pieces, had crackled. The push is silent now, and the two soft-noise parts written for it are gone from `chip.ts`.
+  - **The engine:** "it's just annoying… I don't want it". It was a soft jet over a rumble, on for as long as the push was held; the first try, coarse chip noise in short pieces, had crackled. The push was silent for a day, and the two soft-noise parts written for it went from `chip.ts`: see "The engine came back, quiet" below.
   - **A turret waking:** the two beeps when it first sees the ship. A turret is heard only when it fires and when it is knocked out. (The firing sound went too for a moment, by mistake: the owner had only meant the beep, "it's okay when the turret fires", and it came back the same day.)
+  - **Turning** (2026-12-21): the tiny tick at each step. "When I turn, I don't need the sound."
+- **The engine came back, quiet** (owner, 2026-12-21): he would still "love to find some sound for the thrust", but "very low volume and in the background… the noise of moving". Of six quiet ones on the page of buttons (Breath, Rumble, Wind, Hum, Purr, Hum and breath) he picked "rumble, but quiet": soft noise below 180 Hz, at a little over half the volume he heard it at (`RUMBLE` in `sounds.ts`). It fades in while the ship pushes and out when it stops, and is never heard in a crashed ship or a paused game. It is made by `held` in `chip.ts`: a sound that lasts until it is told to end.
 - **Nothing sounds while the game is paused:** nothing happens then.
 - **Switching it off:** the title's last line, "Sound: on", and Enter switches it, as in Super Ale's pause menu. The machine remembers (`finestre.sound.v1`), for every game.
 - **It starts with the first key or tap,** because a browser allows nothing sooner.

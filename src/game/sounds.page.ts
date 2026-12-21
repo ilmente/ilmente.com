@@ -1,8 +1,8 @@
 // Dev-only: every sound effect proposed for Thrust Issues, each with a button, for the owner to
 // hear and pick from. Open /src/game/sounds.html on the dev server. Not part of the site.
-import { setMuted, soon, wake } from './chip';
+import { held, setMuted, soon, wake } from './chip';
 import { PACKAGES } from './packages';
-import { EFFECTS } from './sounds';
+import { EFFECTS, RUMBLE } from './sounds';
 
 interface Play {
 	label: string;
@@ -27,11 +27,32 @@ const again = (times: number, gap: number, play: (at: number, n: number) => void
 		for (let n = 0; n < times; n++) play(at + n * gap, n);
 	});
 
+/** Short pushes, as when the ship is feathered: when each starts and how long it lasts. */
+const TAPS = [
+	[0, 0.15],
+	[0.5, 0.3],
+	[1.1, 0.12],
+	[1.5, 0.6],
+] as const;
+
 const SECTIONS: { title: string; rows: Row[] }[] = [
 	{
 		title: 'Flying',
 		rows: [
-			{ where: 'Turning one step', sound: 'Tiny tick', plays: one(0.1, EFFECTS.turn) },
+			{
+				where: 'Pushing',
+				sound: 'Soft, deep rumble in the background',
+				plays: [
+					{ label: 'Held', time: 3.3, play: (at) => held(at, RUMBLE)(at + 3) },
+					{
+						label: 'Taps',
+						time: 2.4,
+						play: (at) => {
+							for (const [from, time] of TAPS) held(at + from, RUMBLE)(at + from + time);
+						},
+					},
+				],
+			},
 			{
 				where: 'Fuel low',
 				sound: 'Two-tone beep, faster as the tank empties',
