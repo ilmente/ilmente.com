@@ -63,7 +63,6 @@ import {
 	fireball,
 	fireTail,
 	flagPole,
-	flames,
 	flat,
 	flood,
 	flytrapRoot,
@@ -88,6 +87,7 @@ import {
 	MANAGEMENT_STEP,
 	MARKETING,
 	MEETING_FLOOR,
+	MEETING_WALL,
 	MOKA,
 	MONEY,
 	madeUp,
@@ -151,7 +151,6 @@ import { LIFT, platformsAt, swingOf } from './lifts';
 import { type Fixed, isFixedAt, PLACES, type Trip, walking, whereOn } from './map';
 import {
 	BROKEN,
-	burning,
 	CLOCK,
 	guarded,
 	handOf,
@@ -406,7 +405,7 @@ function offerOf(actor: Actor, theme: Theme): string {
 	return offers[(Math.floor(actor.home.x / (TILE * 3)) + actor.step) % offers.length] ?? stomped;
 }
 
-function drawActor(
+export function drawActor(
 	rect: Rect,
 	actor: Actor,
 	tick: number,
@@ -550,8 +549,10 @@ function drawActor(
 	const rear = actor.kind === 'postgres' && actor.mode === 'warm' ? 3 : 0;
 	// A picture bigger than a tile, drawn as it is (iOS and Android): over the middle of where it
 	// stands, its feet on the same floor, the extra going up.
-	const rise = scale === 1 ? (rows.length || TILE) - TILE : 0;
-	const aside = scale === 1 ? ((rows[0]?.length ?? TILE) - TILE) / 2 : 0;
+	// Not Management: where he is, is already the top left corner of his picture (`placed`).
+	const overTile = scale === 1 && actor.kind !== 'mgmt';
+	const rise = overTile ? (rows.length || TILE) - TILE : 0;
+	const aside = overTile ? ((rows[0]?.length ?? TILE) - TILE) / 2 : 0;
 	sprite(rect, rows, actor.x - aside, actor.y - rise - bob - rear, actor.dir > 0, scale);
 	const body = bodyOf(actor);
 	const middle = actor.x + body.dx + body.width / 2;
@@ -811,8 +812,6 @@ export function drawFrame(
 		if (platform.kind === 'stream')
 			label(out, names.docker.toUpperCase(), platform.x + 9, platform.y - 4 - LABEL_GAP, 'enemy');
 	});
-	for (const fire of level.fires)
-		flames(rect, fire.x, fire.y, burning(fire, play.time - play.still), tick);
 	// Release City ends at the red button. The other two end with their boss, and have none.
 	if (level.button) redButton(rect, level.button.x, level.button.y + TILE, play.stopped !== null);
 	const view = { left: cam.x, right: cam.x + VIEW.width };
@@ -1002,7 +1001,7 @@ function enemyLayer(): CanvasRenderingContext2D {
 
 /** How far a picture bigger than its tile goes up from where it stands: where its name plate is. */
 function riseOf(actor: Actor): number {
-	if (actor.kind === 'extra' || (SCALE[actor.kind] ?? 1) !== 1) return 0;
+	if (actor.kind === 'extra' || actor.kind === 'mgmt' || (SCALE[actor.kind] ?? 1) !== 1) return 0;
 	return Math.max(rowsOf(actor).length - TILE, 0);
 }
 
@@ -1140,9 +1139,30 @@ export function drawMap(
 	painter(ctx)(0, VIEW.height - MAP_BAND, VIEW.width, MAP_BAND, NIGHT_COLOUR);
 }
 
-/** The ending's picture: the meeting room once more, and the CTO with the last word. */
-export const drawEnding = (ctx: CanvasRenderingContext2D) =>
-	meeting(painter(ctx), 0, FACES.cto, HERO.stand);
+/** How many screens the ending has: done, the CTO's question, his answer, what comes next. */
+export const ENDING_CARDS = 4;
+
+/** How big he is drawn for his answer: three times what he is across the table. */
+const ZOOM = 12;
+
+/**
+ * A screen of the ending, after the first (which is the map, with all three ticked). The meeting
+ * room and the CTO; him alone against its wall, close enough to fill the picture; and the night.
+ */
+export function drawEnding(ctx: CanvasRenderingContext2D, card: number) {
+	const rect = painter(ctx);
+	if (card === 1) return meeting(rect, 0, FACES.cto, HERO.stand);
+	if (card === 2) {
+		rect(0, 0, VIEW.width, VIEW.height, MEETING_WALL);
+		const wide = (HERO.stand[0]?.length ?? TILE) * ZOOM;
+		sprite(rect, HERO.stand, (VIEW.width - wide) / 2, 10, false, ZOOM);
+		// Head and shoulders only: the words' box hides the rest, and nothing of him shows under it.
+		rect(0, VIEW.height - 10, VIEW.width, 10, MEETING_WALL);
+		return;
+	}
+	rect(0, 0, VIEW.width, VIEW.height, NIGHT_COLOUR);
+	stars(rect, VIEW.width, VIEW.height);
+}
 
 /** The title screen's picture, painted the first time it is shown. */
 let titlePicture: HTMLCanvasElement | undefined;

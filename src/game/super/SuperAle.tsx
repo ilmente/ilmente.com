@@ -13,7 +13,7 @@ import { type Action, Gamepad, TurnSideways } from '../Touch';
 import { DT, type Input, idle } from './hero';
 import type { Level } from './level';
 import {
-	allFixed,
+	endsGame,
 	type Fixed,
 	head,
 	isFixed,
@@ -49,6 +49,7 @@ import {
 	drawMap,
 	drawStory,
 	drawTitle,
+	ENDING_CARDS,
 	paintBackdrops,
 	paintLevel,
 	paintMap,
@@ -281,6 +282,22 @@ export default function SuperAle({ node, search }: ContentProps) {
 		setCard(next);
 	};
 
+	/** The ending, from its first screen. */
+	const toEnding = () => {
+		cardRef.current = 0;
+		setCard(0);
+		go('ending');
+	};
+
+	/** The ending's next screen; after the last, the map. */
+	const nextEnding = () => {
+		const next = cardRef.current + 1;
+		sound(['card']);
+		if (next >= ENDING_CARDS) return toMap(placeOf(levelRef.current.id));
+		cardRef.current = next;
+		setCard(next);
+	};
+
 	/** On the map, an arrow: a tap is enough to set him off; held, he keeps going past the next place. */
 	const setOff = (way: 'left' | 'right', down: boolean) => {
 		walk.current[way] = down;
@@ -312,7 +329,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		if (phase === 'won' && lastOne.current) {
 			lastOne.current = false;
 			sound(['ending']);
-			go('ending');
+			toEnding();
 		} else toMap(placeOf(levelRef.current.id));
 	};
 
@@ -426,7 +443,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 					if (state === 'won') {
 						const before = load(KEYS.superAle, isFixed) ?? [];
 						const now = withFixed(before, level.id);
-						lastOne.current = allFixed(now) && !allFixed(before);
+						lastOne.current = endsGame(before, level.id);
 						save(KEYS.superAle, now);
 						remember(now);
 					}
@@ -441,10 +458,10 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (showing === 'title' || showing === 'story' || showing === 'map' || showing === 'ending') {
 				headed = trip.current.to;
 				if (showing === 'story') drawStory(ctx, cardRef.current, mapOf());
-				else if (showing === 'ending') drawEnding(ctx);
+				else if (showing === 'ending' && cardRef.current > 0) drawEnding(ctx, cardRef.current);
 				else if (showing === 'title') drawTitle(ctx);
 				else drawMap(ctx, mapOf(), trip.current, fixedRef.current, tick);
-				if (showing === 'ending') dim(ctx);
+				if (showing === 'ending' && cardRef.current === 0) dim(ctx);
 				had = -1;
 				return;
 			}
@@ -553,9 +570,12 @@ export default function SuperAle({ node, search }: ContentProps) {
 			return;
 		}
 		if (phase === 'ending') {
-			if (yes || key === 'Escape') {
+			if (yes) {
 				used();
-				sound([yes ? 'choose' : 'back']);
+				nextEnding();
+			} else if (key === 'Escape') {
+				used();
+				sound(['back']);
 				toMap(placeOf(levelRef.current.id));
 			}
 			return;
@@ -685,10 +705,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (action === 'fly') enter();
 			if (action === 'back') backTo(() => go('title'));
 		} else if (phase === 'ending') {
-			if (action === 'fly' || action === 'back') {
-				sound([action === 'fly' ? 'choose' : 'back']);
-				toMap(placeOf(levelRef.current.id));
-			}
+			if (action === 'fly') nextEnding();
+			if (action === 'back') backTo(() => toMap(placeOf(levelRef.current.id)));
 		} else {
 			if (performance.now() - wonAt.current < WON_PAUSE) return;
 			if (action === 'fly' && phase === 'over') again();
@@ -736,14 +754,23 @@ export default function SuperAle({ node, search }: ContentProps) {
 					</small>
 				</p>
 			)}
-			{phase === 'ending' && (
+			{phase === 'ending' && card === 0 && (
 				<div className="game__menu">
 					<h3 className="game__title">{text.ending.title}</h3>
-					<p className="game__subtitle">
-						{text.names.cto}: {text.ending.line}
-					</p>
-					<p>{text.ending.credits}</p>
-					<p>{text.ending.last}</p>
+					<p className="game__subtitle">{text.ending.line}</p>
+					<p className="game__hint">{touch ? text.story.tapNext : text.story.next}</p>
+				</div>
+			)}
+			{phase === 'ending' && (card === 1 || card === 2) && (
+				<p className="game__talk">
+					<strong>{card === 1 ? text.names.cto : text.names.hero}</strong>
+					{card === 1 ? text.ending.asked : text.ending.answer}
+					<small>{touch ? text.story.tapNext : text.story.next}</small>
+				</p>
+			)}
+			{phase === 'ending' && card === 3 && (
+				<div className="game__menu">
+					<p className="game__subtitle">{text.ending.last}</p>
 					<p className="game__hint">{touch ? text.tapToMap : text.toMap}</p>
 				</div>
 			)}

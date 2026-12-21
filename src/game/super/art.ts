@@ -821,8 +821,10 @@ export const BE_LEAD: PixelRows = [
  * and a table between the two sides. `floor` is where everybody's feet are.
  */
 export const MEETING_FLOOR = 132;
+/** The meeting room's wall. */
+export const MEETING_WALL = '#ffffcc';
 export function meetingRoom(rect: Rect, width: number, height: number, tick: number) {
-	rect(0, 0, width, height, '#ffffcc');
+	rect(0, 0, width, height, MEETING_WALL);
 	rect(0, MEETING_FLOOR - 26, width, 2, '#cccc99');
 	// The whiteboard.
 	rect(14, 18, 78, 50, BLACK);
@@ -2707,21 +2709,6 @@ const paving: Ground = (rect, x, y, top, seed) => {
 	rect(x + ((seed * 5) % 11) + 2, y + 3 + (seed % 2) * 8, 2, 1, '#999999');
 	if (top) rect(x, y, 16, 1, '#b3b3b3');
 };
-
-/** Fire on the street: flames that come and go. `lit` 0 is embers only, 1 is full. */
-export function flames(rect: Rect, x: number, y: number, lit: number, tick: number) {
-	rect(x + 2, y + 13, 12, 3, BLACK);
-	rect(x + 3, y + 14, 10, 1, lit > 0 ? '#ff6600' : '#993300');
-	if (lit <= 0) return;
-	const flick = Math.floor(tick / 6) % 2;
-	const tall = Math.round(10 * lit);
-	rect(x + 3, y + 14 - tall, 10, tall, '#ff6600');
-	rect(x + 5 - flick, y + 11 - tall, 3, 4, '#ff6600');
-	rect(x + 9 + flick, y + 12 - tall, 3, 3, '#ff6600');
-	rect(x + 5, y + 16 - tall, 6, tall - 2, '#ffcc00');
-	rect(x + 7, y + 13 - tall + flick, 2, 3, '#ffcc00');
-	rect(x + 7, y + 11, 2, 3, WHITE);
-}
 
 /**
  * The red button on the roof, on its striped stand: where level 3 ends. Nothing on it says what it

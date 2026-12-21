@@ -1239,6 +1239,17 @@ The owner: "remove everything about security". He had no place in any level sinc
 - **The cheat code `security` is `hard-part`:** the same place in level 1, before the hard part.
 - The sections above that speak of either are history.
 
+### Level 3 made simpler (2026-12-20)
+
+The owner played level 3 again: "we need to simplify a little bit".
+
+- **No more fires on the ground** (owner: "remove them everywhere"): the one on the street and the two in hell are out, and so is everything behind them: the letter `f`, `burning`, the drawing and their tests. The flame behind whatever is thrown, the deadline clocks' hands and Kubernetes's gaze stay. The sections above that speak of fires are history.
+- **A moka pot out of the lift on every floor of the building,** three tiles from it, the lobby to the top floor. The lobby's is two tiles past Product (owner: "after the talk with product"): drunk before it, debugging was spent on a floor where nothing had started. On the top floor it was in Management's arena, and is now before it.
+- **Sales's second moka pot is half-way,** on the block he waits on for the ledge that slides; it was ten tiles after the first. Legal's, half-way up, stays where it was.
+- **Sliders and scroll bars go there and back in 3 seconds,** not 4 (owner: "definitely faster", not "significantly"). Everywhere, so in level 2 too: its slider, its scroll bar and the jungle's log.
+- **Management is drawn on the floor.** He has walked on it since 2026-12-18, but his picture was drawn 24 pixels over where he was, and 7 to the left, so a jump at what could be seen missed. The drawing lifts any picture taller than a tile, and his place already allowed for it.
+- **Tests:** a moka pot out of the lift on every floor, in the lobby only after Product's talk, and one half-way on both climbs; Management's picture, painted, with his shoes on the floor in everything he does.
+
 ## The title screen: him, peeking (2026-12-17)
 
 The owner wanted the first picture of the game to be his own, not the map: "my bald head… peeking from the border", in the game's pixel style, and sent three photographs of himself peeking over a cushion. He chose from three sketches (on a warm wall over the cushion; the grin over the map; under the stars over a wall) and then went round it four times.
@@ -1249,11 +1260,26 @@ The owner wanted the first picture of the game to be his own, not the map: "my b
 - Painted once, the first time it is shown.
 - **Seen** in the running game, in a desktop-sized window and in a tall narrow one; Enter still goes on to the story. **Tests:** the drawing stays in its box, shines on top, and has its sideburns on both sides, on the edge of his face by the ears, none higher than the ears.
 
+## The ending: four screens, and his only words (2026-12-20)
+
+The owner wanted an ending when all three are fixed: "something about the architect, something funny, but nothing big". He picked the CTO's question and the hero's answer from three, and asked for a screen first that plainly says the game is done, a close-up on him as he answers, and a last line. This replaces "The epilogue" and every earlier ending above.
+
+- **Four screens,** read with Enter like the story's cards; Esc goes to the map (`ENDING_CARDS`, `drawEnding` in `render.ts`; `superGame.ending`):
+  1. The map with all three ticked, dimmed: "Game completed", "All tickets are done for this week."
+  2. The meeting room, the CTO: "So. Is it fixed?"
+  3. Him alone against the meeting room's wall, three times the size he is across the table, head and shoulders over the words' box: "It depends." His name over the words is "Ale" (`names.hero`). They are the only words he says in the game.
+  4. Night and stars: "To be continued... next week."
+- **Gone** (owner): "That was the week.", "They were the wrong three.", "No engineers were harmed. Several were paged." and "Reopened."
+- **Nothing new drawn:** the map, the meeting room, his own drawing and the story's night sky.
+- **Seen** in the running game, all four in order, reached by a shortcut in the address that was there for the review only and is gone. **Not seen:** the ending reached by playing.
+- **When it comes** (owner): every level has its own beginning and end; the ending comes as soon as all three are fixed, after the last screen of whichever level was finished last, in any order (`endsGame` in `map.ts`). A level played again once all three are fixed does not bring it back.
+- **Tests:** the five lines word for word, his name, that nobody in a conversation has his face, and the ending due on the last of the three in all six orders and on no replay.
+
 ## Sound effects (2026-12-20)
 
 The owner asked for "8-bit sound effects… very, very simple, very, very retro", heard them all on a page of buttons first, and chose again from numbered options wherever one was not right: the jump, the stomp, the pipeline, the broken block, meeting QA, what is thrown, and both of a boss's. Music is to follow, once he has chosen it.
 
-- **Made in the browser, not played from files** (`src/game/chip.ts`): pulse waves (thin, bright, hollow), a triangle and noise, which is what an 8-bit chip had. Nothing to download, and every sound is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)). The chip is shared: Thrust Issues can use it later.
+- **Made in the browser, not played from files** (`src/game/chip.ts`): pulse waves (thin, bright, hollow), a triangle and noise, which is what an 8-bit chip had. Nothing to download, and every sound is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)). The chip is shared with Thrust Issues ([0009](0009-game-gravity-flyer.md)).
 - **The game's rules know nothing of sound.** `heard` (`sounds.ts`) compares the game before and after each step and says what that step sounded like; the window plays it. So the rules stay as they were, and what makes a sound is tested like everything else.
 - **What makes a sound:**
 
@@ -1281,7 +1307,7 @@ The owner asked for "8-bit sound effects… very, very simple, very, very retro"
 - **Switching it off:** the pause menu's last line, "Sound: on", and Enter switches it. It stays in the menu. The machine remembers (`finestre.sound.v1`), for every game.
 - **It starts with the first key or tap,** because a browser allows nothing sooner. Nothing sounds while the game is paused, in a dialogue, or in a window that has lost the keyboard: nothing happens then.
 - **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be: a dialogue, a death's other news, a shot already in the air or off the picture, a remark still on screen a step later.
-- **Later:** music; sounds for Thrust Issues; a volume control with the clock in the taskbar, if the rest of the site ever makes a sound.
+- **Later:** music; a volume control with the clock in the taskbar, if the rest of the site ever makes a sound.
 
 ## Sounds around the levels (2026-12-20)
 
@@ -1301,20 +1327,20 @@ The owner: "the rest of the game has other sound effects, like the menus, like t
 | Someone talking             | A mumble for each line as it comes up                   |
 | Back after dying            | A sparkle                                               |
 | Game over                   | Four slow notes down                                    |
-| The ending                  | A proper victory tune: melody, second voice and bass    |
+| The ending's first screen   | A proper victory tune: melody, second voice and bass    |
 | Internet Explorer's window  | Bonk, bonk: two low clashing notes, twice               |
 | Debugging starts, and stops | A slide down to a long low hum; a snap and a slide up   |
 
-- **Talking** is never the same twice: seven to ten syllables on random notes around the speaker's own, with a pause now and then. Three pitches: low for the bosses that speak (the AI, Kubernetes, Management), high for QA and Customer Care, the middle for everyone else. The first words of a level wait for the notes that brought him in. The story's cards only turn their page.
+- **Talking** is never the same twice: seven to ten syllables on random notes around the speaker's own, with a pause now and then. Three pitches: low for the bosses that speak (the AI, Kubernetes, Management), high for QA and Customer Care, the middle for everyone else. The first words of a level wait for the notes that brought him in. The story's cards and the ending's screens only turn their page.
 - **Internet Explorer's window and debugging** are read off the game like the rest (`heard`). The others belong to the screens, so the window plays them where it handles the key or the tap.
-- **Ours, by extension:** OK on Internet Explorer's window, "Again" after game over, and leaving the results or the ending sound like any choice or going back. Leaving the last level's results plays only the ending's tune.
+- **Ours, by extension:** OK on Internet Explorer's window, "Again" after game over, and leaving the results sounds like any choice or going back; Esc out of the ending, like going back. Leaving the last level's results plays only the ending's tune.
 - **Still silent:** pausing because the window lost focus, his head on a plain block, a boss waking, Java's charge, a recruiter coming up, the water rising.
 
 ## Planned next
 
 1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.
 2. Still open: whether the goblin's plate should still say "3rd party".
-3. The rest of the game's text in the new voice: what dying says, the remarks, the recruiters' offers, the alerts, Internet Explorer's window, the first two levels' last screens, the ending.
+3. The rest of the game's text in the new voice: what dying says, the remarks, the recruiters' offers, the alerts, Internet Explorer's window, the first two levels' last screens.
 
 ## Build order (done)
 

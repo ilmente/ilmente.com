@@ -275,7 +275,7 @@ export const PACE = {
 	 */
 	card: { ahead: 10 * 16, behind: 12 * 16 },
 	/**
-	 * A recruiter on a winged beast, in hell: over the first fire past Docker's forge, and over
+	 * A recruiter on a winged beast, in hell: over the ground past Docker's forge, and over
 	 * Terraform's bridge (owner). Once the hero is between `ahead` short of where it is written and
 	 * `behind` past it, and `rest` seconds into the level at least, it makes its pass, once: in
 	 * from one side, `span` out, a dive down to where it is written and up again out of the

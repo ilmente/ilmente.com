@@ -10,6 +10,7 @@ import { KEYS, load, save } from '../os/storage';
 import { ARENA_EDGES, ARENA_TYPES, arenaMap, newSeed } from './arenas';
 import { apart, buildCave, type Cave, caveOf } from './cave';
 import { ADDRESS, type Cheat, type Cheats, typeKey } from './cheats';
+import { isMuted, setMuted, wake } from './chip';
 import { playerColour } from './colours';
 import { FIRST_TO, ranked, type Shot, scoreOf, shotFrom, stepShots, winnerOf } from './fight';
 import { MapPicture, ScoreTable, ShipIcon, StylePicture } from './Lobby';
@@ -45,6 +46,7 @@ import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, burstAt, type Race, RESPAWN, shotDown, startRace } from './race';
 import { C, drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
 import { DT, type Input, step } from './ship';
+import { heard, play, sound } from './sounds';
 import { formatTime, useGameStage } from './stage';
 import { type Action, Gamepad, TurnSideways } from './Touch';
 import { type ThemeId, themes } from './themes';
@@ -75,6 +77,8 @@ type Phase = 'title' | 'caves' | 'playing' | 'finished' | 'join' | 'lobby' | 'ro
 /** The title screen's menu: single player goes to the caves, Multiplayer to its own screen. */
 const MODES = ['single', 'multi'] as const;
 type Mode = (typeof MODES)[number];
+/** The title's lines: the modes, and the sound, which Enter switches on and off. */
+const TITLE_ROWS = [...MODES, 'sound'] as const;
 
 /** What a key or a phone's button does on a screen that isn't flying. */
 type MenuAction = 'up' | 'down' | 'left' | 'right' | 'fly' | 'back';
@@ -202,6 +206,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const [phase, setPhase] = useState<Phase>('title');
 	const [mode, setMode] = useState(0);
 	const [focused, setFocused] = useState(false);
+	/** The sound switched off (chip.ts): the machine remembers, for every game. */
+	const [quiet, setQuiet] = useState(false);
 	const [index, setIndex] = useState(0);
 	const [bests, setBests] = useState<Bests>({});
 	/** The caves finished in THERAPY: no time, but the next one opens all the same. */
@@ -315,6 +321,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		setBests(load(KEYS.thrustIssues, isBests) ?? {});
 		setName(typedName(load(KEYS.thrustName, isName) ?? ''));
 		setHealed(load(KEYS.thrustIssuesTherapy, isIds) ?? []);
+		setQuiet(isMuted());
 	}, []);
 
 	// A room's link opens the Multiplayer screen with the room's name filled in. Read here, not
@@ -353,8 +360,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		else if (note?.kind === 'downs') {
 			// Downed again: it bursts where it was last seen.
 			const seen = others.current.get(from)?.at(-1);
-			if (recordDowns(from, note.by) && seen && race.current && phaseRef.current === 'round')
-				race.current = burstAt(race.current, seen.x, seen.y);
+			const known = downsRef.current.get(from)?.length ?? 0;
+			if (recordDowns(from, note.by) && phaseRef.current === 'round') {
+				if (seen && race.current) race.current = burstAt(race.current, seen.x, seen.y);
+				// One of the new ones is this player's doing.
+				if (note.by.slice(known).includes(roomRef.current.you)) play('downed');
+			}
 		} else if (note?.kind === 'out') {
 			// Back in the lobby: its ship leaves the map now, not when it goes quiet.
 			others.current.delete(from);
@@ -390,8 +401,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			if (seenGifts.current.has(gift.id)) continue;
 			seenGifts.current.add(gift.id);
 			const until = now + LASTS * 1000;
-			if (gift.to === roomRef.current.you) having.current.set(gift.holds, until);
-			else if (gift.holds === 'reverse') {
+			const flying = phaseRef.current === 'round';
+			if (gift.to === roomRef.current.you) {
+				having.current.set(gift.holds, until);
+				if (flying) play('pickup', gift.holds);
+			} else if (gift.holds === 'reverse') {
+				if (flying) play('reversed');
 				// Everyone else's Left and Right swap, and the top of the screen says whose it is.
 				reversed.current = { by: gift.to, until };
 				setReversedBy(gift.to);
@@ -456,6 +471,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		setRoom(NOBODY);
 		setOuts([]);
 		connection.current = join(at, chosen, setRoom, hearNote);
+		play('choose');
 		go('lobby');
 	};
 
@@ -520,6 +536,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			myPad.current = pad;
 			bornAt.current = performance.now();
 			showFight(pick, round.players.length, pad);
+			play('round');
 			go('round');
 		}
 	}, [round]);
@@ -561,7 +578,21 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const winner = round && downsFrom === round.id ? winnerOf(score) : null;
 	useEffect(() => {
 		winnerRef.current = winner;
+		if (winner !== null && phaseRef.current === 'round') play('wins');
 	}, [winner]);
+
+	// In the lobby, someone coming into the room or leaving it is heard (not this player's own arrival).
+	const inRoomNow = roomState.players.map((p) => p.id).join(',');
+	const wasInRoom = useRef<number[]>([]);
+	useEffect(() => {
+		const now = inRoomNow ? inRoomNow.split(',').map(Number) : [];
+		const was = wasInRoom.current;
+		wasInRoom.current = now;
+		const me = roomRef.current.you;
+		if (phaseRef.current !== 'lobby' || !was.includes(me) || !now.includes(me)) return;
+		if (now.some((id) => !was.includes(id))) play('lobby', true);
+		else if (was.some((id) => !now.includes(id))) play('lobby', false);
+	}, [inRoomNow]);
 	const present = new Set(roomState.players.map((p) => p.id));
 	const nobodyFlying =
 		!!round && !round.players.some((id) => present.has(id) && !outs.includes(id));
@@ -636,6 +667,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		let frame = 0;
 		let shown = '';
 		let shownIn: HTMLElement | null = null;
+		/** The whole seconds each of this player's packages had left when last looked at. */
+		const lasting = new Map<Package, number>();
 		const loop = (now: number) => {
 			frame = requestAnimationFrame(loop);
 			pending = Math.min(pending + (now - last) / 1000, 0.25);
@@ -664,6 +697,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 							? { ...keys, left: keys.right, right: keys.left }
 							: keys;
 					race.current = advance(race.current, swapped, here.cave, god);
+					sound(heard(before, race.current));
 					if (together) {
 						// A shot fired: the others fly it too.
 						const fired = race.current.bullets.at(-1);
@@ -706,6 +740,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 							save(KEYS.thrustIssuesTherapy, now);
 							setHealed(now);
 						}
+						play(isBest ? 'best' : 'finish');
+						// Heard after it: the next cave opening, if this is what opens it.
+						const opens = tracks[tracks.indexOf(raced) + 1] !== undefined;
+						const wasOpen =
+							cheatsRef.current.open || previous !== undefined || done.includes(raced.id);
+						if (opens && !wasOpen) play('unlock', isBest ? 1.2 : 0.8);
 						setResult({ time, best: isBest });
 						setPick(0);
 						finishedAt.current = performance.now();
@@ -720,8 +760,18 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					const { ship } = race.current;
 					if (ship.state !== 'crashed')
 						for (const holds of ['spiral', 'beam'] as const)
-							if (has(holds, now))
+							if (has(holds, now)) {
 								myStreams.current.push(...streamShots(holds, me, { ...ship, a: step(ship) }, tick));
+								if (!awake) continue;
+								if (holds === 'spiral' && tick % 4 === 0) play('spiral', tick / 4);
+								if (holds === 'beam' && tick % 6 === 0) play('beam');
+							}
+					// A tick for each of a package's last three seconds.
+					for (const [holds, until] of having.current) {
+						const left = Math.ceil((until - now) / 1000);
+						if (left !== lasting.get(holds) && left >= 1 && left <= 3 && awake) play('runningOut');
+						lasting.set(holds, left);
+					}
 					for (const [id, power] of theirs.current) {
 						if (power.until <= now) {
 							theirs.current.delete(id);
@@ -738,6 +788,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					const stepped = stepShots(shots.current, here.cave, ship);
 					shots.current = stepped.shots;
 					if (stepped.hitBy !== null) {
+						play('shotDown');
 						race.current = shotDown(race.current);
 						downed(stepped.hitBy);
 					}
@@ -818,7 +869,19 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		}
 	};
 
-	const moveMode = (step: number) => setMode((mode + step + MODES.length) % MODES.length);
+	const moveMode = (step: number) => setMode((mode + step + TITLE_ROWS.length) % TITLE_ROWS.length);
+	/** The title's last line: the sound on or off. Switched on, it says so. */
+	const toggleSound = () => {
+		setMuted(!quiet);
+		setQuiet(!quiet);
+		if (quiet) play('choose');
+	};
+	/** One of the title's lines, from the keyboard or a tap. */
+	const pickTitle = (on: (typeof TITLE_ROWS)[number]) => {
+		if (on === 'sound') return toggleSound();
+		play('choose');
+		enter(on);
+	};
 	/** From the title: single player goes to the caves, multiplayer to the name screen. */
 	const enter = (m: Mode) => go(m === 'multi' ? 'join' : 'caves');
 
@@ -828,6 +891,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		cheatsRef.current = next;
 		setCheats(next);
 		setNote(copy.game.cheats[cheat](next[cheat]));
+		play('cheat', next[cheat]);
 		window.clearTimeout(noteTimer.current);
 		noteTimer.current = window.setTimeout(() => setNote(null), 3000);
 	};
@@ -838,23 +902,45 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const menu = (action: MenuAction) => {
 		const step = action === 'down' ? 1 : action === 'up' ? -1 : 0;
 		if (phase === 'title') {
-			if (step) moveMode(step);
-			if (action === 'fly') enter(MODES[mode] ?? 'single');
+			if (step) {
+				play('move');
+				moveMode(step);
+			}
+			if (action === 'fly') pickTitle(TITLE_ROWS[mode] ?? 'single');
 			if (action === 'back') os.minimize(id);
 		} else if (phase === 'caves') {
 			// Only the pointer moves: the cave is built when it is flown (the list shows the sunset).
-			if (step) setIndex((index + step + tracks.length) % tracks.length);
-			if (action === 'fly' && isUnlocked(index, bests, anyOrder, healed)) fly(index);
-			if (action === 'back') go('title');
+			if (step) {
+				play('move');
+				setIndex((index + step + tracks.length) % tracks.length);
+			}
+			if (action === 'fly') {
+				const open = isUnlocked(index, bests, anyOrder, healed);
+				play(open ? 'choose' : 'locked');
+				if (open) fly(index);
+			}
+			if (action === 'back') {
+				play('leave');
+				go('title');
+			}
 		} else if (phase === 'join') {
 			if (action === 'fly') enterRoom();
-			if (action === 'back') go('title');
+			if (action === 'back') {
+				play('leave');
+				go('title');
+			}
 		} else if (phase === 'lobby') {
 			// Turned away, or the room went: Fly knocks again, from the Multiplayer screen.
-			if (action === 'fly' && !inRoom && roomState.status !== 'connecting') go('join');
+			if (action === 'fly' && !inRoom && roomState.status !== 'connecting') {
+				play('choose');
+				go('join');
+			}
 			// The captain moves through the choices, changes the type, the style and the edges, makes
 			// another map, and starts the fight; or ends one still going.
-			if (isCaptain && round && action === 'fly') connection.current?.end();
+			if (isCaptain && round && action === 'fly') {
+				play('choose');
+				connection.current?.end();
+			}
 			if (isCaptain && !round) {
 				if (step) setRow((row + step + LOBBY_ROWS.length) % LOBBY_ROWS.length);
 				const on = LOBBY_ROWS[row];
@@ -870,16 +956,33 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					setMyPick({ ...myPick, edges: next(ARENA_EDGES, myPick.edges) });
 				if (on === 'regenerate' && action === 'fly') setMyPick({ ...myPick, seed: newSeed() });
 				if (on === 'fight' && action === 'fly') connection.current?.start(roundOf(myPick));
+				if (step || (changing && change)) play('move');
+				else if (action === 'fly') play('choose');
 			}
-			if (action === 'back') leaveRoom();
+			if (action === 'back') {
+				play('leave');
+				leaveRoom();
+			}
 		} else if (phase === 'round') {
-			if (action === 'back') leaveRound();
+			if (action === 'back') {
+				play('leave');
+				leaveRound();
+			}
 		} else if (phase === 'finished') {
 			// Space is also fire: a shot fired as the last gate goes by must not skip the results.
 			if (performance.now() - finishedAt.current < FINISH_PAUSE) return;
-			if (step) movePick(step);
-			if (action === 'fly') act(after[pick]);
-			if (action === 'back') act('caves');
+			if (step) {
+				play('move');
+				movePick(step);
+			}
+			if (action === 'fly') {
+				play('choose');
+				act(after[pick]);
+			}
+			if (action === 'back') {
+				play('leave');
+				act('caves');
+			}
 		}
 	};
 
@@ -899,6 +1002,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	};
 
 	const onKeyDown = (event: KeyboardEvent) => {
+		// A browser lets sound start only from a key or a tap.
+		wake();
 		const control = CONTROLS[event.code];
 		const key = event.code;
 		if (phase === 'join') {
@@ -934,6 +1039,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		}
 		if (key === 'Escape') {
 			event.preventDefault();
+			play('leave');
 			if (phase === 'round') leaveRound();
 			else act('caves');
 			return;
@@ -956,6 +1062,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 
 	/** The phone's buttons: held while flying, tapped everywhere else. */
 	const press = (action: Action, down: boolean) => {
+		if (down) wake();
 		if (phase === 'playing' || phase === 'round') {
 			const control = ({ left: 'left', right: 'right', push: 'thrust', fire: 'fire' } as const)[
 				action as 'left' | 'right' | 'push' | 'fire'
@@ -968,7 +1075,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 
 	/** A tap picks a cave; a tap on the one already picked flies it. */
 	const choose = (i: number) => {
-		if (i === index && isUnlocked(i, bests, anyOrder, healed)) fly(i);
+		const open = isUnlocked(i, bests, anyOrder, healed);
+		play(i !== index ? 'move' : open ? 'choose' : 'locked');
+		if (i === index && open) fly(i);
 		else setIndex(i);
 	};
 
@@ -1017,16 +1126,16 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					<h3 className="game__title">{copy.game.title}</h3>
 					<p className="game__subtitle">{copy.game.subtitle}</p>
 					<ol className="game__tracks game__tracks--short" aria-label={copy.game.modes.label}>
-						{MODES.map((m, i) => (
+						{TITLE_ROWS.map((m, i) => (
 							// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
 							<li
 								key={m}
 								className={i === mode ? 'game__track is-selected' : 'game__track'}
 								aria-current={i === mode}
-								onClick={() => enter(m)}
+								onClick={() => pickTitle(m)}
 							>
 								<span>{i === mode ? '>' : ''}</span>
-								<span>{copy.game.modes[m]}</span>
+								<span>{m === 'sound' ? copy.game.sound(!quiet) : copy.game.modes[m]}</span>
 							</li>
 						))}
 					</ol>
@@ -1204,7 +1313,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 								key={what}
 								className={`game__track${i === pick ? ' is-selected' : ''}`}
 								aria-current={i === pick}
-								onClick={() => act(what)}
+								onClick={() => {
+									play('choose');
+									act(what);
+								}}
 							>
 								<span>{i === pick ? '>' : ''}</span>
 								<span>{afterLabel(what)}</span>
@@ -1291,6 +1403,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			aria-label={copy.game.title}
 			onKeyDown={onKeyDown}
 			onKeyUp={onKeyUp}
+			onPointerDown={wake}
 			onFocus={() => setFocus(true)}
 			onBlur={() => setFocus(false)}
 		>

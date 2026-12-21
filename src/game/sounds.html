@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Thrust Issues: every sound effect (dev only)</title>
+		<style>
+			body {
+				margin: 0;
+				padding: 16px 20px 60px;
+				background: #1b1b22;
+				color: #e8e8ee;
+				font: 13px/1.45 system-ui, sans-serif;
+			}
+			h1 { font-size: 20px; margin: 0 0 4px; }
+			h2 { font-size: 17px; margin: 32px 0 6px; padding-top: 12px; border-top: 2px solid #444; }
+			p { max-width: 70ch; }
+			table { border-collapse: collapse; }
+			td, th { padding: 4px 16px 4px 0; text-align: left; vertical-align: middle; }
+			th { color: #999; font-weight: 600; }
+			td:nth-child(2) { width: 250px; }
+			td:nth-child(3) { width: 300px; }
+			td.num { width: 20px; }
+			td.num { font-variant-numeric: tabular-nums; text-align: right; color: #999; }
+			tr.heard td { background: #26262f; }
+			button {
+				font: inherit;
+				margin: 0 6px 0 0;
+				padding: 3px 12px;
+				background: #2f2f3a;
+				color: #e8e8ee;
+				border: 1px solid #666;
+				border-radius: 3px;
+				cursor: pointer;
+			}
+			button:hover { background: #3c3c4a; }
+			button:active { background: #9cf; color: #111; }
+			.none { color: #999; }
+		</style>
+	</head>
+	<body>
+		<h1>Thrust Issues: every sound effect</h1>
+		<p>
+			Dev-only page, played from <code>src/game/sounds.ts</code> on the games' chip
+			(<code>src/game/chip.ts</code>). These are the ones the game plays. Sounds that last in the game (Spiral, Beam) play
+			for a second or two here.
+		</p>
+		<p><button type="button" id="all">Play every one in a row</button><button type="button" id="stop">Stop</button></p>
+		<main id="out"></main>
+		<script type="module" src="./sounds.page.ts"></script>
+	</body>
+</html>
