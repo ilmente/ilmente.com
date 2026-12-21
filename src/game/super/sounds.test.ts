@@ -115,4 +115,16 @@ describe('what a step of Super Ale sounds like', () => {
 		const done = fresh(withoutButton);
 		expect(heard(done, { ...done, state: 'won' }, withoutButton)).toEqual(['flag']);
 	});
+
+	it("hears Internet Explorer's window come up, and debugging start and stop", () => {
+		const play = fresh();
+		const crashed: Play = { ...play, crash: { age: 0, nth: 0 } };
+		expect(heard(play, crashed, first)).toEqual(['crash']);
+		expect(heard(crashed, { ...crashed, crash: { age: 1, nth: 0 } }, first)).toEqual([]);
+		const debugging: Play = { ...play, debug: { x: 0, y: 0, age: 0, left: 5, length: 5 } };
+		expect(heard(play, debugging, first)).toEqual(['debugOn']);
+		expect(heard(debugging, { ...debugging, debug: null }, first)).toEqual(['debugOff']);
+		// Dying while debugging: only the fall.
+		expect(heard(debugging, { ...debugging, debug: null, state: 'fell' }, first)).toEqual(['fall']);
+	});
 });

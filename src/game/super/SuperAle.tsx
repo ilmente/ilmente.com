@@ -56,7 +56,7 @@ import {
 	VIEW,
 } from './render';
 import { levels } from './rooms';
-import { heard, sound } from './sounds';
+import { heard, type Sound, sound, speak } from './sounds';
 
 /**
  * `title`: the cover. `story`: the cards before the map. `map`: choosing where to go. `playing`,
@@ -96,6 +96,9 @@ const nameOf = (level: Level) => text.levels[level.id as keyof typeof text.level
 
 /** What the pause menu offers, top to bottom. The last switches the sound, and stays in the menu. */
 const PAUSE = ['on', 'again', 'map', 'sound'] as const;
+
+/** On the map, the ticks between two of his steps: six to the second. */
+const STRIDE = 10;
 
 /** A level's picture and backdrops, painted the first time it is shown. */
 const scenes = new Map<
@@ -206,6 +209,18 @@ export default function SuperAle({ node, search }: ContentProps) {
 		input.current = idle();
 	};
 
+	/** Pausing and carrying on, as the player does it: heard. */
+	const hold = (value: boolean) => {
+		sound([value ? 'pauseOn' : 'pauseOff']);
+		pause(value);
+	};
+
+	/** Up or down the pause menu. */
+	const move = (step: 1 | -1) => {
+		sound([step > 0 ? 'menuDown' : 'menuUp']);
+		setPick((pick + step + PAUSE.length) % PAUSE.length);
+	};
+
 	/**
 	 * His LinkedIn connections, between levels: one count for the whole game. He takes it into a
 	 * level and brings back whatever is left of it, or more.
@@ -250,6 +265,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		// A cheat code: straight there, past the story and the map.
 		const floor = floorAsked(search);
 		const has = floor ? levels.findIndex((entry) => entry.level.floors.has(floor)) : -1;
+		sound(['begin']);
 		if (has >= 0) return start(has);
 		cardRef.current = 0;
 		setCard(0);
@@ -259,6 +275,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 	/** The story's next card; after the last, the map. */
 	const nextCard = () => {
 		const next = cardRef.current + 1;
+		sound(['card']);
 		if (next >= STORY_CARDS) return toMap(0);
 		cardRef.current = next;
 		setCard(next);
@@ -274,7 +291,15 @@ export default function SuperAle({ node, search }: ContentProps) {
 	const enter = () => {
 		if (walking(trip.current)) return;
 		const next = levelAt(trip.current.at);
-		if (next >= 0) start(next);
+		if (next < 0) return;
+		sound(['enter']);
+		start(next);
+	};
+
+	/** Out of a screen the way Esc goes, with the sound of going back. */
+	const backTo = (to: () => void) => {
+		sound(['back']);
+		to();
 	};
 
 	/** Whether the level just won was the last of the three to be fixed: the ending is due, once. */
@@ -286,23 +311,50 @@ export default function SuperAle({ node, search }: ContentProps) {
 		keep(phase === 'over' ? CONNECTIONS.start : play.current.connections);
 		if (phase === 'won' && lastOne.current) {
 			lastOne.current = false;
+			sound(['ending']);
 			go('ending');
 		} else toMap(placeOf(levelRef.current.id));
 	};
 
+	/** Leaving a level's last screen, heard: `how` is the key's own sound, unless the ending drowns it. */
+	const leaveWith = (how: Sound) => {
+		if (!(phase === 'won' && lastOne.current)) sound([how]);
+		leave();
+	};
+
+	/** Carrying on after a death: back in the level, or game over. */
+	const carryOn = () => {
+		const now = resume(play.current);
+		if (now === play.current) return;
+		play.current = now;
+		sound([now.state === 'over' ? 'over' : 'revive']);
+	};
+
+	/** OK on Internet Explorer's window. */
+	const ok = () => {
+		const now = pressOk(play.current);
+		if (now === play.current) return;
+		play.current = now;
+		sound(['choose']);
+	};
+
 	/** After game over: the same level, with a fresh 3,000. */
 	const again = () => {
+		sound(['choose']);
 		keep(CONNECTIONS.start);
 		start(index);
 	};
 
 	const choose = (what: (typeof PAUSE)[number]) => {
-		if (what === 'on') return pause(false);
+		if (what === 'on') return hold(false);
 		if (what === 'sound') {
 			setMuted(!quiet);
 			setQuiet(!quiet);
+			// Heard only when it has just been switched on.
+			sound(['choose']);
 			return;
 		}
+		sound(['choose']);
 		// Whatever he lost or gained in there, he keeps.
 		keep(play.current.connections);
 		if (what === 'again') start(index);
@@ -331,6 +383,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 		let upAt = -UP.shown;
 		let had = -1;
 		let headed = 0;
+		// On the map: the ticks he has been walking, for his steps.
+		let strode = 0;
 		const loop = (now: number) => {
 			frame = requestAnimationFrame(loop);
 			pending = Math.min(pending + (now - last) / 1000, 0.25);
@@ -348,7 +402,15 @@ export default function SuperAle({ node, search }: ContentProps) {
 				// On the map: a held arrow sets him off, and he walks the road to the next place.
 				if (phaseRef.current === 'map' && awake) {
 					const way = walk.current.right ? 1 : walk.current.left ? -1 : 0;
+					const stood = !walking(trip.current);
 					trip.current = travel(way ? head(trip.current, way) : trip.current);
+					if (walking(trip.current)) {
+						if (strode % STRIDE === 0) sound([(strode / STRIDE) % 2 ? 'tock' : 'tick']);
+						strode++;
+					} else {
+						if (!stood) sound(['arrive']);
+						strode = 0;
+					}
 					if (trip.current.to !== headed) {
 						headed = trip.current.to;
 						setPlace(headed);
@@ -391,6 +453,13 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (play.current.talk !== talking) {
 				talking = play.current.talk;
 				setTalk(talking);
+				// Whoever it is mumbles each line as it comes up.
+				// The first words of a level wait for the notes that brought him in.
+				if (talking && showing === 'playing')
+					speak(
+						text.talk[talking.key].face,
+						talking.key === level.intro && !talking.line ? 0.9 : 0,
+					);
 			}
 			// Dead: say why, once, for as long as he is gone. Not before he has dropped out of the
 			// picture, though: the words dim it, and he is to be seen going.
@@ -465,7 +534,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 				nextCard();
 			} else if (key === 'Escape') {
 				used();
-				toMap(0);
+				backTo(() => toMap(0));
 			}
 			return;
 		}
@@ -479,13 +548,14 @@ export default function SuperAle({ node, search }: ContentProps) {
 				enter();
 			} else if (key === 'Escape') {
 				used();
-				go('title');
+				backTo(() => go('title'));
 			}
 			return;
 		}
 		if (phase === 'ending') {
 			if (yes || key === 'Escape') {
 				used();
+				sound([yes ? 'choose' : 'back']);
 				toMap(placeOf(levelRef.current.id));
 			}
 			return;
@@ -494,11 +564,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (event.repeat || performance.now() - wonAt.current < WON_PAUSE) return;
 			if (key === 'Enter') {
 				used();
-				if (phase === 'won') leave();
+				if (phase === 'won') leaveWith('choose');
 				else again();
 			} else if (key === 'Escape') {
 				used();
-				leave();
+				leaveWith('back');
 			}
 			return;
 		}
@@ -510,7 +580,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		// Playing. Esc pauses, and carries on again.
 		if (key === 'Escape') {
 			used();
-			pause(!paused);
+			hold(!paused);
 			return;
 		}
 		const control = CONTROLS[key];
@@ -518,7 +588,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			const step = control === 'down' ? 1 : control === 'jump' && key !== 'Space' ? -1 : 0;
 			if (step) {
 				used();
-				setPick((pick + step + PAUSE.length) % PAUSE.length);
+				move(step);
 			} else if (yes) {
 				used();
 				choose(PAUSE[pick] ?? 'on');
@@ -528,14 +598,14 @@ export default function SuperAle({ node, search }: ContentProps) {
 		// Dead: nothing happens until Enter, and not before the reason has had a moment on screen.
 		if (play.current.state === 'fell') {
 			if (control || key === 'Enter') used();
-			if (key === 'Enter' && !event.repeat) play.current = resume(play.current);
+			if (key === 'Enter' && !event.repeat) carryOn();
 			return;
 		}
 		// Internet Explorer's window: Enter presses OK, as in any dialogue box. Space is left out: it
 		// is held while jumping, and would close the window before it has been read.
 		if (play.current.crash) {
 			if (control || key === 'Enter') used();
-			if (key === 'Enter' && !event.repeat) play.current = pressOk(play.current);
+			if (key === 'Enter' && !event.repeat) ok();
 			return;
 		}
 		// In a dialogue a press turns the page, there and then: even one too quick for the game loop.
@@ -578,7 +648,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			}
 			// On a phone, Jump carries on after a death, and reads on in a dialogue.
 			if (play.current.state === 'fell') {
-				if (down && action === 'push') play.current = resume(play.current);
+				if (down && action === 'push') carryOn();
 				return;
 			}
 			if (play.current.talk) {
@@ -587,7 +657,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			}
 			// And presses OK on Internet Explorer's window.
 			if (play.current.crash) {
-				if (down && action === 'push') play.current = pressOk(play.current);
+				if (down && action === 'push') ok();
 				return;
 			}
 			if (action === 'left' || action === 'right') input.current[action] = down;
@@ -601,25 +671,29 @@ export default function SuperAle({ node, search }: ContentProps) {
 		}
 		if (!down) return;
 		if (phase === 'playing') {
-			if (action === 'up') setPick((pick - 1 + PAUSE.length) % PAUSE.length);
-			if (action === 'down') setPick((pick + 1) % PAUSE.length);
+			if (action === 'up') move(-1);
+			if (action === 'down') move(1);
 			if (action === 'fly') choose(PAUSE[pick] ?? 'on');
-			if (action === 'back') pause(false);
+			if (action === 'back') hold(false);
 		} else if (phase === 'title') {
 			if (action === 'fly') toStory();
 			if (action === 'back') os.minimize(id);
 		} else if (phase === 'story') {
 			if (action === 'fly') nextCard();
-			if (action === 'back') toMap(0);
+			if (action === 'back') backTo(() => toMap(0));
 		} else if (phase === 'map') {
 			if (action === 'fly') enter();
-			if (action === 'back') go('title');
+			if (action === 'back') backTo(() => go('title'));
 		} else if (phase === 'ending') {
-			if (action === 'fly' || action === 'back') toMap(placeOf(levelRef.current.id));
+			if (action === 'fly' || action === 'back') {
+				sound([action === 'fly' ? 'choose' : 'back']);
+				toMap(placeOf(levelRef.current.id));
+			}
 		} else {
 			if (performance.now() - wonAt.current < WON_PAUSE) return;
 			if (action === 'fly' && phase === 'over') again();
-			else if (action === 'fly' || action === 'back') leave();
+			else if (action === 'fly' || action === 'back')
+				leaveWith(action === 'fly' ? 'choose' : 'back');
 		}
 	};
 
@@ -790,7 +864,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 					onPress={press}
 					onExit={() =>
 						phase === 'playing' && !paused
-							? play.current.stopped === null && pause(true)
+							? play.current.stopped === null && hold(true)
 							: os.minimize(id)
 					}
 					screen={padScreen}

@@ -1283,6 +1283,33 @@ The owner asked for "8-bit sound effects… very, very simple, very, very retro"
 - **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be: a dialogue, a death's other news, a shot already in the air or off the picture, a remark still on screen a step later.
 - **Later:** music; sounds for Thrust Issues; a volume control with the clock in the taskbar, if the rest of the site ever makes a sound.
 
+## Sounds around the levels (2026-12-20)
+
+The owner: "the rest of the game has other sound effects, like the menus, like the pause… working in the map… choosing the level, even talking… blah blah blah… just to mimic the talking". He heard two or three numbered options for each of fifteen places and picked one for every place.
+
+| Where                       | Sound                                                   |
+| --------------------------- | ------------------------------------------------------- |
+| Off the title screen        | Four bright notes up                                    |
+| The story's next card       | A page turning                                          |
+| Walking on the map          | Tick-tock: two low notes in turn, six steps to a second |
+| Arriving at a place         | Two notes, ta-da                                        |
+| Into a level                | A short call to work: five notes over a bass            |
+| Up and down a menu          | One soft note: higher going up, lower going down        |
+| Choosing (Enter)            | Two notes up                                            |
+| Going back (Esc)            | The same two, down                                      |
+| Pausing, and carrying on    | Three notes down, and the same three back up            |
+| Someone talking             | A mumble for each line as it comes up                   |
+| Back after dying            | A sparkle                                               |
+| Game over                   | Four slow notes down                                    |
+| The ending                  | A proper victory tune: melody, second voice and bass    |
+| Internet Explorer's window  | Bonk, bonk: two low clashing notes, twice               |
+| Debugging starts, and stops | A slide down to a long low hum; a snap and a slide up   |
+
+- **Talking** is never the same twice: seven to ten syllables on random notes around the speaker's own, with a pause now and then. Three pitches: low for the bosses that speak (the AI, Kubernetes, Management), high for QA and Customer Care, the middle for everyone else. The first words of a level wait for the notes that brought him in. The story's cards only turn their page.
+- **Internet Explorer's window and debugging** are read off the game like the rest (`heard`). The others belong to the screens, so the window plays them where it handles the key or the tap.
+- **Ours, by extension:** OK on Internet Explorer's window, "Again" after game over, and leaving the results or the ending sound like any choice or going back. Leaving the last level's results plays only the ending's tune.
+- **Still silent:** pausing because the window lost focus, his head on a plain block, a boss waking, Java's charge, a recruiter coming up, the water rising.
+
 ## Planned next
 
 1. The owner plays all three and says what to change: the levels, the fights, the drawings and the lines.

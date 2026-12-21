@@ -1,4 +1,5 @@
-// Super Ale's sound effects: which ones a step of the game makes, and how each one goes.
+// Super Ale's sound effects: which ones a step of the game makes, which the screens around it
+// make, and how each one goes.
 // See docs/adr/0018-game-super-ale.md ("Sound effects")
 import { beep, hiss, note, run, soon } from '../chip';
 import { beaten, isBoss } from './actors';
@@ -30,7 +31,33 @@ export type Sound =
 	| 'bossBeaten'
 	/** A flag sent up its pole, and a level won without a button. */
 	| 'flag'
-	| 'button';
+	| 'button'
+	/** Internet Explorer's window coming up. */
+	| 'crash'
+	/** Debugging: everything stops, and starts again. */
+	| 'debugOn'
+	| 'debugOff'
+	// The screens around the levels: the window plays these itself.
+	/** Off the title screen. */
+	| 'begin'
+	/** The story's next card. */
+	| 'card'
+	/** His steps along the map's road, one of each in turn. */
+	| 'tick'
+	| 'tock'
+	| 'arrive'
+	/** Into a level, from the map. */
+	| 'enter'
+	| 'menuUp'
+	| 'menuDown'
+	| 'choose'
+	| 'back'
+	| 'pauseOn'
+	| 'pauseOff'
+	/** Back after dying. */
+	| 'revive'
+	| 'over'
+	| 'ending';
 
 /** Something thrown further off than this, in pixels, is out of the picture: not heard. */
 const EARSHOT = 180;
@@ -82,6 +109,8 @@ export function heard(before: Play, after: Play, level: Level): Sound[] {
 	// A boss going down drowns out the stomp that did it; a stomp it felt, the plain one.
 	if (bossesDown(after) > bossesDown(before)) sounds.add('bossBeaten');
 	else if (stompsOn(after) > stompsOn(before)) sounds.add('bossHit');
+	// Internet Explorer goes down with a window of its own, not with a stomp's two notes.
+	else if (!before.crash && after.crash) sounds.add('crash');
 	else if (after.remark !== before.remark && after.remark?.what === 'fee') sounds.add('fee');
 	else if (
 		(after.remark !== before.remark && after.remark?.what === 'stomp') ||
@@ -89,6 +118,9 @@ export function heard(before: Play, after: Play, level: Level): Sound[] {
 		after.fallen.some((gone) => gone.age === 0)
 	)
 		sounds.add('stomp');
+
+	if (!before.debug && after.debug) sounds.add('debugOn');
+	if (before.debug && !after.debug) sounds.add('debugOff');
 
 	if (after.raised.size > before.raised.size) sounds.add('flag');
 	if (before.stopped === null && after.stopped !== null) sounds.add('button');
@@ -174,6 +206,56 @@ const EFFECTS: Record<Sound, (at: number) => void> = {
 		run(up, 0.5, tune('C5/0.56 E6/0.7'), 0.09);
 		run(up, 'triangle', tune('C3/0.56 C2/0.7'), 0.4);
 	},
+	crash: (at) => {
+		for (const hit of [at, at + 0.18]) {
+			beep(hit, { from: note('A2'), time: 0.12, volume: 0.14 });
+			beep(hit, { from: note('D#3'), time: 0.12, volume: 0.14 });
+		}
+	},
+	// A slide down to one long low hum; a snap, and a slide back up.
+	debugOn: (at) => {
+		const end = beep(at, { from: 900, to: 110, time: 0.25, volume: 0.1, hold: true });
+		beep(end, { wave: 'triangle', from: 110, time: 0.4, volume: 0.3 });
+	},
+	debugOff: (at) => {
+		hiss(at, { time: 0.03, volume: 0.16 });
+		beep(at, { from: 110, to: 900, time: 0.12, volume: 0.1, hold: true });
+	},
+	begin: (at) => run(at, 0.25, tune('G5/0.06 C6/0.06 E6/0.06 G6/0.22'), 0.14),
+	// A page turning.
+	card: (at) => hiss(at, { from: 0.4, to: 1, time: 0.09, volume: 0.1, swell: true }),
+	tick: (at) => beep(at, { wave: 'triangle', from: 262, time: 0.04, volume: 0.3 }),
+	tock: (at) => beep(at, { wave: 'triangle', from: 196, time: 0.04, volume: 0.3 }),
+	arrive: (at) => run(at, 'triangle', tune('G5/0.06 C6/0.16'), 0.3),
+	// A short call to work.
+	enter: (at) => {
+		run(at, 0.25, tune('G5/0.1 G5/0.1 C6/0.1 E6/0.1 G6/0.4'), 0.13);
+		run(at, 'triangle', tune('C3/0.2 E3/0.2 G3/0.4'), 0.35);
+	},
+	menuUp: (at) => beep(at, { wave: 'triangle', from: note('C6'), time: 0.04, volume: 0.25 }),
+	menuDown: (at) => beep(at, { wave: 'triangle', from: note('G5'), time: 0.04, volume: 0.25 }),
+	choose: (at) => run(at, 0.5, tune('E5/0.05 A5/0.12'), 0.12),
+	back: (at) => run(at, 0.5, tune('A5/0.05 E5/0.12'), 0.12),
+	pauseOn: (at) => run(at, 0.5, tune('E6/0.06 C6/0.06 G5/0.14'), 0.12),
+	pauseOff: (at) => run(at, 0.5, tune('G5/0.06 C6/0.06 E6/0.14'), 0.12),
+	revive: (at) => run(at, 'triangle', tune('C6/0.05 E6/0.05 G6/0.05 C7/0.2'), 0.3),
+	over: (at) => {
+		run(at, 0.5, tune('C5/0.22 B4/0.22 A#4/0.22 A4/0.7'), 0.12);
+		run(at, 'triangle', tune('C3/0.66 F2/0.7'), 0.4);
+	},
+	// The one real tune: a melody, a second voice under it, and a bass.
+	ending: (at) => {
+		run(
+			at,
+			0.25,
+			tune(
+				'C5/0.14 C5/0.07 E5/0.14 G5/0.14 C6/0.28 A5/0.14 C6/0.14 E6/0.14 D6/0.28 G5/0.14 B5/0.14 D6/0.14 C6/0.8',
+			),
+			0.13,
+		);
+		run(at, 0.5, tune('E4/0.21 G4/0.28 E5/0.28 F5/0.42 A5/0.28 G5/0.42 F5/0.28 E5/0.8'), 0.07);
+		run(at, 'triangle', tune('C3/0.49 C3/0.28 F3/0.7 G3/0.7 C3/0.8'), 0.4);
+	},
 };
 
 /** Plays them, now. Nothing happens while the sound is off, or before the first key or tap. */
@@ -182,4 +264,29 @@ export function sound(sounds: readonly Sound[]) {
 	const at = soon();
 	if (at === null) return;
 	for (const one of sounds) EFFECTS[one](at);
+}
+
+/** How high each of them talks, in Hz: the bosses low, QA and Customer Care high, the rest between. */
+const VOICES: Record<string, number> = { ai: 165, k8s: 165, mgmt: 165, qa: 520, care: 520 };
+const VOICE = 330;
+
+/** The notes a voice wanders over, in semitones from its own. */
+const SYLLABLES = [0, 2, 4, 5, 7, -3, -5];
+
+/**
+ * Someone talking: a mumble for the line that has just come up, never the same twice. Seven to
+ * ten syllables, with a pause now and then between words. `after` seconds, to let a jingle finish.
+ */
+export function speak(face: string, after = 0) {
+	let at = soon();
+	if (at === null) return;
+	at += after;
+	const voice = VOICES[face] ?? VOICE;
+	const count = 7 + Math.floor(Math.random() * 4);
+	for (let i = 0; i < count; i++) {
+		const step = SYLLABLES[Math.floor(Math.random() * SYLLABLES.length)] ?? 0;
+		const from = (voice * 2 ** (step / 12)) / 2;
+		beep(at, { wave: 'triangle', from, to: from * 1.12, time: 0.055, volume: 0.3 });
+		at += Math.random() < 0.2 ? 0.12 : 0.065;
+	}
 }
