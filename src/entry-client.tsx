@@ -1,6 +1,5 @@
 // Free fonts, bundled and served with the site (docs/adr/0007).
-import '@fontsource/dejavu-sans/latin-400.css';
-import '@fontsource/dejavu-sans/latin-700.css';
+import './fonts/dejavu-sans.css';
 import '@fontsource/comic-relief/latin-400.css';
 import '@fontsource/comic-relief/latin-700.css';
 import './styles/index.css';

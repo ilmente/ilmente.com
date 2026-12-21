@@ -1,0 +1,27 @@
+/*
+ * DejaVu Sans, the desktop's font (docs/adr/0013), trimmed: every Latin letter, accent and digit,
+ * punctuation, currency, arrows, maths signs, box lines and simple shapes; no other scripts (no
+ * Greek, Cyrillic, Arabic, Hebrew…) and no dingbats (owner, 2026-12-21). From the full font in
+ * @fontsource/dejavu-sans, 250 KB a weight, with fonttools:
+ *   pyftsubset node_modules/@fontsource/dejavu-sans/files/dejavu-sans-latin-400-normal.woff2
+ *     --unicodes="U+0000-036F,U+1D00-1EFF,U+2000-22FF,U+2500-25FF,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F,U+FB00-FB06,U+FE20-FE2F,U+FFFC-FFFD"
+ *     --layout-features='*' --name-IDs='*' --name-languages='*' --notdef-outline
+ *     --flavor=woff2 --output-file=src/fonts/dejavu-sans-400.woff2
+ * and the same for 700. The name stays DejaVu Sans and the licence stays in the files, as the
+ * Bitstream Vera licence asks of a changed copy.
+ */
+@font-face {
+	font-family: "DejaVu Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 400;
+	src: url(./dejavu-sans-400.woff2) format("woff2");
+}
+
+@font-face {
+	font-family: "DejaVu Sans";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 700;
+	src: url(./dejavu-sans-700.woff2) format("woff2");
+}

@@ -75,7 +75,10 @@ for (const file of [...css, ...code]) {
 // 2. Font families outside tokens.css.
 for (const file of css) {
 	if (file === tokensFile) continue;
-	const text = stripComments(read(file));
+	// A font's own @font-face names it: that is declaring the font, not using one.
+	const text = stripComments(read(file)).replace(/@font-face\s*\{[^}]*\}/g, (face) =>
+		face.replace(/[^\n]/g, ' '),
+	);
 	for (const m of text.matchAll(/font-family:\s*([^;]+);/g))
 		if (!m[1]?.trim().startsWith('var(--font'))
 			report('error', 'raw font', `${rel(file)}:${lineOf(text, m.index)}`, m[1] ?? '');
@@ -106,8 +109,11 @@ for (const m of tokens.matchAll(/^\s*(--[\w-]+)\s*:/gm)) {
 // 5. Classes in CSS that no code mentions (variants built as `prefix--${x}` are checked by prefix).
 const DYNAMIC = ['btn--', 'file-icon--', 'code--', 'is-', 'has-', 'game-touch__key'];
 const classes = new Set<string>();
+// Not inside url(…): a file's extension is no class.
 for (const file of css)
-	for (const m of stripComments(read(file)).matchAll(/\.([a-z][a-z0-9_-]*)/g))
+	for (const m of stripComments(read(file))
+		.replace(/url\([^)]*\)/g, '')
+		.matchAll(/\.([a-z][a-z0-9_-]*)/g))
 		classes.add(m[1] ?? '');
 const markup = codeText + read(join(ROOT, 'index.html'));
 for (const name of classes) {
