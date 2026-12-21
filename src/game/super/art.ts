@@ -1,6 +1,7 @@
 // Super Ale's pictures: the hero as pixel rows, and the world's pieces as small painters.
 // Look A1: an architect's things under a blue sky. See docs/adr/0018-game-super-ale.md
 import { copy } from '../../content/copy';
+import { rgb } from '../../ui/colour';
 import { icons } from '../../ui/icons';
 import { type PixelRows, palette } from '../../ui/pixels';
 import type { Lift } from './level';
@@ -839,7 +840,7 @@ export function meetingRoom(rect: Rect, width: number, height: number, tick: num
 	rect(47, 45, 18, 7, WHITE);
 	rect(70, 24, 8, 8, '#ffcc33');
 	rect(72, 36, 8, 8, '#ff6666');
-	write(rect, copy.superGame.scenery.whiteboard, 21, 58, '#cc0000');
+	write(rect, copy.superAle.scenery.whiteboard, 21, 58, '#cc0000');
 	rect(15, 67, 76, 2, '#999999');
 	// The window: the same sky as outside, and two towers.
 	rect(112, 18, 96, 50, BLACK);
@@ -863,7 +864,7 @@ export function meetingRoom(rect: Rect, width: number, height: number, tick: num
 			lit ? WHITE : '#336699',
 		);
 	}
-	write(rect, copy.superGame.scenery.screen, 242, 52, '#99ccff');
+	write(rect, copy.superAle.scenery.screen, 242, 52, '#99ccff');
 	rect(262, 62, 10, 6, BLACK);
 	// The carpet, and the table between them, with the thing everyone talks into.
 	rect(0, MEETING_FLOOR - 2, width, height - MEETING_FLOOR + 2, '#666699');
@@ -980,7 +981,7 @@ export function giraBoard(rect: Rect, edge: number, top: number, height: number,
 	rect(left, head, width, top + height - head, BLACK);
 	rect(left + 1, head + 1, width - 2, top + height - head - 1, '#003366');
 	rect(left + 1, head + 1, width - 2, 10, '#0066cc');
-	write(rect, copy.superGame.scenery.board, left + 11, head + 4, WHITE);
+	write(rect, copy.superAle.scenery.board, left + 11, head + 4, WHITE);
 	const cards = ['#ffcc33', '#ff6666', '#66cc33', '#3399ff', '#cc3399'];
 	const room = Math.floor((top + height - head - 16) / 12);
 	// To do is full, doing is half of it, done is two.
@@ -1025,7 +1026,7 @@ export function giraBoard(rect: Rect, edge: number, top: number, height: number,
 	rect(px + 38, py + 4 + (tick % 4 < 2 ? 0 : 3), 2, 9, BLACK);
 	sprite(rect, PRODUCT.slice(0, 9), px + 12, py - 4);
 	// The banner, streaming from the tail: his name, a letter at a time, on the wind.
-	const name = copy.superGame.names.product.toUpperCase();
+	const name = copy.superAle.names.product.toUpperCase();
 	rect(px - 9, py + 4, 5, 1, BLACK);
 	[...name].forEach((letter, index) => {
 		const from = name.length - 1 - index;
@@ -1317,9 +1318,9 @@ export const MANAGEMENT_CALL: readonly PixelRows[] = [
 ];
 
 /**
- * A recruiter on a winged beast, over the Docker pen in hell: our own dark beast, long neck,
- * horns and red eye, lit grey along its top so it shows on hell's sky, its grey wing up and then
- * down, and the recruiter on its back. Facing left, like everyone.
+ * A recruiter on a winged beast, in hell: our own dark beast, long neck, horns and red eye, lit
+ * grey along its top so it shows on hell's sky, its grey wing up and then down, and the recruiter
+ * on its back. Facing left, like everyone.
  */
 export const RIDER: readonly [PixelRows, PixelRows] = [
 	[
@@ -1887,12 +1888,13 @@ export function cloud(rect: Rect, x: number, y: number) {
 const SKY_COLOUR = '#3399ff';
 
 const mixed = (colour: string, tint: string, part: number): string => {
-	const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
-	const blend = (at: number) =>
-		Math.round(channel(colour, at) * (1 - part) + channel(tint, at) * part)
+	const from = rgb(colour);
+	const to = rgb(tint);
+	const blend = (at: 0 | 1 | 2) =>
+		Math.round(from[at] * (1 - part) + to[at] * part)
 			.toString(16)
 			.padStart(2, '0');
-	return `#${blend(1)}${blend(3)}${blend(5)}`;
+	return `#${blend(0)}${blend(1)}${blend(2)}`;
 };
 
 const tinted = (tint: string, part: number): Record<string, string> =>

@@ -1,15 +1,16 @@
 // Dev-only: every level drawn end to end, with everyone in it marked, for balancing.
 // Open /src/game/super/overview.html on the dev server. Not part of the site.
 import { copy } from '../../content/copy';
+import { VIEW } from '../frame';
 import { BOX } from './hero';
-import { type Kind, type Level, TILE, type Zone } from './level';
-import { startPlay } from './play';
-import { drawFrame, paintBackdrops, paintLevel, VIEW } from './render';
+import { BOSSES, type Kind, type Level, TILE, type Zone } from './level';
+import { SAVES, startPlay } from './play';
+import { drawFrame, paintBackdrops, paintLevel } from './render';
 import { levels } from './rooms';
 
 const SCALE = 2;
 const RULER = 22;
-const names = copy.superGame.names;
+const names = copy.superAle.names;
 
 type Tone =
 	'enemy' | 'boss' | 'recruiter' | 'coffee' | 'up' | 'friend' | 'hazard' | 'way' | 'cheat';
@@ -46,15 +47,13 @@ const RECRUITERS: Partial<Record<Kind, string>> = {
 	roper: 'down a rope',
 	rider: 'on winged beast',
 };
-const BOSSES: readonly Kind[] = ['ai', 'k8s', 'mgmt'];
-const SAVES = new Set(['qa', 'devops', 'prompter']);
 
 function marksOf(level: Level): Mark[] {
 	const marks: Mark[] = [];
 	for (const one of level.spawns) {
 		const how = RECRUITERS[one.kind];
 		const name = names[one.kind as keyof typeof names] ?? one.kind;
-		const tone: Tone = BOSSES.includes(one.kind) ? 'boss' : how ? 'recruiter' : 'enemy';
+		const tone: Tone = BOSSES.has(one.kind) ? 'boss' : how ? 'recruiter' : 'enemy';
 		marks.push({ x: one.x, y: one.y, text: how ? `${name}, ${how}` : name, tone });
 	}
 	for (const moka of level.mokas) marks.push({ ...moka, text: 'Moka', tone: 'coffee' });
@@ -131,7 +130,7 @@ function paintWhole(level: Level): HTMLCanvasElement {
 }
 
 const stretchName = (zone: Zone, index: number) =>
-	`${index + 1}. ${zone.sign ? copy.superGame.floors[zone.sign] : zone.theme}`;
+	`${index + 1}. ${zone.sign ? copy.superAle.floors[zone.sign] : zone.theme}`;
 
 function strip(level: Level, whole: HTMLCanvasElement, marks: Mark[], from: number, to: number) {
 	const width = (to - from) * TILE;

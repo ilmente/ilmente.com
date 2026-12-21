@@ -61,12 +61,12 @@ B (one bright outline on black) was not picked.
 
 ### Themes: caves built from parts (2026-12-13)
 
-The owner wants many more looks than three, each with its own colours and feel: icy, deep space, deep water, and more. Themes must also be recorded as parts, so a generator can put them together later. So the styles above became one way of painting rock, and a theme (`src/game/themes.ts`) combines one of each part:
+The owner wants many more looks than three, each with its own colours and feel: icy, deep space, deep water, and more. Themes must also be recorded as parts, so a generator can put them together later. So the styles above became one way of painting rock, and a theme (`src/game/thrust/themes.ts`) combines one of each part:
 
 - **Walls:** round (tiles blended and roughened into rock) or square (each tile as it is, for a city or a station). Square walls came on 2026-12-15.
 - **Rock fill:** solid (style A), dither (style C), strata (wavy layers), plate (metal panels, rivets, a hazard band along every edge) or city (dark concrete, rows of windows, some lit). Bevel (style D) went with the Doors 95 theme on 2026-12-15.
 - **Rock colours:** the edge, the colours going inwards, and a detail colour.
-- **Backdrop** (2026-12-15, replacing the sky): a painted world behind the rock, seen through the air (`src/game/backdrops.ts`).
+- **Backdrop** (2026-12-15, replacing the sky): a painted world behind the rock, seen through the air (`src/game/thrust/backdrops.ts`).
   - Two to four layers, each scrolling slower than the camera, so it feels far away.
   - Kept dark and low in contrast, so the ship stays the brightest thing on screen.
   - A few backdrops have things moving in them: fish, rain, hover cars, beacons.
@@ -100,7 +100,7 @@ The themes were fixed on 2026-12-13: every one stays, and each gets its own trac
 
 ### Tracks (2026-12-13)
 
-Hand-made tracks (`src/game/tracks.ts`), one per theme, ordered from warm-up to pro. There are four kinds:
+Hand-made tracks (`src/game/thrust/tracks.ts`), one per theme, ordered from warm-up to pro. There are four kinds:
 
 - **warm-up:** wide and forgiving.
 - **twisty:** tight turns, about control.
@@ -122,7 +122,7 @@ The ten tracks below are from 2026-12-15 (see "The ten caves"). The eleven befor
 | 9   | Head Over Heels | Heavy Metal | pro     | 112×72 | A square space station: twelve modules, narrow ducts, machinery; gravity pulls up (×−0.8)      |
 | 10  | Closure         | Dry Spell   | pro     | 128×92 | A low tunnel, a canyon of hoodoos, a warren of tunnels three tiles wide, a climb, the way home |
 
-- **How maps are written:** as shapes, in `src/game/sketch.ts`: rooms, rock, boulders, winding tunnels, a maze from a seed, and `paste` (one sketch put into another, such as Closure's warren). These are the same parts a generator will use, for example for "a new random arena" in dogfights.
+- **How maps are written:** as shapes, in `src/game/thrust/sketch.ts`: rooms, rock, boulders, winding tunnels, a maze from a seed, and `paste` (one sketch put into another, such as Closure's warren). These are the same parts a generator will use, for example for "a new random arena" in dogfights.
 - **The flyability test:** every track has to pass it. Every gate and every pad must be reachable from the start, with at least 8 pixels of air around the ship's middle the whole way.
 - **The fuel test:** every track has to be finishable on its fuel: from a pad with a full tank, through the next gates the shortest way, to another pad or to the finish. It is a rough model, not a flight: a careful pilot at 80 px/s who burns half as much again as it takes to stay up. In normal gravity that makes a tank last about 2,400 pixels (about 1,600 in water, 6,500 in space).
 - **The cave list:**
@@ -354,7 +354,7 @@ The owner liked the first two open caves, but found the third, Cold Feet, too mu
 
 ## Cheat codes (2026-12-16)
 
-The owner asked for two cheats (`src/game/cheats.ts`), and named them. They are typed letter by letter on the title screen or the cave list, in any case, and the same code switches a cheat off again. The hint line says what changed for three seconds. They last until the window closes, and need a keyboard, so phones have none.
+The owner asked for two cheats (`src/game/thrust/cheats.ts`), and named them. They are typed letter by letter on the title screen or the cave list, in any case, and the same code switches a cheat off again. The hint line says what changed for three seconds. They last until the window closes, and need a keyboard, so phones have none.
 
 - **THERAPY, god mode:** go to therapy, and nothing can hurt you any more.
   - The ship never blows up. It flies in a bubble, and the bubble bounces off rock, doors and turrets: the speed into the rock turns round and halves, the speed along it carries on, so it slides along walls. See "The therapy bubble" below.
@@ -442,7 +442,7 @@ The owner asked for sound effects, "just sound effects": no music. He was given 
 - **Nothing sounds while the game is paused:** nothing happens then.
 - **Switching it off:** the title's last line, "Sound: on", and Enter switches it, as in Super Ale's pause menu. The machine remembers (`finestre.sound.v1`), for every game.
 - **It starts with the first key or tap,** because a browser allows nothing sooner.
-- **The page of buttons stays,** for the next time a sound is changed: `/src/game/sounds.html` on the dev server, not part of the site.
+- **The page of buttons stays,** for the next time a sound is changed: `/src/game/thrust/sounds.html` on the dev server, not part of the site.
 - **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be.
 
 ## Later

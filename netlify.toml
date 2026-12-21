@@ -1,4 +1,4 @@
-# Hosting is still open (docs/adr/0011-hosting.md). This keeps Netlify working meanwhile.
+# The site is on Netlify (docs/adr/0011-hosting.md).
 [build]
 command = "npm run build"
 publish = "dist"

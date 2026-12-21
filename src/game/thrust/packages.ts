@@ -1,10 +1,12 @@
 // Packages (docs/adr/0019, stage 5): boxes here and there on a fight's map; fly into one and for
 // LASTS seconds you have what it holds. Spiral: twelve turning barrels firing streams. Therapy:
 // the shield. Reverse: everyone else's Left and Right swap. Beam: one stream, straight ahead.
+
+import { DT } from '../frame';
 import { AIR, type Cave, cellAt } from './cave';
+import { C } from './colours';
 import type { Shot } from './fight';
-import { C } from './render';
-import { DT, heading } from './ship';
+import { heading } from './ship';
 
 export const PACKAGES = ['spiral', 'therapy', 'reverse', 'beam'] as const;
 export type Package = (typeof PACKAGES)[number];
@@ -14,7 +16,7 @@ export const LASTS = 10;
 
 /**
  * The icons, 9 × 9 pixels, as the owner picked them (2026-12-18): x in the package's colour (`C`
- * in render.ts, also its box's blinking edge, its timer and its banner), w white. Spiral a
+ * in colours.ts, also its box's blinking edge, its timer and its banner), w white. Spiral a
  * swirl, Therapy a shield, Reverse two arrows swapped, Beam a lightning bolt.
  */
 const ICONS: Record<Package, readonly string[]> = {
@@ -90,11 +92,12 @@ function drawBox(ctx: CanvasRenderingContext2D, x: number, y: number, holds: Pac
 	ctx.fillStyle = C.boxInside;
 	ctx.fillRect(left + 2, top + 2, 11, 11);
 	ICONS[holds].forEach((row, iy) => {
-		[...row].forEach((c, ix) => {
-			if (c === '.') return;
+		for (let ix = 0; ix < row.length; ix++) {
+			const c = row[ix];
+			if (c === '.') continue;
 			ctx.fillStyle = c === 'w' ? C.white : colour;
 			ctx.fillRect(left + 3 + ix, top + 3 + iy, 1, 1);
-		});
+		}
 	});
 }
 
@@ -148,7 +151,7 @@ export const BOX_EVERY = 5;
  * a rope, while all of them turn this many radians a second, so the ropes curve (owner,
  * 2026-12-18: "a laser that curves").
  */
-export const SPIRAL = { barrels: 12, turn: Math.PI * 0.45, speed: 220, life: 0.6 };
+const SPIRAL = { barrels: 12, turn: Math.PI * 0.45, speed: 220, life: 0.6 };
 /** Beam: one barrel, straight ahead, a shot at every step: a laser while you hold steady. */
 export const BEAM = { speed: 360, life: 0.5 };
 

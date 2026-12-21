@@ -20,7 +20,7 @@ const cardUrl = `${SITE.url}/share.png?v=${createHash('sha256').update(card).dig
  * and the door icons and the share card, drawn from the site's own pixel art (docs/adr/0016).
  */
 export async function files(): Promise<Record<string, string | Uint8Array>> {
-	const pages = routes();
+	const pages = pagePaths();
 	const plain = await Promise.all(
 		[...siteFiles, ...archiveFiles].map(
 			async (file) => [file.name, await file.text(pages)] as const,
@@ -29,8 +29,11 @@ export async function files(): Promise<Record<string, string | Uint8Array>> {
 	return { ...Object.fromEntries(plain), ...favicons(), 'share.png': card };
 }
 
-/** Every URL that gets its own HTML file (files on C:, in Documents and in the Bin share their folder's page). */
-export const routes = (): string[] => pagePaths();
+/**
+ * Every URL that gets its own HTML file (what is on C:, in Documents, in the Bin and in a game's
+ * folder shares that place's page).
+ */
+export { pagePaths };
 
 const entities: Record<string, string> = {
 	'&': '&amp;',

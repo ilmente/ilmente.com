@@ -26,11 +26,11 @@
 	height: 100%;
 	padding: var(--cell-pad-y) var(--cell-pad-x);
 
-	/* Free layout: icons sit on their remembered cells (src/ui/iconLayout.ts) */
 	&.is-refreshing {
 		visibility: hidden;
 	}
 
+	/* Free layout: icons sit on their remembered cells (src/ui/iconLayout.ts) */
 	&.is-free {
 		display: block;
 		position: relative;
@@ -191,11 +191,6 @@
 	flex: none;
 	width: var(--icon-small);
 	height: var(--icon-small);
-}
-
-/* Window-button symbols in a menu take the text's colour, so they stay visible on a selected row */
-.menu__icon--glyph rect {
-	fill: currentColor;
 }
 
 .menu__item:disabled .menu__icon {
@@ -716,7 +711,6 @@
 
 	.start-menu,
 	.balloon {
-		min-width: 0;
 		width: min(18rem, calc(100vw - var(--space-4)));
 	}
 

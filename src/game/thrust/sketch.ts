@@ -88,7 +88,7 @@ export class Sketch {
 	}
 }
 
-export interface Maze {
+interface Maze {
 	/** Cell coordinates from the start cell to the goal, through the maze. */
 	route: { x: number; y: number }[];
 	/** The tile in the middle of a cell. */

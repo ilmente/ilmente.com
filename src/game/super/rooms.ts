@@ -7,7 +7,7 @@ import { type Level, type LevelMap, levelOf } from './level';
  * Four languages, a recruiter in each pipeline, and at the end the AI. Left to right:
  *   A. warm-up: coins, a step of ground up to the first sticky note, one Python;
  *   B. QA by the first pit, a stair of bricks with the moka pot, PHP 4, the first pipeline;
- *   C. the long pit, crossed on bricks; Node, throwing bugs; two Pythons and PHP 4;
+ *   C. the long pit, crossed on bricks; Node, throwing bugs; two Pythons, PHP 4 and a moka pot;
  *   D. Java's arena, walled on both sides; QA again;
  *   E. the hard part, so a moka pot stands at its start: a pit, a stack of
  *      ground two high, another pit, Node again, a tall pipeline, PHP 4;
@@ -85,17 +85,17 @@ export const level1: Level = levelOf(level1Map);
  *      end (owner). QA, and then the memory leak: a stair of clods that all drop, over water that
  *      rises fast, up to the pipeline down, and a recruiter on a rope high over the first of them
  *      (owner). Neither he nor Kafka reaches QA's place between them;
- *   C. hell, where the infrastructure lives: a moka pot, a pit, and over thirty tiles of lava a stream of Docker whales,
- *      cast in a forge at its far end, swimming at him one after another, lava between each two,
- *      and over the pit's edge: he jumps from back to back across (owner's pick: the forge). Past
- *      the forge a recruiter on a winged beast over the ground there, one pass and gone; lava,
- *      and then the lava field, wider than the screen, with four third parties running on
- *      it, over lava only: their backs are the only way across, and a 1kup hangs over the middle
- *      of it. A gap that Terraform bridges and takes away again, with the other recruiter on a
- *      winged beast over it, who comes as he gets there, once, a stair with a moka pot, the
- *      DevOps guy, who saves his place, and Kubernetes's arena: the tower at its far end, its eye
- *      up high, and a stair up towards it. Kick a container back into the eye, and while it is
- *      shut, climb up and stomp it.
+ *   C. hell, where the infrastructure lives: a moka pot, a pit, and over thirty tiles of lava a
+ *      stream of Docker whales, cast in a forge at its far end, swimming at him one after another,
+ *      lava between each two, and over the pit's edge: he jumps from back to back across (owner's
+ *      pick: the forge). Past the forge a recruiter on a winged beast over the ground there, one
+ *      pass and gone; lava, and then the lava field, wider than the screen, with four third
+ *      parties running on it, over lava only: their backs are the only way across, and a 1kup
+ *      hangs over the middle of it. A gap that Terraform bridges and takes away again, with the
+ *      other recruiter on a winged beast over it, who comes as he gets there, once, a stair with a
+ *      moka pot, the DevOps guy, who saves his place, and Kubernetes's arena: the tower at its far
+ *      end, its eye up high, and a stair up towards it. Kick a container back into the eye, and
+ *      while it is shut, climb up and stomp it.
  * It ends when Kubernetes is beaten, and Legal has had a word.
  */
 const level2Map: LevelMap = {

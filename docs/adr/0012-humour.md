@@ -96,7 +96,7 @@ about.txt became two files on the desktop, one under the other (owner, 2026-12-1
 - **hello.txt** (`/hello`) is the old about.txt: who the owner is, in his own words. It now tells his trade as a list of names it went through, from frontending to orchestrating.
 - **readme.txt** (`/readme`) is the more serious one: why the site looks like 1997 (an answer to an industry, and a LinkedIn, that is all polish) and how it was made (vibe coding, orchestrating agents, ADRs, to get back the fun of making something yourself). Still in his voice, still with a joke or two.
 - Both are the owner's own words, so the biography may appear in them, as in about.txt before. The rule above, no jokes about it, still holds.
-- `/about` is gone. Old links to it get the 404.
+- `/about` is gone. Old links to it go to `/hello` (`static/_redirects`).
 
 ## Addendum: Super Ale, as of 2026-12-16
 
@@ -106,5 +106,5 @@ Where the game moved past the addendum above ([0018](0018-game-super-ale.md)).
 - **The technologies now:** the four languages, iOS and Android, the four browsers, an endpoint, Kafka, Postgres, microservices, a queue, a batch job, Grafana's alerts, the third party (a goblin), Kubernetes, and the AI. Web and REST are gone.
 - **Products named:** LinkedIn, the browsers, Grafana and the technologies, at the owner's choice. Still no employer.
 - **The looks:** bald and bearded; the glasses went (see above).
-- **Every person speaks in the voice of their costume,** and each joke was chosen by the owner line by line (2026-12-16): QA is back from a war, the frontend lead is a fairy, the backend lead was raised in the jungle, the prompt engineer is all vibes, Security is a superhero. Types, not people, and no nation, faith or group is the joke.
+- **Every person speaks in the voice of their costume,** and each joke was chosen by the owner line by line (2026-12-16): QA is back from a war, the frontend lead is a fairy, the backend lead was raised in the jungle, the prompt engineer is all vibes, Security is a superhero (gone from the game since 2026-12-19). Types, not people, and no nation, faith or group is the joke.
 - **One line touches his life,** at his choice: "Your mother tells everyone you're an architect. / She thinks it's houses." It is about the job, which anyone in it will know, not about his family.

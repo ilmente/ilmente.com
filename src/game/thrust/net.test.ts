@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import messages from '../../host/messages.json';
+import messages from '../../../host/messages.json';
 import {
 	apply,
 	type FromPlayer,

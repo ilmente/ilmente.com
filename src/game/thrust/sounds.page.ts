@@ -1,6 +1,6 @@
 // Dev-only: every sound effect proposed for Thrust Issues, each with a button, for the owner to
-// hear and pick from. Open /src/game/sounds.html on the dev server. Not part of the site.
-import { held, setMuted, soon, wake } from './chip';
+// hear and pick from. Open /src/game/thrust/sounds.html on the dev server. Not part of the site.
+import { held, setMuted, soon, wake } from '../chip';
 import { PACKAGES } from './packages';
 import { EFFECTS, RUMBLE } from './sounds';
 

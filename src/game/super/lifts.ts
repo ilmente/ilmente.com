@@ -49,8 +49,7 @@ export interface Platform {
 }
 
 /** How many whales a stream has, all of them, in the forge, in the water and going over. */
-export const whalesOf = (length: number) =>
-	Math.ceil((length + LIFT.stream.under) / LIFT.stream.gap);
+const whalesOf = (length: number) => Math.ceil((length + LIFT.stream.under) / LIFT.stream.gap);
 
 /**
  * The whales of a stream at `time`: out of the forge at its right end, along it to the left, and
@@ -90,8 +89,25 @@ export function filled(time: number): number {
 	return 0;
 }
 
+/**
+ * The last few asked for. A step of the rules wants where everything was as it started and where
+ * it is as it ends, and the next step starts where this one ended; the picture wants the same
+ * moment again. Nobody changes what they are given.
+ */
+const recent: { level: Level; time: number; platforms: readonly Platform[] }[] = [];
+
 /** Where everything that moves is at `time`, always in the same order. */
-export function platformsAt(level: Level, time: number): Platform[] {
+export function platformsAt(level: Level, time: number): readonly Platform[] {
+	const known = recent.find((one) => one.level === level && one.time === time);
+	if (known) return known.platforms;
+	const platforms = placed(level, time);
+	recent.unshift({ level, time, platforms });
+	recent.length = Math.min(recent.length, 4);
+	return platforms;
+}
+
+/** Where everything that moves is at `time`, worked out afresh. */
+function placed(level: Level, time: number): Platform[] {
 	return level.lifts.flatMap((lift): Platform[] => {
 		const { kind, x, y } = lift;
 		if (kind === 'stream') return stream(lift, time);
@@ -143,7 +159,12 @@ const over = (hero: Hero, platform: Platform) =>
  * the platforms then and now. Coming down onto one, he lands on it; standing on one, he goes
  * where it goes. From below and from the sides they are not there.
  */
-export function ride(hero: Hero, was: Hero, before: Platform[], after: Platform[]): Hero {
+export function ride(
+	hero: Hero,
+	was: Hero,
+	before: readonly Platform[],
+	after: readonly Platform[],
+): Hero {
 	if (hero.grounded || hero.vy < 0) return hero;
 	const height = heightOf(hero);
 	const wasFeet = was.y + heightOf(was);

@@ -1,6 +1,8 @@
 // The ship and how it flies: push, turn, fall, land, crash. Pure functions, one fixed step at a time.
 // See docs/adr/0009-game-gravity-flyer.md
-import { AIR, type Cave, cellAt, inRect, PAD, type Rect, ROCK } from './cave';
+
+import { DT } from '../frame';
+import { AIR, type Cave, cellAt, inRect, PAD, type Rect, ROCK, TAU } from './cave';
 import type { Feel } from './themes';
 
 /** Ship B, the arrowhead: nose up, in ship units (a little bigger than its pixels). */
@@ -140,10 +142,24 @@ export const FEELS: Record<Feel, { thrust: number; grip: number; cruise: number;
 	space: { thrust: 0.9, grip: 0, cruise: 2.2, top: 1.8 },
 };
 
-export const DT = 1 / 60;
-
 /** Each cave's theme makes the world heavier or lighter (space, water). */
 export const gravity = (cave: Cave): number => PHYSICS.gravity * cave.physics.gravity;
+
+/**
+ * One step of anything flying free (a spark, a bullet, a shot): on at its speed, a step older,
+ * and falling, unless it flies `straight`.
+ */
+export const drift = <T extends { x: number; y: number; vx: number; vy: number; life: number }>(
+	p: T,
+	cave: Cave,
+	straight = false,
+): T => ({
+	...p,
+	x: p.x + p.vx * DT,
+	y: p.y + p.vy * DT,
+	vy: straight ? p.vy : p.vy + gravity(cave) * DT,
+	life: p.life - DT,
+});
 
 /** Which way is down in this cave: 1 normally, -1 where gravity pulls up. */
 const down = (cave: Cave): 1 | -1 => (cave.physics.gravity < 0 ? -1 : 1);
@@ -249,7 +265,6 @@ export const parked = (x: number, y: number, angle = 0): Ship => ({
 	padY: y,
 });
 
-const TAU = Math.PI * 2;
 const STEP_ANGLE = TAU / STEPS;
 
 /** How much speed the shield gives back when it bounces off something. */

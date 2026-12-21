@@ -1,11 +1,12 @@
 // A fight's map with open edges (docs/adr/0019, stage 6): no wall anywhere, every side joins the
 // opposite one, for everything that flies and everything that is measured.
 import { describe, expect, it } from 'vitest';
+import { DT } from '../frame';
 import { arenaMap } from './arenas';
 import { AIR, apart, buildCave, cellAt, inside } from './cave';
 import { stepShots } from './fight';
 import { advance, startRace } from './race';
-import { DT, type Input, sprites } from './ship';
+import { type Input, sprites } from './ship';
 import { type Heard, whereAt } from './together';
 
 const cave = buildCave(

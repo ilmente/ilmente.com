@@ -61,12 +61,9 @@ function file(path: string, load: () => Promise<string>): FsNode {
 
 /** Every folder on the way to every file, once, then the files. */
 export const sourceNodes: FsNode[] = (() => {
-	const paths = Object.keys(files).sort();
+	const entries = Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1));
 	const folders = new Set<string>();
-	for (const path of paths)
+	for (const [path] of entries)
 		for (let dir = parentOf(path); dir !== ''; dir = parentOf(dir)) folders.add(dir);
-	return [
-		...[...folders].sort().map(folder),
-		...paths.map((path) => file(path, files[path] ?? (async () => ''))),
-	];
+	return [...[...folders].sort().map(folder), ...entries.map(([path, load]) => file(path, load))];
 })();

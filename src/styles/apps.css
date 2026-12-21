@@ -82,7 +82,9 @@
 
 .dialog__buttons {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: center;
+	gap: var(--space-2);
 }
 
 /* The Welcome window: text and a tip on the left, the buttons in a column on the right */
@@ -343,15 +345,6 @@
 	}
 }
 
-/* At the top of a fight: first to how many, the leader and you; clear of the fuel gauge and minimap */
-.game__hud.game__hud--fight {
-	top: 0;
-	bottom: auto;
-	justify-content: center;
-	gap: 2em;
-	padding: calc(var(--game-px) * 4) calc(var(--game-px) * 70) 0;
-}
-
 /* Someone else's Reverse is on your keys: says so, and whose, under the fight's score bar */
 .game__reversed {
 	position: absolute;
@@ -378,7 +371,6 @@
 .game__menu canvas {
 	position: static;
 	display: block;
-	image-rendering: pixelated;
 }
 
 .game__menu .lobby__ship {
@@ -448,6 +440,15 @@
 	font-size: var(--game-small);
 	text-transform: uppercase;
 	text-shadow: var(--game-shadow);
+}
+
+/* At the top of a fight: first to how many, the leader and you; clear of the fuel gauge and minimap */
+.game__hud--fight {
+	top: 0;
+	bottom: auto;
+	justify-content: center;
+	gap: 2em;
+	padding: calc(var(--game-px) * 4) calc(var(--game-px) * 70) 0;
 }
 
 /* Super Ale keeps its score in the sky: its ground is too busy to read on */

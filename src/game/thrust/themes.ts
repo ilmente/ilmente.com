@@ -11,7 +11,7 @@
 //   the ship handles in it (feel: rock, station, ice, water or space; see FEELS in ship.ts).
 // Decor and ambience are only looks: the ship flies through them.
 
-import { copy } from '../content/copy';
+import { copy } from '../../content/copy';
 import type { BackdropId } from './backdrops';
 
 /**
@@ -21,7 +21,7 @@ import type { BackdropId } from './backdrops';
  * - plate: metal panels with seams and rivets, a lit edge and a hazard band (square walls);
  * - city: dark concrete with rows of windows, some lit (square walls).
  */
-export type RockFill = 'solid' | 'dither' | 'strata' | 'plate' | 'city';
+type RockFill = 'solid' | 'dither' | 'strata' | 'plate' | 'city';
 
 /**
  * Things stuck to the rock:
@@ -33,10 +33,10 @@ export type RockFill = 'solid' | 'dither' | 'strata' | 'plate' | 'city';
  * - craters: rings inside the rock;
  * - neon: a line of light along every rooftop and underside.
  */
-export type DecorKind = 'spikes' | 'weeds' | 'crystals' | 'moss' | 'vines' | 'craters' | 'neon';
+type DecorKind = 'spikes' | 'weeds' | 'crystals' | 'moss' | 'vines' | 'craters' | 'neon';
 
 /** Things floating in the air, drawn every frame, slower than the camera so they feel far away. */
-export type AmbienceKind =
+type AmbienceKind =
 	'none' | 'twinkle' | 'bubbles' | 'snow' | 'embers' | 'fireflies' | 'sparkles' | 'dust';
 
 /**
@@ -46,8 +46,7 @@ export type AmbienceKind =
 export type Feel = 'rock' | 'station' | 'ice' | 'water' | 'space';
 
 export interface Theme {
-	id: string;
-	/** A name for the gallery. */
+	/** Its name, as the lobby's Style says it. */
 	name: string;
 	walls: 'round' | 'square';
 	rock: {
@@ -74,8 +73,7 @@ const STILL = { kind: 'none', colours: [], count: 0 } as const;
 export const themes = {
 	/** Style A: the first cave. */
 	bedrock: {
-		id: 'bedrock',
-		name: copy.game.themes.bedrock,
+		name: copy.thrustIssues.themes.bedrock,
 		walls: 'round',
 		rock: { fill: 'solid', colours: ['#996633'], edge: '#cc9966', detail: '#663300' },
 		backdrop: 'moonlit',
@@ -85,8 +83,7 @@ export const themes = {
 	},
 	/** A city at night: square towers of dark concrete, lit windows, neon along the rooftops. */
 	nightShift: {
-		id: 'nightShift',
-		name: copy.game.themes.nightShift,
+		name: copy.thrustIssues.themes.nightShift,
 		walls: 'square',
 		rock: {
 			fill: 'city',
@@ -100,8 +97,7 @@ export const themes = {
 		physics: NORMAL,
 	},
 	permafrost: {
-		id: 'permafrost',
-		name: copy.game.themes.permafrost,
+		name: copy.thrustIssues.themes.permafrost,
 		walls: 'round',
 		rock: {
 			fill: 'dither',
@@ -115,8 +111,7 @@ export const themes = {
 		physics: { gravity: 1, drag: 0.4, feel: 'ice' },
 	},
 	deepSpace: {
-		id: 'deepSpace',
-		name: copy.game.themes.deepSpace,
+		name: copy.thrustIssues.themes.deepSpace,
 		walls: 'round',
 		rock: { fill: 'solid', colours: ['#666666'], edge: '#999999', detail: '#555555' },
 		backdrop: 'gasGiant',
@@ -125,8 +120,7 @@ export const themes = {
 		physics: { gravity: 0.45, drag: 0, feel: 'space' },
 	},
 	theDeep: {
-		id: 'theDeep',
-		name: copy.game.themes.theDeep,
+		name: copy.thrustIssues.themes.theDeep,
 		walls: 'round',
 		rock: {
 			fill: 'dither',
@@ -140,8 +134,7 @@ export const themes = {
 		physics: { gravity: 0.55, drag: 6, feel: 'water' },
 	},
 	hotMess: {
-		id: 'hotMess',
-		name: copy.game.themes.hotMess,
+		name: copy.thrustIssues.themes.hotMess,
 		walls: 'round',
 		rock: {
 			fill: 'dither',
@@ -155,8 +148,7 @@ export const themes = {
 		physics: { gravity: 1.15, drag: 1, feel: 'rock' },
 	},
 	geode: {
-		id: 'geode',
-		name: copy.game.themes.geode,
+		name: copy.thrustIssues.themes.geode,
 		walls: 'round',
 		rock: {
 			fill: 'dither',
@@ -170,8 +162,7 @@ export const themes = {
 		physics: NORMAL,
 	},
 	overgrown: {
-		id: 'overgrown',
-		name: copy.game.themes.overgrown,
+		name: copy.thrustIssues.themes.overgrown,
 		walls: 'round',
 		rock: {
 			fill: 'strata',
@@ -188,8 +179,7 @@ export const themes = {
 		physics: NORMAL,
 	},
 	drySpell: {
-		id: 'drySpell',
-		name: copy.game.themes.drySpell,
+		name: copy.thrustIssues.themes.drySpell,
 		walls: 'round',
 		rock: {
 			fill: 'strata',
@@ -204,8 +194,7 @@ export const themes = {
 	},
 	/** A space station: square metal panels, rivets, a hazard band along every edge. */
 	heavyMetal: {
-		id: 'heavyMetal',
-		name: copy.game.themes.heavyMetal,
+		name: copy.thrustIssues.themes.heavyMetal,
 		walls: 'square',
 		rock: {
 			fill: 'plate',

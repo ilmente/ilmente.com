@@ -1,9 +1,9 @@
 // cheat-codes.txt in each game's folder in Programs: its codes, every one a link that opens the game with it
 // (docs/adr/0018, docs/adr/0009). Each link is written as its address from the site's root.
 import type { MouseEvent, ReactNode } from 'react';
-import { ADDRESS, type Cheat, CODES } from '../game/cheats';
 import { PLACES } from '../game/super/map';
 import { levels } from '../game/super/rooms';
+import { ADDRESS, type Cheat, CODES } from '../game/thrust/cheats';
 import { byId } from '../os/fs';
 import { useOs } from '../os/os';
 import { copy } from './copy';
@@ -48,7 +48,7 @@ function Code({ to, children }: { to: string; children: ReactNode }) {
 export function SuperAleCheats() {
 	const game = home('super-ale');
 	const { places, premium } = text.superAle;
-	const names = copy.superGame.map.places;
+	const names = copy.superAle.map.places;
 	return (
 		<>
 			<p>{text.superAle.intro}</p>

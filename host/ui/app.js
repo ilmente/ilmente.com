@@ -112,7 +112,7 @@ SHIP.forEach((row, y) => {
 	});
 });
 
-// The game's sunset (paintSunset in src/game/paint.ts): dithered bands, stars, a ridge.
+// The game's sunset (paintSunset in src/game/thrust/paint.ts): dithered bands, stars, a ridge.
 const BANDS = ['#000033', '#1a0040', '#4d0066', '#990066', '#ff6633'];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const hash = (x, y) => {

@@ -2,11 +2,13 @@
 // a style, to see what its world looks like; the map just made, whole, every pad marked; and the
 // score table, shown when a fight is won.
 import { useEffect, useMemo, useRef } from 'react';
+import { VIEW } from '../frame';
 import { arenaMap, gridOf } from './arenas';
 import { buildCave, type Cave } from './cave';
+import { C, SHIP } from './colours';
 import { paintCave } from './paint';
 import { startRace } from './race';
-import { C, camera, drawFrame, SHIP, VIEW } from './render';
+import { camera, drawFrame } from './render';
 import { STEPS, sprites } from './ship';
 import { type ThemeId, themes } from './themes';
 import type { Pick } from './together';

@@ -2,7 +2,7 @@
 // Cells (not pixels) are stored, so positions survive window resizes and zoom steps.
 import { KEYS, load, save } from '../os/storage';
 
-export interface Cell {
+interface Cell {
 	col: number;
 	row: number;
 }

@@ -1,5 +1,6 @@
 // Tiny pixel-art renderer: every icon is drawn by hand as rows of palette characters.
 // Original artwork only, 256-colour palette (docs/adr/0007-styling-vanilla-css-and-original-assets.md).
+import { useMemo } from 'react';
 import { thinLines } from './iconArt';
 
 export const palette: Record<string, string> = {
@@ -82,7 +83,15 @@ export function Pixels({
 }) {
 	const width = rows[0]?.length ?? 0;
 	const height = rows.length;
-	const layers = [rows, ...(over ? [over] : [])].map((layer) => (selected ? dither(layer) : layer));
+	// The drawings are constants: their runs are worked out once per look, not on every render.
+	const layers = useMemo(
+		() =>
+			[rows, ...(over ? [over] : [])].map((layer) => {
+				const drawn = selected ? dither(layer) : layer;
+				return { runs: runsOf(drawn), strips: thin > 0 ? thinLines(drawn, thin) : [] };
+			}),
+		[rows, over, selected, thin],
+	);
 	return (
 		<svg
 			className="pixels"
@@ -93,9 +102,9 @@ export function Pixels({
 			aria-hidden="true"
 			focusable="false"
 		>
-			{layers.map((drawn, layer) => (
+			{layers.map(({ runs, strips }, layer) => (
 				<g key={layer}>
-					{runsOf(drawn).map((run) => (
+					{runs.map((run) => (
 						<rect
 							key={`${run.x}-${run.y}`}
 							x={run.x}
@@ -105,17 +114,16 @@ export function Pixels({
 							fill={run.color}
 						/>
 					))}
-					{thin > 0 &&
-						thinLines(drawn, thin).map((strip) => (
-							<rect
-								key={`thin-${strip.x}-${strip.y}-${strip.width}-${strip.height}`}
-								x={strip.x}
-								y={strip.y}
-								width={strip.width}
-								height={strip.height}
-								fill={palette[strip.char]}
-							/>
-						))}
+					{strips.map((strip) => (
+						<rect
+							key={`thin-${strip.x}-${strip.y}-${strip.width}-${strip.height}`}
+							x={strip.x}
+							y={strip.y}
+							width={strip.width}
+							height={strip.height}
+							fill={palette[strip.char]}
+						/>
+					))}
 				</g>
 			))}
 		</svg>

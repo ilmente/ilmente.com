@@ -1,14 +1,23 @@
 // The enemies and how each one behaves. Pure functions, one fixed step at a time.
 // See docs/adr/0018-game-super-ale.md
 import { copy } from '../../content/copy';
-import { DT } from './hero';
-import { type Kind, type Level, type Spot, TILE, tileAt, zoneAt } from './level';
+import { DT } from '../frame';
+import {
+	BOSSES,
+	type Kind,
+	type Level,
+	type Spawn,
+	type Spot,
+	TILE,
+	tileAt,
+	zoneAt,
+} from './level';
 import { TINY_HEIGHT, widthOf } from './tiny';
 
 /** An enemy's solid part, inside its 16×16 picture. */
 export const BODY = { dx: 2, dy: 4, width: 12, height: 12 } as const;
 
-/** Some are drawn bigger than their picture: twice, or for Kubernetes and Postgres three times. */
+/** Some are drawn bigger than their picture: twice, or for Postgres three times. */
 export const SCALE: Partial<Record<Kind, number>> = {
 	endpoint: 2,
 	kafka: 2,
@@ -464,13 +473,7 @@ function aiPlace(home: Spot, stomps: number): Spot {
 /** Whose home is where its picture starts, not the tile it is written in. */
 const AT_HOME: ReadonlySet<Kind> = new Set(['endpoint', 'third', 'postgres', 'queue']);
 
-export const spawn = ({
-	kind,
-	x,
-	y,
-	size,
-	rise,
-}: Spot & { kind: Kind; size?: number; rise?: boolean }): Actor => ({
+export const spawn = ({ kind, x, y, size, rise }: Spawn): Actor => ({
 	kind,
 	...(rise ? { rise } : {}),
 	...placed(kind, x, y),
@@ -487,8 +490,7 @@ export const spawn = ({
 });
 
 /** The ones a level is fought over: while one is awake, the fight is between it and the hero. */
-export const isBoss = (actor: Pick<Actor, 'kind'>) =>
-	actor.kind === 'k8s' || actor.kind === 'mgmt' || actor.kind === 'ai';
+export const isBoss = (actor: Pick<Actor, 'kind'>) => BOSSES.has(actor.kind);
 
 /**
  * Kubernetes is gone when beaten. Management gives in, and stays; so does the AI, small and
@@ -513,6 +515,14 @@ export const chamberOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
 	actor.kind === 'k8s' ? actor.home.x + TILE / 2 + 10 - PACE.k8sArena : centreOf(actor);
 const centreOf = (actor: Pick<Actor, 'kind' | 'home'>) =>
 	actor.home.x + (actor.kind === 'k8s' ? TILE : TILE / 2);
+
+/** Whether `x`, the hero's middle, is in the arena of a boss not yet beaten, awake or not. */
+export const inArenaOf = (actor: Actor, x: number) =>
+	isBoss(actor) && !beaten(actor) && Math.abs(x - chamberOf(actor)) <= reachOf(actor) + TILE;
+
+/** The boss awake with the hero's middle, `x`, in its arena: it holds him there, and the camera. */
+export const keeperOf = (actors: readonly Actor[], x: number) =>
+	actors.find((actor) => actor.mode !== 'wait' && inArenaOf(actor, x));
 
 /** How many stomps a boss takes. */
 export const stompsOf = (actor: Pick<Actor, 'kind'>) =>
@@ -657,7 +667,7 @@ function weighed(actor: Actor, vx: number, level: Level): Actor {
 }
 
 /** Something thrown from (x, y) straight at the hero. */
-function aimed(
+export function aimed(
 	kind: Shot['kind'],
 	x: number,
 	y: number,
@@ -686,10 +696,9 @@ export interface Acted {
 const still = (actor: Actor): Acted => ({ actor, shot: null });
 
 /**
- * A recruiter on a winged beast: waits out of the picture, then makes a pass while the hero is
- * about where it is written (`ahead`, `behind`), and another from the other side, throwing at him
- * on the way.
- * `step` counts the passes (each has a new offer), `cool` the offers thrown in this one.
+ * A recruiter on a winged beast: waits out of the picture, then makes one pass, from the right,
+ * while the hero is about where it is written (`ahead`, `behind`), throwing at him on the way, and
+ * is gone. `cool` counts the offers thrown.
  */
 function ride(actor: Actor, hero: Spot): Acted {
 	const { ahead, behind, span, high, pass, rest, throws, away, climb } = PACE.rider;
@@ -704,13 +713,12 @@ function ride(actor: Actor, hero: Spot): Acted {
 		if (actor.clock < rest || !near) return still({ ...actor, y: actor.home.y - high });
 		return still({ ...actor, mode: 'charge', clock: 0, cool: 0 });
 	}
-	// On a pass: from one side to the other, down to where it is written and up again.
+	// On its pass: from right to left, down to where it is written and up again.
 	const part = Math.min(actor.clock / pass, 1);
-	const from: 1 | -1 = actor.step % 2 === 0 ? 1 : -1;
 	const flying = {
 		...actor,
-		dir: (from > 0 ? -1 : 1) as 1 | -1,
-		x: actor.home.x + from * span * (1 - 2 * part),
+		dir: -1 as const,
+		x: actor.home.x + span * (1 - 2 * part),
 		y: actor.home.y - high * (1 - Math.sin(Math.PI * part)),
 	};
 	// One pass, and he is gone (owner: two recruiters in hell, "2 only, not 3").
@@ -1110,6 +1118,9 @@ function generate(actor: Actor, dx: number, hero: Spot): Acted {
 export const gazeOf = (actor: Pick<Actor, 'kind' | 'home' | 'clock'>) =>
 	chamberOf(actor) - 20 + Math.sin(actor.clock * 1.1) * (PACE.k8sArena - 24);
 
+/** The middle of Kubernetes's eye: what is kicked back flies at it, and OOM fireballs out of it. */
+export const eyeOf = (tower: Pick<Actor, 'x' | 'y'>): Spot => ({ x: tower.x + 20, y: tower.y + 9 });
+
 /**
  * Kubernetes, the tower: asleep until he is in its arena. Then, round and round: its gaze sweeps
  * the floor and fire falls where it looks; then it drops containers into the arena and throws
@@ -1120,7 +1131,7 @@ export const gazeOf = (actor: Pick<Actor, 'kind' | 'home' | 'clock'>) =>
 function orchestrate(actor: Actor, hero: Spot): Acted {
 	const middle = chamberOf(actor);
 	const floor = actor.home.y + TILE;
-	const eye = { x: actor.x + 20, y: actor.y + 9 };
+	const eye = eyeOf(actor);
 	if (actor.mode === 'wait') {
 		const inside = hero.x > middle - PACE.k8sArena + 2 * TILE && hero.x < middle + PACE.k8sArena;
 		return still(inside ? { ...actor, mode: 'high', clock: 0, cool: 1 } : actor);
@@ -1171,6 +1182,9 @@ function orchestrate(actor: Actor, hero: Spot): Acted {
 	return { actor: thrown, shot: aimed('oom', eye.x - 3, eye.y, hero, PACE.oom) };
 }
 
+/** Off the phone, Management runs towards the end of his arena he is further from. */
+const afterCall = (actor: Actor): 1 | -1 => (actor.x + 15 > actor.home.x + TILE / 2 ? -1 : 1);
+
 /**
  * Management: asleep on his feet until the hero comes. Then, round after round: he runs to one
  * end of his arena, walks all the way back, and his phone rings. He stops to take the call, which
@@ -1204,7 +1218,7 @@ function manage(actor: Actor, dx: number, hero: Spot, level: Level): Acted {
 						clock: 0,
 						cool: 0.6,
 						size: 0,
-						dir: stood.x + 15 > actor.home.x + TILE / 2 ? -1 : 1,
+						dir: afterCall(stood),
 					}
 				: stood,
 		);
@@ -1285,7 +1299,7 @@ export function stomp(actor: Actor): Actor {
 					cool: 1,
 					size: 0,
 					// Off he runs again, towards the far end: the same round as after any call.
-					dir: actor.x + 15 > actor.home.x + TILE / 2 ? -1 : 1,
+					dir: afterCall(actor),
 				};
 	}
 	// The AI feels it only while it is thinking. Each one cuts its prompt; the last, and it is done.
@@ -1351,7 +1365,7 @@ export const takes = (actor: Actor, points: number): number => {
  */
 export function shotBox(shot: Pick<Shot, 'kind' | 'x' | 'y'>) {
 	if (shot.kind !== 'offer') return { x: shot.x, y: shot.y, width: 7, height: 8 };
-	const width = widthOf(copy.superGame.thrown.offer) + 4;
+	const width = widthOf(copy.superAle.thrown.offer) + 4;
 	return { x: Math.round(shot.x + 3 - width / 2), y: shot.y - 1, width, height: TINY_HEIGHT + 4 };
 }
 

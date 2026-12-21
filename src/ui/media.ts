@@ -1,7 +1,7 @@
 // The one phone breakpoint, shared with the CSS @media rules (docs/adr/0013-one-design-system.md).
 import { useSyncExternalStore } from 'react';
 
-export const PHONE_QUERY = '(max-width: 640px)';
+const PHONE_QUERY = '(max-width: 640px)';
 /** A finger, not a mouse: the same test as the CSS `@media (pointer: coarse)` rules. */
 export const TOUCH_QUERY = '(pointer: coarse)';
 /** A real mouse that can hover: only then the desktop draws its own pointer (SoftCursor). */

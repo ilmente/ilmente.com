@@ -1,7 +1,7 @@
 // The ten hand-made tracks, one per theme, from a warm-up to pro. Finishing one unlocks the next.
 // Redesigned on 2026-12-15 and 2026-12-16: two open caves, an ice ring road, two square caves.
 // See docs/adr/0009-game-gravity-flyer.md
-import { copy } from '../content/copy';
+import { copy } from '../../content/copy';
 import type { CaveMap, Side } from './cave';
 import { maze, Sketch } from './sketch';
 
@@ -11,7 +11,7 @@ import { maze, Sketch } from './sketch';
  * - fast: open spaces and long straights, about speed (and good for dogfights later);
  * - pro: long, tight and everything at once.
  */
-export type TrackKind = 'warm-up' | 'twisty' | 'fast' | 'pro';
+type TrackKind = 'warm-up' | 'twisty' | 'fast' | 'pro';
 
 export interface Track {
 	id: string;
@@ -473,9 +473,13 @@ const closure: CaveMap = (() => {
 })();
 
 /** A track: its name comes from copy.ts, by its id. */
-const track = (id: keyof typeof copy.game.tracks, kind: TrackKind, map: CaveMap): Track => ({
+const track = (
+	id: keyof typeof copy.thrustIssues.tracks,
+	kind: TrackKind,
+	map: CaveMap,
+): Track => ({
 	id,
-	name: copy.game.tracks[id],
+	name: copy.thrustIssues.tracks[id],
 	kind,
 	map,
 });
@@ -492,3 +496,22 @@ export const tracks: readonly Track[] = [
 	track('head-over-heels', 'pro', headOverHeels),
 	track('closure', 'pro', closure),
 ];
+
+/**
+ * The first cave is always open; each other one opens once the cave before it is finished: with a
+ * best time (`bests`, by cave id), or in THERAPY (`therapy`, the ids of caves finished there, which
+ * keeps no time). With `all`, every cave is open.
+ */
+export const isUnlocked = (
+	index: number,
+	bests: Readonly<Record<string, number>>,
+	all = false,
+	therapy: readonly string[] = [],
+): boolean => {
+	const before = tracks[index - 1];
+	return (
+		all ||
+		index === 0 ||
+		(before !== undefined && (bests[before.id] !== undefined || therapy.includes(before.id)))
+	);
+};

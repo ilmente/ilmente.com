@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { DT } from '../frame';
 import { arenaMap } from './arenas';
 import { buildCave } from './cave';
 import { FIRST_TO, scoreOf, shotFrom, stepShots, winnerOf } from './fight';
 import { shotDown, startRace } from './race';
-import { DT, PHYSICS } from './ship';
+import { PHYSICS } from './ship';
 import { readNote, shotNote } from './together';
 
 const cave = buildCave(

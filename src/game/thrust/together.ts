@@ -4,6 +4,7 @@
 // What the games say to each other goes through the room as `say` messages, shaped here.
 import { ARENA_EDGES, ARENA_TYPES, type Arena, type ArenaEdges, type ArenaType } from './arenas';
 import { apart, type Bounds } from './cave';
+import { isId, isRecord } from './net';
 import { type Box, PACKAGES, type Package } from './packages';
 import { type Ship, step } from './ship';
 import { type ThemeId, themes } from './themes';
@@ -13,8 +14,8 @@ export type Pick = Omit<Arena, 'players'>;
 
 /** A pick, checked; anything else is null. One without edges (said by an older page) is closed. */
 function readPick(value: unknown): Pick | null {
-	if (typeof value !== 'object' || value === null) return null;
-	const { type, theme, edges = 'closed', seed } = value as Record<string, unknown>;
+	if (!isRecord(value)) return null;
+	const { type, theme, edges = 'closed', seed } = value;
 	return ARENA_TYPES.includes(type as ArenaType) &&
 		typeof theme === 'string' &&
 		Object.hasOwn(themes, theme) &&
@@ -35,8 +36,7 @@ function readPick(value: unknown): Pick | null {
 export const roundOf = (pick: Pick): { arena: Pick } => ({ arena: pick });
 
 /** The map a round is fought on, or null for one this game can't make. */
-export const pickOfRound = (d: unknown): Pick | null =>
-	typeof d === 'object' && d !== null ? readPick((d as { arena?: unknown }).arena) : null;
+export const pickOfRound = (d: unknown): Pick | null => (isRecord(d) ? readPick(d.arena) : null);
 
 /**
  * What a game says to the others:
@@ -49,7 +49,7 @@ export const pickOfRound = (d: unknown): Pick | null =>
  * - `boxes`: the captain's game: the packages on the map, and the last ones given, to whom;
  * - `take`: it touched the package with this number (the captain's game decides who gets it).
  */
-export type Note =
+type Note =
 	| { kind: 'ship'; x: number; y: number; a: number; f: boolean; c: boolean; p: boolean }
 	| { kind: 'out' }
 	| ({ kind: 'pick' } & Pick)
@@ -76,24 +76,15 @@ const MOST_DOWNS = 200;
 const isNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
 
-const isId = (value: unknown): value is number =>
-	typeof value === 'number' && Number.isInteger(value) && value > 0;
 const isPackage = (value: unknown): value is Package => PACKAGES.includes(value as Package);
-const isBox = (value: unknown): value is Box => {
-	if (typeof value !== 'object' || value === null) return false;
-	const b = value as Record<string, unknown>;
-	return isId(b.id) && isNumber(b.x) && isNumber(b.y) && isPackage(b.holds);
-};
-const isGift = (value: unknown): value is Gift => {
-	if (typeof value !== 'object' || value === null) return false;
-	const g = value as Record<string, unknown>;
-	return isId(g.id) && isId(g.to) && isPackage(g.holds);
-};
+const isBox = (b: unknown): b is Box =>
+	isRecord(b) && isId(b.id) && isNumber(b.x) && isNumber(b.y) && isPackage(b.holds);
+const isGift = (g: unknown): g is Gift =>
+	isRecord(g) && isId(g.id) && isId(g.to) && isPackage(g.holds);
 
 /** A note from another game, checked; anything else is null. */
-export function readNote(d: unknown): Note | null {
-	if (typeof d !== 'object' || d === null) return null;
-	const n = d as Record<string, unknown>;
+export function readNote(n: unknown): Note | null {
+	if (!isRecord(n)) return null;
 	switch (n.kind) {
 		case 'ship':
 			return isNumber(n.x) &&

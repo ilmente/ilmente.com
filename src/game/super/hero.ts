@@ -1,9 +1,7 @@
 // The hero and how he moves: walk, jump, fall, bump. Pure functions, one fixed step at a time.
 // See docs/adr/0018-game-super-ale.md
+import { DT } from '../frame';
 import { ICY, type Level, TILE, type Tile, tileAt, zoneAt } from './level';
-
-/** One step of the game, in seconds. */
-export const DT = 1 / 60;
 
 /** The hero's solid part, inside his 16×16 picture: `dx`, `dy` is where it starts. */
 export const BOX = { width: 10, height: 14, dx: 3, dy: 2 } as const;

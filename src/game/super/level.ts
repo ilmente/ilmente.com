@@ -121,7 +121,7 @@ export type Theme = 'server-room' | 'frontend' | 'backend' | 'hell' | 'berlin' |
 export const ICY: ReadonlySet<Theme> = new Set(['frontend']);
 
 /** What is written over the lift he steps out of: a floor of the building, by its name in copy. */
-export type Sign = keyof typeof copy.superGame.floors;
+export type Sign = keyof typeof copy.superAle.floors;
 
 /** A stretch of level with one scenery, in pixels. */
 export interface Zone {
@@ -171,8 +171,8 @@ export interface Door extends Spot {
 	lift: boolean;
 }
 
-/** A dialogue, by its name in `copy.superGame.talk`. */
-export type TalkKey = keyof typeof copy.superGame.talk;
+/** A dialogue, by its name in `copy.superAle.talk`. */
+export type TalkKey = keyof typeof copy.superAle.talk;
 
 /**
  * `extra` falls out of iOS, `whale` out of Kubernetes, and an `agent` walks off from the AI:
@@ -209,6 +209,12 @@ export type Kind =
 	| 'pinger'
 	| 'roper'
 	| 'rider';
+
+/** The ones a level is fought over (`isBoss`). A level with no button ends with the last. */
+export const BOSSES: ReadonlySet<Kind> = new Set(['ai', 'k8s', 'mgmt']);
+
+/** Where an enemy starts, as written: `size` and `rise` as `Actor` has them. */
+export type Spawn = Spot & { kind: Kind; size?: number; rise?: boolean };
 
 const KINDS: Record<string, Kind> = {
 	n: 'node',
@@ -295,7 +301,7 @@ export interface Level {
 	secrets: ReadonlySet<number>;
 	mokas: readonly Spot[];
 	/** Where each enemy starts. */
-	spawns: readonly (Spot & { kind: Kind; size?: number; rise?: boolean })[];
+	spawns: readonly Spawn[];
 	people: readonly Person[];
 	doors: readonly Door[];
 	zones: readonly Zone[];
@@ -321,7 +327,7 @@ export function levelOf(map: LevelMap): Level {
 	const ups: Spot[] = [];
 	const secrets = new Set<number>();
 	const mokas: Spot[] = [];
-	const spawns: (Spot & { kind: Kind; size?: number; rise?: boolean })[] = [];
+	const spawns: Spawn[] = [];
 	const people: Person[] = [];
 	const lava = new Set<number>();
 	const clocks: Spot[] = [];
@@ -379,8 +385,7 @@ export function levelOf(map: LevelMap): Level {
 			return { ...person, talk: map.says?.[person.who]?.[nth] ?? null };
 		});
 	// It ends at its button, or with the boss furthest along.
-	const bosses: readonly Kind[] = ['ai', 'k8s', 'mgmt'];
-	const last = spawns.filter((one) => bosses.includes(one.kind)).sort((a, b) => b.x - a.x)[0];
+	const last = spawns.filter((one) => BOSSES.has(one.kind)).sort((a, b) => b.x - a.x)[0];
 	const goal: Spot | null = button ?? last ?? null;
 	if (!start || !goal) throw new Error(`${map.id}: needs a start (@), and a button (F) or a boss`);
 	if (ways.length !== outs.length) throw new Error(`${map.id}: every way down needs a way out`);
@@ -392,30 +397,31 @@ export function levelOf(map: LevelMap): Level {
 		lift: map.rows[way.y / TILE + 1]?.[way.x / TILE] !== '|',
 	}));
 	let from = 0;
-	const zones = (map.zones ?? [{ until: cols, theme: 'server-room' as const }]).map((zone) => {
+	const written: NonNullable<LevelMap['zones']> = map.zones ?? [
+		{ until: cols, theme: 'server-room' },
+	];
+	const zones = written.map((zone) => {
 		const stretch: Zone = {
 			from,
 			to: zone.until * TILE,
 			theme: zone.theme,
-			sign: 'sign' in zone ? (zone.sign ?? null) : null,
-			chase: 'chase' in zone ? (zone.chase ?? 0) : 0,
-			ease:
-				'ease' in zone && zone.ease
-					? {
-							from: zone.ease.from * TILE,
-							to: zone.ease.until * TILE,
-							chase: zone.ease.chase,
-						}
-					: null,
-			flood:
-				'flood' in zone && zone.flood
-					? {
-							from: zone.flood.from * TILE,
-							to: zone.flood.until * TILE,
-							rise: zone.flood.rise,
-							top: zone.flood.top,
-						}
-					: null,
+			sign: zone.sign ?? null,
+			chase: zone.chase ?? 0,
+			ease: zone.ease
+				? {
+						from: zone.ease.from * TILE,
+						to: zone.ease.until * TILE,
+						chase: zone.ease.chase,
+					}
+				: null,
+			flood: zone.flood
+				? {
+						from: zone.flood.from * TILE,
+						to: zone.flood.until * TILE,
+						rise: zone.flood.rise,
+						top: zone.flood.top,
+					}
+				: null,
 		};
 		from = stretch.to;
 		return stretch;

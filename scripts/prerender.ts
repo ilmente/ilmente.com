@@ -16,7 +16,8 @@ const entry: ServerEntry = await import(pathToFileURL(join(ssr, 'entry-server.js
 async function writePage(url: string, file: string) {
 	const { html, head } = await entry.render(url);
 	// The root remembers which address it was built for: a page served for another address (a
-	// folder's page for a file on C:, in Documents or in the Bin, the 404 page) is drawn afresh instead of hydrated.
+	// folder's page for a file on C:, in Documents, in the Bin or in a game's folder, the 404 page)
+	// is drawn afresh instead of hydrated.
 	const page = template
 		.replace('<!--app-head-->', head)
 		.replace('<div id="root">', `<div id="root" data-url="${url}">`)
@@ -27,7 +28,7 @@ async function writePage(url: string, file: string) {
 }
 
 console.log('Pre-rendering pages…');
-const routes = entry.routes();
+const routes = entry.pagePaths();
 for (const url of routes) {
 	// `/hello` → `hello.html`: served without a trailing-slash redirect by Netlify, Caddy and vite preview.
 	await writePage(url, join(dist, url === '/' ? 'index.html' : `${url.slice(1)}.html`));

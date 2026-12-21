@@ -2,7 +2,7 @@
 // numbers, nothing more. A few patterns per language, no library (docs/adr/0017).
 
 type TokenKind = 'comment' | 'string' | 'keyword' | 'number';
-export interface Token {
+interface Token {
 	text: string;
 	kind?: TokenKind;
 }

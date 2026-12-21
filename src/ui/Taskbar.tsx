@@ -121,7 +121,8 @@ function Clock() {
 	);
 }
 
-export function Taskbar() {
+/** `inert` while a power screen covers it. */
+export function Taskbar({ inert = false }: { inert?: boolean }) {
 	const os = useOs();
 	const windows = useWm((state) => state.windows);
 	const focus = useWm((state) => state.focus);
@@ -134,7 +135,7 @@ export function Taskbar() {
 	};
 
 	return (
-		<section className="taskbar" aria-label={copy.taskbarLabel}>
+		<section className="taskbar" aria-label={copy.taskbarLabel} inert={inert}>
 			<StartMenu />
 			<ul className="taskbar__tasks">
 				{windows.map((win) => (

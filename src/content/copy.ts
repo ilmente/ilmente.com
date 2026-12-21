@@ -4,12 +4,14 @@
 // `accessDenied()` and `fileProperties()` hand out the next one.
 import { deck } from './vary';
 
+const GITHUB = 'https://github.com/ilmente';
+
 export const SITE = {
 	url: 'https://ilmente.com',
 	/** Elsewhere: one place for these addresses (the desktop shortcuts, the archive files). */
 	links: {
 		linkedin: 'https://www.linkedin.com/in/ilmente',
-		github: 'https://github.com/ilmente',
+		github: GITHUB,
 		bellini: 'https://terrazzabellini.party',
 		squareduck: 'https://squareduck.ink',
 	},
@@ -18,9 +20,8 @@ export const SITE = {
 	 * change (.github/workflows/host.yml, docs/adr/0019).
 	 */
 	hostApp: {
-		mac: 'https://github.com/ilmente/ilmente.com/releases/latest/download/thrust-issues-host-mac.dmg',
-		windows:
-			'https://github.com/ilmente/ilmente.com/releases/latest/download/thrust-issues-host-windows.exe',
+		mac: `${GITHUB}/ilmente.com/releases/latest/download/thrust-issues-host-mac.dmg`,
+		windows: `${GITHUB}/ilmente.com/releases/latest/download/thrust-issues-host-windows.exe`,
 	},
 	title: 'ilmente.com',
 	/** Whose website this is: for llms.txt and anywhere the site introduces itself. */
@@ -32,6 +33,9 @@ export const OS = {
 	name: 'Doors',
 	version: '95',
 } as const;
+
+/** Every file but My Computer and LinkedIn says this when asked to go. */
+const ACCESS_DENIED = 'Access denied';
 
 /** The year the site first went up, for the copyright line. */
 const SINCE = 2006;
@@ -128,13 +132,13 @@ export const copy = {
 		label: 'ilmente',
 		close: 'Close',
 		lines: [
-			`© ${SINCE}–${new Date().getFullYear()} ilmente.com`,
+			`© ${SINCE}–${new Date().getFullYear()} ${SITE.title}`,
 			`Running on ${OS.name} ${OS.version} (made with Claude).`,
 			'Uptime: since you got here. Bugs: features, actually.',
 		],
 	},
 	/** Super Ale (docs/adr/0018). Its jokes are about software, inside the game only. */
-	superGame: {
+	superAle: {
 		title: 'Super Ale',
 		subtitle: 'His uncle Mario fixed pipes. He fixes pipelines.',
 		/** In the pause menu: the title screen has his name, one line and how to play, no more. */
@@ -596,7 +600,7 @@ export const copy = {
 			last: 'To be continued... next week.',
 		},
 	},
-	game: {
+	thrustIssues: {
 		title: 'Thrust Issues',
 		subtitle: 'I need space. Gravity disagrees.',
 		/** The title screen's menu. */
@@ -646,7 +650,7 @@ export const copy = {
 			},
 			/** Closed: rock all round. Open: every side joins the opposite one (stage 6). */
 			edges: { closed: 'Closed', open: 'Open' },
-			/** The types of map (src/game/arenas.ts), in the lobby and on the score bar. */
+			/** The types of map (src/game/thrust/arenas.ts), in the lobby and on the score bar. */
 			types: { battlefield: 'Battlefield', dogfight: 'Dogfight' },
 			endRound: 'End the fight',
 			/** The fight (docs/adr/0019, stage 4): the score bars, being shot down, the winner. */
@@ -666,7 +670,7 @@ export const copy = {
 			/** For whoever is in the lobby while a fight is flown. */
 			roundOn: 'A fight is on. The next one is yours.',
 		},
-		/** Cheat codes (src/game/cheats.ts): what the hint line says when one is typed. */
+		/** Cheat codes (src/game/thrust/cheats.ts): what the hint line says when one is typed. */
 		cheats: {
 			god: (on: boolean) =>
 				on ? 'Therapy. Nothing can hurt you now.' : 'Therapy over. Walls hurt again.',
@@ -729,7 +733,7 @@ export const copy = {
 			closure: 'Closure',
 			'head-over-heels': 'Head Over Heels',
 		},
-		/** The looks (src/game/themes.ts), by name: the styles in the lobby. */
+		/** The looks (src/game/thrust/themes.ts), by name: the styles in the lobby. */
 		themes: {
 			bedrock: 'Bedrock',
 			nightShift: 'Night Shift',
@@ -741,19 +745,6 @@ export const copy = {
 			overgrown: 'Overgrown',
 			drySpell: 'Dry Spell',
 			heavyMetal: 'Heavy Metal',
-		},
-		/** The worlds behind the rock, as the theme gallery names them. */
-		backdrops: {
-			moonlit: 'Moonlit ridges',
-			deepSea: 'Deep sea',
-			gasGiant: 'Gas giant',
-			aurora: 'Aurora over frozen peaks',
-			volcanoes: 'Volcanoes',
-			neonCity: 'Neon city in the rain',
-			crystals: 'Crystal hollow',
-			jungle: 'Jungle ruins',
-			orbital: 'Orbit',
-			mesas: 'Mesas at sunset',
 		},
 		gate: (next: number, total: number) =>
 			next > total ? 'All gates passed' : `Gate ${next} of ${total}`,
@@ -817,7 +808,7 @@ export const copy = {
 			'Deleting My Computer is not recommended. The last person who tried is still waiting for the blue screen to finish.',
 			'Not every program has a desktop icon. Some prefer to be found. The Start menu knows things.',
 			'To shut down, click Start. It made perfect sense in 1995, and it will again if you stop thinking about it.',
-			'Doors 95 needs 4 MB of memory. It found several gigabytes and is now emotionally unprepared.',
+			`${OS.name} ${OS.version} needs 4 MB of memory. It found several gigabytes and is now emotionally unprepared.`,
 			"Ctrl+Alt+Delete won't help you here. Nothing will. Enjoy the website.",
 			"There is no Undo on this desktop. Live with your choices, like it's 1995.",
 			"You are reading a tip. You're welcome.",
@@ -844,12 +835,12 @@ export const copy = {
 	/** Every other file that refuses to be deleted, in a different way each time. */
 	accessDenied: deck<DialogCopy>([
 		{
-			title: 'Access denied',
+			title: ACCESS_DENIED,
 			lines: ['You do not have permission to delete this.', "Nobody does. It's very freeing."],
 			ok: 'OK',
 		},
 		{
-			title: 'Access denied',
+			title: ACCESS_DENIED,
 			lines: [
 				'Deleting this file needs administrator rights.',
 				'The administrator left in 1997 and took the password with them.',
@@ -857,12 +848,12 @@ export const copy = {
 			ok: 'Classic',
 		},
 		{
-			title: 'Access denied',
+			title: ACCESS_DENIED,
 			lines: ['This file is protected.', 'Not by anything technical. It just asked nicely.'],
 			ok: 'Fair',
 		},
 		{
-			title: 'Access denied',
+			title: ACCESS_DENIED,
 			lines: [
 				"You need permission from the file's owner.",
 				"The file's owner is the file. It said no.",
@@ -870,17 +861,17 @@ export const copy = {
 			ok: 'Rude',
 		},
 		{
-			title: 'Access denied',
+			title: ACCESS_DENIED,
 			lines: ['Please insert the Delete disk (disk 3 of 2) and try again.'],
 			ok: 'Searching…',
 		},
 		{
-			title: 'Access denied',
+			title: ACCESS_DENIED,
 			lines: ['Deleting is temporarily unavailable.', 'Please try again in 1995.'],
 			ok: 'Will do',
 		},
 		{
-			title: 'Access denied',
+			title: ACCESS_DENIED,
 			lines: ['Access denied.', 'Politely, though. With a smile and a little wave.'],
 			ok: 'Thanks?',
 		},
@@ -1072,7 +1063,7 @@ export const copy = {
 		ok: properties.ok(),
 	}),
 	/** What every game's folder calls its files (docs/adr/0020): every file has an extension. */
-	gameFiles: { play: 'play.exe', host: 'host.exe' },
+	gameFiles: { play: 'play.exe', host: 'host.exe', cheats: 'cheat-codes.txt' },
 	/** Programs: what each game's own folder is, for its description. */
 	gameFolder: (game: string) =>
 		`${game}: the game, its cheat codes, and everything else that is its own.`,
@@ -1083,7 +1074,6 @@ export const copy = {
 	 * the same.
 	 */
 	cheatCodes: {
-		file: 'cheat-codes.txt',
 		superAle: {
 			about: "Super Ale's cheat codes: start anywhere in any level, with Premium or without.",
 			intro: 'You found this, so you may as well use it. Nobody else reads the docs.',
@@ -1169,7 +1159,7 @@ export const copy = {
 	}),
 	emptyFolder: "This folder is empty. It's not you, it's the folder.",
 	/** Never shown while the Bin keeps its files, kept for the day it doesn't. */
-	emptyBin:
+	binIsEmpty:
 		'The Bin is empty. Suspiciously empty. As if someone tidied up before the police arrived.',
 	bsod: {
 		title: OS.name,

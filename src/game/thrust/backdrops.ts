@@ -2,8 +2,8 @@
 // each scrolling slower than the camera, so they feel far away. So the ship stays readable: dark
 // values, low contrast, nothing as light as the ship's grey, the most detail far away, and only a
 // few things moving. See docs/adr/0009-game-gravity-flyer.md
-import { type Rgb, rgb } from '../ui/colour';
-import { around, hash, turns, valueNoise } from './cave';
+import { type Rgb, rgb } from '../../ui/colour';
+import { around, hash, TAU, turns, valueNoise } from './cave';
 import { dithered, picture } from './paint';
 
 /** Layers wrap every W pixels sideways; H leaves room to slide a little up and down. */
@@ -37,7 +37,6 @@ type Paint = (x: number, y: number) => Rgb | null;
 const layer = (depth: number, paint: Paint): Layer => ({ canvas: picture(W, H, paint), depth });
 
 const cols = (...hex: string[]) => hex.map(rgb);
-const TAU = Math.PI * 2;
 /** A wavy line that wraps every W pixels: a sum of sines with whole numbers of waves. */
 const wave = (x: number, base: number, parts: readonly (readonly [number, number, number])[]) =>
 	base + parts.reduce((sum, [k, amp, phase]) => sum + amp * Math.sin((TAU * k * x) / W + phase), 0);

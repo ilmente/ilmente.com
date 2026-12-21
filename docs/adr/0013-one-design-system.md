@@ -93,7 +93,7 @@ Everything the site is built from, and where each part lives. Anything new shoul
   - Always dithered, with the one Bayer pattern (`BAYER`, `ditherPick`), shared by the desktop's CSS gradients, the game's caves and the share card.
 - **Code** (`--c-code-*`): comments, strings, keywords and numbers in Notepad, in the old 16-colour editor colours.
 - **Icons** (`palette` in `src/ui/pixels.tsx`): one letter per colour for pixel drawings. The game's ship takes its colours from it too.
-- **The game** (`--c-game-*` in `tokens.css` for its screens; `src/game/themes.ts` for cave art, `src/game/super/art.ts` and `atlas.ts` for Super Ale's levels and map): the one documented exception, inside its window only.
+- **The game** (`--c-game-*` in `tokens.css` for its screens; `src/game/thrust/themes.ts` for cave art, `src/game/super/art.ts` and `atlas.ts` for Super Ale's levels and map): the one documented exception, inside its window only.
 
 ### Type
 
@@ -139,7 +139,7 @@ Everything the site is built from, and where each part lives. Anything new shoul
 - **Touch:** "touch" meant `(hover: none)` in code but `(pointer: coarse)` in CSS. It is now one query, and the pointer test moved next to the others.
 - **The game's buttons** had 3px borders against 2px elsewhere. They now use `--edge`.
 - **Text:**
-  - The game's name was written three times (menu, file system, copy). It now comes from `copy.game.title`.
+  - The game's name was written three times (menu, file system, copy). It now comes from `copy.thrustIssues.title`.
   - Track names repeated their ids. They are now derived from them.
   - An unused `SITE.author` was removed.
 - **Exports:** internal helpers no longer exported (`parkOn`, `createInitialStore`, the sketch tile characters).

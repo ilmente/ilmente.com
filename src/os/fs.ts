@@ -60,26 +60,34 @@ export interface FsNode {
 	/** For folders: files that live elsewhere but show up here too, like shortcuts (by id). */
 	links?: readonly string[];
 	/**
-	 * `false`: no pre-built page of its own. Files under /c/ share the C: drive's page, and the
-	 * browser opens the right one from the address (docs/adr/0017).
+	 * `false`: no pre-built page of its own. What is on C:, in Documents, in the Bin and in a game's
+	 * folder shares that place's page, and the browser opens the right one from the address
+	 * (docs/adr/0017, 0020).
 	 */
 	page?: false;
 }
 
 /**
  * The games, each with a folder of its own in Programs (docs/adr/0020): the folder's name in an
- * address, the game's name, and its cheat codes (their copy, and their file's component).
+ * address, the game's name, its icon, what its page says, its code, and its cheat codes (their
+ * copy, and their file's component).
  */
 const GAMES = [
 	{
 		folder: 'thrust-issues',
-		name: copy.game.title,
+		name: copy.thrustIssues.title,
+		icon: 'ship',
+		description: `${copy.thrustIssues.subtitle} A little cave-flying race: push, turn, fly through the numbered gates and land softly.`,
+		content: () => import('../game/thrust/ThrustIssues'),
 		cheats: 'thrustIssues',
 		component: 'ThrustIssuesCheats',
 	},
 	{
 		folder: 'super-ale',
-		name: copy.superGame.title,
+		name: copy.superAle.title,
+		icon: 'hero',
+		description: `${copy.superAle.subtitle} A little platformer about software: three places, three things to fix, and a recruiter wherever you go.`,
+		content: () => import('../game/super/SuperAle'),
 		cheats: 'superAle',
 		component: 'SuperAleCheats',
 	},
@@ -164,9 +172,9 @@ export const nodes: readonly FsNode[] = [
 	// play.exe, as a web folder's address opens its index, so links to the game, and a room's link,
 	// still start it. The folder and its other files share the Programs page.
 	...GAMES.map(
-		({ folder: game, name }): FsNode => ({
-			id: `programs:${game}`,
-			path: `/programs/${game}/files`,
+		({ folder, name }): FsNode => ({
+			id: `programs:${folder}`,
+			path: `/programs/${folder}/files`,
 			name,
 			icon: 'folder',
 			kind: 'folder',
@@ -178,25 +186,27 @@ export const nodes: readonly FsNode[] = [
 			page: false,
 		}),
 	),
-	{
-		id: 'thrust-issues',
-		path: '/programs/thrust-issues',
-		name: copy.game.title,
-		file: copy.gameFiles.play,
-		icon: 'ship',
-		kind: 'app',
-		app: 'game',
-		parent: 'programs:thrust-issues',
-		title: `${copy.game.title} · ${SITE.title}`,
-		description: `${copy.game.subtitle} A little cave-flying race: push, turn, fly through the numbered gates and land softly.`,
-		size: { width: 664, height: 500 },
-		content: () => import('../game/ThrustIssues'),
-	},
+	...GAMES.map(
+		({ folder, name, icon, description, content }): FsNode => ({
+			id: folder,
+			path: `/programs/${folder}`,
+			name,
+			file: copy.gameFiles.play,
+			icon,
+			kind: 'app',
+			app: 'game',
+			parent: `programs:${folder}`,
+			title: `${name} · ${SITE.title}`,
+			description,
+			size: { width: 664, height: 500 },
+			content,
+		}),
+	),
 	// The room app for Thrust Issues' multiplayer, as a setup program (docs/adr/0019).
 	{
-		id: 'thrust-issues-host',
+		id: `programs:thrust-issues/${copy.gameFiles.host}`,
 		path: `/programs/thrust-issues/${copy.gameFiles.host}`,
-		name: copy.hostSetup.title.replace(/ Setup$/, ''),
+		name: `${copy.thrustIssues.title} Host`,
 		file: copy.gameFiles.host,
 		icon: 'ship',
 		kind: 'app',
@@ -208,20 +218,6 @@ export const nodes: readonly FsNode[] = [
 		size: { width: 440, height: null },
 		dialog: copy.hostSetup,
 		page: false,
-	},
-	{
-		id: 'super-ale',
-		path: '/programs/super-ale',
-		name: copy.superGame.title,
-		file: copy.gameFiles.play,
-		icon: 'hero',
-		kind: 'app',
-		app: 'game',
-		parent: 'programs:super-ale',
-		title: `${copy.superGame.title} · ${SITE.title}`,
-		description: `${copy.superGame.subtitle} A little platformer about software: three places, three things to fix, and a recruiter wherever you go.`,
-		size: { width: 664, height: 500 },
-		content: () => import('../game/super/SuperAle'),
 	},
 	{
 		id: 'c',
@@ -282,7 +278,7 @@ export const nodes: readonly FsNode[] = [
 	// game's own folder, and not hidden: anyone can use them.
 	...GAMES.map(({ folder, name, cheats, component }): FsNode => {
 		const { about } = copy.cheatCodes[cheats];
-		const file = copy.cheatCodes.file;
+		const file = copy.gameFiles.cheats;
 		return {
 			id: `programs:${folder}/${file}`,
 			path: `/programs/${folder}/${file}`,
@@ -340,7 +336,6 @@ export const programs = (): FsNode[] =>
 	nodes.filter((node) => node.app === 'game').sort((a, b) => inOrder(a.name, b.name));
 
 /** What a folder window lists: what lives there and its shortcuts; drives, folders, files, by name. */
-
 export const folderItems = (folder: FsNode): FsNode[] => {
 	const linked = (folder.links ?? []).flatMap((id) => byId(id) ?? []);
 	// Drives first (as in My Computer), then folders, then files.
@@ -380,6 +375,10 @@ export const kindOf = (node: FsNode): string =>
 			: node.kind === 'app'
 				? copy.types.program
 				: copy.types.text;
+
+/** Files by kind, then by name: "Arrange by Type". */
+export const byType = (a: FsNode, b: FsNode): number =>
+	inOrder(kindOf(a), kindOf(b)) || byName(a, b);
 
 /** A dialog box over the desktop, e.g. "Cannot delete". The same id refocuses the same dialog. */
 export const dialogNode = (id: string, dialog: DialogCopy, icon: IconId = 'error'): FsNode => ({

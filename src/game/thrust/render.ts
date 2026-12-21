@@ -1,7 +1,7 @@
 // Drawing the race on a small canvas, one cave pixel per canvas pixel, scaled up by CSS.
 // The cave itself is painted by paint.ts, in its theme (docs/adr/0009-game-gravity-flyer.md).
 
-import { palette } from '../ui/pixels';
+import { VIEW } from '../frame';
 import { drawBackdrop } from './backdrops';
 import {
 	AIR,
@@ -14,41 +14,11 @@ import {
 	type Rect,
 	type Turret,
 } from './cave';
+import { C, SHIP } from './colours';
 import { drawAmbience, paintMinimap } from './paint';
 import { type Race, solidOf } from './race';
-import { heading, PHYSICS, type SpritePixel, sprites, step } from './ship';
+import { heading, PHYSICS, sprites, step } from './ship';
 
-/** The screen: 320×200, like the old games. */
-export const VIEW = { width: 320, height: 200 } as const;
-
-/** The game's own colours, for everything drawn on its canvases (the lobby's too). */
-export const C = {
-	black: '#000000',
-	white: '#ffffff',
-	yellow: '#ffff00',
-	orange: '#ff9900',
-	face: '#c0c0c0',
-	shadow: '#808080',
-	dark: '#404040',
-	navy: '#000080',
-	green: '#33cc33',
-	red: '#ff0000',
-	redDim: '#660000',
-	/** Inside a package's box (packages.ts). */
-	boxInside: '#202020',
-	/** The packages', one each: its icon, its box's blinking edge, its timer, its banner. */
-	spiral: '#ffdd33',
-	therapy: '#ff55cc',
-	reverse: '#ff8833',
-	beam: '#55eeff',
-} as const;
-
-/** The ship in the same colours as its desktop icon (src/ui/icons.ts): one palette for both. */
-export const SHIP: Record<SpritePixel['part'], string> = {
-	body: palette.g ?? C.face,
-	cockpit: palette.a ?? C.face,
-	edge: palette.k ?? C.black,
-};
 const SPARKS = [C.white, C.yellow, C.orange, C.face] as const;
 
 /**
@@ -184,6 +154,29 @@ DIGITS.forEach((rows, n) => {
 	LETTERS[String(n)] = rows;
 });
 
+/** A letter's or a digit's pixels, as column and row: worked out once, drawn on every frame. */
+type Glyph = readonly (readonly [number, number])[];
+const glyphOf = (rows: readonly string[]): Glyph =>
+	rows.flatMap((line, row) =>
+		[...line].flatMap((on, col) => (on === 'x' ? [[col, row] as const] : [])),
+	);
+const DIGIT_GLYPHS = DIGITS.map(glyphOf);
+const GLYPHS = new Map(Object.entries(LETTERS).map(([char, rows]) => [char, glyphOf(rows)]));
+
+/** Each name's letters, the ones there is a glyph for, worked out the first time it is drawn. */
+const names = new Map<string, Glyph[]>();
+const lettersOf = (name: string): Glyph[] => {
+	let letters = names.get(name);
+	if (!letters) {
+		letters = [...name].flatMap((char) => {
+			const glyph = GLYPHS.get(char);
+			return glyph ? [glyph] : [];
+		});
+		names.set(name, letters);
+	}
+	return letters;
+};
+
 const px = (ctx: CanvasRenderingContext2D, x: number, y: number, colour: string, w = 1, h = 1) => {
 	ctx.fillStyle = colour;
 	ctx.fillRect(x, y, w, h);
@@ -191,9 +184,8 @@ const px = (ctx: CanvasRenderingContext2D, x: number, y: number, colour: string,
 
 function tag(ctx: CanvasRenderingContext2D, x: number, y: number, n: number, next: boolean) {
 	px(ctx, x, y, next ? C.navy : C.dark, 7, 9);
-	for (const [row, line] of (DIGITS[n % 10] ?? []).entries())
-		for (const [col, char] of [...line].entries())
-			if (char === 'x') px(ctx, x + 2 + col, y + 2 + row, next ? C.white : C.face);
+	for (const [col, row] of DIGIT_GLYPHS[n % 10] ?? [])
+		px(ctx, x + 2 + col, y + 2 + row, next ? C.white : C.face);
 }
 
 function drawGate(
@@ -285,17 +277,32 @@ function drawTurret(
 		);
 }
 
-/** A shot in a fight, where it is, in its shooter's colour. */
-export interface FightShot {
-	x: number;
-	y: number;
-	colour: string;
+/**
+ * A fight's shots, in lists as they are kept (the others', and this player's Spiral or Beam), and
+ * each one's colour, by who fired it.
+ */
+export interface FightShots {
+	lists: readonly (readonly { x: number; y: number; from: number }[])[];
+	colourOf: (from: number) => string;
 }
 
-/** A shot in a fight: two pixels square in the shooter's colour, edged in black. */
-function fightShot(ctx: CanvasRenderingContext2D, x: number, y: number, colour: string) {
+const NO_SHOTS: FightShots = { lists: [], colourOf: () => C.white };
+
+/**
+ * A shot in a fight: two pixels square in the shooter's colour, edged in black. Only drawn when
+ * it is on screen: `view` is where the screen is on this copy of the map.
+ */
+function fightShot(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	colour: string,
+	view: { x: number; y: number },
+) {
 	const rx = Math.round(x);
 	const ry = Math.round(y);
+	if (rx + 2 < view.x || rx - 1 >= view.x + VIEW.width) return;
+	if (ry + 2 < view.y || ry - 1 >= view.y + VIEW.height) return;
 	px(ctx, rx - 1, ry - 1, C.black, 4, 4);
 	px(ctx, rx, ry, colour, 2, 2);
 }
@@ -350,16 +357,14 @@ function drawShip(
 
 /** A player's name under their ship, in the 3×5 letters, in the ship's colour on a black tag. */
 function nameTag(ctx: CanvasRenderingContext2D, x: number, y: number, flyer: Flyer) {
-	const chars = [...flyer.name].filter((c) => LETTERS[c]);
-	if (chars.length === 0) return;
-	const width = chars.length * 4 + 1;
+	const letters = lettersOf(flyer.name);
+	if (letters.length === 0) return;
+	const width = letters.length * 4 + 1;
 	const left = Math.round(x - width / 2);
 	const top = Math.round(y) + 11;
 	px(ctx, left - 1, top - 1, C.black, width + 2, 9);
-	chars.forEach((char, i) => {
-		for (const [row, line] of (LETTERS[char] ?? []).entries())
-			for (const [col, on] of [...line].entries())
-				if (on === 'x') px(ctx, left + 1 + i * 4 + col, top + 1 + row, flyer.colour);
+	letters.forEach((glyph, i) => {
+		for (const [col, row] of glyph) px(ctx, left + 1 + i * 4 + col, top + 1 + row, flyer.colour);
 	});
 }
 
@@ -484,7 +489,7 @@ export function drawFrame(
 	shield = false,
 	others: readonly Other[] = [],
 	me: Flyer | null = null,
-	shots: readonly FightShot[] = [],
+	shots: FightShots = NO_SHOTS,
 	under?: (ctx: CanvasRenderingContext2D) => void,
 ) {
 	const { ship } = race;
@@ -497,8 +502,10 @@ export function drawFrame(
 	for (const copy of copies) {
 		ctx.save();
 		ctx.translate(copy.x - camX, copy.y - camY);
-		if (cave.wraps) drawJoins(ctx, cave, { x: camX - copy.x, y: camY - copy.y });
-		drawWorld(ctx, cave, race, tick, shield, others, me, shots, under);
+		// Where the screen is on this copy of the map.
+		const view = { x: camX - copy.x, y: camY - copy.y };
+		if (cave.wraps) drawJoins(ctx, cave, view);
+		drawWorld(ctx, cave, race, tick, shield, others, me, shots, view, under);
 		ctx.restore();
 	}
 	drawHud(ctx, cave, race, tick, others, cam);
@@ -513,7 +520,8 @@ function drawWorld(
 	shield: boolean,
 	others: readonly Other[],
 	me: Flyer | null,
-	shots: readonly FightShot[],
+	shots: FightShots,
+	view: { x: number; y: number },
 	under?: (ctx: CanvasRenderingContext2D) => void,
 ) {
 	const { ship } = race;
@@ -547,8 +555,9 @@ function drawWorld(
 
 	// In a fight, every shot is in its shooter's colour, on a dark pixel, to be seen at a glance.
 	if (me) {
-		for (const b of race.bullets) fightShot(ctx, b.x, b.y, me.colour);
-		for (const shot of shots) fightShot(ctx, shot.x, shot.y, shot.colour);
+		for (const b of race.bullets) fightShot(ctx, b.x, b.y, me.colour, view);
+		for (const list of shots.lists)
+			for (const shot of list) fightShot(ctx, shot.x, shot.y, shots.colourOf(shot.from), view);
 	} else for (const b of race.bullets) px(ctx, Math.round(b.x), Math.round(b.y), C.white);
 	for (const s of race.sparks)
 		px(ctx, Math.round(s.x), Math.round(s.y), SPARKS[s.colour] ?? C.white);

@@ -22,7 +22,8 @@ export function OsProvider({ store, children }: { store: Store; children: ReactN
 			store.dispatch(node ? { type: 'open', node, search: location.search } : { type: 'blur' });
 		};
 		const syncTitle = () => {
-			document.title = urlWindow(store.getState())?.node.title ?? SITE.title;
+			const title = urlWindow(store.getState())?.node.title ?? SITE.title;
+			if (document.title !== title) document.title = title;
 		};
 		syncTitle();
 		addEventListener('popstate', onPopState);

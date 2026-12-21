@@ -14,7 +14,7 @@ The desktop icons, Start menu, My Computer, the Bin, the page builder ([0004](00
 One typed list of nodes. Each node has:
 
 - `id` and `path` (its URL)
-- `name` (for example `hello.txt`) and `icon`
+- `name` (for example `hello.txt`) and `icon`; `file`: its name as a file in a folder, when that isn't `name` (a game is `play.exe` in its own folder, [0020](0020-games-folders.md))
 - `kind`: `file`, `folder`, `app`, `dialog` or `link`
 - `app`: which window type opens it
 - `parent` (for example `desktop`, `my-computer`, `documents` or `hidden`)
@@ -33,12 +33,14 @@ Everything else is derived from this list: desktop icons, menus, folder contents
 ### Folder layout
 
 ```
-src/os/        the system: fs, wm, router, power, storage, source (C:), the highlighter
+src/os/        the system: fs, wm, router, power, storage, source (C:), the highlighter, textFile,
+              welcome (when the Welcome window shows)
 src/ui/        Desktop, Window, Taskbar, Menu, FileIcon, Icon and the pixel icons (icons.ts)
 src/apps/      AppHost (Notepad, Explorer, dialog boxes, the game's frame) and Welcome
-src/content/   copy, vary (rotating copy), hello and readme, the site files, the archived CV (see 0008)
-src/game/      the games, in plain TypeScript and canvas: Thrust Issues, and Super Ale in super/;
-              what both use (stage.ts, Touch.tsx)
+src/content/   copy, vary (rotating copy), hello and readme, the site files, the cheat codes, the DOS
+              shutdown screen, the archived CV (see 0008)
+src/game/      the games, in plain TypeScript and canvas: Thrust Issues in thrust/, Super Ale in
+              super/; what both use (frame.ts, stage.ts, Touch.tsx)
 src/build/     the favicons and the share card, drawn at build time
 src/styles/    global CSS (see 0007)
 scripts/       prerender.ts

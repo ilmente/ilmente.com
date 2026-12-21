@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { VIEW } from '../frame';
 import { AIR, buildCave, type Cave, cellAt, inRect, type Point, type Rect } from './cave';
 import { solidOf, startRace, TURRET } from './race';
-import { camera, VIEW } from './render';
+import { camera } from './render';
 import { gravity, HANDLING, PHYSICS } from './ship';
 import { themes } from './themes';
 import { tracks } from './tracks';

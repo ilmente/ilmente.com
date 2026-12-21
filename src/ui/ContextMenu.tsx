@@ -22,12 +22,15 @@ export function menuPoint(
 	event: MouseEvent<HTMLElement>,
 	anchor: HTMLElement | null = event.currentTarget,
 ): { x: number; y: number } {
-	const zoom = event.currentTarget.closest<HTMLElement>('.desktop')?.currentCSSZoom || 1;
+	// From the desktop's own corner: the small desktop sits in the middle of the screen.
+	const desktop = event.currentTarget.closest<HTMLElement>('.desktop');
+	const zoom = desktop?.currentCSSZoom || 1;
+	const origin = desktop?.getBoundingClientRect() ?? { left: 0, top: 0 };
 	const fromKeyboard = event.clientX === 0 && event.clientY === 0;
 	const box = (anchor ?? event.currentTarget).getBoundingClientRect();
 	const x = fromKeyboard ? box.left : event.clientX;
 	const y = fromKeyboard ? box.top : event.clientY;
-	return { x: x / zoom, y: y / zoom };
+	return { x: (x - origin.left) / zoom, y: (y - origin.top) / zoom };
 }
 
 /**

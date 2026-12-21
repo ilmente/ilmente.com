@@ -4,8 +4,8 @@
 // physics. A hit is decided by the game whose ship was hit: it says who shot it down. Each game
 // keeps the list of who downed it (0 for a crash into rock) and says it whole, again and again,
 // so the score everyone works out from those lists is the same, even if a message goes missing.
-import { AIR, apart, type Cave, cellAt, inside, type Point } from './cave';
-import { DT, gravity, onShip, PHYSICS, type Ship } from './ship';
+import { AIR, apart, type Cave, cellAt, inside } from './cave';
+import { drift, onShip, PHYSICS, type Ship } from './ship';
 
 /** The first to this many kills wins the fight. */
 export const FIRST_TO = 10;
@@ -40,23 +40,21 @@ export function stepShots(
 ): { shots: Shot[]; hitBy: number | null } {
 	let hitBy: number | null = null;
 	const flying: Shot[] = [];
+	// On the ship, measured from it the short way round, so a hit across a join counts.
+	const target = ship && ship.state !== 'crashed' ? ship : null;
+	const hits = (on: Ship, x: number, y: number) => {
+		const { dx, dy } = apart(cave, on, { x, y });
+		return onShip(on, on.x + dx, on.y + dy);
+	};
 	for (const shot of shots) {
-		const moved = {
-			...shot,
-			x: shot.x + shot.vx * DT,
-			y: shot.y + shot.vy * DT,
-			vy: shot.straight ? shot.vy : shot.vy + gravity(cave) * DT,
-			life: shot.life - DT,
-		};
+		const moved = drift(shot, cave, shot.straight === true);
 		if (moved.life <= 0) continue;
-		const half = { x: (shot.x + moved.x) / 2, y: (shot.y + moved.y) / 2 };
-		// On the ship, measured from it the short way round, so a hit across a join counts.
-		const hits = (p: Point) => {
-			if (!ship) return false;
-			const { dx, dy } = apart(cave, ship, p);
-			return onShip(ship, ship.x + dx, ship.y + dy);
-		};
-		if (hitBy === null && ship && ship.state !== 'crashed' && (hits(half) || hits(moved))) {
+		if (
+			hitBy === null &&
+			target &&
+			(hits(target, (shot.x + moved.x) / 2, (shot.y + moved.y) / 2) ||
+				hits(target, moved.x, moved.y))
+		) {
 			hitBy = shot.from;
 			continue;
 		}

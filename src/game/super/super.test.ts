@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { copy } from '../../content/copy';
 import { center } from '../../ui/iconArt';
 import { icons } from '../../ui/icons';
+import { DT } from '../frame';
 import {
 	type Actor,
 	act,
@@ -67,7 +68,7 @@ import {
 	SENIOR,
 } from './art';
 import { MAP_SIZE, NAME_SPOTS } from './atlas';
-import { BOX, DT, type Hero, heroAt, ICE, type Input, MOVE, move, TALL } from './hero';
+import { BOX, type Hero, heroAt, ICE, type Input, MOVE, move, TALL } from './hero';
 import { type Level, type Lift, levelOf, paceAt, type Spot, TILE, tileAt, zoneAt } from './level';
 import { filled, LIFT, platformsAt, stopsOf } from './lifts';
 import {
@@ -191,7 +192,7 @@ describe('art', () => {
 			robotHead,
 			(rect: Rect) => robotArm(rect, -1),
 			(rect: Rect) => robotArm(rect, 1),
-			(rect: Rect) => robotChest(rect, copy.superGame.release, 99),
+			(rect: Rect) => robotChest(rect, copy.superAle.release, 99),
 			(rect: Rect) => robotEyes(rect, '#ff2a2a'),
 		];
 		for (const part of parts) {
@@ -724,7 +725,7 @@ describe('friends and items', () => {
 		expect(play.debug?.left).toBeGreaterThan(RULES.debug);
 		play = go(play, none, RULES.debug * 2 + 0.1, bar);
 		expect(play.debug).toBeNull();
-		expect(copy.superGame.debugging).toBe('PAUSED IN DEBUGGER');
+		expect(copy.superAle.debugging).toBe('PAUSED IN DEBUGGER');
 	});
 
 	it("drops Kubernetes's containers out of a portal, high up, that he can see before anything falls", () => {
@@ -840,7 +841,7 @@ describe('friends and items', () => {
 		expect(play.cheer?.word).toBe('up');
 		play = go(play, none, RULES.cheer + 0.1, shop);
 		expect(play.cheer).toBeNull();
-		expect(Object.keys(copy.superGame.cheers).sort()).toEqual(['principal', 'senior', 'up']);
+		expect(Object.keys(copy.superAle.cheers).sort()).toEqual(['principal', 'senior', 'up']);
 	});
 
 	it('comes back where QA saved it', () => {
@@ -872,7 +873,7 @@ describe('friends and items', () => {
 	it('a level opens with the CTO handing over the assignment, and waits for it to be read', () => {
 		const start = startPlay(level1);
 		expect(start.talk).toEqual({ key: 'intro1', line: 0 });
-		expect(copy.superGame.talk.intro1.face).toBe('cto');
+		expect(copy.superAle.talk.intro1.face).toBe('cto');
 		expect(advance(start, none, level1).time).toBe(0);
 	});
 
@@ -1635,7 +1636,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		expect(after.time).toBeGreaterThan(down.time);
 		// The next one says something else; and a death takes the window with it.
 		expect(after.crashes).toBe(1);
-		expect(copy.superGame.crash.says.length).toBeGreaterThan(1);
+		expect(copy.superAle.crash.says.length).toBeGreaterThan(1);
 		expect(resume({ ...down, state: 'fell', gone: 5 }).crash).toBeNull();
 	});
 
@@ -2168,7 +2169,8 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			}
 			expect(kicked).toBe(true);
 			expect(boss(play)?.mode).toBe('pending');
-			expect(play.actors.find((actor) => actor.kind === 'whale')?.mode).toBe('gone');
+			// The container is gone, and no longer kept.
+			expect(play.actors.some((actor) => actor.kind === 'whale')).toBe(false);
 			expect([play.state, play.connections]).toEqual(['playing', CONNECTIONS.start]);
 			// Shut, it opens again by itself.
 			expect(boss(watch(play, (PACE.k8sPending[0] ?? 3) + 0.2, cluster))?.mode).toBe('high');
@@ -2528,13 +2530,13 @@ describe('the map', () => {
 	});
 
 	it('has a name for every place', () => {
-		for (const place of PLACES) expect(copy.superGame.map.places[place.id].name).toBeTruthy();
+		for (const place of PLACES) expect(copy.superAle.map.places[place.id].name).toBeTruthy();
 	});
 });
 
 describe('the tiny alphabet', () => {
 	it('writes every letter of every name plate', () => {
-		for (const name of Object.values(copy.superGame.names)) {
+		for (const name of Object.values(copy.superAle.names)) {
 			let pixels = 0;
 			write(() => pixels++, name, 0, 0, '');
 			// No letter is missing: each one is at least five pixels.
@@ -2822,7 +2824,7 @@ describe('Management', () => {
 			let play: Play = { ...startPlay(room), hero: above, actors: [almost], met: new Set([kind]) };
 			for (let step = 0; step < 10 && !play.talk; step++) play = advance(play, none, room);
 			expect(play.talk?.key, kind).toBe(last);
-			expect(copy.superGame.talk[last].lines.length).toBeGreaterThan(0);
+			expect(copy.superAle.talk[last].lines.length).toBeGreaterThan(0);
 		}
 	});
 });
@@ -3011,7 +3013,7 @@ describe('Level 3, whole: not on a Friday; and the frame of the story', () => {
 
 	it('the CTO hands out every assignment, and has the last card of the story and the last word', () => {
 		for (const key of ['intro1', 'intro2', 'intro3'] as const)
-			expect(copy.superGame.talk[key].face).toBe('cto');
+			expect(copy.superAle.talk[key].face).toBe('cto');
 	});
 
 	it('gets to the ending on whichever level is finished last, in any order, and only then', () => {
@@ -3035,25 +3037,25 @@ describe('Level 3, whole: not on a Friday; and the frame of the story', () => {
 	});
 
 	it('ends in four screens: done, the CTO asks, he says his only words, and it goes on next week', () => {
-		expect(copy.superGame.ending).toEqual({
+		expect(copy.superAle.ending).toEqual({
 			title: 'Game completed',
 			line: 'All tickets are done for this week.',
 			asked: 'So. Is it fixed?',
 			answer: 'It depends.',
 			last: 'To be continued... next week.',
 		});
-		expect(copy.superGame.names.hero).toBe('Ale');
+		expect(copy.superAle.names.hero).toBe('Ale');
 		// Nowhere else does he speak: nobody in a conversation has his face.
-		const faces: string[] = Object.values(copy.superGame.talk).map((talk) => talk.face);
+		const faces: string[] = Object.values(copy.superAle.talk).map((talk) => talk.face);
 		expect(faces).not.toContain('hero');
 	});
 
 	it('names no day before he is in a place: each level has its own, and the story has none', () => {
-		const days = Object.values(copy.superGame.levels).map((one) => one.day);
+		const days = Object.values(copy.superAle.levels).map((one) => one.day);
 		expect(days.map((day) => day.split(',')[0])).toEqual(['Monday', 'Wednesday', 'Friday']);
 		const before = [
-			...copy.superGame.story.cards,
-			...Object.values(copy.superGame.map.places).map((place) => place.name),
+			...copy.superAle.story.cards,
+			...Object.values(copy.superAle.map.places).map((place) => place.name),
 		].join(' ');
 		expect(before).not.toMatch(/Monday|Tuesday|Wednesday|Thursday|Friday/);
 	});
@@ -3233,7 +3235,7 @@ describe('The AI', () => {
 		};
 		for (let step = 0; step < 10 && !play.talk; step++) play = advance(play, none, lab);
 		expect(play.talk).toEqual({ key: 'aiDone', line: 0 });
-		expect(copy.superGame.talk.aiDone.lines).toEqual(['Done.']);
+		expect(copy.superAle.talk.aiDone.lines).toEqual(['Done.']);
 		play = readOn(play);
 		expect(advance(play, none, lab).state).toBe('won');
 	});
@@ -3714,7 +3716,7 @@ describe('Recruiters, everywhere', () => {
 		const offer: Shot = { kind: 'offer', x: 5 * TILE, y: TILE, vx: -40, vy: 0, age: 0 };
 		const box = shotBox(offer);
 		// Its words are all of it that can be touched: wider than anything else thrown.
-		expect(box.width).toBe(widthOf(copy.superGame.thrown.offer) + 4);
+		expect(box.width).toBe(widthOf(copy.superAle.thrown.offer) + 4);
 		const above: Hero = {
 			...heroAt(0, 0),
 			x: box.x + box.width / 2 - BOX.width / 2,
@@ -3747,11 +3749,11 @@ describe('Recruiters, everywhere', () => {
 			const up: Actor = { ...spawn({ kind, x: 0, y: 0 }), mode: 'up' };
 			expect(stomp(up), kind).toMatchObject({ mode: 'sinking', size: 1 });
 		}
-		expect(copy.superGame.recruiter.stomped).toBeTruthy();
+		expect(copy.superAle.recruiter.stomped).toBeTruthy();
 	});
 
 	it('every offer can be written in the small alphabet, in a bubble and in three rows of a card', () => {
-		const { offers, hell, lift, stomped } = copy.superGame.recruiter;
+		const { offers, hell, lift, stomped } = copy.superAle.recruiter;
 		for (const line of [...offers, hell, lift, stomped]) {
 			for (const word of line.split(' ')) expect(word.length, line).toBeLessThanOrEqual(20);
 			// In a card: rows of twenty letters, three of them.
@@ -3877,7 +3879,7 @@ describe('Docker, in hell', () => {
 		expect(FORGE.width).toBeGreaterThan(2 * TILE);
 		const out = platformsAt(level2, 1).filter((one) => one.kind === 'stream');
 		expect(out.every((one) => one.mouth === mouth)).toBe(true);
-		expect(copy.superGame.names.docker).toBe('Docker');
+		expect(copy.superAle.names.docker).toBe('Docker');
 	});
 
 	it('can be crossed by jumping from one to the next, and not by walking', () => {
@@ -4435,7 +4437,7 @@ describe('Who he talks to, and how it is shown', () => {
 	});
 
 	it('every conversation has a face, and every line fits the box', () => {
-		for (const [key, said] of Object.entries(copy.superGame.talk)) {
+		for (const [key, said] of Object.entries(copy.superAle.talk)) {
 			expect(said.face, key).toBeTruthy();
 			for (const line of said.lines)
 				expect(line.length, `${key}: ${line}`).toBeLessThanOrEqual(124);

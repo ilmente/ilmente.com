@@ -1,5 +1,7 @@
 // A race: fly through the gates in order, as fast as you can. Crashing costs time, not the race.
 // See docs/adr/0009-game-gravity-flyer.md
+
+import { DT } from '../frame';
 import {
 	AIR,
 	type Cave,
@@ -13,9 +15,8 @@ import {
 	type Rect,
 } from './cave';
 import {
-	DT,
+	drift,
 	fly,
-	gravity,
 	type Input,
 	nose,
 	onShip,
@@ -26,7 +27,7 @@ import {
 	touching,
 } from './ship';
 
-export interface Bullet {
+interface Bullet {
 	x: number;
 	y: number;
 	vx: number;
@@ -35,7 +36,7 @@ export interface Bullet {
 }
 
 /** Bits of ship and rock flying about after a crash or a hit. */
-export interface Spark {
+interface Spark {
 	x: number;
 	y: number;
 	vx: number;
@@ -171,13 +172,7 @@ export const burstAt = (race: Race, x: number, y: number): Race => ({
 /** Gravity pulls on everything that flies, sparks and bullets too. */
 function moveSparks(sparks: Spark[], cave: Cave): Spark[] {
 	return sparks
-		.map((s) => ({
-			...s,
-			x: s.x + s.vx * DT,
-			y: s.y + s.vy * DT,
-			vy: s.vy + gravity(cave) * DT,
-			life: s.life - DT,
-		}))
+		.map((s) => drift(s, cave))
 		.filter((s) => s.life > 0 && cellAt(cave, Math.round(s.x), Math.round(s.y)) === AIR);
 }
 
@@ -240,13 +235,7 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 	const alive = [...race.alive];
 	const flying: Bullet[] = [];
 	for (const b of bullets) {
-		const moved = {
-			x: b.x + b.vx * DT,
-			y: b.y + b.vy * DT,
-			vx: b.vx,
-			vy: b.vy + gravity(cave) * DT,
-			life: b.life - DT,
-		};
+		const moved = drift(b, cave);
 		if (moved.life <= 0) continue;
 		let hit = false;
 		for (const t of [0.5, 1]) {
@@ -294,12 +283,7 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 	});
 	const coming: Bullet[] = [];
 	for (const shot of shots) {
-		const moved = {
-			...shot,
-			x: shot.x + shot.vx * DT,
-			y: shot.y + shot.vy * DT,
-			life: shot.life - DT,
-		};
+		const moved = drift(shot, cave, true);
 		const x = Math.round(moved.x);
 		const y = Math.round(moved.y);
 		if (moved.life <= 0) continue;

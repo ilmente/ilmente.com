@@ -4,14 +4,14 @@ import { join, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
+/** The folders whose files have no page of their own, and share the folder's (docs/adr/0017, 0020). */
+const SHARED_PAGES = ['c', 'documents', 'bin', 'programs'];
+
 /**
  * `npm run preview` serves dist/ the way the real host does (static/_redirects): a file under one
  * of the folders whose files share its page gets that page, and unknown pages get 404.html with a
  * 404 status, instead of Vite's single-page fallback to index.html.
  */
-/** The folders whose files have no page of their own, and share the folder's (docs/adr/0017). */
-const SHARED_PAGES = ['c', 'documents', 'bin'];
-
 function staticNotFound(): Plugin {
 	return {
 		name: 'static-not-found',

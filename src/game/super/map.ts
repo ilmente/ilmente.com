@@ -1,6 +1,6 @@
 // The map: three places joined by roads, and the hero walking between them. Pure rules.
 // See docs/adr/0018-game-super-ale.md
-import { DT } from './hero';
+import { DT } from '../frame';
 import type { Spot } from './level';
 
 /**

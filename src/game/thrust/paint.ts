@@ -1,9 +1,10 @@
-// Painting a cave in its theme (src/game/themes.ts): rock and decor once, into a picture as big as
+// Painting a cave in its theme (src/game/thrust/themes.ts): rock and decor once, into a picture as big as
 // the cave, with the air left see-through for the backdrop (backdrops.ts); ambience on every frame.
 // See docs/adr/0009-game-gravity-flyer.md
-import { type Rgb, rgb } from '../ui/colour';
-import { ditherPick } from '../ui/dither';
-import { AIR, around, type Cave, cellAt, hash, PAD, ROCK, turns } from './cave';
+import { type Rgb, rgb } from '../../ui/colour';
+import { ditherPick } from '../../ui/dither';
+import { AIR, around, type Cave, cellAt, hash, PAD, ROCK, TAU, turns } from './cave';
+import { C } from './colours';
 
 const BLACK: Rgb = [0, 0, 0];
 
@@ -46,9 +47,9 @@ function depthMap(cave: Cave): Uint8Array {
  * fit a whole number of times across and down it (the bands a whole number of colour rounds), so
  * the rock meets itself at the joins.
  */
-function strataOf(cave: Cave, colours: number): { wave: number; wiggle: number; band: number } {
+type Strata = { wave: number; wiggle: number; band: number };
+function strataOf(cave: Cave, colours: number): Strata {
 	if (!cave.wraps) return { wave: 1 / 23, wiggle: 1 / 7.3, band: 7 };
-	const TAU = Math.PI * 2;
 	const bands = Math.max(1, Math.round(cave.height / 7 / colours)) * colours;
 	return {
 		wave: turns(1 / 23, TAU, cave.width),
@@ -65,6 +66,7 @@ function rockColour(
 	rock: readonly Rgb[],
 	edge: Rgb,
 	detail: Rgb,
+	strata: Strata,
 ): Rgb {
 	switch (cave.theme.rock.fill) {
 		case 'solid':
@@ -74,7 +76,7 @@ function rockColour(
 			return depth === 1 ? edge : dithered(rock, (depth - 2) / 8, x, y);
 		case 'strata': {
 			if (depth === 1) return edge;
-			const { wave, wiggle, band } = strataOf(cave, rock.length);
+			const { wave, wiggle, band } = strata;
 			const k = Math.floor((y + 5 * Math.sin(x * wave) + 3 * Math.sin(x * wiggle)) / band);
 			return pick(rock, around(k, rock.length));
 		}
@@ -133,7 +135,8 @@ export function paintCave(cave: Cave): HTMLCanvasElement {
 	const rock = theme.rock.colours.map(rgb);
 	const edge = rgb(theme.rock.edge);
 	const detail = rgb(theme.rock.detail);
-	const pad = { stripe: rgb('#ffff00'), face: rgb('#c0c0c0'), shadow: rgb('#808080') };
+	const strata = strataOf(cave, rock.length);
+	const pad = { stripe: rgb(C.yellow), face: rgb(C.face), shadow: rgb(C.shadow) };
 	/** How far into a pad a pixel is: 0 on the surface the ship touches, then 1, 2. */
 	const padDepth = (x: number, y: number) => {
 		for (const p of cave.pads) {
@@ -151,7 +154,7 @@ export function paintCave(cave: Cave): HTMLCanvasElement {
 				const k = padDepth(x, y);
 				put(x, y, k === 0 ? ((x >> 1) & 1 ? pad.stripe : BLACK) : k === 1 ? pad.face : pad.shadow);
 			} else if (cell !== AIR) {
-				put(x, y, rockColour(cave, depth[y * width + x] ?? 1, x, y, rock, edge, detail));
+				put(x, y, rockColour(cave, depth[y * width + x] ?? 1, x, y, rock, edge, detail, strata));
 			}
 		}
 	}
@@ -313,11 +316,10 @@ export function drawAmbience(
 		const sx = Math.round(around(bx + dx - view.x * driftX, view.width));
 		const sy = Math.round(around(by + dy - view.y * driftY, view.height));
 		if (cellAt(cave, sx + view.x, sy + view.y) !== AIR) continue;
-		ctx.fillStyle =
-			colours[(i + (kind === 'embers' ? tick >> 2 : 0)) % colours.length] ?? '#ffffff';
+		ctx.fillStyle = colours[(i + (kind === 'embers' ? tick >> 2 : 0)) % colours.length] ?? C.white;
 		ctx.fillRect(sx, sy, 1, 1);
 		if (kind === 'sparkles') {
-			ctx.fillStyle = colours[1] ?? '#ffffff';
+			ctx.fillStyle = colours[1] ?? C.white;
 			for (const [ax, ay] of [
 				[1, 0],
 				[-1, 0],
@@ -364,7 +366,7 @@ export function paintSunset(width: number, height: number): HTMLCanvasElement {
 	const sky = ['#000033', '#1a0040', '#4d0066', '#990066', '#ff6633'].map(rgb);
 	const ridge = rgb('#1a0033');
 	const rim = rgb('#ff9966');
-	const star = rgb('#ffffff');
+	const star = rgb(C.white);
 	return picture(width, height, (x, y) => {
 		const top = height * 0.93 + 5 * Math.sin(x * 0.05) + 3 * Math.sin(x * 0.13);
 		if (y > top) return y - top < 2 ? rim : ridge;
@@ -402,8 +404,8 @@ export function paintMinimap(cave: Cave): { picture: HTMLCanvasElement; scale: n
 		cave.wraps
 			? (rock[around(y, height) * width + around(x, width)] ?? true)
 			: x < 0 || y < 0 || x >= width || y >= height || (rock[y * width + x] ?? true);
-	const fill = rgb('#404040');
-	const edge = rgb('#808080');
+	const fill = rgb(C.dark);
+	const edge = rgb(C.shadow);
 	const image = picture(width, height, (x, y) => {
 		if (!rockAt(x, y)) return (x + y) & 1 ? BLACK : null;
 		const open = !rockAt(x + 1, y) || !rockAt(x - 1, y) || !rockAt(x, y + 1) || !rockAt(x, y - 1);

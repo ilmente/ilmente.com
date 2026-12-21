@@ -1,7 +1,7 @@
 # 0018. Game: Super Ale, a platformer about software
 
 - **Status:** Accepted (every record approved by the owner, 2026-12-16)
-- **Date:** 2026-12-13, updated 2026-12-16
+- **Date:** 2026-12-13, updated 2026-12-20
 
 ## Context
 
@@ -29,7 +29,7 @@ The owner wants a second game on the desktop: _Super Ale, the adventures of a so
 | Coins             | Story points                                                                   |
 | Question blocks   | `TODO` blocks: hit one and it becomes `DONE`, or `WONTFIX` if empty            |
 | Grow power-up     | Moka pot: Junior becomes Senior (taller, takes one extra hit)                  |
-| Invincibility     | `sudo`                                                                         |
+| Invincibility     | Debugging: a Principal's breakpoints (was `sudo`, gone since 2026-12-19)       |
 | Pipes             | CI pipelines: some lead to a hidden room, some are "stuck at 99%"              |
 | Pits              | `null`                                                                         |
 | Checkpoint        | Talking to QA: "Steps to reproduce: saved." (proposed; was `git commit`)       |
@@ -203,7 +203,7 @@ Step 3 of the build order: running and jumping, in one room called `localhost`. 
   - `hero.ts`: walking, jumping and bumping. `play.ts`: story points, notes, pits, the flag.
   - `render.ts`: a frame on a 320×200 canvas. `SuperAle.tsx`: the window.
 - **Shared with Thrust Issues:** `src/game/stage.ts` now holds what both windows do (keeping the keyboard, fitting the picture, the phone's full screen, `formatTime`). The phone's gamepad takes each game's own button names.
-- **Not moved yet:** Thrust Issues' own files are still in `src/game/`, not `src/game/thrust/`.
+- **Not moved yet:** Thrust Issues' own files are still in `src/game/`, not `src/game/thrust/`. (Moved in the code review of 2026-12-21; what both games use stays in `src/game/`: `frame.ts` for the step, the picture's size and the clock, `stage.ts` for the window, `Touch.tsx` for the buttons.)
 - **Physics:** fixed steps of 1/60 s.
   - He walks at 110 px/s. Gravity is 900 px/s² and a jump starts at 312 px/s: just over three tiles up, a little over four across.
   - Letting go of jump early cuts it short. A jump still works 0.08 s after walking off an edge, and 0.1 s before landing.
@@ -219,7 +219,7 @@ Step 3 of the build order: running and jumping, in one room called `localhost`. 
 
 Step 4 of the build order, in a longer `localhost` room that is a first draft of level 1.
 
-- **Code:** `actors.ts` is how each enemy behaves; `play.ts` holds the rules around them. The lines are in `copy.ts` (`superGame.talk`, `superGame.remark`).
+- **Code:** `actors.ts` is how each enemy behaves; `play.ts` holds the rules around them. The lines are in `copy.ts` (`superAle.talk`, `superAle.remark`).
 - **Touching an enemy:**
   - Landing on it from above is a stomp, and he bounces.
   - Anything else hurts: a Senior becomes a Junior and blinks, safe, for 1.5 s. A Junior dies.
@@ -259,7 +259,7 @@ The owner played the draft room and found the enemies hard to tell apart, whatev
 ## Second review (2026-12-13)
 
 - **Dying shows why.** He hops up and drops off the screen upside down, the level dims, and a line says what cost him the connections, then "-1,000 LinkedIn connections". The wait before he comes back went from 1 s to 2.5 s, to leave time to read it. It replaces the short remark beside the score.
-  - The reasons rotate (`superGame.died.cause`). After a first set the owner asked for funnier ones, about LinkedIn's own behaviours and types: the humble-bragger, the thought leader, the 4 a.m. grinder, the crying founder, the recruiter. For example: "You became a Thought Leader. The thought is still pending."
+  - The reasons rotate (`superAle.died.cause`). After a first set the owner asked for funnier ones, about LinkedIn's own behaviours and types: the humble-bragger, the thought leader, the 4 a.m. grinder, the crying founder, the recruiter. For example: "You became a Thought Leader. The thought is still pending."
 - **The hero:** bald, with a fuller beard, and no glasses: they did not read at this size (owner: "glasses are hard to draw, so just bald").
 - **The moka pot** is the eight-sided kind: pointed lid with a knob, a waist, a wide base, an angular black handle.
 - **QA** was a knight, and bigger than anyone: 24×24 where the rest are 16×16 (until 2026-12-16). A closed helmet with a faded plume (no face), plate armour, a dented shield in front, and a sword resting point down. Standing now, not sitting. In the close-up he is shown three times bigger, not four, so he still fits.
@@ -387,7 +387,7 @@ Built. The owner's reasoning: the game gets hard, the backend most of all, and t
   - Kafka and Android take one stomp. Only a few things take more: Java three, Web two (the banner first), Kubernetes five.
   - This replaces what the sections above say about Kafka (three stomps) and Android (two).
 - **How the game starts now:** the title, then the story, then the map. The list of levels on the title, and the locking, are gone.
-- **The story:** four cards, each a picture with a line under it (`superGame.story`). Enter reads on, Esc skips to the map.
+- **The story:** four cards, each a picture with a line under it (`superAle.story`). Enter reads on, Esc skips to the map.
   1. Production at night, three flags hanging grey: "Behold Production, and its three mighty feature flags. All three are off."
   2. The map: "One in Code Town. One in Stack Valley. One on Release Island. Each was "nearly done" two quarters ago."
   3. The hero and a ticket: "Your mission: switch on all three. The roadmap calls it a quick win."
@@ -567,7 +567,7 @@ Read from `lifts.ts`, `play.ts`, `actors.ts` and `level.ts` as they are today.
 - **Enemies with weight** (`weighed` in `actors.ts`): gravity, a jump, walls and floors, for level 3's people. The hero's own numbers. Until now nobody but the hero could fall or jump.
 - **Product** (`p` in a level): follows him at 80 px/s until he is beside him, and jumps when he jumps and at any wall or drop in the way. **Touching him is harmless:** the first version walked into the hero and killed him within a second of the level starting, which nobody could avoid. He throws a ticket every 3 s, but only at a hero who is getting away (48 to 120 pixels off): beside him he just stands there. One stomp. Walking into a pit he cannot cross is the end of him.
 - **Sales** (`s`): sprints at 100 px/s, jumps any pit up to three tiles wide, turns at a wall or a wider pit, throws a contract every 2.8 s at a hero within 130 pixels. One stomp.
-- **Marketing** (`M`): stands where she is and sends a buzzword level across the screen every 2.2 s at a hero within 170 pixels, a different one each time (`superGame.buzzwords`: AI, 10X, SYNERGY, PIVOT, VIRAL, SEAMLESS, NEXT-GEN, DISRUPT). One stomp.
+- **Marketing** (`M`): stands where she is and sends a buzzword level across the screen every 2.2 s at a hero within 170 pixels, a different one each time (`superAle.buzzwords`: AI, 10X, SYNERGY, PIVOT, VIRAL, SEAMLESS, NEXT-GEN, DISRUPT). One stomp.
 - **Legal** (`L`): stands still and rolls a contract 64 pixels along the floor towards the hero, lets it lie, and rolls it back. Standing in it hurts; it is jumped, not stomped. One stomp for Legal himself. He throws no clauses: a second attack from someone who never moves seemed mean, and the drawing of a clause is unused.
 - **The data team** (`d`): three in one picture, walking as one at 20 px/s, throwing a dashboard every 2.6 s. One stomp for all three.
 - **Customer care** (`c`): escalates an issue every 3 s to a hero within 180 pixels: a red ticket on feet that walks at him and closes itself after 8 s. One stomp each; stomp her and no more come. The hatch itself is not drawn yet.
@@ -609,7 +609,7 @@ The owner, before leaving it to be built in one go: "build the whole level, buil
 
 He played to Management and could not get past him. What he asked for, and what was built. Where this differs from the sections above, this wins.
 
-- **Level 3 is the engineering team against the rest** (owner: "the three of us fighting against the rest"). **The frontend lead and the backend lead** follow the hero from the first step (`e` and `b`; `felead`, `belead`). They jump when he jumps and at any wall or drop, and when left behind or down a hole they are dropped back in beside him: they are never lost and never in the way, and nothing he does lands on them. Every seven seconds one of them says something in a white bubble that stops nothing (`superGame.leads`). Their plates say "FE lead" and "BE lead": the full titles ran into each other. They do not fight yet.
+- **Level 3 is the engineering team against the rest** (owner: "the three of us fighting against the rest"). **The frontend lead and the backend lead** follow the hero from the first step (`e` and `b`; `felead`, `belead`). They jump when he jumps and at any wall or drop, and when left behind or down a hole they are dropped back in beside him: they are never lost and never in the way, and nothing he does lands on them. Every seven seconds one of them says something in a white bubble that stops nothing (`superAle.leads`). Their plates say "FE lead" and "BE lead": the full titles ran into each other. They do not fight yet.
 - **Product is an enemy, and there are many of him.** He pops up out of doors (`p` is a door), as the recruiter does out of a pipeline, says "By the way", and **lobs a ticket** up and over, to come down where the hero was standing (owner: parabolic throws, and Product popping up everywhere). One stomp ends the Product at that door. Five doors in the level. This replaces the follower: the owner does not want Product on his side, "probably one of the biggest enemies that you have".
   - Offered and not taken: Product as a harmless shadow who chatters; one who throws story points to catch; scope creep, where blocks appear in the way; a meeting that slows him down.
 - **Whatever is thrown and hurts has a flame behind it,** in all three levels (owner: it was hard to tell what could be dodged from what could not; "everything that kills me should have a flame behind"). `fireTail` in `art.ts`, drawn behind every shot except the two he can jump on, Kubernetes's padlock and Management's change of position. So a flame always means: get out of the way.
@@ -644,7 +644,7 @@ The owner liked the board and asked for it to be a real one.
 - **It says "GIRA BOARD".**
 - **The aeroplane flies above it and carries it on two ropes** (owner), where it used to push from behind. The board hangs from under the aeroplane to the bottom of the picture. The dark behind it is gone: the level shows behind.
 - **A banner streams from the tail with "PRODUCT" on it,** a letter at a time, waving.
-- **The pilot talks,** in a bubble over the aeroplane, every six seconds (`superGame.pilot`): "By the way.", "Quick question.", "Is it done?", and so on.
+- **The pilot talks,** in a bubble over the aeroplane, every six seconds (`superAle.pilot`): "By the way.", "Quick question.", "Is it done?", and so on.
 - **Slightly faster** (owner: "I can be very fast"): 42 px/s where it was 34.
 - The owner also said he would put some of the old dialogue back into bubbles, "but let's keep it that way right now": not done.
 
@@ -668,7 +668,7 @@ The owner could still not beat Management, and could not tell when a stomp count
 - **The big hero** raises a fist when he jumps, as the small one does, and has a belly (owner: "big and fat, like I have a little bit of belly").
 - **The Gira board is in the picture when level 3 starts** (owner: "otherwise you don't understand that this thing is coming"): 56 pixels behind him, and it holds still for 2.5 s before it moves. The level's start moved seven tiles in to make room for it.
 - **Product has a word first:** after the CTO's assignment comes a second close-up, Product, to all three of them: "These are the tickets. They are all yours, and they are all due today. I would run." (`next` on a dialogue in `copy.ts` names the one that follows it.)
-- **Conversations are on one line** (owner: the two used to stand one above and one below, "really Pokémon style", and not aligned). Both stand on the same floor, the hero on the left, the other on the right. Along the top: his name with his connections, and theirs with **two or three words about who they are** (`superGame.roles`): the CTO "Hands out the tickets", QA "Was right all along", Security "First answer: no", Product "Has a quick question", Management "Has a feeling", the Negative Architect "It depends".
+- **Conversations are on one line** (owner: the two used to stand one above and one below, "really Pokémon style", and not aligned). Both stand on the same floor, the hero on the left, the other on the right. Along the top: his name with his connections, and theirs with **two or three words about who they are** (`superAle.roles`): the CTO "Hands out the tickets", QA "Was right all along", Security "First answer: no", Product "Has a quick question", Management "Has a feeling", the Negative Architect "It depends".
 - **In level 3 the two leads stand with him** in every conversation, a little behind (owner: when the CTO talks, "it should be me, the backend lead and the frontend lead as well").
 - **Seen:** frames painted from the game's own code: the new conversation, the opening with the board in view, Management pacing with an URGENT falling, and on a call. **Not seen:** the fight played.
 
@@ -710,7 +710,7 @@ The owner found the story flimsy: three sketches inside a frame none of them fol
 
 - **A week in the life of a software architect.** Three places, three things to fix, in any order. No mission, and nothing carries from one level to the next.
 - **The story is three cards:** the architect under the stars; the map ("Code Town. Stack Valley. Release Island."); and the CTO in the meeting room: "You have three things to fix. They are small. I was told they are small by someone who will not be doing them."
-- **No day is named before he is in a place** (owner). The day is written over the CTO's first words in each level: "Monday, 09:00", "Wednesday", "Friday, 16:55" (`day` in `superGame.levels`). A test keeps the days out of the story, the title and the map.
+- **No day is named before he is in a place** (owner). The day is written over the CTO's first words in each level: "Monday, 09:00", "Wednesday", "Friday, 16:55" (`day` in `superAle.levels`). A test keeps the days out of the story, the title and the map.
 - **The map has no flags.** Each place has a small checkbox on a post, ticked once its level is finished (`smallCheck` in `atlas.ts`); the band says "To fix" or "Fixed". What the machine remembers is unchanged: the ids of the levels finished.
 - **Each level ends its own way,** and says so on its last screen, under "Fixed. More or less.": the AI cut down to one word, Kubernetes beaten and Legal heard, the Deploy button pressed.
 - **The epilogue,** once all three are done: "That was the week.", then the CTO: "All three are fixed. Well done. They were the wrong three.", the credits, and "Reopened."
@@ -731,7 +731,7 @@ The owner's idea: a recruiter wherever he goes, throwing job offers.
 
 - **Level 1:** out of the pipelines, as before.
 - **Anywhere else** (`R` in a level; kind `hunter`): he comes up out of the floor he is written on, out of whatever the place has. A pop-up window in the frontend, a rack's open drawer in the backend, a crack in hell's floor, a lift on a floor of the building, a doorway on the street.
-- **He says his offer in a bubble that stops nothing** (`superGame.recruiter`): a different one each time he comes up; every third time, in hell and in the building, a line about where he is. Stomped, on his way down: "I will circle back."
+- **He says his offer in a bubble that stops nothing** (`superAle.recruiter`): a different one each time he comes up; every third time, in hell and in the building, a line about where he is. Stomped, on his way down: "I will circle back."
 - **Not on Product's floor:** the board is enough to run from. Not on the top floor or the roof.
 
 ### Code Town: it rewrote everything overnight
@@ -1144,7 +1144,7 @@ The owner chose each from sketches.
 - **The Senior is only taller,** eight pixels, and no wider than the Junior (owner: "no reference to fat"). Three rounder ones were drawn and turned down.
 - **A third size, the Principal:** a moka pot taken as a Senior. **Gold armour**, the owner's pick of ten (gold, silver, bronze, onyx, crimson, a knight, crystal, a robot, a power suit), from the spirit of the golden armours in an old anime, our own drawing ([0007](0007-styling-vanilla-css-and-original-assets.md)): a crown with a red stone over his beard, **shoulders flat on top and straight out, closing in a triangle to the arm** (owner: "not pointy… flat, triangular"), a breastplate, gauntlets, a belt, greaves. As tall as a Senior, 20 pixels wide, drawn over the middle of the same box: being bigger is no harder to play. A hit takes him out of the armour, a Senior again; another moka pot as a Principal does nothing more. No remark is said for either: the coffee's and the hit's lines are about Seniors and Juniors (`PRINCIPAL`, `principal` on the hero).
 - **A new leap, for all three** (owner's pick, "B", over legs apart): the front knee up to the waist, the back leg straight behind, the front arm forward to the elbow and up, a fist beside his face. The Principal's is a gold gauntlet; the gold bar past his crown that the owner could not read is gone.
-- **Words over his head** (owner: "so I can see it right away"): 1KUP, SENIOR, PRINCIPAL and SUDO float up from over his head and fade, in 1.4 s (`cheer`, `copy.superGame.cheers`). The remark in the score line stays as it was.
+- **Words over his head** (owner: "so I can see it right away"): 1KUP, SENIOR, PRINCIPAL and SUDO float up from over his head and fade, in 1.4 s (`cheer`, `copy.superAle.cheers`). The remark in the score line stays as it was.
 - **Seen:** frames painted from the game's own code of each size standing and leaping, and each word. **Not seen:** played by hand.
 - **Tests:** the sizes of all three; the leap's feet; a moka pot making a Senior, a second a Principal, a hit a Senior again, a death a Junior; the words, and their going.
 
@@ -1264,7 +1264,7 @@ The owner wanted the first picture of the game to be his own, not the map: "my b
 
 The owner wanted an ending when all three are fixed: "something about the architect, something funny, but nothing big". He picked the CTO's question and the hero's answer from three, and asked for a screen first that plainly says the game is done, a close-up on him as he answers, and a last line. This replaces "The epilogue" and every earlier ending above.
 
-- **Four screens,** read with Enter like the story's cards; Esc goes to the map (`ENDING_CARDS`, `drawEnding` in `render.ts`; `superGame.ending`):
+- **Four screens,** read with Enter like the story's cards; Esc goes to the map (`ENDING_CARDS`, `drawEnding` in `render.ts`; `superAle.ending`):
   1. The map with all three ticked, dimmed: "Game completed", "All tickets are done for this week."
   2. The meeting room, the CTO: "So. Is it fixed?"
   3. Him alone against the meeting room's wall, three times the size he is across the table, head and shoulders over the words' box: "It depends." His name over the words is "Ale" (`names.hero`). They are the only words he says in the game.

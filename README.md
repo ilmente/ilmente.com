@@ -20,7 +20,8 @@ npm install
 | `npm test`       | Unit tests (`npm run test:watch` to keep them running)                |
 | `npm run check`  | TypeScript type check                                                 |
 | `npm run lint`   | Biome lint and format check (`npm run format` fixes)                  |
-| `npm run verify` | Everything CI runs: check, lint, test, build                          |
+| `npm run verify` | All of the above before a push: check, lint, test, build              |
+| `npm run host`   | Thrust Issues' room app, from source (needs Rust; docs/adr/0019)      |
 
 ### One server
 

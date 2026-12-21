@@ -2,7 +2,6 @@
 // its window and fills the screen, with a gamepad on both sides; held upright, it asks to be turned.
 import type { PointerEvent, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { copy } from '../content/copy';
 import { Glyph } from '../ui/Icon';
 import { type PixelRows, Pixels } from '../ui/pixels';
 
@@ -98,12 +97,12 @@ export function Gamepad({
 	onPress,
 	onExit,
 	screen,
-	buttons: b = copy.game.buttons,
+	buttons: b,
 	steer = false,
 	children,
 }: {
-	/** The buttons' names. With no `fire`, there is no fire button. */
-	buttons?: Record<Exclude<Action, 'push' | 'fire'> | 'push' | 'exit', string> & { fire?: string };
+	/** The buttons' names, in each game's words. With no `fire`, there is no fire button. */
+	buttons: Record<Exclude<Action, 'push' | 'fire'> | 'push' | 'exit', string> & { fire?: string };
 	flying: boolean;
 	/** Left and right on the left thumb even when not flying: for walking about a map. */
 	steer?: boolean;

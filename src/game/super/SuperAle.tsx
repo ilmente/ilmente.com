@@ -6,12 +6,12 @@ import { copy } from '../../content/copy';
 import type { ContentProps } from '../../os/fs';
 import { useOs } from '../../os/os';
 import { KEYS, load, save } from '../../os/storage';
-import { isStill } from '../../ui/media';
 import { isMuted, setMuted, wake } from '../chip';
+import { DT, formatTime, VIEW } from '../frame';
 import { isMusicOff, jukebox, setMusicOff } from '../music';
-import { formatTime, useGameStage } from '../stage';
+import { useGameStage } from '../stage';
 import { type Action, Gamepad, TurnSideways } from '../Touch';
-import { DT, type Input, idle } from './hero';
+import { type Input, idle } from './hero';
 import type { Level } from './level';
 import {
 	endsGame,
@@ -54,8 +54,8 @@ import {
 	paintBackdrops,
 	paintLevel,
 	paintMap,
+	STILL,
 	STORY_CARDS,
-	VIEW,
 } from './render';
 import { levels } from './rooms';
 import { ENTRANCE, FINALE, songOf } from './songs';
@@ -93,7 +93,7 @@ const PAGE: Record<string, (play: Play) => Play> = {
 /** Milliseconds the results stay put before a key can leave them. */
 const WON_PAUSE = 800;
 
-const text = copy.superGame;
+const text = copy.superAle;
 const FIRST = levels[0]?.level as Level;
 
 /** What plays the level's song. */
@@ -136,16 +136,14 @@ const mapOf = () => {
 	return mapPicture;
 };
 
-/** The level behind a place on the map, by where it comes in `levels`. */
 /**
  * A 1kup beside the counter, in ticks: how long it is shown, how long it takes to fade in and out,
- * and how often the number flashes meanwhile.
+ * and how often the number flashes meanwhile. Asked for less motion (`STILL`), the 1kup is simply
+ * there, and the number stays lit, not flashing.
  */
 const UP = { shown: 120, fadeIn: 12, fadeOut: 30, flash: 6 } as const;
 
-/** Asked for less motion: the 1kup is simply there, and the number stays lit, not flashing. */
-const STILL = isStill();
-
+/** The level behind a place on the map, by where it comes in `levels`. */
 const levelAt = (place: number) =>
 	levels.findIndex((entry) => entry.level.id === PLACES[place]?.level);
 
@@ -166,10 +164,19 @@ export default function SuperAle({ node, search }: ContentProps) {
 	const premium = premiumAsked(search);
 	const id = node.id;
 	const os = useOs();
-	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
-		id,
-		VIEW,
-	);
+	const input = useRef<Input>(idle());
+	// Out of sight (minimized, or a phone held upright), nothing stays held down.
+	const {
+		screen,
+		padScreen,
+		stage,
+		touch,
+		portrait,
+		fullScreen,
+		awake: isAwake,
+	} = useGameStage(id, VIEW, () => {
+		input.current = idle();
+	});
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const status = useRef<HTMLSpanElement>(null);
 	const livesEl = useRef<HTMLSpanElement>(null);
@@ -179,7 +186,6 @@ export default function SuperAle({ node, search }: ContentProps) {
 	const [index, setIndex] = useState(0);
 	const level = levels[index]?.level ?? FIRST;
 	const play = useRef<Play>(startPlay(FIRST));
-	const input = useRef<Input>(idle());
 	const phaseRef = useRef<Phase>('title');
 	const focusedRef = useRef(false);
 	const wonAt = useRef(0);
@@ -421,7 +427,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 		let pending = 0;
 		let tick = 0;
 		let frame = 0;
-		let shown = '';
+		// What the score bar says, as numbers: it is written again only when one of them changes.
+		let shown = { premium: false, connections: -1, purse: -1, tenths: -1 };
 		let shownIn: HTMLElement | null = null;
 		let talking: Play['talk'] = null;
 		let dead = false;
@@ -442,7 +449,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (!ctx) return;
 			// No keyboard on a phone, so nothing to lose focus: it never pauses for that.
 			const level = levelRef.current;
-			const awake = focusedRef.current || touchRef.current;
+			const awake = isAwake(focusedRef.current);
 			const running = phaseRef.current === 'playing' && awake && !pausedRef.current;
 			while (pending >= DT) {
 				pending -= DT;
@@ -472,7 +479,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 				if ((state === 'won' || state === 'over') && phaseRef.current === 'playing') {
 					// A level finished is fixed, for good.
 					if (state === 'won') {
-						const before = load(KEYS.superAle, isFixed) ?? [];
+						const before = fixedRef.current;
 						const now = withFixed(before, level.id);
 						lastOne.current = endsGame(before, level.id);
 						save(KEYS.superAle, now);
@@ -544,7 +551,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 				remarks = remark.count;
 				remarkUntil = tick + 120;
 				if (remarkEl.current) remarkEl.current.textContent = text.remark[remark.what]();
-			} else if (tick === remarkUntil && remarkEl.current) remarkEl.current.textContent = '';
+			} else if (remarkUntil && tick >= remarkUntil) {
+				// Several steps can go by in one frame: past its time, not at it.
+				remarkUntil = 0;
+				if (remarkEl.current) remarkEl.current.textContent = '';
+			}
 			// Someone talking takes the whole screen; otherwise the level, with the counter on it.
 			const closeUp = play.current.talk && showing === 'playing' && !pausedRef.current;
 			if (closeUp) drawCloseUp(ctx, play.current, tick);
@@ -554,23 +565,25 @@ export default function SuperAle({ node, search }: ContentProps) {
 			}
 			// Every screen with words on it dims the level behind them.
 			if (showing !== 'playing' || !awake || dead || pausedRef.current) dim(ctx);
-			const lives = play.current.premium
-				? text.premium
-				: text.connections(play.current.connections);
-			const rest = ` · ${text.points(play.current.purse, CONNECTIONS.every)} · ${formatTime(play.current.time)}`;
-			const line = lives + rest;
+			const { premium, connections, purse, time } = play.current;
+			const tenths = Math.floor(time * 10);
+			const changed =
+				premium !== shown.premium ||
+				connections !== shown.connections ||
+				purse !== shown.purse ||
+				tenths !== shown.tenths;
 			// The score bar comes and goes with the screens: write into each new one too.
-			if (status.current && livesEl.current && (line !== shown || status.current !== shownIn)) {
-				shown = line;
+			if (status.current && livesEl.current && (changed || status.current !== shownIn)) {
+				shown = { premium, connections, purse, tenths };
 				shownIn = status.current;
-				livesEl.current.textContent = lives;
-				status.current.textContent = rest;
+				livesEl.current.textContent = premium ? text.premium : text.connections(connections);
+				const points = text.points(purse, CONNECTIONS.every);
+				status.current.textContent = ` · ${points} · ${formatTime(time)}`;
 			}
 			// A 1kup: the counter flashes, and "1kup" fades in under it and out again. With Premium
 			// there is no number to go up. Only while he plays: a new go starts from a new count.
-			const count = play.current.connections;
-			if (had >= 0 && count > had && !play.current.premium) upAt = tick;
-			had = showing === 'playing' ? count : -1;
+			if (had >= 0 && connections > had && !premium) upAt = tick;
+			had = showing === 'playing' ? connections : -1;
 			const age = tick - upAt;
 			const up = age < UP.shown;
 			livesEl.current?.classList.toggle(
@@ -587,7 +600,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			cancelAnimationFrame(frame);
 			tunes.rewind();
 		};
-	}, [touchRef]);
+	}, [isAwake]);
 
 	const onKeyDown = (event: KeyboardEvent) => {
 		// A browser lets sound start only from a key or a tap.
@@ -781,11 +794,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 	const seen = focused || touch;
 
 	const stageEl = (
-		<div
-			ref={stage}
-			className={`game__stage${touch ? ' is-touch' : ''}`}
-			style={{ '--px': 2 } as CSSProperties}
-		>
+		<div ref={stage} className="game__stage" style={{ '--px': 2 } as CSSProperties}>
 			<canvas ref={canvas} width={VIEW.width} height={VIEW.height} />
 			{phase === 'title' && (
 				<div className="game__menu game__menu--top">

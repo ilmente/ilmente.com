@@ -125,8 +125,8 @@ export interface Store {
 	subscribe(listener: () => void): () => void;
 }
 
-export function createStore(initial: WmState = initialState): Store {
-	let state = initial;
+export function createStore(): Store {
+	let state = initialState;
 	const listeners = new Set<() => void>();
 	return {
 		getState: () => state,

@@ -12,7 +12,7 @@ My Computer was an empty window. The owner wanted it to hold a C: drive with "th
 - **Folders inside folders.**
   - Any folder can hold files and other folders: a node's `parent` is a folder's id, `desktop`, or `hidden`.
   - A folder can also show files that live elsewhere (`links`, like shortcuts). The original still opens at its own address.
-  - Folder windows list folders first, then files, by name (`folderItems`).
+  - Folder windows list drives first, then folders, then files, by name (`folderItems`).
   - Each folder opens in its own window, as Windows 95 did by default.
 - **What My Computer holds** (drives first, then folders):
   - **Doors 95 (C:)** at `/c`: the website's source code, straight on the drive, with no folder in between (owner, 2026-12-13). The drive is the project's top folder (`src`, `docs`, `scripts`, `package.json` and so on).

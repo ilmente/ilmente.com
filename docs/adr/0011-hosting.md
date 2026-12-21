@@ -57,7 +57,7 @@ Netlify serves the static site and pull-request previews. Hetzner runs only the 
 
 ## Decision
 
-**C, as recommended** (approved by the owner with every ADR, 2026-12-16): the site stays on Netlify, and the Hetzner server is kept for backend features when one is needed, such as the game nights' room server ([0009](0009-game-gravity-flyer.md)).
+**C, as recommended** (approved by the owner with every ADR, 2026-12-16): the site stays on Netlify, and the Hetzner server is kept for backend features when one is needed. (The game nights' room server first planned for it became an app anyone runs on their own computer, [0019](0019-multiplayer.md).)
 
 **Later:** moving everything to B stays open.
 

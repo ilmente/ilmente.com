@@ -4,6 +4,7 @@ import {
 	lazy,
 	type MouseEvent,
 	Suspense,
+	useMemo,
 	useState,
 } from 'react';
 import { copy, type DialogCopy } from '../content/copy';
@@ -45,7 +46,10 @@ function Explorer({ win }: { win: Win }) {
 	const os = useOs();
 	const [selected, setSelected] = useState<string | null>(null);
 	const [menu, setMenu] = useState<{ x: number; y: number; node: FsNode } | null>(null);
-	const items: FsNode[] = win.node.kind === 'folder' ? folderItems(win.node) : [];
+	const items = useMemo(
+		() => (win.node.kind === 'folder' ? folderItems(win.node) : []),
+		[win.node],
+	);
 	// Only the Bin's files have a menu of ours (Restore); elsewhere, the browser's own.
 	const onContextMenu = (event: MouseEvent<HTMLElement>, node: FsNode) => {
 		if (win.node.id !== 'bin') return;
@@ -71,7 +75,7 @@ function Explorer({ win }: { win: Win }) {
 						))}
 					</ul>
 				) : (
-					<p className="empty">{win.node.id === 'bin' ? copy.emptyBin : copy.emptyFolder}</p>
+					<p className="empty">{win.node.id === 'bin' ? copy.binIsEmpty : copy.emptyFolder}</p>
 				)}
 			</div>
 			<p className="status">{copy.objects(items.length)}</p>

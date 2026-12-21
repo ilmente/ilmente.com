@@ -1,5 +1,5 @@
 {
-	"$comment": "Every message between the game and the room, by example (docs/adr/0019-multiplayer.md). The relay's tests (src-tauri/src/room.rs) and the game's (src/game/net.test.ts) both read this file, so the two sides can't drift apart.",
+	"$comment": "Every message between the game and the room, by example (docs/adr/0019-multiplayer.md). The relay's tests (src-tauri/src/room.rs) and the game's (src/game/thrust/net.test.ts) both read this file, so the two sides can't drift apart.",
 	"version": 1,
 	"fromPlayer": [
 		{ "t": "hello", "v": 1, "name": "ALE" },

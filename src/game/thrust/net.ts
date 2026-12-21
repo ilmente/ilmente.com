@@ -19,7 +19,7 @@ export interface Player {
 	shade: number;
 }
 
-export type Refusal = 'full' | 'version' | 'name';
+type Refusal = 'full' | 'version' | 'name';
 
 /** A round being flown: its number, who was in the room when the captain started it, and what to fly. */
 export interface Round {
@@ -100,9 +100,11 @@ export function roomAddress(room: string | null, hostname: string): string | nul
 	return null;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+/** An object read from the wire, to look inside; anything else (an array too) is not. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
-const isId = (value: unknown): value is number =>
+/** A number the room or the captain's game gave out: a player's, a round's, a box's. */
+export const isId = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isInteger(value) && value > 0;
 const isPlayer = (value: unknown): value is Player =>
 	isRecord(value) &&

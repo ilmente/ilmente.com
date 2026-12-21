@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from 'react';
+import { memo, type PointerEvent as ReactPointerEvent, useEffect, useRef } from 'react';
 import { AppHost } from '../apps/AppHost';
 import { copy } from '../content/copy';
 import { useOs } from '../os/os';
@@ -34,7 +34,8 @@ function track(event: ReactPointerEvent<HTMLElement>, onMove: (dx: number, dy: n
 	target.addEventListener('pointercancel', stop);
 }
 
-export function Window({ win, focused }: { win: Win; focused: boolean }) {
+/** Memoised: dragging one window re-renders that window, not every open one and its app. */
+export const Window = memo(function Window({ win, focused }: { win: Win; focused: boolean }) {
 	const os = useOs();
 	const ref = useRef<HTMLElement>(null);
 	const titleId = `window-title-${win.id}`;
@@ -75,9 +76,11 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 	};
 
 	// The window in front takes the keyboard when nothing else has it (after another window closed
-	// or was minimized), so focus never drops to the page. A game focuses its own screen first.
+	// or was minimized), so focus never drops to the page, and from the desktop icon that opened it,
+	// so Delete typed in the window never reaches that icon. A game focuses its own screen first.
 	useEffect(() => {
-		if (focused && (!document.activeElement || document.activeElement === document.body))
+		const active = document.activeElement;
+		if (focused && (!active || active === document.body || active.closest('.desktop__icons')))
 			ref.current?.focus({ preventScroll: true });
 	}, [focused]);
 
@@ -120,7 +123,8 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 			<header
 				className="window__titlebar"
 				onPointerDown={onDragStart}
-				onDoubleClick={() => {
+				onDoubleClick={(event) => {
+					if ((event.target as Element).closest('button')) return;
 					if (!isPhone() && !isDialog) os.toggleMaximize(win.id);
 				}}
 			>
@@ -173,4 +177,4 @@ export function Window({ win, focused }: { win: Win; focused: boolean }) {
 			)}
 		</section>
 	);
-}
+});

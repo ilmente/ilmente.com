@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { copy } from '../content/copy';
-import { center } from '../ui/iconArt';
-import { icons } from '../ui/icons';
+import { copy } from '../../content/copy';
+import { center } from '../../ui/iconArt';
+import { icons } from '../../ui/icons';
+import { DT, formatTime } from '../frame';
 import { AIR, buildCave, type CaveMap, cellAt, crosses, PAD, ROCK } from './cave';
 import { ADDRESS, CODES, typeKey } from './cheats';
 import { advance, startRace } from './race';
 import {
 	BUBBLE,
-	DT,
 	FEELS,
 	fly,
 	HANDLING,
@@ -20,9 +20,7 @@ import {
 	step,
 	touching,
 } from './ship';
-import { formatTime } from './stage';
-import { isUnlocked } from './ThrustIssues';
-import { tracks } from './tracks';
+import { isUnlocked, tracks } from './tracks';
 
 const box: CaveMap = {
 	theme: 'bedrock',

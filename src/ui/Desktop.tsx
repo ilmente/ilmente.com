@@ -8,7 +8,7 @@ import {
 	useState,
 } from 'react';
 import { copy, SITE } from '../content/copy';
-import { byId, byName, childrenOf, type FsNode, kindOf, welcomeNode } from '../os/fs';
+import { byId, byName, byType, childrenOf, type FsNode, welcomeNode } from '../os/fs';
 import { useOs, useWm } from '../os/os';
 import { power, usePower } from '../os/power';
 import { wantsWelcome } from '../os/welcome';
@@ -48,8 +48,7 @@ const gridStyle = {
 } as CSSProperties;
 
 const sortedByName = () => [...icons].sort(byName).map((n) => n.id);
-const sortedByType = () =>
-	[...icons].sort((a, b) => kindOf(a).localeCompare(kindOf(b)) || byName(a, b)).map((n) => n.id);
+const sortedByType = () => [...icons].sort(byType).map((n) => n.id);
 
 /**
  * Icons sit on a grid of cells. The pre-built page uses the plain CSS grid; once the browser
@@ -246,11 +245,10 @@ export function Desktop() {
 			if (event.key !== 'Delete' && event.key !== 'Backspace') return;
 			// Only on the desktop itself: typing or playing in a window, or using a menu, the taskbar or
 			// the Start menu, never deletes the icon selected behind it.
-			const active = document.activeElement as HTMLElement | null;
-			if (active && active !== document.body && !active.closest('.file-icon--desktop')) return;
-			const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
-				'.file-icon--desktop',
-			)?.dataset.id;
+			const active = document.activeElement;
+			const focusedIcon = active?.closest<HTMLElement>('.file-icon--desktop');
+			if (active && active !== document.body && !focusedIcon) return;
+			const focused = focusedIcon?.dataset.id;
 			const node = byId(focused ?? selected ?? '');
 			if (node?.parent !== 'desktop') return;
 			event.preventDefault();
@@ -270,10 +268,12 @@ export function Desktop() {
 		setMenu({ ...menuPoint(event, target.closest<HTMLElement>('.file-icon')), icon });
 	};
 
-	const refresh = () => {
-		setRefreshing(true);
-		setTimeout(() => setRefreshing(false), 200);
-	};
+	const refresh = () => setRefreshing(true);
+	useEffect(() => {
+		if (!refreshing) return;
+		const timer = setTimeout(() => setRefreshing(false), 200);
+		return () => clearTimeout(timer);
+	}, [refreshing]);
 
 	const menuItems = (icon?: FsNode): MenuEntry[] =>
 		icon
@@ -316,6 +316,8 @@ export function Desktop() {
 			<main
 				ref={surface}
 				className="desktop__surface"
+				// While a power screen is up, nothing under it takes the keyboard.
+				inert={state.mode !== 'on'}
 				aria-label={copy.desktopLabel}
 				onPointerDown={(event) => {
 					if (!(event.target as Element).closest('.file-icon, .window')) setSelected(null);
@@ -353,7 +355,7 @@ export function Desktop() {
 					<Window key={win.id} win={win} focused={win.id === focus} />
 				))}
 			</main>
-			<Taskbar />
+			<Taskbar inert={state.mode !== 'on'} />
 			{menu && (
 				<ContextMenu
 					x={menu.x}

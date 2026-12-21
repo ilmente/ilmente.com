@@ -158,7 +158,7 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack, backLabe
 							data-index={-1}
 							onClick={onBack}
 						>
-							<span className="menu__icon menu__icon--glyph">
+							<span className="menu__icon">
 								<Glyph id="back" />
 							</span>
 							<span className="menu__label">{backLabel}</span>
@@ -197,7 +197,7 @@ export function Menu({ items, label, onDone, autoFocus = false, onBack, backLabe
 								onDone();
 							}}
 						>
-							<span className={`menu__icon${entry.glyph ? ' menu__icon--glyph' : ''}`}>
+							<span className="menu__icon">
 								{entry.icon && <Icon id={entry.icon} size="small" />}
 								{entry.glyph && <Glyph id={entry.glyph} />}
 							</span>

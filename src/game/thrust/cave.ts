@@ -77,7 +77,7 @@ export interface Cave {
 export type Side = 'floor' | 'ceiling' | 'left' | 'right';
 
 export interface CaveMap {
-	/** How it looks and feels (src/game/themes.ts). */
+	/** How it looks and feels (src/game/thrust/themes.ts). */
 	theme: ThemeId;
 	/** One character per tile: `#` rock, `.` air. */
 	tiles: readonly string[];
@@ -103,6 +103,9 @@ export interface CaveMap {
 
 /** How big a map is, and whether its sides join: all that measuring across it needs. */
 export type Bounds = Pick<Cave, 'width' | 'height' | 'wraps'>;
+
+/** A whole turn, in radians. */
+export const TAU = Math.PI * 2;
 
 /** `n` brought round into 0 to `size`: on a map whose sides join. */
 export const around = (n: number, size: number): number => ((n % size) + size) % size;
@@ -165,11 +168,13 @@ export function valueNoise(
 	const fy = y / size - gy;
 	const sx = fx * fx * (3 - 2 * fx);
 	const sy = fy * fy * (3 - 2 * fy);
-	const wrap = (a: number, p: number) => (p ? around(a, p) : a);
-	const at = (a: number, b: number) =>
-		hash(wrap(a, period) + seed * 977, wrap(b, periodY) + seed * 131);
-	const top = at(gx, gy) * (1 - sx) + at(gx + 1, gy) * sx;
-	const bottom = at(gx, gy + 1) * (1 - sx) + at(gx + 1, gy + 1) * sx;
+	// The grid's corners round this point, brought round where the noise wraps.
+	const x0 = (period ? around(gx, period) : gx) + seed * 977;
+	const x1 = (period ? around(gx + 1, period) : gx + 1) + seed * 977;
+	const y0 = (periodY ? around(gy, periodY) : gy) + seed * 131;
+	const y1 = (periodY ? around(gy + 1, periodY) : gy + 1) + seed * 131;
+	const top = hash(x0, y0) * (1 - sx) + hash(x1, y0) * sx;
+	const bottom = hash(x0, y1) * (1 - sx) + hash(x1, y1) * sx;
 	return top * (1 - sy) + bottom * sy;
 }
 
@@ -183,46 +188,57 @@ export function buildCave(map: CaveMap): Cave {
 	const width = cols * map.tile;
 	const height = rows * map.tile;
 	const wraps = map.wraps === true;
-	const solid = (tx: number, ty: number) => {
-		if (wraps) return map.tiles[around(ty, rows)]?.[around(tx, cols)] !== '.' ? 1 : 0;
-		return tx < 0 || ty < 0 || tx >= cols || ty >= rows || map.tiles[ty]?.[tx] !== '.' ? 1 : 0;
-	};
-	// The walls' wobble: on a map whose sides join, noise that repeats across it each way, so the
-	// rock meets itself at the joins.
-	const wobble = (size: number) => {
-		if (!wraps) return (x: number, y: number) => valueNoise(x, y, size);
-		const across = Math.max(1, Math.round(width / size));
-		const down = Math.max(1, Math.round(height / size));
-		return (x: number, y: number) =>
-			valueNoise((x * across) / width, (y * down) / height, 1, 0, across, down);
-	};
-	const [coarse, middle, fine] = [wobble(28), wobble(8), wobble(3)];
+	// Every tile as 1 (rock) or 0 (air), with a ring round the map: the tile past each edge is rock,
+	// or on a map whose sides join, the tile on the other side. Pixels read from here only.
+	const span = cols + 2;
+	const solid = new Uint8Array(span * (rows + 2));
+	for (let ty = -1; ty <= rows; ty++)
+		for (let tx = -1; tx <= cols; tx++) {
+			const rock = wraps
+				? map.tiles[around(ty, rows)]?.[around(tx, cols)] !== '.'
+				: tx < 0 || ty < 0 || tx >= cols || ty >= rows || map.tiles[ty]?.[tx] !== '.';
+			solid[(ty + 1) * span + tx + 1] = rock ? 1 : 0;
+		}
 	const cells = new Uint8Array(width * height);
 	// Square walls: every pixel is its tile, no blending, no wobble.
-	const square = themes[map.theme].walls === 'square';
-	for (let y = 0; y < height; y++) {
-		for (let x = 0; x < width; x++) {
-			if (square) {
-				cells[y * width + x] = solid(Math.floor(x / map.tile), Math.floor(y / map.tile))
-					? ROCK
-					: AIR;
-				continue;
-			}
-			const u = (x + 0.5) / map.tile - 0.5;
+	if (themes[map.theme].walls === 'square') {
+		for (let y = 0; y < height; y++) {
+			const row = (Math.floor(y / map.tile) + 1) * span + 1;
+			for (let x = 0; x < width; x++)
+				cells[y * width + x] = solid[row + Math.floor(x / map.tile)] ? ROCK : AIR;
+		}
+	} else {
+		// The walls' wobble: on a map whose sides join, noise that repeats across it each way, so the
+		// rock meets itself at the joins.
+		const wobble = (size: number) => {
+			if (!wraps) return (x: number, y: number) => valueNoise(x, y, size);
+			const across = Math.max(1, Math.round(width / size));
+			const down = Math.max(1, Math.round(height / size));
+			return (x: number, y: number) =>
+				valueNoise((x * across) / width, (y * down) / height, 1, 0, across, down);
+		};
+		const [coarse, middle, fine] = [wobble(28), wobble(8), wobble(3)];
+		for (let y = 0; y < height; y++) {
 			const v = (y + 0.5) / map.tile - 0.5;
-			const tx = Math.floor(u);
 			const ty = Math.floor(v);
-			const fx = u - tx;
 			const fy = v - ty;
-			const blend =
-				(solid(tx, ty) * (1 - fx) + solid(tx + 1, ty) * fx) * (1 - fy) +
-				(solid(tx, ty + 1) * (1 - fx) + solid(tx + 1, ty + 1) * fx) * fy;
-			// Only near an edge: open air and deep rock stay clean, the walls wobble.
-			const rough =
-				blend > 0 && blend < 1
-					? (coarse(x, y) - 0.5) * 0.9 + (middle(x, y) - 0.5) * 0.35 + (fine(x, y) - 0.5) * 0.12
-					: 0;
-			cells[y * width + x] = blend + rough > 0.5 ? ROCK : AIR;
+			const above = (ty + 1) * span + 1;
+			const below = above + span;
+			for (let x = 0; x < width; x++) {
+				const u = (x + 0.5) / map.tile - 0.5;
+				const tx = Math.floor(u);
+				const fx = u - tx;
+				const blend =
+					((solid[above + tx] as number) * (1 - fx) + (solid[above + tx + 1] as number) * fx) *
+						(1 - fy) +
+					((solid[below + tx] as number) * (1 - fx) + (solid[below + tx + 1] as number) * fx) * fy;
+				// Only near an edge: open air and deep rock stay clean, the walls wobble.
+				const rough =
+					blend > 0 && blend < 1
+						? (coarse(x, y) - 0.5) * 0.9 + (middle(x, y) - 0.5) * 0.35 + (fine(x, y) - 0.5) * 0.12
+						: 0;
+				cells[y * width + x] = blend + rough > 0.5 ? ROCK : AIR;
+			}
 		}
 	}
 	const cave: Cave = {

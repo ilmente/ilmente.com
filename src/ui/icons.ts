@@ -158,7 +158,7 @@ const drawn: Record<
 		'................',
 	],
 	/**
-	 * Thrust Issues' ship, pixel for pixel as the game draws it (src/game/ship.ts, tested there),
+	 * Thrust Issues' ship, pixel for pixel as the game draws it (src/game/thrust/ship.ts, tested there),
 	 * pushing: a flame out of the notch at the back.
 	 */
 	ship: [
@@ -495,7 +495,8 @@ export const glyphs = {
 		'wd.wd.wd',
 		'd.wd.wd.',
 	],
-	close: ['kk....kk', '.kk..kk.', '..kkkk..', '...kk...', '..kkkk..', '.kk..kk.', 'kk....kk'],
+	/** In the text's colour, as it also sits in a menu (the taskbar's Close). */
+	close: ['zz....zz', '.zz..zz.', '..zzzz..', '...zz...', '..zzzz..', '.zz..zz.', 'zz....zz'],
 	/** Arrows on the game's touch buttons. */
 	up: ['...z...', '..zzz..', '.zzzzz.', 'zzzzzzz'],
 	down: ['zzzzzzz', '.zzzzz.', '..zzz..', '...z...'],

@@ -1,18 +1,23 @@
 // One go at a level: the hero, the enemies, what he has collected, and how it ends.
 // See docs/adr/0018-game-super-ale.md
 import { copy } from '../../content/copy';
+import { DT } from '../frame';
 import {
 	type Actor,
 	act,
+	aimed,
 	beaten,
 	bodyOf,
 	calmed,
 	chamberOf,
 	crownOf,
+	eyeOf,
 	fly,
 	headOf,
+	inArenaOf,
 	isBoss,
 	isRecruiter,
+	keeperOf,
 	lasting,
 	PACE,
 	reachOf,
@@ -24,7 +29,7 @@ import {
 	stomp,
 	takes,
 } from './actors';
-import { BOX, DT, type Hero, heightOf, heroAt, type Input, idle, move, TALL } from './hero';
+import { BOX, type Hero, heightOf, heroAt, type Input, idle, move, TALL } from './hero';
 import {
 	indexOf,
 	type Kind,
@@ -80,10 +85,10 @@ export const RULES = {
 	cheer: 1.4,
 	/**
 	 * A moka pot as a Senior or a Principal, and he debugs (owner: "Boom, you unlock debugging"):
-	 * for this long every enemy, whatever is thrown, the deadline clocks, the board and
-	 * the leak stand still, nothing can hurt him, and whatever he touches is gone. What he stands
-	 * on keeps moving. Another moka pot while it lasts adds as much again. The wave that says so
-	 * goes out in `wave`.
+	 * for this long every enemy, whatever is thrown, the deadline clocks, the board and the leak
+	 * stand still, nothing but lava and water can hurt him, and whatever he touches is gone. What
+	 * he stands on keeps moving. Another moka pot while it lasts adds as much again. The wave that
+	 * says so goes out in `wave`.
 	 */
 	debug: 5,
 	wave: 0.9,
@@ -119,7 +124,14 @@ const LAST_WORDS: Partial<Record<Kind, TalkKey>> = {
 const BUTTON = { dx: -4, width: 24, height: 20 } as const;
 
 /** Who saves his place when talked to: he comes back beside them after a death. */
-const SAVES: ReadonlySet<string> = new Set(['qa', 'devops', 'prompter']);
+export const SAVES: ReadonlySet<string> = new Set(['qa', 'devops', 'prompter']);
+
+/** Who is born during a go and never written in the level: once gone, they are let go of. */
+const SPAWNED: ReadonlySet<Actor['kind']> = new Set(['whale', 'agent', 'extra']);
+
+/** Kubernetes with its eye open, looking or throwing: a container kicked back can shut it. */
+const openTower = (actors: readonly Actor[]) =>
+	actors.find((actor) => actor.kind === 'k8s' && (actor.mode === 'high' || actor.mode === 'throw'));
 
 /**
  * A deadline clock's hand of fire: `balls` of them in a row from its middle, the first `from`
@@ -200,22 +212,12 @@ export const pilotOf = (level: Level, zone: Zone): number =>
  */
 function kickedBack(play: Play, actor: Actor): Play['shots'] {
 	if (actor.kind !== 'whale') return play.shots;
-	const tower = play.actors.find(
-		(other) => other.kind === 'k8s' && (other.mode === 'high' || other.mode === 'throw'),
-	);
+	const tower = openTower(play.actors);
 	if (!tower) return play.shots;
+	// From the middle of the whale, at the eye: a shot's middle is 3 and 4 in from its corner.
 	const from = { x: actor.x + 12, y: actor.y + 8 };
-	const eye = { x: tower.x + 20, y: tower.y + 9 };
-	const far = Math.hypot(eye.x - from.x, eye.y - from.y) || 1;
-	const kick: Shot = {
-		kind: 'kicked',
-		x: from.x - 3,
-		y: from.y - 4,
-		vx: ((eye.x - from.x) / far) * PACE.kick,
-		vy: ((eye.y - from.y) / far) * PACE.kick,
-		age: 0,
-	};
-	return [...play.shots, kick];
+	const kick = aimed('kicked', from.x, from.y, eyeOf(tower), PACE.kick);
+	return [...play.shots, { ...kick, x: from.x - 3, y: from.y - 4 }];
 }
 
 /** Things worth a line of commentary on screen (the lines are dealt in copy.ts). */
@@ -335,12 +337,7 @@ export interface Play {
 
 /** Whether he is in the arena of a boss not yet beaten, awake or not. */
 const inArena = (play: Pick<Play, 'actors'>, hero: Hero) =>
-	play.actors.some(
-		(actor) =>
-			isBoss(actor) &&
-			!beaten(actor) &&
-			Math.abs(hero.x + BOX.width / 2 - chamberOf(actor)) <= reachOf(actor) + TILE,
-	);
+	play.actors.some((actor) => inArenaOf(actor, hero.x + BOX.width / 2));
 
 /** Where the camera would settle with the hero standing where he is: his feet low in the picture. */
 const lookFor = (level: Level, hero: Hero) =>
@@ -648,10 +645,10 @@ export function resume(play: Play): Play {
 export function readOn(play: Play): Play {
 	if (!play.talk) return play;
 	const line = play.talk.line + 1;
-	const more = line < copy.superGame.talk[play.talk.key].lines.length;
+	const more = line < copy.superAle.talk[play.talk.key].lines.length;
 	if (more) return { ...play, talk: { ...play.talk, line } };
 	// Some are followed by another: Kubernetes's last word, and then Legal's.
-	const said = copy.superGame.talk[play.talk.key];
+	const said = copy.superAle.talk[play.talk.key];
 	if ('next' in said) return { ...play, talk: { key: said.next, line: 0 } };
 	// Closing it. The press must not also make him jump; and since the conversation took his eyes
 	// off the level, he gets a moment: nothing in the air, nobody mid-attack, nothing can hurt him.
@@ -751,13 +748,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 			? ride(moved.hero, play.hero, platformsAt(level, play.time), platformsAt(level, time))
 			: moved.hero;
 	// In a boss's chamber with the boss awake, he stays in: its sides are walls until it is beaten.
-	const keeper = play.actors.find(
-		(actor) =>
-			isBoss(actor) &&
-			actor.mode !== 'wait' &&
-			!beaten(actor) &&
-			Math.abs(play.hero.x + BOX.width / 2 - chamberOf(actor)) <= reachOf(actor) + TILE,
-	);
+	const keeper = keeperOf(play.actors, play.hero.x + BOX.width / 2);
 	if (keeper) {
 		const from = chamberOf(keeper) - reachOf(keeper);
 		const to = chamberOf(keeper) + reachOf(keeper) - BOX.width;
@@ -888,6 +879,8 @@ export function advance(before: Play, input: Input, level: Level): Play {
 		if (next) shots.push(next);
 	}
 	const actors = play.actors.flatMap((actor) => {
+		// Whatever was born and is gone is no longer kept: only what is written comes back.
+		if (actor.mode === 'gone' && SPAWNED.has(actor.kind)) return [];
 		if (frozen) return [actor];
 		// No recruiter's card in the sky over a fight: it would cover the boss.
 		if (fight && actor.kind === 'pinger') return [{ ...actor, mode: 'hidden' as const, clock: 0 }];
@@ -1017,9 +1010,7 @@ export function advance(before: Play, input: Input, level: Level): Play {
 
 	// A container kicked back into Kubernetes's open eye shuts it: now it can be stomped.
 	{
-		const tower = next.actors.find(
-			(actor) => actor.kind === 'k8s' && (actor.mode === 'high' || actor.mode === 'throw'),
-		);
+		const tower = openTower(next.actors);
 		const into = tower
 			? next.shots.findIndex(
 					(shot) =>

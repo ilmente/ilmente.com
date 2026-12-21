@@ -2,16 +2,26 @@
 // opens.
 // See docs/adr/0009-game-gravity-flyer.md
 import '@fontsource/press-start-2p/latin-400.css';
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { copy } from '../content/copy';
-import type { ContentProps } from '../os/fs';
-import { useOs } from '../os/os';
-import { KEYS, load, save } from '../os/storage';
+import {
+	type CSSProperties,
+	type KeyboardEvent,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
+import { copy } from '../../content/copy';
+import type { ContentProps } from '../../os/fs';
+import { useOs } from '../../os/os';
+import { KEYS, load, save } from '../../os/storage';
+import { isMuted, setMuted, wake } from '../chip';
+import { DT, formatTime, VIEW } from '../frame';
+import { useGameStage } from '../stage';
+import { type Action, Gamepad, TurnSideways } from '../Touch';
 import { ARENA_EDGES, ARENA_TYPES, arenaMap, newSeed } from './arenas';
 import { apart, buildCave, type Cave, caveOf } from './cave';
 import { ADDRESS, type Cheat, type Cheats, typeKey } from './cheats';
-import { isMuted, setMuted, wake } from './chip';
-import { playerColour } from './colours';
+import { C, playerColour } from './colours';
 import { FIRST_TO, ranked, type Shot, scoreOf, shotFrom, stepShots, winnerOf } from './fight';
 import { MapPicture, ScoreTable, ShipIcon, StylePicture } from './Lobby';
 import {
@@ -44,11 +54,9 @@ import {
 } from './packages';
 import { paintCave, paintSunset, paintVeil } from './paint';
 import { advance, burstAt, type Race, RESPAWN, shotDown, startRace } from './race';
-import { C, drawFrame, type FightShot, type Flyer, type Other, VIEW } from './render';
-import { DT, type Input, step } from './ship';
+import { drawFrame, type FightShots, type Flyer, type Other } from './render';
+import { type Input, step } from './ship';
 import { engine, heard, play, pushing, sound } from './sounds';
-import { formatTime, useGameStage } from './stage';
-import { type Action, Gamepad, TurnSideways } from './Touch';
 import { type ThemeId, themes } from './themes';
 import {
 	BEHIND,
@@ -66,7 +74,7 @@ import {
 	shotNote,
 	whereAt,
 } from './together';
-import { type Track, tracks } from './tracks';
+import { isUnlocked, type Track, tracks } from './tracks';
 
 /**
  * The title (with its menu), the cave list, a race, and its results; and for multiplayer, the
@@ -98,6 +106,21 @@ const CONTROLS: Record<string, keyof Input> = {
 
 const idle = (): Input => ({ thrust: false, left: false, right: false, fire: false });
 
+/** Keys for the menus. Escape on the title does nothing: the window has its own close button. */
+const MENU_KEYS: Record<string, MenuAction> = {
+	ArrowUp: 'up',
+	KeyW: 'up',
+	ArrowDown: 'down',
+	KeyS: 'down',
+	ArrowLeft: 'left',
+	KeyA: 'left',
+	ArrowRight: 'right',
+	KeyD: 'right',
+	Enter: 'fly',
+	Space: 'fly',
+	Escape: 'back',
+};
+
 type Bests = Record<string, number>;
 
 /** Milliseconds the results stay put before Space or Enter can leave them. */
@@ -117,43 +140,24 @@ const isBests = (value: unknown): value is Bests =>
 const isIds = (value: unknown): value is string[] =>
 	Array.isArray(value) && value.every((id) => typeof id === 'string');
 
-/**
- * The first cave is always open; each other one opens once the cave before it is finished: with a
- * best time, or in THERAPY (`therapy`, the ids of caves finished there, which keeps no time).
- * With `all`, every cave is open.
- */
-export const isUnlocked = (
-	index: number,
-	bests: Bests,
-	all = false,
-	therapy: readonly string[] = [],
-): boolean => {
-	const before = tracks[index - 1];
-	return (
-		all ||
-		index === 0 ||
-		(before !== undefined && (bests[before.id] !== undefined || therapy.includes(before.id)))
-	);
-};
-
 const FIRST = tracks[0] as Track;
 
 /** The screens that sit on the sunset rather than a cave. */
 const MENUS: readonly Phase[] = ['title', 'caves', 'join', 'lobby'];
 
+/** The rows changed with Left and Right, and what each says for a pick. */
+const PICK_ROWS = ['type', 'style', 'edges'] as const;
 /**
  * The lobby's choices on the right, for the captain (docs/adr/0019): the type, the style and the
  * edges, changed with Left and Right; another map; and the fight. Everyone sees them.
  */
-/** The rows changed with Left and Right, and what each says for a pick. */
-const PICK_ROWS = ['type', 'style', 'edges'] as const;
 const LOBBY_ROWS = [...PICK_ROWS, 'regenerate', 'fight'] as const;
 const picked = (pick: Pick, row: (typeof PICK_ROWS)[number]): string =>
 	row === 'type'
-		? copy.game.room.types[pick.type]
+		? copy.thrustIssues.room.types[pick.type]
 		: row === 'style'
 			? themes[pick.theme].name
-			: copy.game.room.edges[pick.edges];
+			: copy.thrustIssues.room.edges[pick.edges];
 const STYLES = Object.keys(themes) as ThemeId[];
 /** Before the captain's game picks a number of its own. */
 const FIRST_PICK: Pick = { type: 'battlefield', theme: 'bedrock', edges: 'closed', seed: 1 };
@@ -184,10 +188,19 @@ export default function ThrustIssues({ node, search }: ContentProps) {
 
 function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string | null }) {
 	const os = useOs();
-	const { screen, padScreen, stage, touch, portrait, fullScreen, touchRef } = useGameStage(
-		id,
-		VIEW,
-	);
+	const input = useRef<Input>(idle());
+	// Out of sight, nothing stays held: a phone's buttons go with the window, and never let go.
+	const {
+		screen,
+		padScreen,
+		stage,
+		touch,
+		portrait,
+		fullScreen,
+		awake: isAwake,
+	} = useGameStage(id, VIEW, () => {
+		input.current = idle();
+	});
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const status = useRef<HTMLSpanElement>(null);
 	/** What is being flown: a cave of the race (`track`), or a fight's map, by its name. */
@@ -198,7 +211,6 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		picture: HTMLCanvasElement;
 	} | null>(null);
 	const race = useRef<Race | null>(null);
-	const input = useRef<Input>(idle());
 	const phaseRef = useRef<Phase>('title');
 	const focusedRef = useRef(false);
 	/** When the race finished: keys pressed while still flying must not skip the results. */
@@ -220,6 +232,15 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const typed = useRef('');
 	const [note, setNote] = useState<string | null>(null);
 	const noteTimer = useRef(0);
+	/** Timers that clear a line off the screen later: stopped if the window closes first. */
+	const timers = useRef(new Set<number>());
+	const later = (ms: number, then: () => void) => {
+		const timer = window.setTimeout(() => {
+			timers.current.delete(timer);
+			then();
+		}, ms);
+		timers.current.add(timer);
+	};
 	/** Multiplayer: the room's name and the player's, as typed, and who is in the room. */
 	const [roomName, setRoomName] = useState('');
 	const [name, setName] = useState('');
@@ -410,15 +431,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 				// Everyone else's Left and Right swap, and the top of the screen says whose it is.
 				reversed.current = { by: gift.to, until };
 				setReversedBy(gift.to);
-				window.setTimeout(
-					() => {
-						if (reversed.current && reversed.current.until <= performance.now()) {
-							reversed.current = null;
-							setReversedBy(null);
-						}
-					},
-					LASTS * 1000 + 50,
-				);
+				later(LASTS * 1000 + 50, () => {
+					if (reversed.current && reversed.current.until <= performance.now()) {
+						reversed.current = null;
+						setReversedBy(null);
+					}
+				});
 			} else if (gift.holds === 'spiral' || gift.holds === 'beam')
 				theirs.current.set(gift.to, { holds: gift.holds, until });
 		}
@@ -441,7 +459,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		connection.current?.say({ kind: 'downs', by: myDowns.current });
 		if (by === 0) return;
 		setShotBy(by);
-		window.setTimeout(() => setShotBy(null), RESPAWN * 1000);
+		later(RESPAWN * 1000, () => setShotBy(null));
 	};
 
 	/** This player is out of the fight: the others are told, and told again (see REPEAT). */
@@ -478,6 +496,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	const leaveRoom = () => {
 		connection.current?.leave();
 		connection.current = null;
+		// Out of the room: no round, so its timers stop.
+		roundRef.current = null;
+		setRoom(NOBODY);
 		others.current.clear();
 		go('title');
 	};
@@ -558,7 +579,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	useEffect(() => {
 		if (!isCaptain || !round) return;
 		placed.current = [...boxes.current];
-		nextBox.current = Math.max(nextBox.current, ...boxes.current.map((b) => b.id + 1));
+		// A number is never given twice: not one on the map, nor one already given or asked for, or
+		// a box given under the old captain would be taken for a gift already seen.
+		for (const taken of [...boxes.current.map((b) => b.id), ...seenGifts.current, ...asked.current])
+			nextBox.current = Math.max(nextBox.current, taken + 1);
 		const timer = window.setInterval(() => {
 			const here = scene.current;
 			if (!here || here.track || winnerRef.current !== null) return;
@@ -620,13 +644,15 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 	};
 
 	/** The others' shots, and this player's Spiral or Beam, each in its shooter's colour. */
-	const shotsSeen = (): FightShot[] => {
-		const colours = new Map(roomRef.current.players.map((p) => [p.id, playerColour(p)]));
-		return [...shots.current, ...myStreams.current].map((s) => ({
-			x: s.x,
-			y: s.y,
-			colour: colours.get(s.from) ?? C.white,
-		}));
+	const shotsSeen = (): FightShots => {
+		const players = roomRef.current.players;
+		return {
+			lists: [shots.current, myStreams.current],
+			colourOf: (from) => {
+				const p = players.find((q) => q.id === from);
+				return p ? playerColour(p) : C.white;
+			},
+		};
 	};
 
 	/** Has this player just come out on its pad, so that nothing can down it yet? */
@@ -678,8 +704,8 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			// The canvas moves between the window and the phone's full screen: draw on the current one.
 			const ctx = canvas.current?.getContext('2d');
 			if (!here || !race.current || !ctx) return;
-			// No keyboard on a phone, so nothing to lose focus: it never pauses for that.
-			const awake = focusedRef.current || touchRef.current;
+			// No keyboard on a phone, so nothing to lose focus: it only pauses out of sight.
+			const awake = isAwake(focusedRef.current);
 			const together = phaseRef.current === 'round';
 			// Once someone has won, the fight stands still behind the score.
 			const over = together && winnerRef.current !== null;
@@ -814,7 +840,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					shield,
 					together ? othersAt(now, here.cave) : [],
 					together ? mine() : null,
-					together ? shotsSeen() : [],
+					together ? shotsSeen() : undefined,
 					together ? (map) => drawBoxes(map, boxes.current, tick) : undefined,
 				);
 				if (together) {
@@ -837,7 +863,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			const { track: current, cave } = here;
 			const time = formatTime(race.current.time);
 			const text = current
-				? `${current.name} · ${copy.game.gate(race.current.passed + 1, cave.gates.length)} · ${time}`
+				? `${current.name} · ${copy.thrustIssues.gate(race.current.passed + 1, cave.gates.length)} · ${time}`
 				: `${here.name} · ${time}`;
 			// The score bar comes and goes with the screens: write into each new one too.
 			if (status.current && (text !== shown || status.current !== shownIn)) {
@@ -861,7 +887,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			? ['next', 'again', 'caves']
 			: ['again', 'caves'];
 	const afterLabel = (what: After) =>
-		what === 'next' ? copy.game.after.next(nextTrack?.name ?? '') : copy.game.after[what];
+		what === 'next'
+			? copy.thrustIssues.after.next(nextTrack?.name ?? '')
+			: copy.thrustIssues.after[what];
 
 	const movePick = (step: number) => setPick((pick + step + after.length) % after.length);
 
@@ -896,13 +924,19 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		const next = { ...cheatsRef.current, [cheat]: !cheatsRef.current[cheat] };
 		cheatsRef.current = next;
 		setCheats(next);
-		setNote(copy.game.cheats[cheat](next[cheat]));
+		setNote(copy.thrustIssues.cheats[cheat](next[cheat]));
 		play('cheat', next[cheat]);
 		window.clearTimeout(noteTimer.current);
 		noteTimer.current = window.setTimeout(() => setNote(null), 3000);
 	};
 
-	useEffect(() => () => window.clearTimeout(noteTimer.current), []);
+	useEffect(
+		() => () => {
+			window.clearTimeout(noteTimer.current);
+			for (const timer of timers.current) window.clearTimeout(timer);
+		},
+		[],
+	);
 
 	/** The menus, from the keyboard or the phone's buttons: the title, the caves and the results. */
 	const menu = (action: MenuAction) => {
@@ -992,21 +1026,6 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 		}
 	};
 
-	/** Keys for the menus. Escape on the title does nothing: the window has its own close button. */
-	const MENU_KEYS: Record<string, MenuAction> = {
-		ArrowUp: 'up',
-		KeyW: 'up',
-		ArrowDown: 'down',
-		KeyS: 'down',
-		ArrowLeft: 'left',
-		KeyA: 'left',
-		ArrowRight: 'right',
-		KeyD: 'right',
-		Enter: 'fly',
-		Space: 'fly',
-		Escape: 'back',
-	};
-
 	const onKeyDown = (event: KeyboardEvent) => {
 		// A browser lets sound start only from a key or a tap.
 		wake();
@@ -1091,7 +1110,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 
 	/** The map for the next fight, as everyone in the lobby sees it, and the players' colours. */
 	const lobbyPick = isCaptain ? myPick : heardPick;
-	const colours = roomState.players.map(playerColour);
+	const colours = useMemo(() => roomState.players.map(playerColour), [roomState.players]);
 
 	/** A player's name and colour, by their number in the room. */
 	const nameOf = (id: number) => playerOf(roomState, id)?.name ?? '';
@@ -1115,7 +1134,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 
 	/** What the lobby's keys do, for whoever is reading it. */
 	const lobbyHint = (() => {
-		const room = copy.game.room;
+		const room = copy.thrustIssues.room;
 		if (!inRoom && roomState.status !== 'connecting') return touch ? room.tapRetry : room.retry;
 		if (isCaptain) {
 			if (round) return touch ? room.tapEnd : room.end;
@@ -1129,9 +1148,12 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			<canvas ref={canvas} width={VIEW.width} height={VIEW.height} />
 			{phase === 'title' && (
 				<div className="game__menu">
-					<h3 className="game__title">{copy.game.title}</h3>
-					<p className="game__subtitle">{copy.game.subtitle}</p>
-					<ol className="game__tracks game__tracks--short" aria-label={copy.game.modes.label}>
+					<h3 className="game__title">{copy.thrustIssues.title}</h3>
+					<p className="game__subtitle">{copy.thrustIssues.subtitle}</p>
+					<ol
+						className="game__tracks game__tracks--short"
+						aria-label={copy.thrustIssues.modes.label}
+					>
 						{TITLE_ROWS.map((m, i) => (
 							// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
 							<li
@@ -1141,29 +1163,31 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 								onClick={() => pickTitle(m)}
 							>
 								<span>{i === mode ? '>' : ''}</span>
-								<span>{m === 'sound' ? copy.game.sound(!quiet) : copy.game.modes[m]}</span>
+								<span>
+									{m === 'sound' ? copy.thrustIssues.sound(!quiet) : copy.thrustIssues.modes[m]}
+								</span>
 							</li>
 						))}
 					</ol>
 					<p className="game__hint">
-						{note ?? (touch ? copy.game.after.tapHint : copy.game.after.hint)}
+						{note ?? (touch ? copy.thrustIssues.after.tapHint : copy.thrustIssues.after.hint)}
 					</p>
 					{!touch && (
 						<p className="game__keys">
-							{copy.game.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
+							{copy.thrustIssues.keys.map(([key, action]) => `${key} ${action}`).join('   ')}
 						</p>
 					)}
 				</div>
 			)}
 			{phase === 'join' && (
 				<div className="game__menu">
-					<h3 className="game__title">{copy.game.modes.multi}</h3>
+					<h3 className="game__title">{copy.thrustIssues.modes.multi}</h3>
 					<label className="game__field">
-						<span>{copy.game.room.roomName}</span>
+						<span>{copy.thrustIssues.room.roomName}</span>
 						<input
 							ref={roomField}
 							className="game__name game__name--room"
-							aria-label={copy.game.room.roomName}
+							aria-label={copy.thrustIssues.room.roomName}
 							value={roomName}
 							maxLength={ROOM_MAX}
 							autoComplete="off"
@@ -1173,11 +1197,11 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						/>
 					</label>
 					<label className="game__field">
-						<span>{copy.game.room.name}</span>
+						<span>{copy.thrustIssues.room.name}</span>
 						<input
 							ref={nameField}
 							className="game__name"
-							aria-label={copy.game.room.name}
+							aria-label={copy.thrustIssues.room.name}
 							value={name}
 							maxLength={NAME_MAX}
 							autoComplete="nickname"
@@ -1185,25 +1209,27 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 							onChange={(event) => setName(typedName(event.target.value))}
 						/>
 					</label>
-					<p className="game__hint">{touch ? copy.game.room.tapJoin : copy.game.room.joinHint}</p>
+					<p className="game__hint">
+						{touch ? copy.thrustIssues.room.tapJoin : copy.thrustIssues.room.joinHint}
+					</p>
 				</div>
 			)}
 			{phase === 'lobby' && (
 				<div className="game__menu lobby">
 					<div className="lobby__head">
-						<h3 className="game__title">{copy.game.room.lobby}</h3>
+						<h3 className="game__title">{copy.thrustIssues.room.lobby}</h3>
 						<span>
 							{inRoom
-								? copy.game.room.count(roomState.players.length, MAX_PLAYERS)
-								: copy.game.room.status[
+								? copy.thrustIssues.room.count(roomState.players.length, MAX_PLAYERS)
+								: copy.thrustIssues.room.status[
 										roomState.status === 'in' ? 'connecting' : roomState.status
 									]}
 						</span>
 					</div>
-					<ol className="lobby__players" aria-label={copy.game.room.lobby}>
+					<ol className="lobby__players" aria-label={copy.thrustIssues.room.lobby}>
 						{scored && (
 							<li className="lobby__kd-head" aria-hidden="true">
-								<span className="lobby__kd">{copy.game.room.kd}</span>
+								<span className="lobby__kd">{copy.thrustIssues.room.kd}</span>
 							</li>
 						)}
 						{Array.from({ length: MAX_PLAYERS }, (_, i) => {
@@ -1217,7 +1243,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 									<ShipIcon colour={colour} />
 									<span className="truncate" style={{ color: colour }}>
 										{p.name}
-										{p.id === roomState.captain && ` (${copy.game.room.captain})`}
+										{p.id === roomState.captain && ` (${copy.thrustIssues.room.captain})`}
 									</span>
 									<span className="lobby__kd">
 										{scored ? kd(s?.kills ?? 0, s?.deaths ?? 0) : ''}
@@ -1227,9 +1253,9 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						})}
 					</ol>
 					<div className="lobby__choice">
-						{inRoom && round && <p className="game__subtitle">{copy.game.room.roundOn}</p>}
+						{inRoom && round && <p className="game__subtitle">{copy.thrustIssues.room.roundOn}</p>}
 						{inRoom && round && isCaptain && (
-							<p className="lobby__act is-selected">{`> ${copy.game.room.endRound}`}</p>
+							<p className="lobby__act is-selected">{`> ${copy.thrustIssues.room.endRound}`}</p>
 						)}
 						{inRoom && !round && (
 							<>
@@ -1238,10 +1264,10 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 										key={choice}
 										className={`lobby__pick${isCaptain && LOBBY_ROWS[row] === choice ? ' is-selected' : ''}`}
 									>
-										<span>{copy.game.room.choices[choice]}</span>
+										<span>{copy.thrustIssues.room.choices[choice]}</span>
 										<span>{isCaptain ? '<' : ''}</span>
 										<span className="truncate">
-											{lobbyPick ? picked(lobbyPick, choice) : copy.game.room.noPick}
+											{lobbyPick ? picked(lobbyPick, choice) : copy.thrustIssues.room.noPick}
 										</span>
 										<span>{isCaptain ? '>' : ''}</span>
 									</p>
@@ -1255,7 +1281,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 											className={`lobby__act${LOBBY_ROWS[row] === choice ? ' is-selected' : ''}`}
 										>
 											{LOBBY_ROWS[row] === choice ? '> ' : ''}
-											{copy.game.room.choices[choice]}
+											{copy.thrustIssues.room.choices[choice]}
 										</p>
 									))}
 							</>
@@ -1266,7 +1292,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			)}
 			{phase === 'caves' && (
 				<div className="game__menu">
-					<ol className="game__tracks" aria-label={copy.game.caves}>
+					<ol className="game__tracks" aria-label={copy.thrustIssues.caves}>
 						{tracks.map((t, i) => {
 							const open = isUnlocked(i, bests, anyOrder, healed);
 							const time = bests[t.id];
@@ -1282,9 +1308,13 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 								>
 									<span>{i === index ? '>' : ''}</span>
 									<span className="truncate">{t.name}</span>
-									<span>{copy.game.kinds[t.kind]}</span>
+									<span>{copy.thrustIssues.kinds[t.kind]}</span>
 									<span className="game__time">
-										{open ? (time === undefined ? '–' : formatTime(time)) : copy.game.locked}
+										{open
+											? time === undefined
+												? '–'
+												: formatTime(time)
+											: copy.thrustIssues.locked}
 									</span>
 								</li>
 							);
@@ -1294,25 +1324,28 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						{note ??
 							(isUnlocked(index, bests, anyOrder, healed)
 								? touch
-									? copy.game.tap
-									: copy.game.choose
-								: copy.game.lockedNote)}
+									? copy.thrustIssues.tap
+									: copy.thrustIssues.choose
+								: copy.thrustIssues.lockedNote)}
 					</p>
 				</div>
 			)}
 			{(phase === 'playing' || phase === 'round') && !focused && !touch && (
 				<div className="game__menu">
-					<h3 className="game__title">{copy.game.paused.title}</h3>
-					<p className="game__subtitle">{copy.game.paused.line}</p>
+					<h3 className="game__title">{copy.thrustIssues.paused.title}</h3>
+					<p className="game__subtitle">{copy.thrustIssues.paused.line}</p>
 				</div>
 			)}
 			{phase === 'finished' && result && (
 				<div className="game__menu">
-					<h3 className="game__title">{copy.game.finished(formatTime(result.time))}</h3>
+					<h3 className="game__title">{copy.thrustIssues.finished(formatTime(result.time))}</h3>
 					<p className="game__subtitle">
-						{result.best ? copy.game.newBest : copy.game.best(bestTime)}
+						{result.best ? copy.thrustIssues.newBest : copy.thrustIssues.best(bestTime)}
 					</p>
-					<ol className="game__tracks game__tracks--short" aria-label={copy.game.after.label}>
+					<ol
+						className="game__tracks game__tracks--short"
+						aria-label={copy.thrustIssues.after.label}
+					>
 						{after.map((what, i) => (
 							// biome-ignore lint/a11y/useKeyWithClickEvents: the game screen handles the keyboard
 							<li
@@ -1329,27 +1362,31 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 							</li>
 						))}
 					</ol>
-					<p className="game__hint">{touch ? copy.game.after.tapHint : copy.game.after.hint}</p>
+					<p className="game__hint">
+						{touch ? copy.thrustIssues.after.tapHint : copy.thrustIssues.after.hint}
+					</p>
 				</div>
 			)}
 			{phase === 'round' && winner === null && reversedBy !== null && (
 				<p className="game__reversed">
-					<span style={{ color: C.reverse }}>{copy.game.room.reversed}</span> {copy.game.room.by}{' '}
+					<span style={{ color: C.reverse }}>{copy.thrustIssues.room.reversed}</span>{' '}
+					{copy.thrustIssues.room.by}{' '}
 					<span style={{ color: colourOf(reversedBy) }}>{nameOf(reversedBy)}</span>
 				</p>
 			)}
 			{phase === 'round' && winner === null && shotBy !== null && (
 				<div className="game__menu">
-					<h3 className="game__title">{copy.game.room.shotDown}</h3>
+					<h3 className="game__title">{copy.thrustIssues.room.shotDown}</h3>
 					<p className="game__subtitle">
-						{copy.game.room.by} <span style={{ color: colourOf(shotBy) }}>{nameOf(shotBy)}</span>
+						{copy.thrustIssues.room.by}{' '}
+						<span style={{ color: colourOf(shotBy) }}>{nameOf(shotBy)}</span>
 					</p>
 				</div>
 			)}
 			{phase === 'round' && winner !== null && (
 				<div className="game__menu">
 					<h3 className="game__title" style={{ color: colourOf(winner) }}>
-						{copy.game.room.wins(nameOf(winner))}
+						{copy.thrustIssues.room.wins(nameOf(winner))}
 					</h3>
 					<ScoreTable
 						rows={ranked(score, round?.players ?? []).flatMap((id) => {
@@ -1364,13 +1401,13 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 									]
 								: [];
 						})}
-						labels={copy.game.room.scoreLabels}
+						labels={copy.thrustIssues.room.scoreLabels}
 					/>
 				</div>
 			)}
 			{phase === 'round' && (
 				<p className="game__hud game__hud--fight">
-					<span>{copy.game.room.firstTo(FIRST_TO)}</span>
+					<span>{copy.thrustIssues.room.firstTo(FIRST_TO)}</span>
 					{leaders.map((id) => (
 						<span key={id} style={{ color: colourOf(id) }}>
 							{`${nameOf(id)} ${score.get(id)?.kills ?? 0}`}
@@ -1384,14 +1421,14 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					<span ref={status} />
 					{phase === 'round' ? (
 						<span style={{ color: myColour }}>
-							{copy.game.room.killsDeaths(
+							{copy.thrustIssues.room.killsDeaths(
 								score.get(roomState.you)?.kills ?? 0,
 								score.get(roomState.you)?.deaths ?? 0,
 							)}
 						</span>
 					) : (
 						<span className="game__best">
-							{cheats.god ? copy.game.cheats.hud : copy.game.best(bestTime)}
+							{cheats.god ? copy.thrustIssues.cheats.hud : copy.thrustIssues.best(bestTime)}
 						</span>
 					)}
 				</p>
@@ -1406,7 +1443,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: the game takes the keyboard while focused
 			tabIndex={0}
 			role="application"
-			aria-label={copy.game.title}
+			aria-label={copy.thrustIssues.title}
 			onKeyDown={onKeyDown}
 			onKeyUp={onKeyUp}
 			onPointerDown={wake}
@@ -1419,13 +1456,14 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 					onPress={press}
 					onExit={() => os.minimize(id)}
 					screen={padScreen}
+					buttons={copy.thrustIssues.buttons}
 				>
 					{stageEl}
 				</Gamepad>
 			) : (
 				stageEl
 			)}
-			{touch && portrait && <TurnSideways words={copy.game.rotate} />}
+			{touch && portrait && <TurnSideways words={copy.thrustIssues.rotate} />}
 		</div>
 	);
 }

@@ -1,6 +1,7 @@
 // Thrust Issues' sound effects: which ones a step of the game makes, and how each one goes, on
 // the games' chip (chip.ts). See docs/adr/0009-game-gravity-flyer.md ("Sound effects")
-import { beep, held, hiss, note, run, soon, type Voice } from './chip';
+import { beep, held, hiss, note, run, soon, type Voice } from '../chip';
+import { DT } from '../frame';
 import type { Package } from './packages';
 import { type Race, TURRET } from './race';
 import { PHYSICS, type Ship } from './ship';
@@ -311,7 +312,7 @@ export function heard(before: Race, after: Race): Sound[] {
 	if (doors > 0) sounds.push(['door']);
 	if (turrets > 0) sounds.push(['turretOut']);
 	// A bullet that went without fading, and not into a switch or a turret, went into rock.
-	const faded = before.bullets.filter((b) => b.life - 1 / 60 <= 0).length;
+	const faded = before.bullets.filter((b) => b.life - DT <= 0).length;
 	const gone = before.bullets.length + (fired ? 1 : 0) - faded - after.bullets.length;
 	if (gone > doors + turrets) sounds.push(['rock']);
 

@@ -1,4 +1,4 @@
-import { Fragment, type MouseEvent, type PointerEvent, useRef } from 'react';
+import { Fragment, type MouseEvent, memo, type PointerEvent, useRef } from 'react';
 import { type FsNode, fileName } from '../os/fs';
 import { useOs } from '../os/os';
 import { Icon, type IconName } from './Icon';
@@ -49,7 +49,7 @@ interface Press {
  * A real link, so it works without JavaScript and can be opened in a new tab.
  * Mouse: click selects, double-click opens, drag moves. Touch and keyboard: one tap or Enter opens.
  */
-export function FileIcon({
+export const FileIcon = memo(function FileIcon({
 	node,
 	selected,
 	onSelect,
@@ -141,4 +141,4 @@ export function FileIcon({
 			</span>
 		</a>
 	);
-}
+});

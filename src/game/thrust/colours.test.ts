@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { shipColour } from './colours';
+import { playerColour } from './colours';
+
+const shipColour = (hue: number, shade = 0) => playerColour({ colour: hue, shade });
 
 /** How bright a colour looks, 0 (black) to 1 (white): WCAG's relative luminance. */
 const luminance = (hex: string): number => {
@@ -11,6 +13,11 @@ const luminance = (hex: string): number => {
 };
 
 describe("a ship's colour", () => {
+	it('is the same colour every time it is asked for', () => {
+		expect(shipColour(200, 1)).toBe(shipColour(200, 1));
+		expect(shipColour(200, 1)).not.toBe(shipColour(200, 0));
+	});
+
 	it('is a colour for every hue, in both shades', () => {
 		for (const shade of [0, 1])
 			for (let hue = 0; hue < 360; hue++) expect(shipColour(hue, shade)).toMatch(/^#[0-9a-f]{6}$/);

@@ -3,20 +3,22 @@
 
 import { copy } from '../../content/copy';
 import { isStill } from '../../ui/media';
+import { VIEW } from '../frame';
 import {
 	type Actor,
 	aiScale,
 	beaten,
 	bodyOf,
 	chamberOf,
+	eyeOf,
 	gazeOf,
 	isBoss,
 	isRecruiter,
+	keeperOf,
 	opening,
 	PACE,
 	QUEUE,
 	queueLength,
-	reachOf,
 	SCALE,
 	shown,
 	stompsOf,
@@ -146,7 +148,7 @@ import {
 } from './art';
 import { MAP_SIZE, mapGround, NAME_SPOTS, SEA_COLOUR, smallCheck, stars } from './atlas';
 import { BOX, type Hero, heightOf, MOVE } from './hero';
-import { type Level, type Theme, TILE, tileAt, zoneAt } from './level';
+import { indexOf, type Kind, type Level, type Theme, TILE, tileAt, zoneAt } from './level';
 import { LIFT, platformsAt, swingOf } from './lifts';
 import { type Fixed, isFixedAt, PLACES, type Trip, walking, whereOn } from './map';
 import {
@@ -180,8 +182,6 @@ const platformsOf = (theme: Theme) =>
 			: theme === 'backend'
 				? JUNGLE_PLATFORMS
 				: PLATFORMS;
-
-export const VIEW = { width: 320, height: 200 } as const;
 
 const painter =
 	(ctx: CanvasRenderingContext2D, dx = 0, dy = 0): Rect =>
@@ -231,7 +231,7 @@ export function paintLevel(level: Level): HTMLCanvasElement {
 			liftDoor(rect, way.x, way.y + TILE, TILE * 2, true);
 			liftDoor(rect, way.to.x, way.to.y + TILE, TILE * 2, false);
 			const { sign } = zoneAt(level, way.to.x);
-			if (sign) label(rect, copy.superGame.floors[sign], way.to.x + TILE, way.to.y - 34, 'neutral');
+			if (sign) label(rect, copy.superAle.floors[sign], way.to.x + TILE, way.to.y - 34, 'neutral');
 		}
 		for (let col = 0; col < level.cols; col++) {
 			const scenery = SCENERY[zoneAt(level, col * TILE).theme];
@@ -319,9 +319,9 @@ const poseOf = (play: Play, tick: number): Pose => {
 	return Math.abs(play.hero.vx) > 8 && Math.floor(tick / 8) % 2 === 0 ? 'walk' : 'stand';
 };
 
-const names = copy.superGame.names;
+const names = copy.superAle.names;
 /** Whether the visitor's system asks for less motion: then nothing moves that does not have to. */
-const STILL = isStill();
+export const STILL = isStill();
 const SHOTS = {
 	bug,
 	event,
@@ -384,10 +384,10 @@ function nameOf(actor: Actor): string {
 		const open = actor.mode === 'warm' || actor.mode === 'charge';
 		return `${names.endpoint} ${open ? 409 : 200}`;
 	}
-	if (actor.kind === 'k8s' && actor.mode === 'pending') return copy.superGame.pending;
-	if (actor.kind === 'mgmt' && actor.mode === 'pending') return copy.superGame.onCall;
-	if (actor.kind === 'mgmt' && actor.mode === 'down') return copy.superGame.givenIn;
-	if (actor.kind === 'ai' && actor.mode === 'pending') return copy.superGame.thinking;
+	if (actor.kind === 'k8s' && actor.mode === 'pending') return copy.superAle.pending;
+	if (actor.kind === 'mgmt' && actor.mode === 'pending') return copy.superAle.onCall;
+	if (actor.kind === 'mgmt' && actor.mode === 'down') return copy.superAle.givenIn;
+	if (actor.kind === 'ai' && actor.mode === 'pending') return copy.superAle.thinking;
 	// In capitals: the alphabet's small x is a times sign, and Explorer has one in it.
 	return names[actor.kind as keyof typeof names].toUpperCase();
 }
@@ -397,7 +397,7 @@ function nameOf(actor: Actor): string {
  * and in the building, a line about where he is. Stomped, a word on his way out.
  */
 function offerOf(actor: Actor, theme: Theme): string {
-	const { offers, hell, lift, stomped } = copy.superGame.recruiter;
+	const { offers, hell, lift, stomped } = copy.superAle.recruiter;
 	if (actor.size === 1) return stomped;
 	if (actor.step % 3 === 1 && theme === 'hell') return hell;
 	if (actor.step % 3 === 1 && theme === 'office') return lift;
@@ -436,7 +436,7 @@ export function drawActor(
 	if (actor.kind === 'pinger') {
 		const part = shown(actor);
 		if (part <= 0 || !seen) return;
-		const words = { ...copy.superGame.recruiter.card, offer: offerOf(actor, theme) };
+		const words = { ...copy.superAle.recruiter.card, offer: offerOf(actor, theme) };
 		// How see-through it is while it fades is the picture's business (`drawFrame`).
 		const off = actor.rise ? (1 - part) * 16 : (1 - part) * -24;
 		offerCard(rect, actor.x, actor.y + Math.round(off), words);
@@ -487,7 +487,9 @@ export function drawActor(
 	// it is pending. Its gaze, while it looks, is a beam down to the floor.
 	if (actor.kind === 'k8s') {
 		const ground = actor.home.y + TILE;
-		if (actor.mode === 'high') gazeBeam(rect, actor.x + 20, actor.y + 14, gazeOf(actor), ground);
+		// The beam starts at the bottom of the eye.
+		const eye = eyeOf(actor);
+		if (actor.mode === 'high') gazeBeam(rect, eye.x, eye.y + 5, gazeOf(actor), ground);
 		eyeTower(rect, actor.x, actor.y, ground, 1, actor.mode !== 'pending', tick);
 		plate(rect, nameOf(actor), actor.x + 20, actor.y - 44, 'enemy');
 		if (actor.mode !== 'wait' && !beaten(actor))
@@ -505,10 +507,10 @@ export function drawActor(
 	// alert: out of nowhere, with its name over it, and what it is about this time.
 	if (actor.kind === 'piranha') {
 		if (actor.mode === 'down') return;
-		const fish = actor.mode === 'charge' ? [...PIRANHA].reverse() : PIRANHA;
+		const fish = actor.mode === 'charge' ? upsideDown(PIRANHA) : PIRANHA;
 		const out = Math.min(Math.max(Math.ceil(actor.home.y + 2 - actor.y), 0), fish.length);
 		sprite(rect, fish.slice(0, out), actor.x, actor.y);
-		const { alerts } = copy.superGame;
+		const { alerts } = copy.superAle;
 		const jumps = Math.floor((actor.clock + (actor.home.x / TILE) * 0.45) / PACE.piranhaEvery);
 		const about = alerts[(Math.floor(actor.home.x / TILE) + jumps) % alerts.length] ?? '';
 		plate(rect, names.piranha, actor.x + 2, actor.y - LABEL_GAP - 9, 'enemy');
@@ -568,9 +570,9 @@ export function drawActor(
 		if (actor.mode === 'wait') spinner(rect, middle, actor.y - LABEL_GAP - 8, tick);
 		else speedLines(rect, actor.dir > 0 ? actor.x - 14 : actor.x + TILE * 2 + 2, actor.y);
 	}
-	// Sub-agents go unnamed. Docker's whales, the pen's and Kubernetes's, are named like everyone
-	// else (owner: "it's quite obvious, but I would add it anyway"). Flat on the floor, PHP's name
-	// comes down with him.
+	// Sub-agents go unnamed. Kubernetes's whales are named like everyone else, as the stream's are
+	// (owner: "it's quite obvious, but I would add it anyway"). Flat on the floor, PHP's name comes
+	// down with him.
 	if (actor.kind === 'agent') return;
 	const drop = actor.mode === 'down' ? TILE / 2 : 0;
 	plate(rect, nameOf(actor), middle, actor.y - rise - LABEL_GAP + drop, 'enemy');
@@ -584,18 +586,11 @@ export function drawActor(
  * awake and he is in its arena, it holds still on the arena, so the whole fight is on screen.
  */
 function cameraOf(level: Level, play: Play): { x: number; y: number } {
-	const zone = zoneAt(level, play.hero.x + BOX.width / 2);
+	const hero = play.hero.x + BOX.width / 2;
+	const zone = zoneAt(level, hero);
 	// Only while he is in the arena with it: wherever he is, he is on screen.
-	const boss = play.actors.find(
-		(actor) =>
-			isBoss(actor) &&
-			!beaten(actor) &&
-			actor.mode !== 'wait' &&
-			Math.abs(play.hero.x + BOX.width / 2 - chamberOf(actor)) <= reachOf(actor) + TILE,
-	);
-	const middle = boss
-		? chamberOf(boss) - VIEW.width / 2
-		: play.hero.x + BOX.width / 2 - VIEW.width / 2;
+	const boss = keeperOf(play.actors, hero);
+	const middle = (boss ? chamberOf(boss) : hero) - VIEW.width / 2;
 	return {
 		x: Math.round(Math.min(Math.max(middle, zone.from), zone.to - VIEW.width)),
 		y: Math.round(play.look),
@@ -653,7 +648,7 @@ function drawRelease(
 	ctx.drawImage(head, x, y + bow);
 	const lit = Math.floor(tick / (16 - near * 10)) % 4 === 0 ? ROBOT_EYES.flare : ROBOT_EYES.lit;
 	robotEyes(painter(ctx, -x, -y - bow), dead ? ROBOT_EYES.off : STILL ? ROBOT_EYES.lit : lit);
-	robotChest(painter(ctx, -x, -y), copy.superGame.release, dead ? null : 90 + Math.round(near * 9));
+	robotChest(painter(ctx, -x, -y), copy.superAle.release, dead ? null : 90 + Math.round(near * 9));
 }
 
 export function drawFrame(
@@ -699,37 +694,43 @@ export function drawFrame(
 	ctx.drawImage(picture, -cam.x, -cam.y);
 
 	const rect = painter(ctx, cam.x, cam.y);
-	level.tiles.forEach((tile, index) => {
-		if (tile !== 'note' && tile !== 'broken') return;
-		const x = (index % level.cols) * TILE;
-		if (x + TILE < cam.x || x > cam.x + VIEW.width) return;
-		const y = Math.floor(index / level.cols) * TILE;
-		if (tile === 'note') {
-			sprite(rect, play.done.has(index) ? NOTE_DONE : NOTE, x, y);
-			return;
+	// Whether something from `x`, `width` wide, can reach into the picture.
+	const near = (x: number, width = 0) =>
+		x + width > cam.x - REACH && x < cam.x + VIEW.width + REACH;
+	// Sticky notes and broken blocks, in the columns on screen only, row by row as they are written.
+	const first = Math.max(Math.ceil(cam.x / TILE) - 1, 0);
+	const last = Math.min(Math.floor((cam.x + VIEW.width) / TILE), level.cols - 1);
+	for (let row = 0; row < level.rows; row++)
+		for (let col = first; col <= last; col++) {
+			const index = indexOf(level, col, row);
+			const tile = level.tiles[index];
+			if (tile !== 'note' && tile !== 'broken') continue;
+			const x = col * TILE;
+			const y = row * TILE;
+			if (tile === 'note') {
+				sprite(rect, play.done.has(index) ? NOTE_DONE : NOTE, x, y);
+				continue;
+			}
+			const scenery = SCENERY[zoneAt(level, x).theme];
+			// A broken block: its scenery's block, cracked. Landed on, it shakes, then drops out of
+			// the picture; and then it is back.
+			const since = play.shaken.get(index);
+			const age = since === undefined ? 0 : play.time - since;
+			const fall = Math.max(age - BROKEN.hold, 0);
+			const drop = Math.round((MOVE.gravity / 2) * fall * fall);
+			if (drop > VIEW.height) continue;
+			const shake = age > 0 && fall === 0 ? (Math.floor(tick / 3) % 2) * 2 - 1 : 0;
+			// On the jungle's water a piece is a lily pad, drawn from its left end: it sinks where it
+			// is. Up in the air it is a clod like any other, and drops.
+			if ('pad' in scenery && row === level.rows - 2) {
+				const piece = pieceAt(level, col, row);
+				if (piece[0] !== col) continue;
+				scenery.pad(rect, x + shake, y, piece.length * TILE, fall > 0);
+				continue;
+			}
+			scenery.block(rect, x + shake, y + drop);
+			crack(rect, x + shake, y + drop);
 		}
-		const scenery = SCENERY[zoneAt(level, x).theme];
-		// A broken block: its scenery's block, cracked. Landed on, it shakes, then drops out of
-		// the picture; and then it is back.
-		const since = play.shaken.get(index);
-		const age = since === undefined ? 0 : play.time - since;
-		const fall = Math.max(age - BROKEN.hold, 0);
-		const drop = Math.round((MOVE.gravity / 2) * fall * fall);
-		if (drop > VIEW.height) return;
-		const shake = age > 0 && fall === 0 ? (Math.floor(tick / 3) % 2) * 2 - 1 : 0;
-		// On the jungle's water a piece is a lily pad, drawn from its left end: it sinks where it is.
-		// Up in the air it is a clod like any other, and drops.
-		const col = index % level.cols;
-		const row = Math.floor(index / level.cols);
-		if ('pad' in scenery && row === level.rows - 2) {
-			const piece = pieceAt(level, col, row);
-			if (piece[0] !== col) return;
-			scenery.pad(rect, x + shake, y, piece.length * TILE, fall > 0);
-			return;
-		}
-		scenery.block(rect, x + shake, y + drop);
-		crack(rect, x + shake, y + drop);
-	});
 	level.points.forEach((point, index) => {
 		if (play.taken.has(index)) return;
 		if (point.x + TILE < cam.x || point.x > cam.x + VIEW.width) return;
@@ -755,14 +756,16 @@ export function drawFrame(
 	}
 	// Flagpoles: the flag at the bottom until he touches the pole, then on its way up.
 	level.poles.forEach((pole, index) => {
+		if (!near(pole.x)) return;
 		const since = play.raised.get(index);
 		const part = since === undefined ? 0 : Math.min((play.time - since) / RULES.flag, 1);
 		flagPole(rect, pole.x, pole.y + TILE, POLE.height, part);
 	});
 	level.mokas.forEach((moka, index) => {
-		if (!play.mokas.has(index)) sprite(rect, MOKA, moka.x, moka.y);
+		if (!play.mokas.has(index) && near(moka.x)) sprite(rect, MOKA, moka.x, moka.y);
 	});
 	level.people.forEach((person, index) => {
+		if (!near(person.x)) return;
 		// Product, once he has had his word in the lobby, is up in his aeroplane with the board.
 		if (play.met.has(index) && pilotOf(level, zoneAt(level, person.x)) === index) return;
 		// Whatever their size, they stand on their tile's floor, in the middle of it.
@@ -777,7 +780,7 @@ export function drawFrame(
 	});
 	// A swinging light's chain, from the ceiling to wherever the light is now.
 	for (const lift of level.lifts) {
-		if (lift.kind !== 'swing') continue;
+		if (lift.kind !== 'swing' || !near(lift.x)) continue;
 		const angle = swingOf(lift, play.time);
 		chain(
 			rect,
@@ -789,12 +792,14 @@ export function drawFrame(
 	}
 	// A deadline clock's hand of fire: bigger the further out.
 	for (const clock of level.clocks)
-		handOf(clock, play.time - play.still).forEach((ball, index) => {
-			fireball(rect, ball.x, ball.y, index < 2 ? 2 : CLOCK.size / 2);
-		});
+		if (near(clock.x))
+			handOf(clock, play.time - play.still).forEach((ball, index) => {
+				fireball(rect, ball.x, ball.y, index < 2 ? 2 : CLOCK.size / 2);
+			});
 	// What moves, and whether each is on its way back: a tortoise looks where it is going.
 	const justNow = platformsAt(level, play.time - 0.1);
 	platformsAt(level, play.time).forEach((platform, index) => {
+		if (!near(platform.x, platform.width)) return;
 		const platforms = platformsOf(zoneAt(level, platform.x).theme);
 		const back = platform.x < (justNow[index]?.x ?? platform.x);
 		// A whale is out of the forge only as far as it has come out of its mouth.
@@ -838,15 +843,15 @@ export function drawFrame(
 					play.hero.y + heightOf(play.hero) > floor - up;
 			}
 			const tokens = awake ? Math.floor(play.time * TOKEN_RATE) : 4_000_000_000;
-			label(rect, copy.superGame.tokens(tokens), cam.x + VIEW.width / 2, cam.y + 22, 'neutral');
-			if (fooled) speech(rect, copy.superGame.madeUp, middle, actor.y - LABEL_GAP - 10, view);
+			label(rect, tokensOf(tokens), cam.x + VIEW.width / 2, cam.y + 22, 'neutral');
+			if (fooled) speech(rect, copy.superAle.madeUp, middle, actor.y - LABEL_GAP - 10, view);
 		}
+		// Off the picture, nobody but a boss reaches into it: a boss's arena, its beam and its bill do.
+		if (!isBoss(actor) && !near(actor.x)) continue;
 		// Which of its kind it is, left to right as they are written: a flock's letters, a batch's
 		// numbers.
 		const origin = actor.kind === 'service' ? actor.step || actor.home.x : actor.home.x;
-		const nth = level.spawns.filter(
-			(other) => other.kind === actor.kind && other.x < origin,
-		).length;
+		const nth = nthOf(level, actor.kind, origin);
 		// A container on its way: only its portal, for now.
 		if (opening(actor)) {
 			const body = bodyOf(actor);
@@ -898,7 +903,7 @@ export function drawFrame(
 		// A job offer can be landed on: it has wind behind it, white, and his words on it.
 		if (shot.kind === 'offer') {
 			fireTail(rect, shot.x + 3, shot.y + 4, shot.vx, shot.vy, tick, WIND_TAIL);
-			wordPlate(rect, copy.superGame.thrown.offer, shot.x + 3, shot.y, OFFER_BLUE);
+			wordPlate(rect, copy.superAle.thrown.offer, shot.x + 3, shot.y, OFFER_BLUE);
 			continue;
 		}
 		// Whatever hurts has a flame behind it. A container on its way back hurts nobody.
@@ -909,8 +914,8 @@ export function drawFrame(
 			laser(rect, shot.x, shot.y, shot.vx / pace, shot.vy / pace);
 		} else if (shot.kind === 'p0' || shot.kind === 'urgent' || shot.kind === 'sorry') {
 			const colour = shot.kind === 'sorry' ? PLATE.sorry : PLATE.priority;
-			wordPlate(rect, copy.superGame.thrown[shot.kind], shot.x + 3, shot.y, colour);
-		} else if (shot.kind === 'oom') wordBall(rect, shot.x, shot.y, copy.superGame.thrown.oom);
+			wordPlate(rect, copy.superAle.thrown[shot.kind], shot.x + 3, shot.y, colour);
+		} else if (shot.kind === 'oom') wordBall(rect, shot.x, shot.y, copy.superAle.thrown.oom);
 		else SHOTS[shot.kind](rect, shot.x, shot.y, tick);
 	}
 
@@ -932,14 +937,14 @@ export function drawFrame(
 		}
 		if (age < RULES.wave) debugWave(rect, play.debug.x, play.debug.y, age / RULES.wave);
 		const part = play.debug.left / play.debug.length;
-		debugBanner(painter(ctx), VIEW.width, copy.superGame.debugging, part);
+		debugBanner(painter(ctx), VIEW.width, copy.superAle.debugging, part);
 	}
 
 	// Internet Explorer's window, over everything but him, debugging's dots and wave
 	// included (owner: nothing written on its button): nothing moves while it is up.
 	if (play.crash) {
-		const { ok, says } = copy.superGame.crash;
-		const title = copy.superGame.names.explorer;
+		const { ok, says } = copy.superAle.crash;
+		const title = copy.superAle.names.explorer;
 		const lines = says[play.crash.nth % says.length] ?? [];
 		crashWindow(painter(ctx), VIEW.width, VIEW.height, { title, ok, lines, ready: okReady(play) });
 	}
@@ -951,7 +956,7 @@ export function drawFrame(
 	const top = hero.y - BOX.dy;
 	// What he has just got, over his head: floating up, and fading.
 	if (play.cheer && play.state === 'playing' && !play.crash) {
-		const word = copy.superGame.cheers[play.cheer.word];
+		const word = copy.superAle.cheers[play.cheer.word];
 		const part = play.cheer.age / RULES.cheer;
 		const x = Math.round(hero.x + BOX.width / 2 - widthOf(word) / 2);
 		const y = Math.round(top - 10 - part * 22);
@@ -963,7 +968,7 @@ export function drawFrame(
 	// Dead, whatever it was that got him: he hops up, upside down, and drops off the screen.
 	if (play.state === 'fell') {
 		const since = play.gone;
-		sprite(rect, [...rows].reverse(), left, top - TUMBLE.hop * since + TUMBLE.drop * since * since);
+		sprite(rect, upsideDown(rows), left, top - TUMBLE.hop * since + TUMBLE.drop * since * since);
 		return;
 	}
 	// Just hit, he blinks.
@@ -983,6 +988,50 @@ export function drawFrame(
 		sprite(rect, rows, left + dx, top + dy, flip, 1, DEBUG_GLOW[turn]);
 	const dim = remaining < DEBUG_ENDING && Math.floor(tick / pace) % 2 === 1;
 	sprite(rect, rows, left, top, flip, 1, dim ? undefined : DEBUG_FLASH[turn]);
+}
+
+/**
+ * How far past the picture's edges something can stand and still show in it: the widest name
+ * plate, a recruiter's card, Postgres, a swinging light, a clock's hand, with room to spare.
+ */
+const REACH = 128;
+
+/** Where each kind is written in a level, left to right, worked out once per level. */
+const written = new WeakMap<Level, Map<Kind, number[]>>();
+
+/** How many of `kind` are written left of `x`: which of its kind one is. */
+function nthOf(level: Level, kind: Kind, x: number): number {
+	let byKind = written.get(level);
+	if (!byKind) {
+		byKind = new Map();
+		for (const one of level.spawns) {
+			const xs = byKind.get(one.kind) ?? [];
+			xs.push(one.x);
+			byKind.set(one.kind, xs);
+		}
+		written.set(level, byKind);
+	}
+	let nth = 0;
+	for (const other of byKind.get(kind) ?? []) if (other < x) nth++;
+	return nth;
+}
+
+/** The AI's bill, as words: written again only when the number changes. */
+let bill = { tokens: -1, words: '' };
+const tokensOf = (tokens: number) => {
+	if (tokens !== bill.tokens) bill = { tokens, words: copy.superAle.tokens(tokens) };
+	return bill.words;
+};
+
+/** A picture upside down, turned once and kept. */
+const turned = new WeakMap<readonly string[], readonly string[]>();
+function upsideDown(rows: readonly string[]): readonly string[] {
+	let down = turned.get(rows);
+	if (!down) {
+		down = [...rows].reverse();
+		turned.set(rows, down);
+	}
+	return down;
 }
 
 /** How dim: coming in with the first wave; a wave on top of it, from another moka pot, leaves it. */
@@ -1036,11 +1085,9 @@ export function drawCounter(ctx: CanvasRenderingContext2D) {
 	sprite(rect, LINKEDIN, 3, 1);
 }
 
-type Face = (typeof copy.superGame.talk)[keyof typeof copy.superGame.talk]['face'];
+type Face = (typeof copy.superAle.talk)[keyof typeof copy.superAle.talk]['face'];
 
-/**
- * `painted`: not drawn from rows. `flies`: in the air, whatever the room.
- */
+/** `painted`: not drawn from rows. */
 type Sitter = { rows: readonly string[]; painted?: true };
 
 /**
@@ -1086,7 +1133,7 @@ function meeting(rect: Rect, tick: number, other: Sitter, hero: readonly string[
 
 export function drawCloseUp(ctx: CanvasRenderingContext2D, play: Play, tick = 0) {
 	if (!play.talk) return;
-	const { face } = copy.superGame.talk[play.talk.key];
+	const { face } = copy.superAle.talk[play.talk.key];
 	meeting(painter(ctx), tick, FACES[face], lookOf(play.hero).stand);
 }
 
@@ -1112,7 +1159,7 @@ function drawPlaces(rect: Rect, fixed: Fixed) {
 	for (const place of PLACES) {
 		const name = NAME_SPOTS[place.id];
 		smallCheck(rect, place.x + 12, place.y + 1, isFixedAt(fixed, place));
-		label(rect, copy.superGame.map.places[place.id].name, name.x, name.y, 'neutral');
+		label(rect, copy.superAle.map.places[place.id].name, name.x, name.y, 'neutral');
 	}
 }
 

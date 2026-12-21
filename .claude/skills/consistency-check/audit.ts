@@ -45,15 +45,15 @@ const COLOUR_HOMES = [
 	'src/styles/tokens.css',
 	'src/ui/pixels.tsx',
 	'src/ui/dither.ts',
-	'src/game/themes.ts',
-	'src/game/render.ts',
-	'src/game/paint.ts',
-	'src/game/backdrops.ts', // each backdrop is a picture with its own palette, like a theme
+	'src/game/thrust/themes.ts',
+	'src/game/thrust/colours.ts', // the game's own palette (C, SHIP) and the players' colours
+	'src/game/thrust/render.ts',
+	'src/game/thrust/paint.ts',
+	'src/game/thrust/backdrops.ts', // each backdrop is a picture with its own palette, like a theme
 	'src/game/super/art.ts',
 	'src/game/super/atlas.ts',
 	'src/game/super/overview.ts', // dev-only, not part of the site: its markers have their own palette
 	'src/build/images.ts',
-	'src/content/copy.ts', // theme-color style strings, if any
 ];
 
 // 1. Raw colours outside their homes (in code only hex: rgb() there is our own function).
