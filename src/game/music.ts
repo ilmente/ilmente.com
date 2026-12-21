@@ -205,13 +205,13 @@ export function stepAt({ intro, loop, once }: Score, count: number): Step | unde
  * How loud each voice is. Well under the sound effects and anyone talking (owner: "it tends to
  * drown the sound effects, and… the speaking of people as well"): it is background music.
  */
-const VOLUME: Record<Voice, number> = { lead: 0.055, second: 0.028, bass: 0.125 };
+const VOLUME: Record<Voice, number> = { lead: 0.04, second: 0.02, bass: 0.09 };
 
 const DRUMS: Record<Drum, { from: number; to?: number; time: number; volume: number }> = {
-	thump: { from: 0.12, to: 0.03, time: 0.09, volume: 0.085 },
-	snare: { from: 0.7, to: 0.4, time: 0.08, volume: 0.042 },
-	tick: { from: 1, time: 0.025, volume: 0.018 },
-	tom: { from: 0.22, to: 0.1, time: 0.1, volume: 0.07 },
+	thump: { from: 0.12, to: 0.03, time: 0.09, volume: 0.06 },
+	snare: { from: 0.7, to: 0.4, time: 0.08, volume: 0.03 },
+	tick: { from: 1, time: 0.025, volume: 0.013 },
+	tom: { from: 0.22, to: 0.1, time: 0.1, volume: 0.05 },
 };
 
 /** How far ahead of the clock the steps are handed to the chip, in seconds. */
@@ -221,9 +221,10 @@ const AHEAD = 0.25;
 export interface Jukebox {
 	/**
 	 * To be called again and again while the song should be heard, at least every `AHEAD` seconds:
-	 * the game's loop does. Another score than the last starts from its top.
+	 * the game's loop does. Another score than the last starts from its top. `level` is how loud,
+	 * of what it usually is: less while something should be heard over it.
 	 */
-	play(score: Score): void;
+	play(score: Score, level?: number): void;
 	/** Not now: the song stops within a quarter of a second, and keeps its place. */
 	rest(): void;
 	/** Back to the top, for the next `play`. */
@@ -240,7 +241,7 @@ export function jukebox(): Jukebox {
 	let next: number | null = null;
 	let part: string | null = null;
 	return {
-		play(wanted) {
+		play(wanted, level = 1) {
 			if (wanted !== playing) {
 				playing = wanted;
 				count = 0;
@@ -261,9 +262,12 @@ export function jukebox(): Jukebox {
 						wave: wanted.waves[one.voice],
 						from: one.pitch,
 						time: one.steps * wanted.step,
-						volume: VOLUME[one.voice],
+						volume: VOLUME[one.voice] * level,
 					});
-				if (step?.drum) hiss(next, DRUMS[step.drum]);
+				if (step?.drum) {
+					const drum = DRUMS[step.drum];
+					hiss(next, { ...drum, volume: drum.volume * level });
+				}
 				part = step?.part ?? part;
 				next += wanted.step;
 				count++;

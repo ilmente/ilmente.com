@@ -99,6 +99,9 @@ const FIRST = levels[0]?.level as Level;
 /** What plays the level's song. */
 const tunes = jukebox();
 
+/** How loud the song is while someone talks, of what it usually is: they are to be heard. */
+const HUSHED = 0.35;
+
 /** How long Start's own four notes are left alone before the entrance comes in, in ms. */
 const BEGIN = 450;
 const nameOf = (level: Level) => text.levels[level.id as keyof typeof text.levels];
@@ -481,13 +484,14 @@ export default function SuperAle({ node, search }: ContentProps) {
 				}
 			}
 			// The song of where he is, while he is in a level and alive: each scenery has its own, and
-			// so has a boss. A change of song starts the new one from its top. It waits, keeping its place, for whatever
-			// holds the game up: someone talking, the pause, a window without the keyboard. After a
-			// death it starts again from the top.
+			// so has a boss. A change of song starts the new one from its top. While someone talks it
+			// goes on, hushed (owner: stopping it "doesn't sound good"). It waits, keeping its place,
+			// in the pause and in a window without the keyboard. After a death it starts again from
+			// the top.
 			const where = phaseRef.current;
 			if (where === 'playing') {
 				if (play.current.state !== 'playing') tunes.rewind();
-				else if (running && !play.current.talk) tunes.play(songOf(level, play.current));
+				else if (running) tunes.play(songOf(level, play.current), play.current.talk ? HUSHED : 1);
 				else tunes.rest();
 			}
 			// Around the levels there is no music (owner), but for two things played once: the
