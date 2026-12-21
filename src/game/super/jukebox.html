@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Super Ale: every song (dev only)</title>
+		<style>
+			body {
+				margin: 0;
+				padding: 16px 20px 60px;
+				background: #1b1b22;
+				color: #e8e8ee;
+				font: 15px/1.5 system-ui, sans-serif;
+			}
+			h1 { font-size: 20px; margin: 0 0 4px; }
+			button { font: inherit; padding: 6px 12px; margin: 0 8px 8px 0; }
+			button[aria-pressed="true"] { background: #ffd866; }
+			#now { font-family: ui-monospace, monospace; color: #ffd866; min-height: 1.5em; }
+			td, th { padding: 2px 16px 2px 0; text-align: left; vertical-align: top; }
+			th { color: #999; font-weight: 600; }
+		</style>
+	</head>
+	<body>
+		<h1>Super Ale: every song</h1>
+		<p>
+			Dev-only page, played from <code>src/game/super/songs.ts</code> on the game's own chip. Reload
+			after editing a song. The part being played is named as it goes.
+		</p>
+		<p id="songs"></p>
+		<p id="now"></p>
+		<table id="about"></table>
+		<script type="module" src="./jukebox.ts"></script>
+	</body>
+</html>
