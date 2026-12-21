@@ -1,9 +1,9 @@
 // Thrust Issues' sound effects: which ones a step of the game makes, and how each one goes, on
 // the games' chip (chip.ts). See docs/adr/0009-game-gravity-flyer.md ("Sound effects")
-import { beep, hiss, note, run, soon } from './chip';
+import { beep, held, hiss, note, run, soon, type Voice } from './chip';
 import type { Package } from './packages';
 import { type Race, TURRET } from './race';
-import { PHYSICS, step } from './ship';
+import { PHYSICS, type Ship } from './ship';
 
 /** Notes written out, as `B5/0.06 E6/0.22`: each a name and how many seconds it lasts. */
 const tune = (written: string) =>
@@ -11,6 +11,32 @@ const tune = (written: string) =>
 		const [name = '', time] = one.split('/');
 		return [note(name), Number(time)] as const;
 	});
+
+/**
+ * The engine (the owner's pick of six, 2026-12-21: "rumble, but quiet"): soft, deep noise, in
+ * the background for as long as the ship pushes.
+ */
+export const RUMBLE: Voice = { noise: { low: 180, volume: 0.25 } };
+
+/** Whether the engine is heard: while the ship pushes, and never in a crashed one. */
+export const pushing = (ship: Ship): boolean => ship.thrusting && ship.state !== 'crashed';
+
+/** The engine's sound, for as long as the game is on screen: `push` says at each drawing whether it is on. */
+export function engine() {
+	let end: (() => void) | null = null;
+	return {
+		push(on: boolean) {
+			if (!on) {
+				end?.();
+				end = null;
+				return;
+			}
+			// Nothing to hear with the sound off, or before the first key or tap.
+			const at = end ? null : soon();
+			if (at !== null) end = held(at, RUMBLE);
+		},
+	};
+}
 
 const thud = (at: number, volume = 0.4) =>
 	beep(at, { wave: 'triangle', from: 140, to: 70, time: 0.08, volume, hold: true });
@@ -33,10 +59,6 @@ const arpeggio = (at: number) =>
 /** How each one goes, starting at `at` on the chip's clock. */
 export const EFFECTS = {
 	// Flying.
-	/** One step of a turn. */
-	turn: (at: number) => {
-		beep(at, { wave: 0.125, from: 1200, time: 0.012, volume: 0.05, hold: true });
-	},
 	/** Fuel low: two tones, each time the gauge goes down past a mark (`LOW`). */
 	fuelLow: (at: number) => {
 		run(at, 0.5, tune('A5/0.07 E5/0.09'), 0.12);
@@ -269,7 +291,6 @@ export function heard(before: Race, after: Race): Sound[] {
 		if (ship.state !== 'crashed') sounds.push(['back']);
 	} else if (ship.state === 'crashed') sounds.push(['crash']);
 	else {
-		if (step(ship) !== step(was)) sounds.push(['turn']);
 		if (!before.started && after.started) sounds.push(['takeOff']);
 		if (was.state === 'flying' && ship.state === 'landed') sounds.push(['land']);
 		// On a pad the tank fills: a blip for each tenth.

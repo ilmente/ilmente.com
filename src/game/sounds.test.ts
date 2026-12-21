@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCave, type CaveMap } from './cave';
 import { advance, type Race, startRace, TURRET } from './race';
 import { type Input, PHYSICS } from './ship';
-import { EFFECTS, heard, LOW, type Sound } from './sounds';
+import { EFFECTS, heard, LOW, pushing, type Sound } from './sounds';
 
 const box: CaveMap = {
 	theme: 'bedrock',
@@ -47,7 +47,7 @@ const flying: Race = {
 
 describe("Thrust Issues' sounds", () => {
 	it('has a way to play every sound a step can make', () => {
-		expect(Object.keys(EFFECTS).length).toBe(33);
+		expect(Object.keys(EFFECTS).length).toBe(32);
 	});
 
 	it('says nothing of a step in which nothing happened', () => {
@@ -72,9 +72,9 @@ describe("Thrust Issues' sounds", () => {
 		expect(names.indexOf('back')).toBeGreaterThan(names.indexOf('crash'));
 	});
 
-	it('hears each step of a turn', () => {
+	it('makes no sound for a turn', () => {
 		const { names } = fly(flying, { left: true }, 0.1);
-		expect(names).toContain('turn');
+		expect(names).toEqual([]);
 	});
 
 	it('hears a gate with its number, and leaves the last one to the finish', () => {
@@ -124,8 +124,11 @@ describe("Thrust Issues' sounds", () => {
 		expect(heard({ ...armed, aim: [0.5] }, { ...armed, aim: [0.4] })).toEqual([]);
 	});
 
-	it('makes no sound for the push', () => {
-		const pushing: Race = { ...flying, ship: { ...flying.ship, thrusting: true, pushed: 1 } };
-		expect(heard(flying, pushing)).toEqual([]);
+	it('leaves the push to the engine: on while the ship pushes, and never in a crashed one', () => {
+		const ship = { ...flying.ship, thrusting: true, pushed: 1 };
+		expect(heard(flying, { ...flying, ship })).toEqual([]);
+		expect(pushing(flying.ship)).toBe(false);
+		expect(pushing(ship)).toBe(true);
+		expect(pushing({ ...ship, state: 'crashed' })).toBe(false);
 	});
 });
