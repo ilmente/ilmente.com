@@ -609,7 +609,7 @@ export const canResume = (play: Play) => play.state === 'fell' && play.gone >= R
  * had, as a Junior, safe for a moment, and with every enemy back as the level began. With no
  * connections left, it is over.
  */
-export function resume(play: Play): Play {
+export function resume(play: Play, level: Level): Play {
 	if (!canResume(play)) return play;
 	if (play.connections <= 0) return { ...play, state: 'over' };
 	const hero = heroAt(play.saved.x, play.saved.y);
@@ -627,6 +627,8 @@ export function resume(play: Play): Play {
 		...play,
 		state: 'playing',
 		hero,
+		// The camera goes with him, as at the start: no slow climb back from where he fell.
+		look: lookFor(level, hero),
 		actors,
 		shaken: new Map(),
 		mokas: new Set(),
@@ -655,7 +657,7 @@ export function readOn(play: Play): Play {
 	return {
 		...play,
 		talk: null,
-		hero: { ...play.hero, jumpHeld: true, hopping: false },
+		hero: { ...play.hero, jumpHeld: true },
 		shots: [],
 		actors: play.actors.map(calmed),
 		shield: Math.max(play.shield, RULES.grace),
@@ -675,7 +677,7 @@ export function pressOk(play: Play): Play {
 	return {
 		...play,
 		crash: null,
-		hero: { ...play.hero, jumpHeld: true, hopping: false },
+		hero: { ...play.hero, jumpHeld: true },
 		shield: Math.max(play.shield, RULES.grace),
 	};
 }

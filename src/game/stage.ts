@@ -45,6 +45,16 @@ export function useGameStage(
 	useEffect(() => {
 		if (windowState.startsWith('true|')) screen.current?.focus();
 	}, [windowState]);
+	// A click on the title bar that changes none of that still takes it, to the window itself.
+	useEffect(() => {
+		const win = screen.current?.closest<HTMLElement>('.window');
+		if (!win) return;
+		const back = (event: FocusEvent) => {
+			if (event.target === win) screen.current?.focus({ preventScroll: true });
+		};
+		win.addEventListener('focusin', back);
+		return () => win.removeEventListener('focusin', back);
+	}, []);
 
 	// Phones: upright, ask to be turned; sideways, fill the screen with buttons on both sides.
 	const touch = useMedia(TOUCH_QUERY);

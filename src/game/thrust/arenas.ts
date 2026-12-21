@@ -57,12 +57,13 @@ const LEDGE = { left: 3, right: 2, depth: 2 };
 
 /**
  * Styles of buildings, whose maps are blocky: every wall straight, every corner square (owner,
- * 2026-12-18: "the night shift should be square because it's buildings"). Their rock comes in
- * blocks of BLOCK tiles, and room is measured in squares instead of circles.
+ * 2026-12-18: "the night shift should be square because it's buildings"). They are the styles
+ * drawn with square walls (themes.ts), so a map is built as it is drawn: the city and the
+ * station. Their rock comes in blocks of BLOCK tiles, and room is measured in squares instead of
+ * circles.
  */
-const BLOCKY: readonly ThemeId[] = ['nightShift'];
 const BLOCK = 4;
-export const isBlocky = (theme: ThemeId): boolean => BLOCKY.includes(theme);
+export const isBlocky = (theme: ThemeId): boolean => themes[theme].walls === 'square';
 
 /** Offsets inside a circle of `radius` tiles, or a square as wide, for a blocky map. */
 const disc = (radius: number, square = false): [number, number][] => {

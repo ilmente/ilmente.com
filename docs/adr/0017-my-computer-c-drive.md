@@ -57,3 +57,8 @@ The owner picked files abandoned mid-rename, plus things the Bin can do (ideas A
 - **Restore**, in a right-click menu on files in the Bin: "Cannot restore… It has made friends." That menu is the only one inside a folder window. It is the same file menu as on the desktop (`fileMenu` in `src/ui/fileMenu.ts`: Open, Delete, Rename, Properties), with Restore added, as the desktop's Bin adds Empty Bin. Elsewhere in windows, right-click stays the browser's own.
 - **The Bin keeps its one icon.** No second, "full" drawing ([0013](0013-one-design-system.md): one drawing per thing).
 - **Long names wrap** after an underscore or a hyphen, and before the extension, so they never spill into the next icon.
+
+## Addendum: all of the source, one folder size (2026-12-21)
+
+- **C: now holds every file of the project but lockfiles, images, fonts and dotfiles,** as this record says: `index.html`, `static/_redirects` and the host app's code (`host/`, [0019](0019-multiplayer.md)) were missing.
+- **Every folder window opens at 480 × 320**, C: and Documents included (they were 560 × 360), and so do the folders inside C:. One with more in it scrolls, as in Windows 95. The size is `FOLDER_SIZE` in `src/os/source.ts`.

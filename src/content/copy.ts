@@ -123,9 +123,10 @@ export const copy = {
 	power: {
 		/** The start-up screen: one or two lines under the progress bar, quick ones. */
 		startup: [`Starting ${OS.name} ${OS.version}…`, 'Warming up the pixels…'],
-		shuttingDown: `${OS.name} is shutting down`,
-		booting: `Starting ${OS.name}`,
-		turnOn: `Turn ${OS.name} on`,
+		/** Read out for the screens, which show the name in full. */
+		shuttingDown: `${OS.name} ${OS.version} is shutting down`,
+		booting: `Starting ${OS.name} ${OS.version}`,
+		turnOn: `Turn ${OS.name} ${OS.version} on`,
 		powerBackUp: 'Power back up',
 	},
 	tray: {
@@ -597,7 +598,7 @@ export const copy = {
 			line: 'All tickets are done for this week.',
 			asked: 'So. Is it fixed?',
 			answer: 'It depends.',
-			last: 'To be continued... next week.',
+			last: 'To be continued… next week.',
 		},
 	},
 	thrustIssues: {
@@ -619,19 +620,19 @@ export const copy = {
 			lobby: 'Lobby',
 			captain: 'captain',
 			count: (n: number, max: number) => `${n} of ${max} in the room`,
-			leave: 'Esc to leave',
-			tapLeave: 'Back to leave',
+			leave: 'Esc: leave',
+			tapLeave: 'Back: leave',
 			/** Why the lobby is empty: still knocking, or turned away. */
 			status: {
-				connecting: 'Knocking...',
+				connecting: 'Knocking…',
 				gone: 'The room is closed.',
 				full: 'The room is full.',
 				version: 'This room needs a newer host app.',
 				newer: 'This room is newer than this page. Reload it.',
 				name: "That name won't do.",
 			},
-			retry: 'Enter to try again, Esc to leave',
-			tapRetry: 'Fly to try again, Back to leave',
+			retry: 'Enter: try again   Esc: leave',
+			tapRetry: 'Fly: try again   Back: leave',
 			/** The captain's keys: pick the map and start the fight, or end one still going. */
 			start: 'Up/Down: choose   Left/Right: change   Enter: ok   Esc: leave',
 			tapStart: 'Up/Down: choose   Fly: ok   Back: leave',
@@ -689,7 +690,7 @@ export const copy = {
 			['Esc', 'caves'],
 		],
 		caves: 'Caves',
-		choose: 'Up/Down to choose, Enter to fly',
+		choose: 'Up/Down: choose   Enter: fly',
 		kinds: { 'warm-up': 'Warm-up', twisty: 'Twisty', fast: 'Fast', pro: 'Pro' },
 		locked: 'Locked',
 		lockedNote: 'Locked. Finish the cave before it first. Trust takes time.',
@@ -717,7 +718,7 @@ export const copy = {
 			next: (name: string) => `On to ${name}`,
 			again: 'Race again',
 			caves: 'Back to the caves',
-			hint: 'Up/Down to choose, Enter to confirm',
+			hint: 'Up/Down: choose   Enter: confirm',
 			tapHint: 'Tap one, or use the buttons',
 		},
 		/** The caves' names: a relationship, from a first date to closure. */

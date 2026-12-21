@@ -376,7 +376,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 
 	/** Carrying on after a death: back in the level, or game over. */
 	const carryOn = () => {
-		const now = resume(play.current);
+		const now = resume(play.current, levelRef.current);
 		if (now === play.current) return;
 		play.current = now;
 		sound([now.state === 'over' ? 'over' : 'revive']);
@@ -433,6 +433,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 		let talking: Play['talk'] = null;
 		let dead = false;
 		let remarks = 0;
+		let remarkText = '';
 		let remarkUntil = 0;
 		// Connections going up: when, and how many he had, for the 1kup beside the counter.
 		let upAt = -UP.shown;
@@ -545,17 +546,28 @@ export default function SuperAle({ node, search }: ContentProps) {
 				dead = !dead;
 				setCause(dead ? text.died.cause() : null);
 			}
-			// A remark stays for two seconds, then the line clears.
+			// A remark stays for two seconds, then the line clears. Someone talking hides the line, and
+			// often starts with the remark (QA saving his place, a boss's last word): it waits for them.
 			const { remark } = play.current;
-			if (remark && remark.count !== remarks) {
+			if (!remark) {
+				// A new go at a level: nothing said yet, and its count starts again.
+				remarks = 0;
+				remarkText = '';
+			} else if (remark.count !== remarks) {
 				remarks = remark.count;
-				remarkUntil = tick + 120;
-				if (remarkEl.current) remarkEl.current.textContent = text.remark[remark.what]();
-			} else if (remarkUntil && tick >= remarkUntil) {
-				// Several steps can go by in one frame: past its time, not at it.
+				remarkText = text.remark[remark.what]();
 				remarkUntil = 0;
-				if (remarkEl.current) remarkEl.current.textContent = '';
 			}
+			if (remarkText && !play.current.talk) {
+				if (!remarkUntil) remarkUntil = tick + 120;
+				// Several steps can go by in one frame: past its time, not at it.
+				else if (tick >= remarkUntil) {
+					remarkText = '';
+					remarkUntil = 0;
+				}
+			}
+			const remarkLine = remarkEl.current;
+			if (remarkLine && remarkLine.textContent !== remarkText) remarkLine.textContent = remarkText;
 			// Someone talking takes the whole screen; otherwise the level, with the counter on it.
 			const closeUp = play.current.talk && showing === 'playing' && !pausedRef.current;
 			if (closeUp) drawCloseUp(ctx, play.current, tick);

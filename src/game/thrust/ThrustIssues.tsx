@@ -723,7 +723,7 @@ function RaceGame({ id, from, room }: { id: string; from: Cheats; room: string |
 						together && reversed.current && reversed.current.until > now
 							? { ...keys, left: keys.right, right: keys.left }
 							: keys;
-					race.current = advance(race.current, swapped, here.cave, god);
+					race.current = advance(race.current, swapped, here.cave, god, god && !together);
 					sound(heard(before, race.current));
 					if (together) {
 						// A shot fired: the others fly it too.

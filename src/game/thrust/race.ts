@@ -176,8 +176,11 @@ function moveSparks(sparks: Spark[], cave: Cave): Spark[] {
 		.filter((s) => s.life > 0 && cellAt(cave, Math.round(s.x), Math.round(s.y)) === AIR);
 }
 
-/** One fixed step of the race. With `god` (cheats.ts), nothing can blow the ship up. */
-export function advance(race: Race, input: Input, cave: Cave, god = false): Race {
+/**
+ * One fixed step of the race. With `god` (cheats.ts, or Therapy, the package), nothing can blow
+ * the ship up; with `endless`, its tank never empties (the cheat only).
+ */
+export function advance(race: Race, input: Input, cave: Cave, god = false, endless = god): Race {
 	if (race.finished) return { ...race, sparks: moveSparks(race.sparks, cave), tick: race.tick + 1 };
 	const next: Race = { ...race, tick: race.tick + 1 };
 	let sparks = moveSparks(race.sparks, cave);
@@ -194,8 +197,9 @@ export function advance(race: Race, input: Input, cave: Cave, god = false): Race
 		// On a map whose sides join, a ship that flies off one comes back in on the other.
 		const flown = inside(cave, fly(before, input, cave, solidOf(cave, race), god));
 		// In therapy the tank never empties: with nothing to blow up, an empty one would leave the
-		// ship lying where it fell, for good.
-		const ship = god ? { ...flown, fuel: PHYSICS.fuel } : flown;
+		// ship lying where it fell, for good. Not for the package: it is over in seconds, and a full
+		// tank is no part of the shield.
+		const ship = endless ? { ...flown, fuel: PHYSICS.fuel } : flown;
 		next.ship = ship;
 		if (!race.started && ship.state === 'flying') next.started = true;
 		if (next.started) next.time = race.time + DT;

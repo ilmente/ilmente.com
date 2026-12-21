@@ -193,8 +193,9 @@
 	height: var(--icon-small);
 }
 
+/* The icon embossed as the text is: flat shadow grey, lit below and to the right */
 .menu__item:disabled .menu__icon {
-	filter: grayscale(1);
+	filter: brightness(0) invert(0.5) drop-shadow(var(--edge) var(--edge) 0 var(--c-light));
 }
 
 .menu__label {

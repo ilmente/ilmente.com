@@ -309,26 +309,24 @@ describe('hero', () => {
 		expect(start().y - top).toBeLessThan(2 * TILE);
 	});
 
-	it('keeps jumping while the button is kept down, and stops once it is let go (owner)', () => {
+	it('jumps once per press: kept down, he lands and stays down (owner)', () => {
 		const held = { ...none, jump: true };
 		let hero = start();
-		let landings = 0;
+		let jumps = 0;
 		for (let t = 0; t < 3; t += DT) {
 			const next = move(hero, held, room).hero;
-			if (next.grounded && !hero.grounded) landings++;
-			// Landed, he is not left standing: the next step he is on his way up again.
-			if (hero.grounded) expect(next.vy).toBeLessThan(0);
+			if (next.vy === -MOVE.jump) jumps++;
 			hero = next;
 		}
-		expect(landings).toBeGreaterThanOrEqual(3);
-		// Let go: he comes down and stays down.
-		hero = run(hero, none, 2);
+		expect(jumps).toBe(1);
 		expect(hero.grounded).toBe(true);
-		expect(run(hero, none, 1).y).toBe(hero.y);
+		// Let go and press again: a new jump.
+		hero = move(hero, none, room).hero;
+		expect(move(hero, held, room).hero.vy).toBe(-MOVE.jump);
 	});
 
 	it('does not jump on a press that was taken for something else (owner)', () => {
-		const taken: Hero = { ...start(), jumpHeld: true, hopping: false };
+		const taken: Hero = { ...start(), jumpHeld: true };
 		expect(run(taken, { ...none, jump: true }, 1).y).toBe(taken.y);
 	});
 
@@ -356,7 +354,7 @@ describe('play', () => {
 			// Anything said on the way is read through.
 			while (p.talk) p = readOn(p);
 			// Dead, he is carried on as soon as that is allowed.
-			if (canResume(p)) p = resume(p);
+			if (canResume(p)) p = resume(p, level);
 			p = advance(p, input, level);
 		}
 		return p;
@@ -400,12 +398,18 @@ describe('play', () => {
 	it('stays dead until told to carry on, and not before a moment has passed', () => {
 		let play = startPlay(room);
 		while (play.state !== 'fell') play = advance(play, right, room);
-		expect(resume(play).state).toBe('fell');
+		expect(resume(play, room).state).toBe('fell');
 		for (let t = 0; t < 10; t += DT) play = advance(play, right, room);
 		expect(play.state).toBe('fell');
 		const clock = play.time;
 		expect(advance(play, right, room).time).toBe(clock);
-		expect(resume(play).state).toBe('playing');
+		expect(resume(play, room).state).toBe('playing');
+	});
+
+	it('brings the camera back with him after a death, as at the start', () => {
+		const start = startPlay(level1);
+		const dead: Play = { ...start, look: start.look + 120, state: 'fell', gone: 5 };
+		expect(resume(dead, level1).look).toBe(start.look);
 	});
 
 	it('puts every moka pot back when he comes back from a death (owner: "coffee always comes back")', () => {
@@ -416,7 +420,7 @@ describe('play', () => {
 			state: 'fell',
 			gone: 5,
 		};
-		const back = resume(dead);
+		const back = resume(dead, level1);
 		expect(back.mokas.size).toBe(0);
 		// Who he has talked to, he keeps.
 		expect(back.met.has(0)).toBe(true);
@@ -509,7 +513,7 @@ describe('enemies', () => {
 		for (let t = 0; t < seconds; t += DT) {
 			while (p.talk) p = readOn(p);
 			// Dead, he is carried on as soon as that is allowed.
-			if (canResume(p)) p = resume(p);
+			if (canResume(p)) p = resume(p, level);
 			p = advance(p, input, level);
 		}
 		return p;
@@ -671,7 +675,7 @@ describe('friends and items', () => {
 		for (let t = 0; t < seconds; t += DT) {
 			while (p.talk) p = readOn(p);
 			// Dead, he is carried on as soon as that is allowed.
-			if (canResume(p)) p = resume(p);
+			if (canResume(p)) p = resume(p, level);
 			p = advance(p, input, level);
 		}
 		return p;
@@ -697,7 +701,7 @@ describe('friends and items', () => {
 		expect([hit.hero.tall, hit.hero.principal, hit.state]).toEqual([true, false, 'playing']);
 		expect(hit.shield).toBeGreaterThan(0);
 		// Dead, he comes back a Junior.
-		const back = resume({ ...hit, state: 'fell', gone: 5 });
+		const back = resume({ ...hit, state: 'fell', gone: 5 }, bar);
 		expect([back.hero.tall, back.hero.principal]).toEqual([false, false]);
 	});
 
@@ -854,7 +858,7 @@ describe('friends and items', () => {
 		}
 		expect(play.state).toBe('fell');
 		for (let t = 0; t < RULES.respawn; t += DT) play = advance(play, none, desk);
-		expect(resume(play).hero.x).toBe(heroAt(3 * TILE, 0).x);
+		expect(resume(play, desk).hero.x).toBe(heroAt(3 * TILE, 0).x);
 	});
 
 	/** A room with QA one step from the start: he is talking as soon as the game moves. */
@@ -1253,7 +1257,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		let p = play;
 		for (let t = 0; t < seconds; t += DT) {
 			while (p.talk) p = readOn(p);
-			if (canResume(p)) p = resume(p);
+			if (canResume(p)) p = resume(p, level);
 			p = advance(p, input, level);
 		}
 		return p;
@@ -1608,7 +1612,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		// Not what only goes down for a moment, and not after a death.
 		const php = stompOnce(startPlay(wide('h')), wide('h'));
 		expect(php.fallen).toEqual([]);
-		expect(resume({ ...down, state: 'fell', gone: 5 }).fallen).toEqual([]);
+		expect(resume({ ...down, state: 'fell', gone: 5 }, site).fallen).toEqual([]);
 	});
 
 	it('hangs everything when Internet Explorer is stomped, until OK is pressed', () => {
@@ -1630,14 +1634,13 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 		const ok = pressOk(hung);
 		expect(ok.crash).toBeNull();
 		expect(ok.hero.jumpHeld).toBe(true);
-		expect(ok.hero.hopping).toBe(false);
 		expect(ok.shield).toBeGreaterThanOrEqual(RULES.grace);
 		const after = go(ok, none, 0.5, site);
 		expect(after.time).toBeGreaterThan(down.time);
 		// The next one says something else; and a death takes the window with it.
 		expect(after.crashes).toBe(1);
 		expect(copy.superAle.crash.says.length).toBeGreaterThan(1);
-		expect(resume({ ...down, state: 'fell', gone: 5 }).crash).toBeNull();
+		expect(resume({ ...down, state: 'fell', gone: 5 }, site).crash).toBeNull();
 	});
 
 	it('has an endpoint stay shut until he comes close, snap at him, and shut again', () => {
@@ -1850,7 +1853,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			...once,
 			actors: once.actors.map((actor) => ({ ...actor, mode: 'gone' as const })),
 		};
-		const back = resume({ ...cleared, state: 'fell', gone: 5 });
+		const back = resume({ ...cleared, state: 'fell', gone: 5 }, line);
 		expect(back.actors).toEqual(startPlay(line).actors);
 	});
 
@@ -1914,7 +1917,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			const out: Play = { ...startPlay(leak), flood: 30 };
 			expect(steps(out, 1).flood).toBe(0);
 			const dead = steps(onBlock(), 2);
-			expect(resume({ ...dead, gone: 5 }).flood).toBe(0);
+			expect(resume({ ...dead, gone: 5 }, leak).flood).toBe(0);
 		});
 	});
 
@@ -2207,7 +2210,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 				actor.kind === 'k8s' ? { ...actor, stomps: 2 } : actor,
 			);
 			const dead: Play = { ...fought, actors: hit, state: 'fell', gone: RULES.respawn };
-			const back = resume(dead);
+			const back = resume(dead, cluster);
 			expect(boss(back)?.mode).toBe('wait');
 			expect(boss(back)?.stomps).toBe(0);
 			expect(boss(back)?.x).toBe(boss(startPlay(cluster))?.x);
@@ -2287,7 +2290,7 @@ describe("level 2's enemies, pipelines, lava and conversations", () => {
 			play = advance(play, right, desk);
 		}
 		for (let t = 0; t < RULES.respawn; t += DT) play = advance(play, none, desk);
-		expect(resume(play).hero.x).toBe(heroAt(3 * TILE, 0).x);
+		expect(resume(play, desk).hero.x).toBe(heroAt(3 * TILE, 0).x);
 	});
 
 	it('carries connections over into the next level', () => {
@@ -2793,7 +2796,7 @@ describe('Management', () => {
 		const base: Play = { ...startPlay(end), hero: atButton, met: new Set(['mgmt' as const]) };
 		expect(advance({ ...base, actors: [angry] }, none, end).stopped).toBeNull();
 		expect(advance({ ...base, actors: [{ ...angry, mode: 'down' }] }, none, end).stopped).toBe(0);
-		const back = resume({ ...base, actors: [angry], state: 'fell', gone: 5 });
+		const back = resume({ ...base, actors: [angry], state: 'fell', gone: 5 }, end);
 		expect([back.actors[0]?.mode, back.actors[0]?.stomps]).toEqual(['wait', 0]);
 	});
 
@@ -3042,7 +3045,7 @@ describe('Level 3, whole: not on a Friday; and the frame of the story', () => {
 			line: 'All tickets are done for this week.',
 			asked: 'So. Is it fixed?',
 			answer: 'It depends.',
-			last: 'To be continued... next week.',
+			last: 'To be continued… next week.',
 		});
 		expect(copy.superAle.names.hero).toBe('Ale');
 		// Nowhere else does he speak: nobody in a conversation has his face.
@@ -3981,11 +3984,14 @@ describe('The Gira board, on every racing floor of the building', () => {
 		const zone = floors[0] as (typeof floors)[number];
 		const caught = run(advance(arrived(zone), none, level3), none, 9);
 		expect(caught.state).toBe('fell');
-		const back = resume({
-			...caught,
-			gone: 5,
-			saved: { x: arrived(zone).hero.x, y: arrived(zone).hero.y },
-		});
+		const back = resume(
+			{
+				...caught,
+				gone: 5,
+				saved: { x: arrived(zone).hero.x, y: arrived(zone).hero.y },
+			},
+			level3,
+		);
 		expect(back.board).toBeNull();
 		expect(advance(back, none, level3).board).not.toBeNull();
 		const street = { ...arrived(zone), board: 5, hero: heroAt(level3.start.x, level3.start.y) };
@@ -4218,7 +4224,7 @@ describe('A broken block', () => {
 		expect(run(gone, 0.2).shaken.size).toBe(0);
 		const dead = run(landed, 2);
 		expect(dead.state).toBe('fell');
-		expect(resume({ ...dead, gone: 5 }).shaken.size).toBe(0);
+		expect(resume({ ...dead, gone: 5 }, room).shaken.size).toBe(0);
 	});
 
 	it('side by side they are one piece: landing on either end drops both', () => {

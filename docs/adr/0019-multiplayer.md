@@ -286,6 +286,11 @@ Approved by the owner on 2026-12-18. The room, the host app and its download are
 
 Stages 4 to 6 were approved as a plan; each was shown as mock-ups first and built once those were approved.
 
+## After the review (2026-12-21)
+
+- **Heavy Metal's fight maps are square,** as its caves are drawn. Which maps are blocky came from a list of its own (only Night Shift), while the drawing went by the theme's square walls, so Heavy Metal's round rock was drawn as staircases. Both now go by the theme (`walls: 'square'`).
+- **Therapy, the package, is the shield and nothing more.** It also kept the tank full, as the single-player cheat does; it no longer does. The cheat still does: there, an empty tank would leave the ship lying where it fell for good.
+
 ## Questions for the owner
 
 Answered on 2026-12-16: the framework was left to this record (Tauri, above); the app is unsigned, for Windows and Mac; phones play but don't host.

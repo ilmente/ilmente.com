@@ -76,11 +76,15 @@ export const Window = memo(function Window({ win, focused }: { win: Win; focused
 	};
 
 	// The window in front takes the keyboard when nothing else has it (after another window closed
-	// or was minimized), so focus never drops to the page, and from the desktop icon that opened it,
-	// so Delete typed in the window never reaches that icon. A game focuses its own screen first.
+	// or was minimized), so focus never drops to the page; from the desktop icon that opened it,
+	// so Delete typed in the window never reaches that icon; and from the taskbar (its button, the
+	// Start menu). A game focuses its own screen first.
 	useEffect(() => {
 		const active = document.activeElement;
-		if (focused && (!active || active === document.body || active.closest('.desktop__icons')))
+		if (
+			focused &&
+			(!active || active === document.body || active.closest('.desktop__icons, .taskbar'))
+		)
 			ref.current?.focus({ preventScroll: true });
 	}, [focused]);
 

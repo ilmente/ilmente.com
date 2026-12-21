@@ -9,8 +9,12 @@ const files = import.meta.glob(
 		'/src/**/*.{ts,tsx,css,txt}',
 		'/docs/**/*.md',
 		'/scripts/*.ts',
-		'/*.{json,ts,md,toml}',
+		'/*.{json,ts,md,toml,html}',
+		'/static/_redirects',
+		// The host app (docs/adr/0019): its code, not its icons, fonts or lockfiles.
+		'/host/**/*.{ts,js,json,html,css,rs,toml}',
 		'!/package-lock.json',
+		'!/host/package-lock.json',
 		// The archived CV stays off the site (docs/adr/0008), its source included.
 		'!/src/content/cv.ts',
 		'!/src/content/cvFormats.ts',
@@ -18,6 +22,12 @@ const files = import.meta.glob(
 	],
 	{ query: '?raw', import: 'default' },
 ) as Record<string, () => Promise<string>>;
+
+/**
+ * Every folder window opens at this size, here and everywhere else (fs.ts); one with more in it
+ * scrolls, as in Windows 95. Kept here because this list is made before fs.ts runs.
+ */
+export const FOLDER_SIZE = { width: 480, height: 320 };
 
 /** C: itself is the project's top folder: what sits there shows straight on the drive. */
 const idOf = (path: string) => (path === '' ? 'c' : `c:${path}`);
@@ -36,7 +46,7 @@ function folder(path: string): FsNode {
 		parent: idOf(parentOf(path)),
 		title: `${name} · C: · ${SITE.title}`,
 		description: `${path.slice(1)}, a folder of this website's source code.`,
-		size: { width: 560, height: 360 },
+		size: FOLDER_SIZE,
 		page: false,
 	};
 }

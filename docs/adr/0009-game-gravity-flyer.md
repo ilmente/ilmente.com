@@ -445,6 +445,11 @@ The owner asked for sound effects, "just sound effects": no music. He was given 
 - **The page of buttons stays,** for the next time a sound is changed: `/src/game/thrust/sounds.html` on the dev server, not part of the site.
 - **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be.
 
+## After the review (2026-12-21)
+
+- **Less motion, when asked for:** with the system set to reduce motion, the backdrop and the air (snow, bubbles, sparks) hold still, as in Super Ale. What the player needs to see still blinks: the next gate, the pads, a ship just born.
+- **The hints read as everywhere else:** `Up/Down: choose   Enter: fly`, `Esc: leave`, and so on, key then what it does, as on the rest of the site and in Super Ale.
+
 ## Later
 
 Not built yet. The controls, fuel, crashing on rock, falling bullets and racing above are all built.

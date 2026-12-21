@@ -144,3 +144,10 @@ Everything the site is built from, and where each part lives. Anything new shoul
   - An unused `SITE.author` was removed.
 - **Exports:** internal helpers no longer exported (`parkOn`, `createInitialStore`, the sketch tile characters).
 - **Checked and found clean:** no raw colours in the styles outside `tokens.css`, no stray font families, no style rule repeated word for word, no hard-coded text in components (only about.txt's own words, today hello.txt's and readme.txt's), no unused tokens or classes.
+
+## Addendum: after the review (2026-12-21)
+
+- **A disabled menu item's icon is embossed as its text is:** flat shadow grey, lit below and to the right. It was a grayscale filter, which made greys outside the palette.
+- **Screen readers hear the screens' own words:** "Starting Doors 95", "Doors 95 is shutting down". Messages in dialogs keep the short name, as Windows' own did.
+- **The Start menu and the tray balloon give the keyboard back to their button** when they close, as the context menu does; a window opened from the Start menu or the taskbar takes the keyboard.
+- **Still open, for the owner:** the circular arrow stands for Restart and Refresh, and also for Restore (from the Bin) and "Put everything back"; those two want a drawing of their own.

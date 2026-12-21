@@ -1194,7 +1194,7 @@ The owner, from a drawing he approved: "I really want the user to face every ene
 
 ### Jumping with the button held (2026-12-18)
 
-With the jump button kept down he keeps jumping: up, down, and up again the moment he lands, until the button is let go. Before, a held button did nothing after the first jump. A press that closes a conversation or Internet Explorer's window still never makes him jump, even when it is kept down.
+With the jump button kept down he keeps jumping: up, down, and up again the moment he lands, until the button is let go. Before, a held button did nothing after the first jump. A press that closes a conversation or Internet Explorer's window still never makes him jump, even when it is kept down. (Undone on 2026-12-21: one press, one jump. See "After the review".)
 
 ### After a play-through (2026-12-18)
 
@@ -1268,7 +1268,7 @@ The owner wanted an ending when all three are fixed: "something about the archit
   1. The map with all three ticked, dimmed: "Game completed", "All tickets are done for this week."
   2. The meeting room, the CTO: "So. Is it fixed?"
   3. Him alone against the meeting room's wall, three times the size he is across the table, head and shoulders over the words' box: "It depends." His name over the words is "Ale" (`names.hero`). They are the only words he says in the game.
-  4. Night and stars: "To be continued... next week."
+  4. Night and stars: "To be continued… next week."
 - **Gone** (owner): "That was the week.", "They were the wrong three.", "No engineers were harmed. Several were paged." and "Reopened."
 - **Nothing new drawn:** the map, the meeting room, his own drawing and the story's night sky.
 - **Seen** in the running game, all four in order, reached by a shortcut in the address that was there for the review only and is gone. **Not seen:** the ending reached by playing.
@@ -1375,6 +1375,14 @@ The owner looked for music to use and found none he wanted: the public MIDI libr
 - **Quieter, and with a switch of its own** (owner: "slightly lower, background music… it tends to drown the sound effects, and it tends to drown the speaking of people as well"; and "music on and music off… not only in the pause"). Every voice of the music is half as loud as it first was, in two steps: a third quieter was still "too high". "Music: on" is a line of the pause menu, above "Sound: on", and a line of the title, where M switches it (Up or Down on a phone): the title has that one line more than "his name, one line and how to play". The machine remembers (`finestre.music.v1`). Sound off is everything off, whatever the music's line says.
 - **Every song on one page** (`super/jukebox.html`, dev only, like `overview.html`): a button each, and the part being played named as it goes. The owner hears a song there before playing to it.
 - **Tests** (`songs.test.ts`): level 1's song as it was chosen (the lengths of its intro and loop, the loop coming round, the theme opening every A, its shape in more than half of the bars); every song written right, looping in half a minute to a little over one, coming back to its first part, and inside what a small speaker can play; the song changing with the scenery; the boss's own while one is awake and not before or after; the theme laid out like the rest; a song written wrong refused.
+
+## After the review (2026-12-21)
+
+- **One press, one jump** (owner: "When you press up, it jumps … If you want to keep jumping, you keep pressing … So you jump when I click"). A held button no longer jumps again on landing; it is let go and pressed anew. Held, it still makes the jump as high as it goes, and a press just before landing still counts. This undoes "Jumping with the button held" (2026-12-18).
+- **A remark waits for whoever talks.** QA saving his place and a boss's last word come with a remark ("Steps to reproduce: saved.", "Closed: resolved.") and a conversation at the same moment; the conversation hid the score line, and the remark's two seconds ran out behind it. They now start once the conversation is over.
+- **The camera comes back with him** after a death, at once, as at the start of a level, instead of climbing back from where he fell.
+- **A click on the title bar** (without moving the window) no longer takes the keyboard from the game: it goes straight back to the game's screen (`src/game/stage.ts`, both games).
+- The ending's last line is written with the one-character ellipsis, as the game's other lines are: "To be continued… next week."
 
 ## Planned next
 

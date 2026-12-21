@@ -3,7 +3,7 @@
 import type { ComponentType } from 'react';
 import { copy, type DialogCopy, OS, SITE } from '../content/copy';
 import { siteFiles } from '../content/siteFiles';
-import { sourceNodes } from './source';
+import { FOLDER_SIZE, sourceNodes } from './source';
 import { textFile } from './textFile';
 
 export type IconId =
@@ -104,7 +104,7 @@ export const nodes: readonly FsNode[] = [
 		parent: 'desktop',
 		title: `${copy.menu.myComputer} · ${SITE.title}`,
 		description: 'What is inside this machine.',
-		size: { width: 480, height: 320 },
+		size: FOLDER_SIZE,
 	},
 	{
 		id: 'bin',
@@ -116,7 +116,7 @@ export const nodes: readonly FsNode[] = [
 		parent: 'desktop',
 		title: `Bin · ${SITE.title}`,
 		description: 'Deleted files. Some of them more than once.',
-		size: { width: 480, height: 320 },
+		size: FOLDER_SIZE,
 	},
 	{
 		id: 'hello',
@@ -182,7 +182,7 @@ export const nodes: readonly FsNode[] = [
 			parent: 'programs',
 			title: `${name} · ${copy.menu.programs} · ${SITE.title}`,
 			description: copy.gameFolder(name),
-			size: { width: 480, height: 320 },
+			size: FOLDER_SIZE,
 			page: false,
 		}),
 	),
@@ -229,7 +229,7 @@ export const nodes: readonly FsNode[] = [
 		parent: 'my-computer',
 		title: `${OS.name} ${OS.version} (C:) · ${SITE.title}`,
 		description: 'The source code of this website, as a disk: every folder and file, readable.',
-		size: { width: 560, height: 360 },
+		size: FOLDER_SIZE,
 	},
 	{
 		id: 'documents',
@@ -241,7 +241,7 @@ export const nodes: readonly FsNode[] = [
 		parent: 'my-computer',
 		title: `Documents · ${SITE.title}`,
 		description: "The site's own files: hello.txt, readme.txt, and what it tells machines.",
-		size: { width: 560, height: 360 },
+		size: FOLDER_SIZE,
 		links: ['hello', 'readme'],
 	},
 	{
@@ -254,7 +254,7 @@ export const nodes: readonly FsNode[] = [
 		parent: 'my-computer',
 		title: `${copy.menu.programs} · ${SITE.title}`,
 		description: 'The programs installed on this machine.',
-		size: { width: 480, height: 320 },
+		size: FOLDER_SIZE,
 	},
 	// The files the site serves to machines, readable in Notepad (the real ones are at /robots.txt…).
 	// Like the files on C:, they share their folder's page (docs/adr/0017).

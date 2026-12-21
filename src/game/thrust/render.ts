@@ -1,6 +1,7 @@
 // Drawing the race on a small canvas, one cave pixel per canvas pixel, scaled up by CSS.
 // The cave itself is painted by paint.ts, in its theme (docs/adr/0009-game-gravity-flyer.md).
 
+import { isStill } from '../../ui/media';
 import { VIEW } from '../frame';
 import { drawBackdrop } from './backdrops';
 import {
@@ -471,6 +472,9 @@ function drawJoins(ctx: CanvasRenderingContext2D, cave: Cave, cam: { x: number; 
 	ctx.restore();
 }
 
+/** The visitor's system asks for less motion (ui/media.ts), read once. */
+const STILL = isStill();
+
 /**
  * Draws one frame. `tick` only animates things (blinking, marching dots, flicker). With `shield`
  * (THERAPY, cheats.ts), the ship flies in its aura. In a round (docs/adr/0019), `others` are
@@ -496,9 +500,12 @@ export function drawFrame(
 	const cam = camera(cave, ship.x, ship.y);
 	const { x: camX, y: camY } = cam;
 	const copies = copiesOf(cave, cam);
-	drawBackdrop(ctx, cave.theme.backdrop, cam, cave, VIEW, tick);
+	// Asked for less motion, the world behind and the air hold still, as in Super Ale; what the
+	// player needs to see (a gate, a pad, a ship just born) still blinks.
+	const scenery = STILL ? 0 : tick;
+	drawBackdrop(ctx, cave.theme.backdrop, cam, cave, VIEW, scenery);
 	for (const copy of copies) ctx.drawImage(cavePicture, copy.x - camX, copy.y - camY);
-	drawAmbience(ctx, cave, { x: camX, y: camY, ...VIEW }, tick);
+	drawAmbience(ctx, cave, { x: camX, y: camY, ...VIEW }, scenery);
 	for (const copy of copies) {
 		ctx.save();
 		ctx.translate(copy.x - camX, copy.y - camY);

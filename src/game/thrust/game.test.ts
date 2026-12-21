@@ -490,14 +490,16 @@ describe('cheat codes', () => {
 		expect(off).toBeGreaterThanOrEqual(10);
 	});
 
-	it('in god mode, never runs out of fuel', () => {
-		const burn = (god: boolean) => {
+	it('in god mode, never runs out of fuel; with Therapy, the package, it burns as ever', () => {
+		const burn = (god: boolean, endless = god) => {
 			let race = startRace(cave);
-			for (let t = 0; t < 3 / DT; t++) race = advance(race, hold({ thrust: true }), cave, god);
+			for (let t = 0; t < 3 / DT; t++)
+				race = advance(race, hold({ thrust: true }), cave, god, endless);
 			return race.ship.fuel;
 		};
 		expect(burn(true)).toBe(PHYSICS.fuel);
 		expect(burn(false)).toBeLessThan(PHYSICS.fuel);
+		expect(burn(true, false)).toBeLessThan(PHYSICS.fuel);
 	});
 
 	it('in god mode, knows when the shield last bounced, for the ripple', () => {
