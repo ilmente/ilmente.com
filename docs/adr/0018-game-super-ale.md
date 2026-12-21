@@ -1307,7 +1307,7 @@ The owner asked for "8-bit sound effects… very, very simple, very, very retro"
 - **Switching it off:** the pause menu's last line, "Sound: on", and Enter switches it. It stays in the menu. The machine remembers (`finestre.sound.v1`), for every game.
 - **It starts with the first key or tap,** because a browser allows nothing sooner. Nothing sounds while the game is paused, in a dialogue, or in a window that has lost the keyboard: nothing happens then.
 - **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be: a dialogue, a death's other news, a shot already in the air or off the picture, a remark still on screen a step later.
-- **Later:** music; a volume control with the clock in the taskbar, if the rest of the site ever makes a sound.
+- **Later:** music (level 1 has its song since: see "Music" below); a volume control with the clock in the taskbar, if the rest of the site ever makes a sound.
 
 ## Sounds around the levels (2026-12-20)
 
@@ -1335,6 +1335,43 @@ The owner: "the rest of the game has other sound effects, like the menus, like t
 - **Internet Explorer's window and debugging** are read off the game like the rest (`heard`). The others belong to the screens, so the window plays them where it handles the key or the tap.
 - **Ours, by extension:** OK on Internet Explorer's window, "Again" after game over, and leaving the results sounds like any choice or going back; Esc out of the ending, like going back. Leaving the last level's results plays only the ending's tune.
 - **Still silent:** pausing because the window lost focus, his head on a plain block, a boss waking, Java's charge, a recruiter coming up, the water rising.
+
+## Music (2026-12-21)
+
+The owner looked for music to use and found none he wanted: the public MIDI libraries are "either classic stuff that I don't want" or too little he would enjoy, he wants no licences to deal with and nothing to buy, and his own recordings could not be turned into notes (a machine's transcription of one sounded "nowhere near like it"). So the songs are written for the game, note by note, from his themes. He hears each as a sketch on a page of its own before it goes in.
+
+- **Level 1 first.** His brief: take inspiration from the first-level song of the genre's best-known game, because level 1 is a nod to it; "it doesn't have to be the same". The feel is from there (fast, major, short notes that land off the beat, a fanfare before the loop). The theme, the key and every note are our own ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+- **A theme, and parts that come back** (owner, after two sketches that were "different on every step": what makes a song memorable is "a catchy theme, which is not too long, and it's repeated"; the song "never goes completely freedom style"). The theme is one bar, "da-da DEE, da, dum". He kept the third sketch's.
+
+  | Part  | What it is                                                            |
+  | ----- | --------------------------------------------------------------------- |
+  | Intro | Two bars of fanfare, once                                             |
+  | A     | The theme, the theme a step lower, the theme, and home                |
+  | B     | Something else: long notes, one bar walking down three times, a knock |
+  | C     | The theme in other clothes: it starts sad and climbs back to the top  |
+  | D     | A breath: only the head of the theme, and its echo an octave down     |
+  | A2    | A again, with the second voice singing the theme too, a third below   |
+
+  The loop is A A B B A A C, D, A2 A2 B A2 C: 52 bars, about a minute at 200 beats a minute, in D major.
+- **Four voices,** which is what the chip has (`chip.ts`): the melody on a pulse, a second voice on another, a triangle for the bass, noise for the drums. Only the melody is written out, and the second voice where it has a line of its own. The rest is the song's feel (`Feel` in `music.ts`): one bar each of bass, second voice and drums, played over whatever chord the bar is in, and whether a beat is two steps (straight), three (it swings) or four (busy). A part can go its own way for its bars: the frontend's middle picks up, the boss's climb has a drum roll.
+- **A song is text** (`super/songs.ts`): a bar is a token to a step, a note's name, `-` to hold it, `.` for silence. `score` (`music.ts`) lays it out step by step and refuses a voice that is not as long as its chords. `jukebox` hands the chip the next quarter of a second of it each time the game's loop comes round, so it stops within that when the loop does.
+- **When it plays:** in a level, while he is alive. It waits, keeping its place, while someone talks, in the pause, and in a window that has lost the keyboard. After a death, when a level is started again, and when the song changes, it begins from the intro. It is under the sound effects, and "Sound: off" switches it off with them.
+- **Five more, and where each is heard** (owner, the same day: "one front end, one back end, one for DevOps, and then one for the level 3, the whole level 3… plus I want to have a song for the boss. A generic song for the boss"). He sent a piece of music for each as the feeling he is after, and said what he hears in it. The feeling only: every note is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)).
+
+  | Where                                        | His words                                                                                                                                                                                                              | Ours                                                                                                                                       |
+  | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+  | Level 2, the frontend                        | "a very nice and easy song, very light breeze"; then, of a first one in A major with minor chords under it: "it sounds like sad… it should be just a happy song but slow… calm… but it's uplifting"                    | G major, slow, every chord a bright one; a theme that climbs and stays up; in the middle the band picks up and the melody goes for the top |
+  | Level 2, the backend                         | "this like jungle theme"                                                                                                                                                                                               | E minor; toms, a bass that does not let go, a call on five notes, and the drums alone                                                      |
+  | Level 2, DevOps                              | "dark and has to be epic because it's like Mordor style"                                                                                                                                                               | D minor, slow, low and in threes: a march; the theme leans on the note above and falls                                                     |
+  | Level 3, all of it                           | "nice and funky… it's a city song"                                                                                                                                                                                     | A minor; a bass that pops, busy drums, a brass riff through the note between the notes                                                     |
+  | A boss awake: Kubernetes, Management, the AI | First a fast blues, which he took back ("I gave you the wrong direction… if it's too uplifting, it's not really nice"): "more battlefield, more fighting… a lot of scale up… very nice crescendos… combative… brasses" | C minor; a bass that gallops, a brass call that jumps, runs up the scale each starting higher, the drums rolling under them                |
+
+- **The scenery picks the song** (`songOf`): where he stands, so level 2 changes its song at the frontend's edge and at the backend's. A boss awake has the boss's song, whatever the scenery, until it is beaten; then the scenery's again, from its top.
+- **The game's own theme, around the levels** (owner: "title, story, and map with same song", and the ending too: "we can reuse the same one for everything else"). He wanted it "allegro", uplifting, "almost like 80s", "almost funky and funny… sitcom like… a sort of like a comic tragedy", with a piano and a fast tempo, and "a real main theme to be quite catchy". He heard three short options and took the first: a sitcom's opening. It swings in F major over the four chords every such tune has; the hook, "da, da-DAH, DAH, da-da", is the same shape on each of them; the second voice is the pianist's left hand. Not picked: the eighties, straight and tight in D; a silent film's piano in C, with four notes sliding down for the tragedy.
+  - It plays on the title, through the story and on the map without a break, and on the ending's screens after the first, which keeps its victory tune. A level's last screen (won, or game over) is left to its own few notes.
+  - On the title it can only start once a key is pressed or the screen tapped, because a browser allows nothing sooner; Enter, the usual first key, is already the way into the story.
+- **Every song on one page** (`super/jukebox.html`, dev only, like `overview.html`): a button each, and the part being played named as it goes. The owner hears a song there before playing to it.
+- **Tests** (`songs.test.ts`): level 1's song as it was chosen (the lengths of its intro and loop, the loop coming round, the theme opening every A, its shape in more than half of the bars); every song written right, looping in half a minute to a little over one, coming back to its first part, and inside what a small speaker can play; the song changing with the scenery; the boss's own while one is awake and not before or after; the theme laid out like the rest; a song written wrong refused.
 
 ## Planned next
 

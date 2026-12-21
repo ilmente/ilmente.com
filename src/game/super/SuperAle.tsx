@@ -8,6 +8,7 @@ import { useOs } from '../../os/os';
 import { KEYS, load, save } from '../../os/storage';
 import { isStill } from '../../ui/media';
 import { isMuted, setMuted, wake } from '../chip';
+import { jukebox } from '../music';
 import { formatTime, useGameStage } from '../stage';
 import { type Action, Gamepad, TurnSideways } from '../Touch';
 import { DT, type Input, idle } from './hero';
@@ -57,6 +58,7 @@ import {
 	VIEW,
 } from './render';
 import { levels } from './rooms';
+import { songOf, THEME } from './songs';
 import { heard, type Sound, sound, speak } from './sounds';
 
 /**
@@ -93,6 +95,9 @@ const WON_PAUSE = 800;
 
 const text = copy.superGame;
 const FIRST = levels[0]?.level as Level;
+
+/** What plays the level's song. */
+const tunes = jukebox();
 const nameOf = (level: Level) => text.levels[level.id as keyof typeof text.levels];
 
 /** What the pause menu offers, top to bottom. The last switches the sound, and stays in the menu. */
@@ -243,6 +248,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 			(floor && startOn(chosen, floor, bank.current, premium)) ||
 			startPlay(chosen, bank.current, premium);
 		input.current = idle();
+		// Its song from the top, also when the same level is started again.
+		tunes.rewind();
 		setIndex(next);
 		setResult(null);
 		setTalk(null);
@@ -452,6 +459,23 @@ export default function SuperAle({ node, search }: ContentProps) {
 					go(state);
 				}
 			}
+			// The song of where he is, while he is in a level and alive: each scenery has its own, and
+			// so has a boss. A change of song starts the new one from its top. It waits, keeping its place, for whatever
+			// holds the game up: someone talking, the pause, a window without the keyboard. After a
+			// death it starts again from the top.
+			const where = phaseRef.current;
+			if (where === 'playing') {
+				if (play.current.state !== 'playing') tunes.rewind();
+				else if (running && !play.current.talk) tunes.play(songOf(level, play.current));
+				else tunes.rest();
+			}
+			// Around the levels, the game's own theme: on the title, through the story and on the
+			// map without a break. A level's last screen is left to its own few notes, and the
+			// ending's first to its victory tune.
+			else if (where === 'won' || where === 'over' || (where === 'ending' && cardRef.current === 0))
+				tunes.rewind();
+			else if (awake) tunes.play(THEME);
+			else tunes.rest();
 			const showing = phaseRef.current;
 			// Before a level: the title's picture, the story's card, the map, or the ending's picture.
 			// Words dim the ending's.
@@ -529,7 +553,10 @@ export default function SuperAle({ node, search }: ContentProps) {
 				);
 		};
 		frame = requestAnimationFrame(loop);
-		return () => cancelAnimationFrame(frame);
+		return () => {
+			cancelAnimationFrame(frame);
+			tunes.rewind();
+		};
 	}, [touchRef]);
 
 	const onKeyDown = (event: KeyboardEvent) => {
