@@ -167,6 +167,8 @@ export const copy = {
 			line: 'The sprint is not.',
 			away: 'Click to carry on.',
 			options: { on: 'Carry on', again: 'Start the level again', map: 'Back to the map' },
+			/** The menu's last line: it says how the sound is, and Enter switches it. */
+			sound: (on: boolean) => `Sound: ${on ? 'on' : 'off'}`,
 			hint: 'Up/Down: choose   Enter: select',
 			tapHint: 'Start: select   Back: carry on',
 		},

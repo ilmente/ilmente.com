@@ -20,6 +20,8 @@ The owner wants a second game on the desktop: _Super Ale, the adventures of a so
 - **URL:** `/programs/super-ale`. Opened from Programs in the Start menu and from My Computer ▸ Programs. No desktop icon, like Thrust Issues.
 - **No sound,** like the rest of the site.
 
+  > Superseded below ("Sound effects", 2026-12-20): the game has sound effects now. The rest of the site is still silent.
+
 ## The genre, translated
 
 | Platformer staple | Here                                                                           |
@@ -1272,6 +1274,67 @@ The owner wanted an ending when all three are fixed: "something about the archit
 - **Seen** in the running game, all four in order, reached by a shortcut in the address that was there for the review only and is gone. **Not seen:** the ending reached by playing.
 - **When it comes** (owner): every level has its own beginning and end; the ending comes as soon as all three are fixed, after the last screen of whichever level was finished last, in any order (`endsGame` in `map.ts`). A level played again once all three are fixed does not bring it back.
 - **Tests:** the five lines word for word, his name, that nobody in a conversation has his face, and the ending due on the last of the three in all six orders and on no replay.
+
+## Sound effects (2026-12-20)
+
+The owner asked for "8-bit sound effects… very, very simple, very, very retro", heard them all on a page of buttons first, and chose again from numbered options wherever one was not right: the jump, the stomp, the pipeline, the broken block, meeting QA, what is thrown, and both of a boss's. Music is to follow, once he has chosen it.
+
+- **Made in the browser, not played from files** (`src/game/chip.ts`): pulse waves (thin, bright, hollow), a triangle and noise, which is what an 8-bit chip had. Nothing to download, and every sound is our own ([0007](0007-styling-vanilla-css-and-original-assets.md)). The chip is shared with Thrust Issues ([0009](0009-game-gravity-flyer.md)).
+- **The game's rules know nothing of sound.** `heard` (`sounds.ts`) compares the game before and after each step and says what that step sounded like; the window plays it. So the rules stay as they were, and what makes a sound is tested like everything else.
+- **What makes a sound:**
+
+  | In the game                                               | Sound                                             |
+  | --------------------------------------------------------- | ------------------------------------------------- |
+  | A jump                                                    | A soft bloop going up                             |
+  | A story point                                             | Two quick high notes                              |
+  | A sticky note ticked                                      | A low bump, then a bright ding                    |
+  | A stomp, and anything touched while debugging             | Two notes going up                                |
+  | A stomp that costs story points (iOS, and what it sells)  | The story point's notes, going down               |
+  | A size lost (Principal to Senior, Senior to Junior)       | A harsh buzz going down                           |
+  | Dying, whatever of                                        | A long slide down                                 |
+  | A moka pot                                                | Six notes climbing                                |
+  | A 1kup                                                    | A five-note fanfare                               |
+  | His place saved by someone                                | Two voices climbing together, over a bass         |
+  | Down a pipeline                                           | Five soft steps down, then a low note             |
+  | A broken block                                            | A creak while it holds, a drop, and a thud        |
+  | Something thrown, within the picture                      | A laser: thin, fast and falling                   |
+  | A stomp a boss feels                                      | Two clashing notes and a thud                     |
+  | A boss beaten                                             | Bells climbing to a long chord                    |
+  | A flag sent up its pole, and a level won without a button | A short jingle                                    |
+  | The red button                                            | The longest: a rumble up, then everything at once |
+
+- **Left out:** the table at the top promises a `WONTFIX` for an empty `TODO`; no note in the game is empty, so there is nothing for that sound to go with. The fire where Kubernetes's gaze falls makes none: it never stops. Nothing off the picture is heard.
+- **Switching it off:** the pause menu's last line, "Sound: on", and Enter switches it. It stays in the menu. The machine remembers (`finestre.sound.v1`), for every game.
+- **It starts with the first key or tap,** because a browser allows nothing sooner. Nothing sounds while the game is paused, in a dialogue, or in a window that has lost the keyboard: nothing happens then.
+- **Tests** (`sounds.test.ts`): each sound from the change that makes it, and silence where there should be: a dialogue, a death's other news, a shot already in the air or off the picture, a remark still on screen a step later.
+- **Later:** music; a volume control with the clock in the taskbar, if the rest of the site ever makes a sound.
+
+## Sounds around the levels (2026-12-20)
+
+The owner: "the rest of the game has other sound effects, like the menus, like the pause… working in the map… choosing the level, even talking… blah blah blah… just to mimic the talking". He heard two or three numbered options for each of fifteen places and picked one for every place.
+
+| Where                       | Sound                                                   |
+| --------------------------- | ------------------------------------------------------- |
+| Off the title screen        | Four bright notes up                                    |
+| The story's next card       | A page turning                                          |
+| Walking on the map          | Tick-tock: two low notes in turn, six steps to a second |
+| Arriving at a place         | Two notes, ta-da                                        |
+| Into a level                | A short call to work: five notes over a bass            |
+| Up and down a menu          | One soft note: higher going up, lower going down        |
+| Choosing (Enter)            | Two notes up                                            |
+| Going back (Esc)            | The same two, down                                      |
+| Pausing, and carrying on    | Three notes down, and the same three back up            |
+| Someone talking             | A mumble for each line as it comes up                   |
+| Back after dying            | A sparkle                                               |
+| Game over                   | Four slow notes down                                    |
+| The ending's first screen   | A proper victory tune: melody, second voice and bass    |
+| Internet Explorer's window  | Bonk, bonk: two low clashing notes, twice               |
+| Debugging starts, and stops | A slide down to a long low hum; a snap and a slide up   |
+
+- **Talking** is never the same twice: seven to ten syllables on random notes around the speaker's own, with a pause now and then. Three pitches: low for the bosses that speak (the AI, Kubernetes, Management), high for QA and Customer Care, the middle for everyone else. The first words of a level wait for the notes that brought him in. The story's cards and the ending's screens only turn their page.
+- **Internet Explorer's window and debugging** are read off the game like the rest (`heard`). The others belong to the screens, so the window plays them where it handles the key or the tap.
+- **Ours, by extension:** OK on Internet Explorer's window, "Again" after game over, and leaving the results sounds like any choice or going back; Esc out of the ending, like going back. Leaving the last level's results plays only the ending's tune.
+- **Still silent:** pausing because the window lost focus, his head on a plain block, a boss waking, Java's charge, a recruiter coming up, the water rising.
 
 ## Planned next
 
