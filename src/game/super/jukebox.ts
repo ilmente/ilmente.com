@@ -1,11 +1,11 @@
 // Dev-only: every song of the game, each behind a button, to be heard before it is played to.
 // Open /src/game/super/jukebox.html on the dev server. Not part of the site.
 import { setMuted, wake } from '../chip';
-import { jukebox, type Score, score } from '../music';
-import { SONGS } from './songs';
+import { jukebox, type Score, score, setMusicOff } from '../music';
+import { EXTRAS, SONGS } from './songs';
 
 const tunes = jukebox();
-const scores = Object.entries(SONGS).map(([name, song]) => ({
+const scores = Object.entries({ ...SONGS, ...EXTRAS }).map(([name, song]) => ({
 	name,
 	song,
 	laid: score(song),
@@ -32,17 +32,18 @@ function choose(laid: Score | null) {
 	// A browser lets sound start only from a key or a tap; and here it is never switched off.
 	wake();
 	setMuted(false);
+	setMusicOff(false);
 	tunes.rewind();
 	playing = laid;
 	for (const one of buttons) one.button.setAttribute('aria-pressed', String(one.laid === laid));
 }
 
 about.innerHTML =
-	'<tr><th>Song</th><th>Beats a minute</th><th>Its loop</th><th>Parts, in turn</th></tr>' +
+	'<tr><th>Song</th><th>Beats a minute</th><th>How long</th><th>Parts, in turn</th></tr>' +
 	scores
 		.map(
 			({ name, song, laid }) =>
-				`<tr><td>${name}</td><td>${song.bpm}</td><td>${Math.round(laid.loop.length * laid.step)} s</td><td>${song.order.join(' ')}</td></tr>`,
+				`<tr><td>${name}</td><td>${song.bpm}</td><td>${Math.round(laid.loop.length * laid.step)} s</td><td>${song.order.join(' ')}${song.once ? ' (once)' : ''}</td></tr>`,
 		)
 		.join('');
 

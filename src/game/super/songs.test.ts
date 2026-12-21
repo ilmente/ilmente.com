@@ -5,7 +5,7 @@ import { spawn } from './actors';
 import type { Level } from './level';
 import { startPlay } from './play';
 import { levels } from './rooms';
-import { makeItBetter, SONGS, songOf } from './songs';
+import { EXTRAS, makeItBetter, SONGS, songOf } from './songs';
 
 /** The pitches the melody starts, step by step: 0 where it starts none. */
 const melody = (steps: readonly { notes: readonly { voice: string; pitch: number }[] }[]) =>
@@ -96,7 +96,6 @@ describe('every song', () => {
 			'DevOps',
 			'Level 3',
 			'Boss',
-			'Theme',
 		]);
 		for (const one of laid) expect(one.laid.loop.length % (one.song.feel.beat * 4)).toBe(0);
 	});
@@ -158,6 +157,49 @@ describe('which song is heard', () => {
 			expect(fight).not.toBe(here);
 			expect(fight).toBe(songOf(one, { ...startPlay(one), actors: [{ ...boss, mode: 'walk' }] }));
 			expect(songOf(level, { ...play, actors: [{ ...boss, mode: 'gone' }] })).toBe(here);
+		}
+	});
+});
+
+describe('debugging', () => {
+	const [one, two] = levels.map((entry) => entry.level) as [Level, Level];
+
+	it('has a song of its own for as long as it lasts, over the scenery and over a boss', () => {
+		for (const level of [one, two]) {
+			const play = startPlay(level);
+			const here = songOf(level, play);
+			const debug = { x: 0, y: 0, age: 0, left: 5, length: 5 };
+			const debugging = songOf(level, { ...play, debug });
+			expect(debugging).not.toBe(here);
+			const boss = { ...spawn({ kind: 'k8s', x: 0, y: 0 }), mode: 'walk' as const };
+			expect(songOf(level, { ...play, debug, actors: [boss] })).toBe(debugging);
+			expect(songOf(level, { ...play, debug: null })).toBe(here);
+		}
+	});
+
+	it('is a gallop that comes round about once in the five seconds', () => {
+		const laid = score(EXTRAS.Debugging);
+		const seconds = laid.loop.length * laid.step;
+		expect(seconds).toBeGreaterThan(4);
+		expect(seconds).toBeLessThan(7);
+		expect(laid.intro).toHaveLength(0);
+		expect(laid.once).toBe(false);
+	});
+});
+
+describe('a jingle', () => {
+	const jingles = Object.entries(EXTRAS)
+		.filter(([, song]) => song.once)
+		.map(([name, song]) => ({ name, laid: score(song) }));
+
+	it('is a few seconds long, and played once: nothing comes after its last step', () => {
+		expect(jingles.map((one) => one.name)).toEqual(['Entrance', 'Finale']);
+		for (const { name, laid } of jingles) {
+			const seconds = laid.loop.length * laid.step;
+			expect(seconds, name).toBeGreaterThan(4);
+			expect(seconds, name).toBeLessThan(10);
+			expect(stepAt(laid, laid.loop.length - 1), name).toBeDefined();
+			expect(stepAt(laid, laid.loop.length), name).toBeUndefined();
 		}
 	});
 });

@@ -145,6 +145,10 @@ export const copy = {
 		],
 		start: 'Enter: start',
 		tapStart: 'Start: begin',
+		/** Under it, on the title: how the music is, and what switches it. The other sounds stay. */
+		music: (on: boolean) => `Music: ${on ? 'on' : 'off'}`,
+		switchMusic: 'M: switch',
+		tapSwitchMusic: 'Up/Down: switch',
 		buttons: {
 			up: 'Up',
 			down: 'Down',
@@ -167,7 +171,8 @@ export const copy = {
 			line: 'The sprint is not.',
 			away: 'Click to carry on.',
 			options: { on: 'Carry on', again: 'Start the level again', map: 'Back to the map' },
-			/** The menu's last line: it says how the sound is, and Enter switches it. */
+			/** The menu's last two lines: each says how it is, and Enter switches it. */
+			music: (on: boolean) => `Music: ${on ? 'on' : 'off'}`,
 			sound: (on: boolean) => `Sound: ${on ? 'on' : 'off'}`,
 			hint: 'Up/Down: choose   Enter: select',
 			tapHint: 'Start: select   Back: carry on',

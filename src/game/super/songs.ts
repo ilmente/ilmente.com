@@ -394,7 +394,8 @@ export const boss: Song = {
 };
 
 /**
- * The game's own theme: a sitcom's opening, for the title, the story, the map and the ending. It
+ * Not in the game: the theme it had around the levels for an afternoon, kept for the page that
+ * plays the songs. Its hook is the entrance's. A sitcom's opening: it
  * swings, over the four chords every such tune has, and the hook is "da, da-DAH, DAH, da-da":
  * the same shape on each of them. In F major.
  */
@@ -471,6 +472,128 @@ export const theme: Song = {
 	order: ['A', 'A', 'B', 'A', 'C', 'A2', 'B', 'A2'],
 };
 
+/**
+ * Debugging: five seconds in which nothing can touch him, and this for as long as they last. A
+ * gallop, as fast as the chip will go, two bright chords a step apart and a figure that
+ * sparkles on each. In F, on its way somewhere.
+ */
+export const debugging: Song = {
+	bpm: 168,
+	feel: {
+		beat: 4,
+		bass: 'R . R R R . R R R . R R R . R R',
+		second: '3 . 5 . 3 . 5 . 3 . 5 . 3 . 5 .',
+		drums: 'k . t t s . t t k . t t s . t t',
+	},
+	waves: { lead: 0.25, second: 0.125 },
+	chords: {
+		F: { root: 'F2', third: 'A4', fifth: 'C5' },
+		G: { root: 'G2', third: 'B4', fifth: 'D5' },
+	},
+	parts: {
+		A: {
+			chords: 'F F | G G | F F | G G',
+			lead: [
+				'A5 . A5 C6 A5 . F5 . A5 . A5 C6 A5 . F5 .',
+				'B5 . B5 D6 B5 . G5 . B5 . B5 D6 B5 . G5 .',
+				'A5 . A5 C6 A5 . F5 . A5 . A5 C6 A5 . F5 .',
+				'B5 . D6 . B5 . D6 . G5 A5 B5 C6 D6 . D6 .',
+			],
+		},
+	},
+	order: ['A'],
+};
+
+/**
+ * How the game begins: a few seconds, played once, as a sitcom brings a character on. A hook,
+ * "da, da-DAH, DAH, da-da", a jump up, a tumble down, and "ta-da". It swings, in F.
+ */
+export const entrance: Song = {
+	bpm: 160,
+	once: true,
+	feel: {
+		beat: 3,
+		bass: 'R . . 5 . . 8 . . 5 . .',
+		second: '. . 3 . . 5 . . 3 . . 5',
+		drums: 'k . t s . t k . t s . t',
+	},
+	waves: { lead: 0.25, second: 0.5 },
+	chords: {
+		F: { root: 'F2', third: 'A3', fifth: 'C4' },
+		Bb: { root: 'A#2', third: 'D4', fifth: 'F4' },
+		C: { root: 'C3', third: 'E4', fifth: 'G4' },
+	},
+	parts: {
+		A: {
+			chords: 'F F | Bb Bb | C C | F F',
+			feel: { drums: 'k . t s . t k . t s . t' },
+			lead: [
+				'C5 . C5 F5 - . A5 - . G5 . F5',
+				'D5 . F5 A#5 - . D6 - - . . .',
+				'C6 . A#5 . G5 . E5 . G5 . A#5 .',
+				'A5 - - . . C5 F5 - - - - .',
+			],
+		},
+		// The band stops with him: one last thump, and nothing.
+		end: {
+			chords: 'F F',
+			feel: {
+				bass: 'R - - . . . . . . . . .',
+				second: '3 - - . . . . . . . . .',
+				drums: 'k . . . . . . . . . . .',
+			},
+			lead: ['F5 - - . . . . . . . . .'],
+		},
+	},
+	order: ['A', 'end'],
+};
+
+/**
+ * How the game ends, on its last screen: a fanfare, played once. Straight up the chord, round
+ * the houses and home. In C.
+ */
+export const finale: Song = {
+	bpm: 176,
+	once: true,
+	feel: {
+		beat: 2,
+		bass: 'R . 5 . R . 5 .',
+		second: '. 3 . 5 . 3 . 5',
+		drums: 'k t s t k t s t',
+	},
+	waves: { lead: 0.25, second: 0.5 },
+	chords: {
+		C: { root: 'C3', third: 'E4', fifth: 'G4' },
+		F: { root: 'F2', third: 'A3', fifth: 'C4' },
+		G: { root: 'G2', third: 'B3', fifth: 'D4' },
+	},
+	parts: {
+		A: {
+			chords: 'C C | F G | C C | G G',
+			lead: [
+				'G4 C5 E5 G5 - E5 G5 .',
+				'A5 - F5 A5 G5 - B5 .',
+				'C6 - G5 E5 C5 - E5 G5',
+				'F5 . D5 . B4 . D5 .',
+			],
+		},
+		end: {
+			chords: 'C C',
+			feel: { bass: 'R - . . . . . .', second: '3 - . . . . . .', drums: 'k . . . . . . .' },
+			lead: ['C5 - - . . . . .'],
+		},
+	},
+	order: ['A', 'end'],
+};
+
+/** What the page plays beside the songs. */
+export const EXTRAS = {
+	Debugging: debugging,
+	Entrance: entrance,
+	Finale: finale,
+	'Theme (not in the game)': theme,
+};
+
 /** Every song, by name, for the page that plays them (`jukebox.html`). */
 export const SONGS = {
 	'Level 1': makeItBetter,
@@ -479,13 +602,14 @@ export const SONGS = {
 	DevOps: hell,
 	'Level 3': city,
 	Boss: boss,
-	Theme: theme,
 };
 
-/** What the screens around the levels play: the title, the story, the map and the ending. */
-export const THEME = score(theme);
+/** The two played once: as the game begins, and on the last screen of its ending. */
+export const ENTRANCE = score(entrance);
+export const FINALE = score(finale);
 
 const BOSS = score(boss);
+const DEBUGGING = score(debugging);
 const CITY = score(city);
 
 /** Each scenery's song. */
@@ -498,8 +622,12 @@ const SCORES: Record<Theme, Score> = {
 	office: CITY,
 };
 
-/** The song for where he is: the scenery's, or the boss's own while one is awake. */
+/**
+ * The song for where he is: the scenery's, or the boss's own while one is awake. Debugging has
+ * its own, over either.
+ */
 export function songOf(level: Level, play: Play): Score {
+	if (play.debug) return DEBUGGING;
 	const fight = play.actors.some(
 		(actor) => isBoss(actor) && actor.mode !== 'wait' && !beaten(actor),
 	);

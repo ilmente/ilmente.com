@@ -1,7 +1,21 @@
 // The games' music: a song written out as text, laid out step by step, and played on the chip a
 // little ahead of the clock, round and round.
 // See docs/adr/0018-game-super-ale.md ("Music")
+import { isOff, KEYS, load, save } from '../os/storage';
 import { beep, hiss, note, soon, type Wave } from './chip';
+
+let off: boolean | null = null;
+
+/** Whether the visitor has switched the music off, and kept the other sounds. The machine remembers. */
+export const isMusicOff = (): boolean => {
+	off ??= load(KEYS.music, isOff) === 'off';
+	return off;
+};
+
+export function setMusicOff(value: boolean) {
+	off = value;
+	save(KEYS.music, value ? 'off' : undefined);
+}
 
 /** A chord: the bass's note, and the two the second voice plays when it is left to itself. */
 export interface Chord {
@@ -46,7 +60,9 @@ export interface Song {
 	/** What the melody and the second voice are played on. Otherwise a square and a thinner pulse. */
 	waves?: Partial<Record<'lead' | 'second', Wave>>;
 	/** Played once, before the loop. */
-	intro: Part;
+	intro?: Part;
+	/** A jingle: its parts are played through once, and that is all. */
+	once?: boolean;
 	parts: Record<string, Part>;
 	/** The loop: the names of its parts, in turn. A part can come back as often as it likes. */
 	order: readonly string[];
@@ -79,6 +95,8 @@ export interface Score {
 	waves: Record<Voice, Wave>;
 	intro: readonly Step[];
 	loop: readonly Step[];
+	/** Played through once, with nothing after it. */
+	once: boolean;
 }
 
 /** How much of its steps a note sounds for: short and bouncy, or sung. */
@@ -167,24 +185,33 @@ export function score(song: Song): Score {
 	return {
 		step: 60 / song.bpm / song.feel.beat,
 		waves: { lead: song.waves?.lead ?? 0.5, second: song.waves?.second ?? 0.25, bass: 'triangle' },
-		intro: lay('intro', song.intro, song),
+		intro: song.intro ? lay('intro', song.intro, song) : [],
 		loop,
+		once: song.once ?? false,
 	};
 }
 
-/** The `count`th step of a song from its start: the intro once, then the loop for ever. */
-export function stepAt({ intro, loop }: Score, count: number): Step | undefined {
-	return count < intro.length ? intro[count] : loop[(count - intro.length) % loop.length];
+/**
+ * The `count`th step of a song from its start: the intro once, then the loop for ever. A jingle
+ * has nothing after its last.
+ */
+export function stepAt({ intro, loop, once }: Score, count: number): Step | undefined {
+	if (count < intro.length) return intro[count];
+	const at = count - intro.length;
+	return once ? loop[at] : loop[at % loop.length];
 }
 
-/** How loud each voice is. Under the sound effects, all of it. */
-const VOLUME: Record<Voice, number> = { lead: 0.08, second: 0.04, bass: 0.18 };
+/**
+ * How loud each voice is. Well under the sound effects and anyone talking (owner: "it tends to
+ * drown the sound effects, and… the speaking of people as well"): it is background music.
+ */
+const VOLUME: Record<Voice, number> = { lead: 0.055, second: 0.028, bass: 0.125 };
 
 const DRUMS: Record<Drum, { from: number; to?: number; time: number; volume: number }> = {
-	thump: { from: 0.12, to: 0.03, time: 0.09, volume: 0.12 },
-	snare: { from: 0.7, to: 0.4, time: 0.08, volume: 0.06 },
-	tick: { from: 1, time: 0.025, volume: 0.025 },
-	tom: { from: 0.22, to: 0.1, time: 0.1, volume: 0.1 },
+	thump: { from: 0.12, to: 0.03, time: 0.09, volume: 0.085 },
+	snare: { from: 0.7, to: 0.4, time: 0.08, volume: 0.042 },
+	tick: { from: 1, time: 0.025, volume: 0.018 },
+	tom: { from: 0.22, to: 0.1, time: 0.1, volume: 0.07 },
 };
 
 /** How far ahead of the clock the steps are handed to the chip, in seconds. */
@@ -219,8 +246,8 @@ export function jukebox(): Jukebox {
 				count = 0;
 				next = null;
 			}
-			// With the sound off, or before the first key, it waits where it is.
-			const at = soon();
+			// With the music or the sound off, or before the first key, it waits where it is.
+			const at = isMusicOff() ? null : soon();
 			if (at === null) {
 				next = null;
 				return;

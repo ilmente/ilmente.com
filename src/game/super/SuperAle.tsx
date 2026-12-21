@@ -8,7 +8,7 @@ import { useOs } from '../../os/os';
 import { KEYS, load, save } from '../../os/storage';
 import { isStill } from '../../ui/media';
 import { isMuted, setMuted, wake } from '../chip';
-import { jukebox } from '../music';
+import { isMusicOff, jukebox, setMusicOff } from '../music';
 import { formatTime, useGameStage } from '../stage';
 import { type Action, Gamepad, TurnSideways } from '../Touch';
 import { DT, type Input, idle } from './hero';
@@ -58,7 +58,7 @@ import {
 	VIEW,
 } from './render';
 import { levels } from './rooms';
-import { songOf, THEME } from './songs';
+import { ENTRANCE, FINALE, songOf } from './songs';
 import { heard, type Sound, sound, speak } from './sounds';
 
 /**
@@ -98,10 +98,16 @@ const FIRST = levels[0]?.level as Level;
 
 /** What plays the level's song. */
 const tunes = jukebox();
+
+/** How long Start's own four notes are left alone before the entrance comes in, in ms. */
+const BEGIN = 450;
 const nameOf = (level: Level) => text.levels[level.id as keyof typeof text.levels];
 
-/** What the pause menu offers, top to bottom. The last switches the sound, and stays in the menu. */
-const PAUSE = ['on', 'again', 'map', 'sound'] as const;
+/**
+ * What the pause menu offers, top to bottom. The last two switch the music, and every sound,
+ * and stay in the menu.
+ */
+const PAUSE = ['on', 'again', 'map', 'music', 'sound'] as const;
 
 /** On the map, the ticks between two of his steps: six to the second. */
 const STRIDE = 10;
@@ -202,6 +208,13 @@ export default function SuperAle({ node, search }: ContentProps) {
 	const [pick, setPick] = useState(0);
 	/** The sound switched off, as the pause menu shows it. The machine remembers. */
 	const [quiet, setQuiet] = useState(false);
+	/** The music switched off, as the title and the pause menu show it. The machine remembers. */
+	const [tuneless, setTuneless] = useState(false);
+	const switchMusic = () => {
+		setMusicOff(!tuneless);
+		setTuneless(!tuneless);
+		sound(['choose']);
+	};
 
 	const go = (next: Phase) => {
 		phaseRef.current = next;
@@ -250,6 +263,8 @@ export default function SuperAle({ node, search }: ContentProps) {
 		input.current = idle();
 		// Its song from the top, also when the same level is started again.
 		tunes.rewind();
+		// Into a level before the entrance is over: that was all of it.
+		entering.current = null;
 		setIndex(next);
 		setResult(null);
 		setTalk(null);
@@ -269,12 +284,16 @@ export default function SuperAle({ node, search }: ContentProps) {
 		go('map');
 	};
 
+	/** When Start was pressed, for the entrance: it is played once, then, and never again. */
+	const entering = useRef<number | null>(null);
+
 	const toStory = () => {
 		// A cheat code: straight there, past the story and the map.
 		const floor = floorAsked(search);
 		const has = floor ? levels.findIndex((entry) => entry.level.floors.has(floor)) : -1;
 		sound(['begin']);
 		if (has >= 0) return start(has);
+		entering.current = performance.now();
 		cardRef.current = 0;
 		setCard(0);
 		go('story');
@@ -371,6 +390,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 
 	const choose = (what: (typeof PAUSE)[number]) => {
 		if (what === 'on') return hold(false);
+		if (what === 'music') return switchMusic();
 		if (what === 'sound') {
 			setMuted(!quiet);
 			setQuiet(!quiet);
@@ -389,6 +409,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 	useEffect(() => {
 		remember(load(KEYS.superAle, isFixed) ?? []);
 		setQuiet(isMuted());
+		setTuneless(isMusicOff());
 	}, []);
 
 	// The game loop: fixed steps of physics, one drawing per screen refresh.
@@ -469,13 +490,18 @@ export default function SuperAle({ node, search }: ContentProps) {
 				else if (running && !play.current.talk) tunes.play(songOf(level, play.current));
 				else tunes.rest();
 			}
-			// Around the levels, the game's own theme: on the title, through the story and on the
-			// map without a break. A level's last screen is left to its own few notes, and the
-			// ending's first to its victory tune.
-			else if (where === 'won' || where === 'over' || (where === 'ending' && cardRef.current === 0))
-				tunes.rewind();
-			else if (awake) tunes.play(THEME);
-			else tunes.rest();
+			// Around the levels there is no music (owner), but for two things played once: the
+			// entrance, from Start, over the story and the map for as long as it lasts; and the
+			// finale, on the ending's last screen.
+			else if (!awake) tunes.rest();
+			else if (where === 'ending' && cardRef.current === ENDING_CARDS - 1) tunes.play(FINALE);
+			else if (
+				(where === 'story' || where === 'map') &&
+				entering.current !== null &&
+				now - entering.current > BEGIN
+			)
+				tunes.play(ENTRANCE);
+			else tunes.rewind();
 			const showing = phaseRef.current;
 			// Before a level: the title's picture, the story's card, the map, or the ending's picture.
 			// Words dim the ending's.
@@ -569,6 +595,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (yes) {
 				used();
 				toStory();
+			} else if (key === 'KeyM' && !event.repeat) {
+				used();
+				switchMusic();
 			}
 			return;
 		}
@@ -724,6 +753,7 @@ export default function SuperAle({ node, search }: ContentProps) {
 			if (action === 'back') hold(false);
 		} else if (phase === 'title') {
 			if (action === 'fly') toStory();
+			if (action === 'up' || action === 'down') switchMusic();
 			if (action === 'back') os.minimize(id);
 		} else if (phase === 'story') {
 			if (action === 'fly') nextCard();
@@ -758,6 +788,9 @@ export default function SuperAle({ node, search }: ContentProps) {
 					<h3 className="game__title">{text.title}</h3>
 					<p className="game__subtitle">{text.subtitle}</p>
 					<p className="game__hint">{touch ? text.tapStart : text.start}</p>
+					<p className="game__hint">
+						{text.music(!tuneless)} · {touch ? text.tapSwitchMusic : text.switchMusic}
+					</p>
 				</div>
 			)}
 			{phase === 'story' && (
@@ -822,7 +855,11 @@ export default function SuperAle({ node, search }: ContentProps) {
 							>
 								<span>{i === pick ? '>' : ''}</span>
 								<span>
-									{what === 'sound' ? text.paused.sound(!quiet) : text.paused.options[what]}
+									{what === 'sound'
+										? text.paused.sound(!quiet)
+										: what === 'music'
+											? text.paused.music(!tuneless)
+											: text.paused.options[what]}
 								</span>
 							</li>
 						))}
