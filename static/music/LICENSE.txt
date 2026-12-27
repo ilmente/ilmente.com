@@ -1,0 +1,13 @@
+Copyright (c) 2026 Alessandro Bellini
+
+The songs in this folder are licensed under the Creative Commons
+Attribution-NonCommercial-NoDerivatives 4.0 International licence
+(CC BY-NC-ND 4.0).
+
+You may share them, unchanged, with credit to Alessandro Bellini and a link
+to the licence, and not for commercial purposes.
+
+The licence:   https://creativecommons.org/licenses/by-nc-nd/4.0/
+Its full text: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+
+The MIT licence of the rest of this repository does not cover them.
