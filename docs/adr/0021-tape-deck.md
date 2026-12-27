@@ -26,11 +26,13 @@ The owner wants to put music of their own on the site, and to play it in a progr
 - **MP3s in `static/music`, in plain Git** (owner, 2026-12-27: "I'll use simple git"), marked binary in `.gitattributes`. Netlify serves them, in parts, so a listener can skip ahead without downloading the rest.
 - **The folder is the playlist.** The build reads each file (`src/build/songs.ts`): the name gives the order and the title (`01 Title.mp3`), the file's own first bytes give its length, bit rate and channels. Adding a song is adding a file. A name cannot hold `?`, `#` or `%`, which an address cannot carry; the build stops and says so.
 - **Music**, at `/music`, shows them as files. A song has no window of its own: its address is the player's, with the song in it (`/programs/tape-deck?song=title`).
+- **The songs are under CC BY-NC-ND 4.0** (owner, 2026-12-27), not the repository's MIT: anyone may share them unchanged, with credit, and not for money. `static/music/LICENSE.txt` says so, and `LICENSE` leaves them out.
 - **The first song** is "Starting to live again" (2026-12-27).
 
 ## Options considered
 
 - **Git LFS**: the songs stay out of the history, but it needs installing, a setting on Netlify, and every build counts against a monthly download limit. Worth it for hundreds of megabytes, not for a dozen songs.
+- **All rights reserved** for the songs: people could listen on the site and nothing more.
 - **Three other looks**: the desktop's own grey and teal, a violet one with mirrored bars, and a walnut hi-fi.
 - **Each song in a window of its own**, as files usually are here: several songs could then play over each other.
 
@@ -39,4 +41,4 @@ The owner wants to put music of their own on the site, and to play it in a progr
 - A new song is a new file, and nothing else to edit.
 - Songs stay in the Git history for good, also when replaced: every clone carries every version.
 - Every play uses the host's monthly traffic, a few megabytes each time.
-- The repository's licence (MIT) covers everything in it. The first song went in with the licence as it is. **Open, for the owner:** whether the songs are to be left out of it.
+- The repository's licence (MIT) covers everything in it but the songs. The first one was in the public repository for a few hours before it had a licence of its own.
