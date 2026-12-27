@@ -20,7 +20,7 @@ import { Welcome } from './Welcome';
 
 const lazyContent = new Map<string, LazyExoticComponent<ComponentType<ContentProps>>>();
 
-function Content({ node, search }: ContentProps) {
+function Content({ win: { node, search, asked } }: { win: Win }) {
 	if (!node.content) return null;
 	let Component = lazyContent.get(node.id);
 	if (!Component) {
@@ -29,7 +29,7 @@ function Content({ node, search }: ContentProps) {
 	}
 	return (
 		<Suspense fallback={<p className="empty">{copy.loading}</p>}>
-			<Component node={node} search={search} />
+			<Component node={node} search={search} asked={asked} />
 		</Suspense>
 	);
 }
@@ -37,7 +37,7 @@ function Content({ node, search }: ContentProps) {
 function Notepad({ win }: { win: Win }) {
 	return (
 		<div className="notepad field fill flow selectable">
-			<Content node={win.node} search={win.search} />
+			<Content win={win} />
 		</div>
 	);
 }
@@ -95,7 +95,7 @@ function Explorer({ win }: { win: Win }) {
 function Game({ win }: { win: Win }) {
 	return (
 		<div className="game fill stack">
-			<Content node={win.node} search={win.search} />
+			<Content win={win} />
 		</div>
 	);
 }
@@ -155,6 +155,8 @@ export function AppHost({ win }: { win: Win }) {
 			return <Explorer win={win} />;
 		case 'game':
 			return <Game win={win} />;
+		case 'player':
+			return <Content win={win} />;
 		case 'welcome':
 			return <Welcome win={win} />;
 		case 'error':

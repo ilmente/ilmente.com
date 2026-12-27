@@ -24,5 +24,6 @@ How and why ilmente.com is built the way it is. See [0001](0001-record-architect
 | 0018 | [Game: Super Ale, a platformer about software](0018-game-super-ale.md)                 | Accepted   |
 | 0019 | [Multiplayer: rooms anyone can host](0019-multiplayer.md)                              | Accepted   |
 | 0020 | [Games: a folder each, and the game straight from the menu](0020-games-folders.md)     | Accepted   |
+| 0021 | [The Tape Deck: a music player, and the songs it plays](0021-tape-deck.md)             | Accepted   |
 
 **Later:** more Start menu contents. Each ADR keeps its own "Later" items.

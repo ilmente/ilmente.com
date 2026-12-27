@@ -62,6 +62,15 @@ describe('window manager', () => {
 		expect(state.windows[0]).toMatchObject({ x: 40, y: 60 });
 	});
 
+	it('counts what an open program is asked for, even the same thing twice, but not Back', () => {
+		let state = reducer(initialState, { type: 'open', node: hello, search: '?song=a', ask: true });
+		expect(state.windows[0]).toMatchObject({ search: '?song=a', asked: 0 });
+		state = reducer(state, { type: 'open', node: hello, search: '?song=a', ask: true });
+		expect(state.windows[0]?.asked).toBe(1);
+		state = reducer(state, { type: 'open', node: hello, search: '' });
+		expect(state.windows[0]?.asked).toBe(1);
+	});
+
 	it('back on the bare desktop, no window owns the address, though they stay open', () => {
 		let state = reducer(initialState, { type: 'open', node: hello });
 		expect(urlWindow(state)?.id).toBe('hello');

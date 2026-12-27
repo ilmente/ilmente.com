@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { songsPlugin } from './src/build/songs.ts';
 
 /** The folders whose files have no page of their own, and share the folder's (docs/adr/0017, 0020). */
 const SHARED_PAGES = ['c', 'documents', 'bin', 'programs'];
@@ -41,7 +42,7 @@ function staticNotFound(): Plugin {
 
 // See docs/adr/0003-toolchain.md and docs/adr/0004-static-prerendering.md
 export default defineConfig({
-	plugins: [react(), staticNotFound()],
+	plugins: [react(), staticNotFound(), songsPlugin(resolve(import.meta.dirname, 'static/music'))],
 	publicDir: 'static',
 	server: { port: 5173 },
 	preview: { port: 4173 },

@@ -31,6 +31,16 @@
 	--c-game-accent: #66ffff;
 	--c-game-locked: #9999cc;
 	--c-game-key: #330066; /* the phone's touch buttons */
+	/* The Tape Deck (docs/adr/0021): dark blue metal and green displays, inside its window only */
+	--c-deck-edge: #666699;
+	--c-deck-button: #999999;
+	--c-deck-lit: #00cc00;
+	--c-deck-unlit: #003300;
+	--c-deck-select: #000099;
+	/* The bars, from the bottom up; the lamps are the first */
+	--c-deck-low: #33ff00;
+	--c-deck-mid: #ffcc00;
+	--c-deck-high: #ff3300;
 
 	/*
 	 * Gradients are dithered: dots of the next colour grow denser until it takes over.

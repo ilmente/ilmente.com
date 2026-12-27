@@ -125,6 +125,7 @@ for (const name of classes) {
 const ACCEPTED_LENGTHS: Record<string, string> = {
 	'1px': 'one hairline: the screen-reader-only helper, a 1px tweak',
 	'1em': 'spacing that follows the text size',
+	'640px': 'the phone breakpoint: CSS cannot share it with @media (ADR 0013)',
 	'3px': "Windows 95's own insets: title bar and progress bar",
 };
 

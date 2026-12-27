@@ -22,7 +22,7 @@ const startItems = (open: (node: FsNode) => void): MenuEntry[] => {
 		{
 			label: copy.menu.programs,
 			icon: 'folder',
-			// The games themselves: one click starts one. Their folders are in My Computer.
+			// The programs themselves: one click starts one. The games' folders are in My Computer.
 			items: programs().map((program) => ({
 				label: program.name,
 				icon: program.icon,

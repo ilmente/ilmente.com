@@ -657,3 +657,324 @@
 	font: inherit;
 	text-transform: uppercase;
 }
+
+/*
+ * The Tape Deck (docs/adr/0021): inside its window it is a machine of its own, dark blue metal with
+ * green displays, in the games' pixel font. Everything around it is the desktop's.
+ */
+.deck {
+	--deck-lines:
+		inset var(--edge) var(--edge) var(--c-dark),
+		inset calc(-1 * var(--edge)) calc(-1 * var(--edge)) var(--c-deck-edge);
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	background: var(--c-dark);
+	color: var(--c-highlight);
+	font-family: var(--font-game);
+	font-size: var(--text-game-min);
+	line-height: 1;
+	-webkit-font-smoothing: none;
+
+	:focus-visible {
+		outline: var(--edge) dotted var(--c-light);
+		outline-offset: 0;
+	}
+
+	canvas {
+		display: block;
+		image-rendering: pixelated;
+	}
+}
+
+.deck__panel {
+	flex: none;
+	display: grid;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
+	background: var(--dither-deck);
+	box-shadow:
+		inset var(--edge) var(--edge) var(--c-deck-edge),
+		inset calc(-1 * var(--edge)) calc(-1 * var(--edge)) var(--c-dark);
+}
+
+/* Black glass, lit green */
+.deck__display {
+	background: var(--c-dark);
+	box-shadow: var(--deck-lines);
+	color: var(--c-deck-lit);
+}
+
+.deck__top {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: var(--space-3);
+}
+
+.deck__clock {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
+}
+
+.deck__time {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+
+	/* Play, pause and stop are not the same width: the digits stay put */
+	> :first-child {
+		width: 1rem;
+	}
+}
+
+.deck__unlit {
+	fill: var(--c-deck-unlit);
+}
+
+.deck__side {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: space-between;
+	gap: var(--space-2);
+}
+
+.deck__title {
+	padding: var(--space-2);
+	font-size: var(--text-game);
+}
+
+.deck__slot {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.deck__sliding {
+	display: inline-block;
+}
+
+.deck__facts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+
+	b {
+		padding: var(--space-1);
+		font-weight: 400;
+	}
+}
+
+.deck__channels {
+	margin-left: auto;
+	color: var(--c-light);
+}
+
+.deck__knobs {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--space-2);
+}
+
+/* Sliders: a black slot, lit up to the handle where that means something */
+.slider {
+	--grip-width: 1.625rem;
+	--grip-height: 1.125rem;
+
+	display: block;
+	width: 100%;
+	height: 1.25rem;
+	appearance: none;
+	background:
+		linear-gradient(90deg, var(--c-deck-lit) var(--part), var(--c-dark) var(--part)) center / 100%
+		0.5rem no-repeat;
+	cursor: inherit;
+
+	&::-webkit-slider-thumb {
+		appearance: none;
+		width: var(--grip-width);
+		height: var(--grip-height);
+		background: var(--c-deck-button);
+		box-shadow: var(--bevel-out);
+	}
+
+	&::-moz-range-thumb {
+		width: var(--grip-width);
+		height: var(--grip-height);
+		border: 0;
+		border-radius: 0;
+		background: var(--c-deck-button);
+		box-shadow: var(--bevel-out);
+	}
+}
+
+.slider--upright {
+	--grip-width: 1.375rem;
+	--grip-height: 0.875rem;
+
+	width: var(--grip-width);
+	height: 5.5rem;
+	writing-mode: vertical-lr;
+	direction: rtl;
+	background:
+		linear-gradient(0deg, var(--c-deck-lit) var(--part), var(--c-dark) var(--part)) center / 0.5rem
+		100% no-repeat;
+}
+
+.deck__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--edge);
+}
+
+.deck__gap {
+	flex: 1;
+}
+
+/* The desktop's button, in the metal's grey */
+.deck__button {
+	--btn-pad-x: var(--space-2);
+
+	min-height: 2.125rem;
+	background: var(--c-deck-button);
+	box-shadow: var(--bevel-out);
+
+	&:active,
+	&.deck__key[aria-pressed="true"] {
+		box-shadow: var(--bevel-in);
+	}
+}
+
+.deck__key {
+	width: 2.625rem;
+}
+
+/* The lamp says it is on, so the button itself stays up */
+.deck__switch {
+	&::before {
+		content: "";
+		flex: none;
+		width: 0.625rem;
+		height: 0.625rem;
+		border: var(--edge) solid var(--c-dark);
+		background: var(--c-shadow);
+	}
+
+	&[aria-pressed="true"]::before {
+		background: var(--c-deck-low);
+	}
+
+	&[aria-pressed="true"]:not(:active) {
+		padding: var(--btn-pad-y) var(--btn-pad-x);
+	}
+}
+
+.deck__settings {
+	display: flex;
+	gap: var(--edge);
+}
+
+.deck__curve {
+	flex: 1;
+	min-width: 0;
+	margin-left: var(--space-2);
+	padding: 0 var(--space-1);
+
+	canvas {
+		width: 100%;
+		height: 100%;
+	}
+}
+
+.deck__bands {
+	display: grid;
+	grid-template-columns: repeat(11, minmax(0, 1fr));
+
+	> div {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-2);
+		letter-spacing: -1px;
+	}
+}
+
+/* The list gives way first when the window is short, and takes whatever a tall one has to spare */
+.deck__playlist {
+	flex: 1 1 12rem;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	min-height: 6.5rem;
+}
+
+.deck__name {
+	font-size: var(--text-game);
+}
+
+.deck__list {
+	position: relative;
+	padding: var(--space-1);
+	overflow: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+	scrollbar-color: var(--c-deck-button) var(--c-dark);
+}
+
+.deck__song {
+	display: flex;
+	gap: var(--space-2);
+	width: 100%;
+	padding: var(--space-2);
+	border: 0;
+	background: none;
+	color: inherit;
+	line-height: 1.25;
+	text-align: left;
+
+	&[aria-current="true"] {
+		background: var(--c-deck-select);
+		color: var(--c-light);
+	}
+}
+
+.deck__total {
+	display: flex;
+	justify-content: space-between;
+}
+
+/* Phones: the keys on one row and the switches under them, all wide enough for a thumb */
+@media (max-width: 640px) {
+	.deck__panel {
+		padding-inline: var(--space-2);
+	}
+
+	.deck__top {
+		gap: var(--space-2);
+	}
+
+	.deck__clock {
+		padding-inline: var(--space-1);
+
+		canvas {
+			width: 7.75rem;
+			height: auto;
+		}
+	}
+
+	.deck__channels {
+		display: none;
+	}
+
+	.deck__button {
+		min-height: var(--tap);
+	}
+
+	.deck__buttons .deck__button {
+		flex: 1;
+	}
+
+	.deck__gap {
+		flex: 0 0 100%;
+	}
+}

@@ -299,6 +299,25 @@ const drawn: Record<
 		'................',
 		'................',
 	],
+	/** The Tape Deck, and the songs it plays: a cassette. */
+	tape: [
+		'................',
+		'................',
+		'.kkkkkkkkkkkkkk.',
+		'.kggggggggggggk.',
+		'.kgwwwwwwwwwwgk.',
+		'.kgwrrrrrrrrwgk.',
+		'.kgwwwwwwwwwwgk.',
+		'.kgkkkkkkkkkkgk.',
+		'.kgkwkggggkwkgk.',
+		'.kgkkkkkkkkkkgk.',
+		'.kggggggggggggk.',
+		'.kggkkkkkkkkggk.',
+		'.kgkddddddddkgk.',
+		'.kkkkkkkkkkkkkk.',
+		'................',
+		'................',
+	],
 	/** Properties: a little settings window. */
 	properties: [
 		'................',
@@ -500,6 +519,12 @@ export const glyphs = {
 	/** Arrows on the game's touch buttons. */
 	up: ['...z...', '..zzz..', '.zzzzz.', 'zzzzzzz'],
 	down: ['zzzzzzz', '.zzzzz.', '..zzz..', '...z...'],
+	/** The Tape Deck's keys. */
+	previous: ['zz....z', 'zz...zz', 'zz..zzz', 'zz.zzzz', 'zz..zzz', 'zz...zz', 'zz....z'],
+	play: ['zz.....', 'zzzz...', 'zzzzzz.', 'zzzzzzz', 'zzzzzz.', 'zzzz...', 'zz.....'],
+	pause: ['zz..zz', 'zz..zz', 'zz..zz', 'zz..zz', 'zz..zz', 'zz..zz', 'zz..zz'],
+	stop: ['zzzzzzz', 'zzzzzzz', 'zzzzzzz', 'zzzzzzz', 'zzzzzzz', 'zzzzzzz', 'zzzzzzz'],
+	next: ['z....zz', 'zz...zz', 'zzz..zz', 'zzzz.zz', 'zzz..zz', 'zz...zz', 'z....zz'],
 	/** The tick in a checkbox. */
 	check: ['......k', '.....kk', 'k...kkk', 'kk.kkk.', 'kkkkk..', '.kkk...', '..k....'],
 } satisfies Record<string, PixelRows>;

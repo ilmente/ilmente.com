@@ -36,12 +36,13 @@ Everything else is derived from this list: desktop icons, menus, folder contents
 src/os/        the system: fs, wm, router, power, storage, source (C:), the highlighter, textFile,
               welcome (when the Welcome window shows)
 src/ui/        Desktop, Window, Taskbar, Menu, FileIcon, Icon and the pixel icons (icons.ts)
-src/apps/      AppHost (Notepad, Explorer, dialog boxes, the game's frame) and Welcome
+src/apps/      AppHost (Notepad, Explorer, dialog boxes, the game's frame), Welcome and the Tape Deck
 src/content/   copy, vary (rotating copy), hello and readme, the site files, the cheat codes, the DOS
               shutdown screen, the archived CV (see 0008)
 src/game/      the games, in plain TypeScript and canvas: Thrust Issues in thrust/, Super Ale in
               super/; what both use (frame.ts, stage.ts, Touch.tsx)
-src/build/     the favicons and the share card, drawn at build time
+src/build/     the favicons and the share card, drawn at build time; the songs, read at build time
+              (see 0021)
 src/styles/    global CSS (see 0007)
 scripts/       prerender.ts
 docs/adr/      this
@@ -67,3 +68,8 @@ docs/adr/      this
   - Links get no pre-built page (`page: false`).
 - **The first three:** LinkedIn, GitHub and Terrazza Bellini (terrazzabellini.party, a rooftop party in Pistoia) on the desktop. Their addresses live once, in `SITE.links` (`copy.ts`), which the archived CV uses too. The Bellini icon is our own drawing: a Bellini cocktail with confetti.
 - **Square Duck** (squareduck.ink, words and their definitions to frame) joined them on 2026-12-13. Its icon is the site's own mark as pixels: a pink square with two eyes and a beak sticking out of it.
+
+## Addendum: files that open a program (2026-12-27)
+
+- **A song opens the Tape Deck** ([0021](0021-tape-deck.md)): its `path` is the program's address with a query string, and `useOs().open` opens the program with it instead of a window for the file.
+- **A window counts what it is asked for** (`asked`), so opening the same song twice starts it twice, while Back and Forward change the address and start nothing.

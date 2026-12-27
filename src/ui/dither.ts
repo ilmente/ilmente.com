@@ -23,12 +23,13 @@ export function ditherPick<T>(
 	return colours[Math.min(colours.length - 1, i + (s - i > threshold ? 1 : 0))];
 }
 
-/** The gradients' colours: title bars (focused and not), the Start band, the power screens. */
+/** The gradients' colours: title bars (focused and not), the Start band, the power screens, the Tape Deck. */
 export const BANDS = {
 	title: ['#000080', '#003399', '#0066cc', '#3399cc'],
 	titleInactive: ['#808080', '#999999', '#a0a0a4'],
 	start: ['#000080', '#003399', '#0066cc'],
 	power: ['#000033', '#000080', '#0033cc'],
+	deck: ['#333366', '#333333', '#333366'],
 } as const;
 /** One dot, in px: the same as one bevel line (--edge). */
 const DOT = 2;
@@ -100,4 +101,5 @@ export const gradients = {
 	'--dither-title-inactive': dither('right', BANDS.titleInactive),
 	'--dither-start': dither('up', BANDS.start),
 	'--dither-power': dither('down', BANDS.power),
+	'--dither-deck': dither('down', BANDS.deck),
 } as CSSProperties;

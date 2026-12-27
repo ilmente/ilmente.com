@@ -62,3 +62,7 @@ The owner picked files abandoned mid-rename, plus things the Bin can do (ideas A
 
 - **C: now holds every file of the project but lockfiles, images, fonts and dotfiles,** as this record says: `index.html`, `static/_redirects` and the host app's code (`host/`, [0019](0019-multiplayer.md)) were missing.
 - **Every folder window opens at 480 × 320**, C: and Documents included (they were 560 × 360), and so do the folders inside C:. One with more in it scrolls, as in Windows 95. The size is `FOLDER_SIZE` in `src/os/source.ts`.
+
+## Addendum: Music (2026-12-27)
+
+- **My Computer also holds Music**, at `/music`: the owner's songs, each opening in the Tape Deck ([0021](0021-tape-deck.md)), which sits in Programs beside the games' folders. C: leaves the song files out, as it does images and fonts.

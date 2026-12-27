@@ -1,5 +1,7 @@
 // The virtual filesystem: the single list of everything on the desktop.
 // See docs/adr/0006-virtual-filesystem-and-window-manager.md
+
+import { songs } from 'virtual:songs';
 import type { ComponentType } from 'react';
 import { copy, type DialogCopy, OS, SITE } from '../content/copy';
 import { siteFiles } from '../content/siteFiles';
@@ -19,9 +21,10 @@ export type IconId =
 	| 'error'
 	| 'ship'
 	| 'hero'
+	| 'tape'
 	| 'logo';
 /** `link` opens no window: the browser goes to the address in a new tab. */
-type AppId = 'notepad' | 'explorer' | 'game' | 'welcome' | 'error' | 'link';
+type AppId = 'notepad' | 'explorer' | 'game' | 'player' | 'welcome' | 'error' | 'link';
 /**
  * Where a node lives: on the desktop, inside a folder (that folder's id), or nowhere ('hidden':
  * dialogs and the "not found" page, which get no page of their own).
@@ -31,11 +34,16 @@ type Location = 'desktop' | 'hidden' | (string & {});
 export interface ContentProps {
 	node: FsNode;
 	search: string;
+	/** Goes up each time the open program is asked for something else (Win.asked). */
+	asked: number;
 }
 
 export interface FsNode {
 	id: string;
-	/** Canonical URL path, no trailing slash. */
+	/**
+	 * Canonical URL path, no trailing slash. A song's is the player's with `?song=…`: opening it
+	 * opens the player.
+	 */
 	path: string;
 	/** What the user sees in the title bar, on the taskbar and in the Start menu. */
 	name: string;
@@ -92,6 +100,8 @@ const GAMES = [
 		component: 'SuperAleCheats',
 	},
 ] as const;
+
+const TAPE_DECK = '/programs/tape-deck';
 
 export const nodes: readonly FsNode[] = [
 	{
@@ -256,6 +266,48 @@ export const nodes: readonly FsNode[] = [
 		description: 'The programs installed on this machine.',
 		size: FOLDER_SIZE,
 	},
+	// The music player, and the songs it plays, each a file in Music (docs/adr/0021).
+	{
+		id: 'tape-deck',
+		path: TAPE_DECK,
+		name: copy.tapeDeck.title,
+		file: copy.tapeDeck.file,
+		icon: 'tape',
+		kind: 'app',
+		app: 'player',
+		parent: 'programs',
+		title: `${copy.tapeDeck.title} · ${SITE.title}`,
+		description: `A music player from the late 90s. Music by ${SITE.owner}.`,
+		size: { width: 492, height: null },
+		content: () => import('../apps/TapeDeck'),
+	},
+	{
+		id: 'music',
+		path: '/music',
+		name: copy.menu.music,
+		icon: 'folder',
+		kind: 'folder',
+		app: 'explorer',
+		parent: 'my-computer',
+		title: `${copy.menu.music} · ${SITE.title}`,
+		description: `Music by ${SITE.owner}, to play in the ${copy.tapeDeck.title}.`,
+		size: FOLDER_SIZE,
+	},
+	...songs.map(
+		({ id, file, title }): FsNode => ({
+			id: `music:${id}`,
+			path: `${TAPE_DECK}?song=${id}`,
+			name: file,
+			icon: 'tape',
+			kind: 'file',
+			app: 'player',
+			parent: 'music',
+			title: `${title} · ${SITE.title}`,
+			description: `${title}, by ${SITE.owner}.`,
+			size: FOLDER_SIZE,
+			page: false,
+		}),
+	),
 	// The files the site serves to machines, readable in Notepad (the real ones are at /robots.txt…).
 	// Like the files on C:, they share their folder's page (docs/adr/0017).
 	...siteFiles.map(
@@ -331,9 +383,11 @@ export const childrenOf = (location: Location): FsNode[] =>
 /** Files by name, wherever files are listed. */
 export const byName = (a: FsNode, b: FsNode): number => inOrder(fileName(a), fileName(b));
 
-/** The programs the Start menu lists, by title: the games themselves, not their folders. */
+/** The programs the Start menu lists, by title: the programs themselves, not the games' folders. */
 export const programs = (): FsNode[] =>
-	nodes.filter((node) => node.app === 'game').sort((a, b) => inOrder(a.name, b.name));
+	nodes
+		.filter((node) => node.kind === 'app' && (node.app === 'game' || node.app === 'player'))
+		.sort((a, b) => inOrder(a.name, b.name));
 
 /** What a folder window lists: what lives there and its shortcuts; drives, folders, files, by name. */
 export const folderItems = (folder: FsNode): FsNode[] => {
@@ -374,7 +428,9 @@ export const kindOf = (node: FsNode): string =>
 			? copy.types.link
 			: node.kind === 'app'
 				? copy.types.program
-				: copy.types.text;
+				: node.app === 'player'
+					? copy.types.song
+					: copy.types.text;
 
 /** Files by kind, then by name: "Arrange by Type". */
 export const byType = (a: FsNode, b: FsNode): number =>
