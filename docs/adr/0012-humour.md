@@ -24,7 +24,7 @@ Humour is a requirement, not decoration. Every part of the site is checked for i
   - The examples live in `copy.ts`; the lines above show the tone, not the exact text.
 - **Language**
   - Fake technical terms, fake error codes, and a release-notes tone.
-  - English only (owner feedback, 2026-12-12): a mix of Italian and English names was confusing. The machine is **Doors 95** (not windows: doors). (A music player, the **Tape Deck**, was named here but never built.)
+  - English only (owner feedback, 2026-12-12): a mix of Italian and English names was confusing. The machine is **Doors 95** (not windows: doors). (A music player, the **Tape Deck**, was named here long before it was built, [0021](0021-tape-deck.md).)
   - Gross or vulgar is allowed where the owner asks for it, for example game names.
 
 ### The voice

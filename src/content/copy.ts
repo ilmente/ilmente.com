@@ -103,6 +103,7 @@ export const copy = {
 	menu: {
 		myComputer: 'My Computer',
 		programs: 'Programs',
+		music: 'Music',
 		shutDown: 'Shut Down',
 		restart: 'Restart',
 		arrange: 'Arrange Icons',
@@ -750,6 +751,38 @@ export const copy = {
 		gate: (next: number, total: number) =>
 			next > total ? 'All gates passed' : `Gate ${next} of ${total}`,
 	},
+	/** The music player (docs/adr/0021). */
+	tapeDeck: {
+		title: 'Tape Deck',
+		file: 'tape-deck.exe',
+		controls: 'Controls',
+		previous: 'Previous song',
+		play: 'Play',
+		pause: 'Pause',
+		stop: 'Stop',
+		next: 'Next song',
+		volume: 'Volume',
+		balance: 'Balance',
+		position: 'Position in the song',
+		kbps: 'kbps',
+		khz: 'kHz',
+		stereo: 'stereo',
+		mono: 'mono',
+		shuffle: 'Shuffle',
+		repeat: 'Repeat',
+		playlist: 'Playlist',
+		equaliser: 'Equaliser',
+		/** What fits on the buttons and under the first slider. */
+		short: { equaliser: 'EQ', playlist: 'PL', shuffle: 'SHUF', repeat: 'REP', preamp: 'PRE' },
+		on: 'ON',
+		equaliserOn: 'Equaliser on',
+		preamp: 'Preamp',
+		preset: (name: string) => `Preset: ${name}`,
+		presets: { flat: 'Flat', rock: 'Rock', bass: 'Bass', vocal: 'Vocal', custom: 'Custom' },
+		hertz: (hertz: number) => `${hertz} hertz`,
+		songs: (count: number) => `${count} song${count === 1 ? '' : 's'}`,
+		empty: 'No songs',
+	},
 	objects: (count: number) => `${count} object${count === 1 ? '' : 's'}`,
 	loading: "Loading… please wait. Or don't. It's loading either way.",
 	window: {
@@ -1051,7 +1084,13 @@ export const copy = {
 		ok: 'Very nice',
 	} satisfies DialogCopy,
 	/** The kinds of file, as Properties and "Arrange by Type" name them. */
-	types: { folder: 'Folder', link: 'Internet shortcut', program: 'Program', text: 'Text document' },
+	types: {
+		folder: 'Folder',
+		link: 'Internet shortcut',
+		program: 'Program',
+		song: 'Song',
+		text: 'Text document',
+	},
 	/** Properties of any file: the type is true, the rest changes every time it's asked. */
 	fileProperties: (name: string, kind: string): DialogCopy => ({
 		title: `${name} Properties`,

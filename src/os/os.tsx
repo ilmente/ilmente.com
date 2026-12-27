@@ -72,7 +72,11 @@ export function useOs() {
 					window.open(node.path, '_blank', 'noopener,noreferrer');
 					return;
 				}
-				store.dispatch(at ? { type: 'open', node, at } : { type: 'open', node });
+				// A song: the player opens, or comes forward, and plays it.
+				const { pathname, search } = splitUrl(node.path);
+				const player = search ? resolve(pathname) : null;
+				if (player) store.dispatch({ type: 'open', node: player, search, ask: true });
+				else store.dispatch(at ? { type: 'open', node, at } : { type: 'open', node });
 				if (node.kind !== 'dialog') syncUrl(store, 'push');
 			},
 			/**

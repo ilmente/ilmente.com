@@ -66,7 +66,7 @@ All styling comes from one small, named design system. New UI is built by combin
   - cave art painted in its own colours ([0009](0009-game-gravity-flyer.md) themes);
   - in a multiplayer fight, each ship in a colour made from its player's name, and the joins of an open map as dotted lines half see-through, the one transparency inside a game (owner, 2026-12-18: "half opaque"; [0019](0019-multiplayer.md)).
 
-  The window around it, its title bar, the taskbar button and the icon follow the rules above.
+  The window around it, its title bar, the taskbar button and the icon follow the rules above. Since 2026-12-27 the Tape Deck has a look of its own too, on the same terms (`--c-deck-*`, [0021](0021-tape-deck.md)).
 
 - **One phone breakpoint: 640px.** CSS cannot share variables with media queries, so the number lives in two places only: the `@media` rules, and `PHONE_QUERY` in `src/ui/media.ts` for the code.
 - **Selection:** the whole desktop is not selectable. Content areas (Notepad's text) opt back in. Components don't repeat `user-select` themselves, except the game's touch buttons, which must never select text under a thumb.

@@ -1,6 +1,7 @@
+import { songs } from 'virtual:songs';
 import { describe, expect, it } from 'vitest';
-import { byId, byPath, fileName, folderItems, nodes, pagePaths, programs } from './fs';
-import { resolve } from './router';
+import { byId, byPath, fileName, folderItems, kindOf, nodes, pagePaths, programs } from './fs';
+import { resolve, splitUrl } from './router';
 
 const names = (id: string) => {
 	const folder = byId(id);
@@ -21,9 +22,9 @@ describe('file system', () => {
 			).toBe(true);
 	});
 
-	it('puts the C: drive, Documents and Programs in My Computer, the drive first', () => {
-		expect(names('my-computer')).toEqual(['Doors 95 (C:)', 'Documents', 'Programs']);
-		expect(names('programs')).toEqual(['Super Ale', 'Thrust Issues']);
+	it('puts the C: drive, Documents, Music and Programs in My Computer, the drive first', () => {
+		expect(names('my-computer')).toEqual(['Doors 95 (C:)', 'Documents', 'Music', 'Programs']);
+		expect(names('programs')).toEqual(['Super Ale', 'Thrust Issues', 'tape-deck.exe']);
 	});
 
 	it("keeps the site's files in Documents, with hello.txt and readme.txt as shortcuts, and no CV", () => {
@@ -45,7 +46,11 @@ describe('file system', () => {
 		expect(names('programs:super-ale')).toEqual(['cheat-codes.txt', 'play.exe']);
 		expect(names('programs:thrust-issues')).toEqual(['cheat-codes.txt', 'host.exe', 'play.exe']);
 		// In its window, on the taskbar and in the Start menu, a game goes by its own name.
-		expect(programs().map((node) => node.name)).toEqual(['Super Ale', 'Thrust Issues']);
+		expect(programs().map((node) => node.name)).toEqual([
+			'Super Ale',
+			'Tape Deck',
+			'Thrust Issues',
+		]);
 		expect(resolve('/programs/thrust-issues/host.exe')?.name).toBe('Thrust Issues Host');
 		for (const game of ['super-ale', 'thrust-issues']) {
 			const node = resolve(`/programs/${game}/cheat-codes.txt`);
@@ -63,6 +68,19 @@ describe('file system', () => {
 		expect(pagePaths()).toEqual(
 			expect.arrayContaining(['/programs/thrust-issues', '/programs/super-ale']),
 		);
+	});
+
+	it('keeps the songs in Music, in playing order, each opening the Tape Deck with it', () => {
+		const music = byId('music');
+		if (!music) throw new Error('no Music');
+		const files = folderItems(music);
+		expect(files.map((node) => node.name)).toEqual(songs.map((song) => song.file));
+		for (const node of files) {
+			expect(kindOf(node)).toBe('Song');
+			expect(resolve(splitUrl(node.path).pathname)?.id).toBe('tape-deck');
+			expect(pagePaths()).not.toContain(node.path);
+		}
+		expect(pagePaths()).toEqual(expect.arrayContaining(['/music', '/programs/tape-deck']));
 	});
 
 	it('shows the source code straight on C:, folders and files at their own addresses', () => {

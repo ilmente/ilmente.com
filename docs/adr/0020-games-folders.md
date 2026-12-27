@@ -43,3 +43,7 @@ The owner (2026-12-18):
 - **Easier:** everything about a game is found in one place, and a new file for a game (art, a page) has an obvious home and address.
 - **Harder:** a node now has two names, and code that shows one has to pick the right one (`fileName` for a folder's icons and for Properties, `name` everywhere else).
 - **To keep in mind:** a new program inside a game's folder needs a name ending in `.exe`, and a new game needs its folder, its `play.exe` and its place in the menu (`programs()` lists every game by itself).
+
+## Addendum: a program that is no game (2026-12-27)
+
+- **The Tape Deck** ([0021](0021-tape-deck.md)) sits in Programs beside the games' folders, as `tape-deck.exe`, with no folder of its own: it is one file. Start › Programs lists it with the games, by name, so Programs no longer holds only games.

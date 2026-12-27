@@ -7,6 +7,8 @@ export interface Win {
 	node: FsNode;
 	/** Query string that belongs to this window, e.g. "?room=…" for the game. */
 	search: string;
+	/** How many times it was asked, while open, to open something else: a song, in the Tape Deck. */
+	asked: number;
 	z: number;
 	/** `null` until the user moves it: the window is centred by CSS. */
 	x: number | null;
@@ -25,7 +27,14 @@ export interface WmState {
 }
 
 type WmAction =
-	| { type: 'open'; node: FsNode; search?: string; at?: { x: number; y: number } }
+	| {
+			type: 'open';
+			node: FsNode;
+			search?: string;
+			at?: { x: number; y: number };
+			/** The visitor asks an open program for what `search` says, not the browser's Back. */
+			ask?: boolean;
+	  }
 	| { type: 'focus'; id: string }
 	| { type: 'blur' }
 	| { type: 'close'; id: string }
@@ -61,12 +70,17 @@ export function reducer(state: WmState, action: WmAction): WmState {
 			const existing = state.windows.find((win) => win.id === node.id);
 			// The node too: every unknown address shares the id 'not-found', each with its own path.
 			if (existing)
-				return raise(state, node.id, search === undefined ? { node } : { node, search });
+				return raise(state, node.id, {
+					node,
+					...(search === undefined ? {} : { search }),
+					asked: existing.asked + (action.ask ? 1 : 0),
+				});
 			const z = state.z + 1;
 			const win: Win = {
 				id: node.id,
 				node,
 				search: search ?? '',
+				asked: 0,
 				z,
 				x: action.at?.x ?? null,
 				y: action.at?.y ?? null,
