@@ -26,7 +26,9 @@ The owner wants to put music of their own on the site, and to play it in a progr
 - **MP3s in `static/music`, in plain Git** (owner, 2026-12-27: "I'll use simple git"), marked binary in `.gitattributes`. Netlify serves them, in parts, so a listener can skip ahead without downloading the rest.
 - **The folder is the playlist.** The build reads each file (`src/build/songs.ts`): the name gives the order and the title (`01 Title.mp3`), the file's own first bytes give its length, bit rate and channels. Adding a song is adding a file. A name cannot hold `?`, `#` or `%`, which an address cannot carry; the build stops and says so.
 - **Music**, at `/music`, shows them as files. A song has no window of its own: its address is the player's, with the song in it (`/programs/tape-deck?song=title`).
-- **The songs are under CC BY-NC-ND 4.0** (owner, 2026-12-27), not the repository's MIT: anyone may share them unchanged, with credit, and not for money. `static/music/LICENSE.txt` says so, and `LICENSE` leaves them out.
+- **The songs are under CC BY-NC-ND 4.0** (owner, 2026-12-27), not the repository's MIT: anyone may share them unchanged, with credit, and not for money. `static/music/LICENSE` says so, and `LICENSE` leaves them out.
+- **Whose they are.** Recordings from 2005 of the owner's band, Conscience Mirror (Istona, before its singer left). Descriptions credit the band.
+- **readme.txt and license.txt in Music** (owner, 2026-12-27) open in Notepad: the band's story, with a joke or two as asked, and the licence. Their texts are `README.md` and `LICENSE` in `static/music`, so whoever finds the songs on GitHub reads the same. They share the Music page, like the files in Documents.
 - **The first song** is "Starting to live again" (2026-12-27).
 
 ## Options considered

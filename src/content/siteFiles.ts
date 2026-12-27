@@ -1,7 +1,7 @@
 // The plain files the site serves next to its pages, for machines: written once here, used by the
 // build (which saves them) and by Documents in My Computer (which shows them in Notepad).
 // docs/adr/0017
-import { OS, SITE } from './copy';
+import { copy, OS, SITE } from './copy';
 
 export interface SiteFile {
 	name: string;
@@ -34,7 +34,7 @@ const llmsTxt = (): string =>
 		`- [Hello](${SITE.url}/hello): a short personal introduction`,
 		`- [Readme](${SITE.url}/readme): why the site looks like 1997, and how it was built`,
 		`- [My Computer](${SITE.url}/my-computer): a C: drive holding this site's source code, and Documents`,
-		`- [Music](${SITE.url}/music): songs by ${SITE.owner}`,
+		`- [Music](${SITE.url}/music): songs by ${copy.tapeDeck.band}, ${SITE.owner}'s band in 2005`,
 		'',
 		'## Elsewhere',
 		'',

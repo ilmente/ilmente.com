@@ -277,7 +277,7 @@ export const nodes: readonly FsNode[] = [
 		app: 'player',
 		parent: 'programs',
 		title: `${copy.tapeDeck.title} · ${SITE.title}`,
-		description: `A music player from the late 90s. Music by ${SITE.owner}.`,
+		description: `A music player from the late 90s. Music by ${copy.tapeDeck.band}.`,
 		size: { width: 492, height: null },
 		content: () => import('../apps/TapeDeck'),
 	},
@@ -290,7 +290,7 @@ export const nodes: readonly FsNode[] = [
 		app: 'explorer',
 		parent: 'my-computer',
 		title: `${copy.menu.music} · ${SITE.title}`,
-		description: `Music by ${SITE.owner}, to play in the ${copy.tapeDeck.title}.`,
+		description: `Songs by ${copy.tapeDeck.band}, ${SITE.owner}'s band in 2005, to play in the ${copy.tapeDeck.title}.`,
 		size: FOLDER_SIZE,
 	},
 	...songs.map(
@@ -303,9 +303,39 @@ export const nodes: readonly FsNode[] = [
 			app: 'player',
 			parent: 'music',
 			title: `${title} · ${SITE.title}`,
-			description: `${title}, by ${SITE.owner}.`,
+			description: `${title}, by ${copy.tapeDeck.band}.`,
 			size: FOLDER_SIZE,
 			page: false,
+		}),
+	),
+	// Where the songs come from, and what may be done with them: the texts kept next to them.
+	...(
+		[
+			[
+				'readme.txt',
+				`The story of ${copy.tapeDeck.band}, and of these songs.`,
+				() => import('../../static/music/README.md?raw'),
+			],
+			[
+				'license.txt',
+				'What you may do with the songs: CC BY-NC-ND 4.0.',
+				() => import('../../static/music/LICENSE?raw'),
+			],
+		] as const
+	).map(
+		([name, description, load]): FsNode => ({
+			id: `music:${name}`,
+			path: `/music/${name}`,
+			name,
+			icon: 'text',
+			kind: 'file',
+			app: 'notepad',
+			parent: 'music',
+			title: `${name} · ${copy.menu.music} · ${SITE.title}`,
+			description,
+			size: { width: 560, height: 420 },
+			page: false,
+			content: textFile(name, () => load().then((module) => module.default)),
 		}),
 	),
 	// The files the site serves to machines, readable in Notepad (the real ones are at /robots.txt…).

@@ -70,12 +70,16 @@ describe('file system', () => {
 		);
 	});
 
-	it('keeps the songs in Music, in playing order, each opening the Tape Deck with it', () => {
+	it('keeps the songs in Music, in playing order, each opening the Tape Deck with it, and their two texts', () => {
 		const music = byId('music');
 		if (!music) throw new Error('no Music');
 		const files = folderItems(music);
-		expect(files.map((node) => node.name)).toEqual(songs.map((song) => song.file));
-		for (const node of files) {
+		expect(files.map((node) => node.name)).toEqual([
+			...songs.map((song) => song.file),
+			'license.txt',
+			'readme.txt',
+		]);
+		for (const node of files.slice(0, songs.length)) {
 			expect(kindOf(node)).toBe('Song');
 			expect(resolve(splitUrl(node.path).pathname)?.id).toBe('tape-deck');
 			expect(pagePaths()).not.toContain(node.path);

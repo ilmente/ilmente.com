@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { songsPlugin } from './src/build/songs.ts';
 
 /** The folders whose files have no page of their own, and share the folder's (docs/adr/0017, 0020). */
-const SHARED_PAGES = ['c', 'documents', 'bin', 'programs'];
+const SHARED_PAGES = ['c', 'documents', 'bin', 'music', 'programs'];
 
 /**
  * `npm run preview` serves dist/ the way the real host does (static/_redirects): a file under one

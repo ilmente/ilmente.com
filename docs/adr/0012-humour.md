@@ -108,3 +108,7 @@ Where the game moved past the addendum above ([0018](0018-game-super-ale.md)).
 - **The looks:** bald and bearded; the glasses went (see above).
 - **Every person speaks in the voice of their costume,** and each joke was chosen by the owner line by line (2026-12-16): QA is back from a war, the frontend lead is a fairy, the backend lead was raised in the jungle, the prompt engineer is all vibes, Security is a superhero (gone from the game since 2026-12-19). Types, not people, and no nation, faith or group is the joke.
 - **One line touches his life,** at his choice: "Your mother tells everyone you're an architect. / She thinks it's houses." It is about the job, which anyone in it will know, not about his family.
+
+## Addendum: the band's readme (2026-12-27)
+
+- **readme.txt in Music** ([0021](0021-tape-deck.md)) tells the story of the owner's band, "something funny to accompany" the songs, at the owner's request. Like hello.txt it may hold biography, and it names the four friends in the band. The jokes are on the recordings, never on them.

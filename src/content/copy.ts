@@ -754,6 +754,8 @@ export const copy = {
 	/** The music player (docs/adr/0021). */
 	tapeDeck: {
 		title: 'Tape Deck',
+		/** The owner's band of 2005, whose songs these are (static/music/README.md). */
+		band: 'Conscience Mirror',
 		file: 'tape-deck.exe',
 		controls: 'Controls',
 		previous: 'Previous song',
